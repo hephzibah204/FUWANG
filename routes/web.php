@@ -187,6 +187,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::middleware([App\Http\Middleware\EnsureApprovedAgent::class])->group(function () {
             Route::get('/dashboard', [App\Http\Controllers\Agent\AgentDashboardController::class, 'index'])->name('dashboard');
 
+            // Developer API inside the agent dashboard
+            Route::get('/developer', [App\Http\Controllers\Agent\AgentDeveloperController::class, 'index'])->name('developer.index');
+            Route::post('/developer/apply', [App\Http\Controllers\Agent\AgentDeveloperController::class, 'apply'])->name('developer.apply');
+            Route::post('/developer/tokens', [App\Http\Controllers\Agent\AgentDeveloperController::class, 'createToken'])->name('developer.tokens.create');
+            Route::post('/developer/tokens/{id}/revoke', [App\Http\Controllers\Agent\AgentDeveloperController::class, 'revokeToken'])->whereNumber('id')->name('developer.tokens.revoke');
+
             // Digital Agent ID Card (Backend & UI ready for rollout)
             Route::get('/id-card', [App\Http\Controllers\Agent\AgentIdCardController::class, 'show'])->name('id_card');
             Route::get('/id-card/download', [App\Http\Controllers\Agent\AgentIdCardController::class, 'downloadPdf'])->name('id_card.download');

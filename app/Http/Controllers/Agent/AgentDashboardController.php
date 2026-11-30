@@ -64,12 +64,16 @@ class AgentDashboardController extends Controller
         $paystackKey = \App\Support\PaymentProviderCredentials::paystack()['public_key'];
         $missingDocuments = $agent->missingRequiredDocuments();
 
+        // Developer API card state
+        $apiAccessStatus = $user->api_access_status ?: 'none';
+        $activeApiTokens = \App\Models\ApiToken::where('user_id', $user->id)->whereNull('revoked_at')->count();
+
         return view('agent.dashboard', compact(
             'agent', 'leaderboard', 'mvaAgent', 'broadcasts',
             'monthlyTarget', 'targetProgress', 'tierInfo', 'healthScore',
             'supportPhone', 'supportEmail', 'coordinatorName', 'whatsappUrl',
             'effectiveFee', 'isPromo', 'promoEndsAt', 'manualFunding', 'walletBalance', 'paystackKey',
-            'missingDocuments'
+            'missingDocuments', 'apiAccessStatus', 'activeApiTokens'
         ));
     }
 

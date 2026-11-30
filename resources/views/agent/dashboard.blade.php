@@ -435,6 +435,37 @@
         </div>
     </div>
 
+    <!-- Developer API -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-12">
+            <div class="card border-0 rounded-4 p-4" style="background: linear-gradient(135deg, rgba(30, 58, 138, 0.25), rgba(15, 23, 42, 0.6)); border: 1px solid rgba(59, 130, 246, 0.3) !important;">
+                <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="rounded-circle p-3 text-center" style="background: rgba(59, 130, 246, 0.2); width: 56px; height: 56px; display: flex; align-items: center; justify-content: center;">
+                            <i class="fa-solid fa-code text-primary fa-xl"></i>
+                        </div>
+                        <div>
+                            <span class="badge bg-primary text-white mb-1 small text-uppercase font-monospace"><i class="fa-solid fa-key me-1"></i>Developer API</span>
+                            <h5 class="text-white fw-bold mb-1">Build on Fuwa with the API</h5>
+                            <p class="text-white-50 small mb-0">
+                                @if($apiAccessStatus === 'approved')
+                                    Your API access is approved. {{ $activeApiTokens }} active {{ Str::plural('key', $activeApiTokens) }}. Calls are billed from your wallet.
+                                @elseif($apiAccessStatus === 'pending')
+                                    Your API application is pending review. You will be able to generate keys once it is approved.
+                                @else
+                                    Apply for API access, generate keys, and plug Fuwa verification and VTU services into your own app.
+                                @endif
+                            </p>
+                        </div>
+                    </div>
+                    <a href="{{ route('agent.developer.index') }}" class="btn btn-primary rounded-pill px-4 py-2 fw-bold">
+                        <i class="fa-solid fa-terminal me-2"></i>{{ $apiAccessStatus === 'approved' ? 'Manage API Keys' : 'Open Developer API' }}
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div class="row g-3">
         <!-- Agent Leaderboard -->
         <div class="col-lg-7">
