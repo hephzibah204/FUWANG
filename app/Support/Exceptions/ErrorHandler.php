@@ -181,6 +181,25 @@ class ErrorHandler
             $response['error']['trace'] = collect($e->getTrace())->take(5)->toArray();
         }
 
+        // Mirror the user-facing message (and the field errors, when
+        // any) at the top level, in the standard Laravel shape. The
+        // platform's own pages and most HTTP clients read `message`
+        // and `errors`; without them, a validation failure whose exact
+        // field error is known still surfaces in the UI as a generic
+        // "An error occurred" banner. The `error` block above is kept
+        // unchanged for existing consumers.
+        $response['message'] = $response['error']['message'];
+        if (! empty($response['error']['details']) && is_array($response['error']['details'])) {
+            $response['errors'] = $response['error']['details'];
+
+            if ($e instanceof LaravelValidationException) {
+                $firstError = collect($response['error']['details'])->flatten()->first();
+                if (is_string($firstError) && $firstError !== '') {
+                    $response['message'] = $firstError;
+                }
+            }
+        }
+
         return response()->json($response, $statusCode);
     }
 

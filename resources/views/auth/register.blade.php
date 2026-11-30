@@ -457,10 +457,15 @@
                             }
                         }
 
-                        if (xhr.status === 422 && body && body.errors) {
-                            var flat = Object.values(body.errors).flat();
-                            if (flat.length) {
-                                message = flat[0];
+                        if (xhr.status === 422 && body) {
+                            var fieldErrors = body.errors || (body.error && body.error.details);
+                            if (fieldErrors) {
+                                var flat = Object.values(fieldErrors).flat();
+                                if (flat.length) {
+                                    message = flat[0];
+                                }
+                            } else if (body.message) {
+                                message = body.message;
                             }
                         } else if (xhr.status === 413) {
                             message = 'Upload is too large. Please use a smaller file and try again.';
@@ -468,6 +473,8 @@
                             message = 'Your session expired. Refresh this page and try again.';
                         } else if (body && body.message) {
                             message = body.message;
+                        } else if (body && body.error && body.error.message) {
+                            message = body.error.message;
                         } else if (xhr.status === 0 || xhr.statusText === 'timeout') {
                             message = 'Request timed out. Check your connection and try again.';
                         } else if (xhr.status >= 500) {
