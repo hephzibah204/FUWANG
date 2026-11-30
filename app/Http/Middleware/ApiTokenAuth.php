@@ -40,17 +40,21 @@ class ApiTokenAuth
 
         if ($user->api_access_status !== 'approved') {
             return response()->json([
-                'status'  => false,
-                'message' => 'API access is not approved. Please contact support.',
-                'error'   => 'api_access_denied',
-                'status'  => $user->api_access_status ?: 'none',
+                'status'        => false,
+                'message'       => 'API access is not approved. Please contact support.',
+                'error'         => 'api_access_denied',
+                'access_status' => $user->api_access_status ?: 'none',
             ], 403);
         }
 
+        // The minimum-balance gate applies to billable actions only.
+        // Every billable API operation is a POST; reads (GET) and token
+        // housekeeping (DELETE) must stay usable at any balance, so a
+        // developer can always check their account or revoke a key.
         $minBalance = (float) \App\Models\SystemSetting::get('api_min_wallet_balance', 100.0);
         $userBalance = (float) ($user->balance->user_balance ?? 0.0);
 
-        if ($userBalance < $minBalance) {
+        if ($request->isMethod('POST') && $userBalance < $minBalance) {
             // Do NOT revoke the token — the user may top up and retry.
             // Notify them via a 402 so they know to fund their wallet.
             return response()->json([

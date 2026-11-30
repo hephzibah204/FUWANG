@@ -297,7 +297,7 @@
         <div class="container">
             <div class="hm-section-head">
                 <h2 class="hm-section-h2" id="apiTitle">Built for engineering teams</h2>
-                <p class="hm-section-p">REST endpoints with sub-second response times, comprehensive test sandboxes, and predictable error schemas.</p>
+                <p class="hm-section-p">REST endpoints, a built-in test sandbox, and predictable error schemas.</p>
             </div>
 
             <div class="hm-api-card">
@@ -313,39 +313,33 @@
                         </button>
                     </div>
 
-                    <pre class="hm-code-pane"><code id="apiCodeBlock"><span class="token-method">curl</span> -X POST <span class="token-url">"https://api.fuwa.ng/v1/kyc/nin/verify"</span> \
-  -H <span class="token-header">"Authorization: Bearer fk_live_948201a8f9024c"</span> \
+                    <pre class="hm-code-pane"><code id="apiCodeBlock"><span class="token-method">curl</span> -X POST <span class="token-url">"https://fuwa.ng/api/v1/verifications/nin"</span> \
+  -H <span class="token-header">"Authorization: Bearer nx_your_api_key"</span> \
   -H <span class="token-header">"Content-Type: application/json"</span> \
   -d <span class="token-str">'{
-    "nin": "54928103947",
-    "generate_slip": true,
-    "slip_type": "premium"
+    "number": "12345678901",
+    "mode": "nin"
   }'</span></code></pre>
                 </div>
 
                 <div class="hm-api-resp-col">
                     <div class="hm-resp-head">
                         <span class="hm-resp-badge">HTTP 200 OK</span>
-                        <span class="hm-resp-timing">Latency: 284ms • 1.2 KB</span>
+                        <span class="hm-resp-timing">Example response</span>
                     </div>
 
                     <pre class="hm-code-pane"><code>{
-  <span class="token-key">"status"</span>: <span class="token-str">"success"</span>,
+  <span class="token-key">"status"</span>: <span class="token-bool">true</span>,
+  <span class="token-key">"message"</span>: <span class="token-str">"NIN verified"</span>,
+  <span class="token-key">"result_id"</span>: 123,
+  <span class="token-key">"reference_id"</span>: <span class="token-str">"VRF-9F81A2"</span>,
   <span class="token-key">"data"</span>: {
-    <span class="token-key">"reference"</span>: <span class="token-str">"NMC-202610-84920"</span>,
-    <span class="token-key">"nin"</span>: <span class="token-str">"54928103947"</span>,
-    <span class="token-key">"verified"</span>: <span class="token-bool">true</span>,
-    <span class="token-key">"name"</span>: {
-      <span class="token-key">"firstname"</span>: <span class="token-str">"ADEBAYO"</span>,
-      <span class="token-key">"surname"</span>: <span class="token-str">"IBRAHIM"</span>,
-      <span class="token-key">"middlename"</span>: <span class="token-str">"OLUMIDE"</span>
-    },
-    <span class="token-key">"dob"</span>: <span class="token-str">"1992-08-14"</span>,
-    <span class="token-key">"slip"</span>: {
-      <span class="token-key">"tier"</span>: <span class="token-str">"premium"</span>,
-      <span class="token-key">"download_url"</span>: <span class="token-str">"https://fuwa.ng/vault/slips/slp_9f81a.pdf"</span>,
-      <span class="token-key">"checksum"</span>: <span class="token-str">"sha256:7b92f0a1c"</span>
-    }
+    <span class="token-key">"nin"</span>: <span class="token-str">"12345678901"</span>,
+    <span class="token-key">"firstname"</span>: <span class="token-str">"Ada"</span>,
+    <span class="token-key">"lastname"</span>: <span class="token-str">"Developer"</span>,
+    <span class="token-key">"gender"</span>: <span class="token-str">"f"</span>,
+    <span class="token-key">"birthdate"</span>: <span class="token-str">"1992-08-14"</span>,
+    <span class="token-key">"phone"</span>: <span class="token-str">"08012345678"</span>
   }
 }</code></pre>
                 </div>

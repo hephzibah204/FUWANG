@@ -1,12 +1,14 @@
 openapi: 3.0.3
 info:
-  title: Developer API Infrastructure
+  title: Fuwa.NG Developer API
   description: >
-    Comprehensive RESTful API for integration with our platform services.
-    Includes wallet-based authentication, rate limiting, and standard HTTP status codes.
+    RESTful API for identity verification, VTU and bill payments, and the
+    legal documents catalogue. Authenticated with Bearer API keys (nx_...).
+    Billable calls are charged to the account wallet; failed billable calls
+    are refunded automatically.
   version: 1.0.0
 servers:
-  - url: https://api.fuwa.ng/api/v1
+  - url: https://fuwa.ng/api/v1
     description: Production Server
   - url: http://localhost:8000/api/v1
     description: Local Development Server
@@ -17,8 +19,8 @@ components:
       scheme: bearer
       bearerFormat: API Token
   responses:
-    InsufficientFunds:
-      description: Wallet balance is below the required minimum.
+    Unauthorized:
+      description: Missing, invalid, revoked or expired token.
       content:
         application/json:
           schema:
@@ -29,10 +31,45 @@ components:
                 example: false
               message:
                 type: string
-                example: fund not sufficient
+                example: Invalid API token.
+    AccessDenied:
+      description: API access is not approved for this account.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              status:
+                type: boolean
+                example: false
+              message:
+                type: string
+                example: API access is not approved. Please contact support.
               error:
                 type: string
-                example: fund not sufficient
+                example: api_access_denied
+              access_status:
+                type: string
+                example: pending
+    InsufficientFunds:
+      description: Wallet balance is below the required minimum for a billable call. The key is not suspended; fund the wallet and retry.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              status:
+                type: boolean
+                example: false
+              message:
+                type: string
+                example: Insufficient wallet balance. Please fund your account to continue using the API.
+              error:
+                type: string
+                example: fund_not_sufficient
+              minimum:
+                type: number
+                example: 100
     RateLimitExceeded:
       description: API rate limit exceeded.
       content:
@@ -43,13 +80,38 @@ components:
               message:
                 type: string
                 example: Too Many Requests
+  schemas:
+    VerificationAccepted:
+      type: object
+      properties:
+        status:
+          type: boolean
+          example: true
+        message:
+          type: string
+        result_id:
+          type: integer
+        reference_id:
+          type: string
+        data:
+          type: object
+    VtuPurchase:
+      type: object
+      properties:
+        status:
+          type: boolean
+          example: true
+        message:
+          type: string
+        reference:
+          type: string
 security:
   - bearerAuth: []
 paths:
   /auth/token:
     post:
-      summary: Create an API Token
-      description: Exchanges credentials for a bearer API token.
+      summary: Create an API token
+      description: Exchanges account credentials for a bearer API token. Requires approved API access.
       security: []
       requestBody:
         required: true
@@ -60,17 +122,17 @@ paths:
               required:
                 - email
                 - password
-                - device_name
               properties:
                 email:
                   type: string
                 password:
                   type: string
-                device_name:
+                name:
                   type: string
+                  description: Optional label for the token (for example, server_1).
       responses:
         '200':
-          description: Successful authentication
+          description: Token created
           content:
             application/json:
               schema:
@@ -81,12 +143,22 @@ paths:
                     example: true
                   token:
                     type: string
-  /me:
-    get:
-      summary: Get current authenticated user details
+        '403':
+          $ref: '#/components/responses/AccessDenied'
+    delete:
+      summary: Revoke the current token
+      description: Revokes the token used for this call. Works at any wallet balance.
       responses:
         '200':
-          description: User profile
+          description: Token revoked
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /me:
+    get:
+      summary: Get the authenticated account profile
+      responses:
+        '200':
+          description: Account profile
           content:
             application/json:
               schema:
@@ -94,17 +166,82 @@ paths:
                 properties:
                   status:
                     type: boolean
-                  user:
+                    example: true
+                  data:
                     type: object
+                    properties:
+                      id:
+                        type: integer
+                      email:
+                        type: string
+                      fullname:
+                        type: string
+                      username:
+                        type: string
         '401':
-          description: Unauthorized
-        '402':
-          $ref: '#/components/responses/InsufficientFunds'
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/AccessDenied'
         '429':
           $ref: '#/components/responses/RateLimitExceeded'
   /verifications/nin:
     post:
-      summary: Verify National Identity Number (NIN)
+      summary: Verify a National Identity Number (NIN)
+      description: >
+        Modes: nin (verify by NIN), phone (verify by the phone number linked
+        to the NIN), demographic (match firstname, lastname, dob and gender
+        against a NIN record; number is optional in demographic mode).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - mode
+              properties:
+                number:
+                  type: string
+                  description: The NIN, or the linked phone number in phone mode. Required unless mode is demographic.
+                mode:
+                  type: string
+                  enum: [nin, phone, demographic]
+                firstname:
+                  type: string
+                  description: Required in demographic mode.
+                lastname:
+                  type: string
+                  description: Required in demographic mode.
+                middlename:
+                  type: string
+                dob:
+                  type: string
+                  description: Date of birth (YYYY-MM-DD). Required in demographic mode.
+                gender:
+                  type: string
+                  description: Required in demographic mode.
+                api_provider_id:
+                  type: integer
+                  description: Optional specific provider ID to route this request.
+            example:
+              number: '12345678901'
+              mode: nin
+      responses:
+        '200':
+          description: Verification result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerificationAccepted'
+        '402':
+          $ref: '#/components/responses/InsufficientFunds'
+        '429':
+          $ref: '#/components/responses/RateLimitExceeded'
+        '503':
+          description: No active provider for this verification.
+  /verifications/bvn:
+    post:
+      summary: Verify a Bank Verification Number (BVN)
       requestBody:
         required: true
         content:
@@ -113,88 +250,40 @@ paths:
               type: object
               required:
                 - number
-                - firstname
-                - lastname
-                - dob
-                - mode
+                - type
               properties:
                 number:
                   type: string
-                  description: The NIN number or associated phone number.
+                  description: The 11-digit BVN.
+                type:
+                  type: string
+                  enum: [basic, premium]
                 firstname:
                   type: string
                 lastname:
                   type: string
                 dob:
                   type: string
-                  description: Date of birth (YYYY-MM-DD).
-                mode:
-                  type: string
-                  enum: [nin, phone]
                 api_provider_id:
                   type: integer
-                  description: Optional specific API Provider ID to route this request.
+            example:
+              number: '12345678901'
+              type: basic
       responses:
         '200':
-          description: NIN Details
+          description: Verification result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerificationAccepted'
         '402':
           $ref: '#/components/responses/InsufficientFunds'
-        '429':
-          $ref: '#/components/responses/RateLimitExceeded'
-  /verifications/bvn:
-    post:
-      summary: Verify Bank Verification Number (BVN)
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - bvn
-              properties:
-                bvn:
-                  type: string
-      responses:
-        '200':
-          description: BVN Details
-        '402':
-          $ref: '#/components/responses/InsufficientFunds'
-  /verifications/clearance:
-    post:
-      summary: IPE Clearance Request & Status Check
-      description: Submit an IPE clearance request or check status for a tracking ID.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - tracking_id
-              properties:
-                mode:
-                  type: string
-                  enum: [submit, status]
-                  default: submit
-                tracking_id:
-                  type: string
-                  description: Tracking ID to clear or poll.
-                reason:
-                  type: string
-                  description: Required when mode is submit.
-                api_provider_id:
-                  type: integer
-                  description: Optional provider ID override.
-      responses:
-        '200':
-          description: Clearance submission accepted or status report.
-        '402':
-          $ref: '#/components/responses/InsufficientFunds'
+        '503':
+          description: No active provider for this verification.
   /verifications/validation:
     post:
-      summary: NIN Validation Request & Status Check
-      description: Submit a NIN validation request or check status with tracking ID.
+      summary: NIN validation (submit or status)
+      description: Submit an NIN validation request, or check an existing one with mode=status.
       requestBody:
         required: true
         content:
@@ -202,27 +291,184 @@ paths:
             schema:
               type: object
               properties:
+                number:
+                  type: string
+                  description: The NIN (the nin field is accepted as an alias).
+                validation_reason:
+                  type: string
                 mode:
                   type: string
                   enum: [submit, status]
                   default: submit
-                nin:
-                  type: string
-                  description: NIN to validate (required for submit mode).
-                tracking_id:
-                  type: string
-                  description: Tracking ID to poll (required for status mode).
-                api_provider_id:
-                  type: integer
-                  description: Optional provider ID override.
+            example:
+              number: '12345678901'
+              validation_reason: Incorrect name spelling
+              mode: submit
       responses:
         '200':
-          description: Validation submission accepted or completed report.
+          description: Validation submitted or status report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerificationAccepted'
         '402':
           $ref: '#/components/responses/InsufficientFunds'
+        '404':
+          description: No validation application found for this NIN (status mode).
+  /verifications/clearance:
+    post:
+      summary: IPE clearance (submit or status)
+      description: Submit an IPE clearance for a tracking ID, or check its status with mode=status.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                tracking_id:
+                  type: string
+                  description: The tracking ID to clear or poll (the number field is accepted as an alias).
+                category:
+                  type: string
+                mode:
+                  type: string
+                  enum: [submit, status]
+                  default: submit
+            example:
+              tracking_id: '1234567890123456'
+              mode: submit
+      responses:
+        '200':
+          description: Clearance submitted or status report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerificationAccepted'
+        '402':
+          $ref: '#/components/responses/InsufficientFunds'
+  /verifications/ipe:
+    post:
+      summary: IPE clearance (alias)
+      description: Alias of /verifications/clearance; accepts the same payload.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                tracking_id:
+                  type: string
+                mode:
+                  type: string
+                  enum: [submit, status]
+                  default: submit
+      responses:
+        '200':
+          description: Clearance submitted or status report
+        '402':
+          $ref: '#/components/responses/InsufficientFunds'
+  /verifications/{id}:
+    get:
+      summary: Fetch a verification result
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: The verification result record
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+        '403':
+          description: The result belongs to another account.
+        '404':
+          description: Result not found.
+  /verifications/nin/slip/{id}/{type}:
+    get:
+      summary: Download an NIN slip PDF
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: type
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: PDF file
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+  /verifications/report/{id}:
+    get:
+      summary: Download a verification report PDF
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: PDF file
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+  /vtu/catalog/{serviceType}:
+    get:
+      summary: VTU product catalogue
+      description: Product codes and prices for a service type. Use the returned code values as plan_id or variation_code in purchase calls.
+      parameters:
+        - name: serviceType
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [vtu_data, vtu_cable_tv, vtu_electricity, vtu_epin]
+        - name: provider_id
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Product list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: boolean
+                    example: true
+                  products:
+                    type: array
+                    items:
+                      type: object
   /vtu/airtime:
     post:
       summary: Top up airtime
+      description: Send a unique Idempotency-Key header or a request_id field with every purchase.
       requestBody:
         required: true
         content:
@@ -243,16 +489,29 @@ paths:
                 phone:
                   type: string
                   pattern: '^\d{11}$'
+                request_id:
+                  type: string
+                  description: Unique idempotency reference for this purchase.
+            example:
+              network: MTN
+              amount: 100
+              phone: '08012345678'
+              request_id: order-1001
       responses:
         '200':
-          description: Top-up successful
-        '400':
-          description: Bad request
+          description: Purchase result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VtuPurchase'
         '402':
           $ref: '#/components/responses/InsufficientFunds'
+        '422':
+          description: Validation failed, or no idempotency reference was supplied.
   /vtu/data:
     post:
-      summary: Purchase data bundle
+      summary: Purchase a data bundle
+      description: plan_id is a product code from GET /vtu/catalog/vtu_data. Send a unique Idempotency-Key header or a request_id field.
       requestBody:
         required: true
         content:
@@ -267,20 +526,78 @@ paths:
               properties:
                 network:
                   type: string
+                  enum: [MTN, GLO, AIRTEL, 9MOBILE]
                 plan_id:
                   type: string
                 amount:
                   type: number
+                  minimum: 50
                 phone:
                   type: string
+                  pattern: '^\d{11}$'
+                request_id:
+                  type: string
+            example:
+              network: MTN
+              plan_id: '101'
+              amount: 500
+              phone: '08012345678'
+              request_id: order-1002
       responses:
         '200':
-          description: Data purchase successful
+          description: Purchase result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VtuPurchase'
         '402':
           $ref: '#/components/responses/InsufficientFunds'
+        '422':
+          description: Validation failed, or no idempotency reference was supplied.
+  /vtu/cable/validate:
+    post:
+      summary: Validate a cable TV customer
+      description: Returns a validation_token (valid 15 minutes) that the cable purchase call must include, with the same serviceID and smart_card_number.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - serviceID
+                - smart_card_number
+              properties:
+                serviceID:
+                  type: string
+                smart_card_number:
+                  type: string
+            example:
+              serviceID: dstv
+              smart_card_number: '1212121212'
+      responses:
+        '200':
+          description: Customer verified
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                  validation_token:
+                    type: string
+                  customer:
+                    type: object
+        '422':
+          description: Customer could not be verified.
   /vtu/cable:
     post:
-      summary: Subscribe to Cable TV
+      summary: Subscribe to cable TV
+      description: Validate the customer first and pass the returned validation_token. Send a unique Idempotency-Key header or a request_id field.
       requestBody:
         required: true
         content:
@@ -288,27 +605,53 @@ paths:
             schema:
               type: object
               required:
-                - provider
-                - smartcard_number
-                - plan_id
+                - serviceID
+                - variation_code
+                - smart_card_number
                 - amount
+                - phone
               properties:
-                provider:
+                serviceID:
                   type: string
-                smartcard_number:
+                variation_code:
                   type: string
-                plan_id:
+                  description: Package code from GET /vtu/catalog/vtu_cable_tv.
+                smart_card_number:
                   type: string
                 amount:
                   type: number
+                  minimum: 100
+                phone:
+                  type: string
+                  pattern: '^\d{11}$'
+                validation_token:
+                  type: string
+                  description: Token from POST /vtu/cable/validate.
+                request_id:
+                  type: string
+            example:
+              serviceID: dstv
+              variation_code: padi
+              smart_card_number: '1212121212'
+              amount: 5100
+              phone: '08012345678'
+              validation_token: 9f81a2b3c4d5e6f708192a3b4c5d6e7f
+              request_id: order-1003
       responses:
         '200':
-          description: Subscription successful
+          description: Purchase result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VtuPurchase'
         '402':
           $ref: '#/components/responses/InsufficientFunds'
-  /vtu/electricity:
+        '422':
+          description: Validation failed, customer not validated first, or no idempotency reference was supplied.
+  /vtu/electricity/validate:
     post:
-      summary: Pay Electricity Bill
+      summary: Validate an electricity customer
+      description: Returns a validation_token (valid 15 minutes) that the electricity purchase call must include, with the same serviceID, variation_code and meter_number.
       requestBody:
         required: true
         content:
@@ -316,22 +659,262 @@ paths:
             schema:
               type: object
               required:
-                - provider
+                - serviceID
+                - variation_code
                 - meter_number
-                - meter_type
-                - amount
               properties:
-                provider:
+                serviceID:
                   type: string
+                variation_code:
+                  type: string
+                  description: Meter type, for example prepaid or postpaid.
                 meter_number:
                   type: string
-                meter_type:
-                  type: string
-                  enum: [prepaid, postpaid]
-                amount:
-                  type: number
+            example:
+              serviceID: ikeja-electric
+              variation_code: prepaid
+              meter_number: '04512345678'
       responses:
         '200':
-          description: Payment successful
+          description: Customer verified
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                  validation_token:
+                    type: string
+                  customer:
+                    type: object
+        '422':
+          description: Customer could not be verified.
+  /vtu/electricity:
+    post:
+      summary: Pay an electricity bill
+      description: Validate the meter first and pass the returned validation_token. Send a unique Idempotency-Key header or a request_id field.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - serviceID
+                - variation_code
+                - meter_number
+                - amount
+                - phone
+              properties:
+                serviceID:
+                  type: string
+                variation_code:
+                  type: string
+                  description: Meter type, for example prepaid or postpaid.
+                meter_number:
+                  type: string
+                amount:
+                  type: number
+                  minimum: 500
+                phone:
+                  type: string
+                  pattern: '^\d{11}$'
+                validation_token:
+                  type: string
+                  description: Token from POST /vtu/electricity/validate.
+                request_id:
+                  type: string
+            example:
+              serviceID: ikeja-electric
+              variation_code: prepaid
+              meter_number: '04512345678'
+              amount: 2000
+              phone: '08012345678'
+              validation_token: 9f81a2b3c4d5e6f708192a3b4c5d6e7f
+              request_id: order-1004
+      responses:
+        '200':
+          description: Purchase result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VtuPurchase'
         '402':
           $ref: '#/components/responses/InsufficientFunds'
+        '422':
+          description: Validation failed, customer not validated first, or no idempotency reference was supplied.
+  /legal/catalog:
+    get:
+      summary: Legal documents catalogue
+      responses:
+        '200':
+          description: Document types grouped by category
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: boolean
+                    example: true
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+  /legal/catalog/{documentType}:
+    get:
+      summary: One legal document type
+      parameters:
+        - name: documentType
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Document type details and price
+        '404':
+          description: Unknown document type.
+  /legal/pricing/{documentType}:
+    get:
+      summary: Price for a legal document type
+      parameters:
+        - name: documentType
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Document type and price
+        '404':
+          description: Unknown document type.
+  /vuvaa/create_user:
+    post:
+      summary: VUVAA create user
+      description: Part of the VUVAA integration group for approved accounts.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: VUVAA user result
+  /vuvaa/login:
+    post:
+      summary: VUVAA login
+      description: Part of the VUVAA integration group for approved accounts.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: VUVAA session result
+        '402':
+          $ref: '#/components/responses/InsufficientFunds'
+  /vuvaa/verify_nin:
+    post:
+      summary: VUVAA NIN verification
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: Verification result
+        '402':
+          $ref: '#/components/responses/InsufficientFunds'
+  /vuvaa/in_person_verification:
+    post:
+      summary: VUVAA in-person verification
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: Verification started
+  /vuvaa/share_code:
+    post:
+      summary: VUVAA share code validation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: Share code result
+  /vuvaa/requery:
+    post:
+      summary: VUVAA requery
+      description: Fetches a prior VUVAA transaction again.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: Transaction result
+  /vuvaa/wallet:
+    post:
+      summary: VUVAA wallet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: Wallet information
+  /vuvaa/transaction_history:
+    post:
+      summary: VUVAA transaction history
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: Transaction history
+  /vuvaa/reasons:
+    post:
+      summary: VUVAA reason codes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: Available reason codes

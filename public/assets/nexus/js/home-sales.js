@@ -248,25 +248,23 @@ function initDeveloperConsole() {
     const copyBtn = document.getElementById('apiCopyBtn');
 
     const snippets = {
-        curl: `<span class="token-method">curl</span> -X POST <span class="token-url">"https://api.fuwa.ng/v1/kyc/nin/verify"</span> \\
+        curl: `<span class="token-method">curl</span> -X POST <span class="token-url">"https://fuwa.ng/api/v1/verifications/nin"</span> \\
   -H <span class="token-header">"Authorization: Bearer fk_live_948201a8f9024c"</span> \\
   -H <span class="token-header">"Content-Type: application/json"</span> \\
   -d <span class="token-str">'{
-    "nin": "54928103947",
-    "generate_slip": true,
-    "slip_type": "premium"
+    "number": "12345678901",
+    "mode": "nin"
   }'</span>`,
 
-        node: `<span class="token-method">const</span> response = <span class="token-bool">await</span> fetch(<span class="token-url">'https://api.fuwa.ng/v1/kyc/nin/verify'</span>, {
+        node: `<span class="token-method">const</span> response = <span class="token-bool">await</span> fetch(<span class="token-url">'https://fuwa.ng/api/v1/verifications/nin'</span>, {
   method: <span class="token-str">'POST'</span>,
   headers: {
     <span class="token-str">'Authorization'</span>: <span class="token-str">'Bearer fk_live_948201a8f9024c'</span>,
     <span class="token-str">'Content-Type'</span>: <span class="token-str">'application/json'</span>
   },
   body: JSON.stringify({
-    nin: <span class="token-str">'54928103947'</span>,
-    generate_slip: <span class="token-bool">true</span>,
-    slip_type: <span class="token-str">'premium'</span>
+    number: <span class="token-str">'12345678901'</span>,
+    mode: <span class="token-str">'nin'</span>
   })
 });
 <span class="token-method">const</span> data = <span class="token-bool">await</span> response.json();`,
@@ -274,54 +272,50 @@ function initDeveloperConsole() {
         python: `<span class="token-method">import</span> requests
 
 response = requests.post(
-    <span class="token-url">'https://api.fuwa.ng/v1/kyc/nin/verify'</span>,
+    <span class="token-url">'https://fuwa.ng/api/v1/verifications/nin'</span>,
     headers={
         <span class="token-str">'Authorization'</span>: <span class="token-str">'Bearer fk_live_948201a8f9024c'</span>,
         <span class="token-str">'Content-Type'</span>: <span class="token-str">'application/json'</span>
     },
     json={
-        <span class="token-key">'nin'</span>: <span class="token-str">'54928103947'</span>,
-        <span class="token-key">'generate_slip'</span>: <span class="token-bool">True</span>,
-        <span class="token-key">'slip_type'</span>: <span class="token-str">'premium'</span>
+        <span class="token-key">'number'</span>: <span class="token-str">'12345678901'</span>,
+        <span class="token-key">'mode'</span>: <span class="token-str">'nin'</span>
     }
 )
 data = response.json()`
     };
 
     const rawSnippets = {
-        curl: `curl -X POST "https://api.fuwa.ng/v1/kyc/nin/verify" \\
+        curl: `curl -X POST "https://fuwa.ng/api/v1/verifications/nin" \\
   -H "Authorization: Bearer fk_live_948201a8f9024c" \\
   -H "Content-Type: application/json" \\
   -d '{
-    "nin": "54928103947",
-    "generate_slip": true,
-    "slip_type": "premium"
+    "number": "12345678901",
+    "mode": "nin"
   }'`,
-        node: `const response = await fetch('https://api.fuwa.ng/v1/kyc/nin/verify', {
+        node: `const response = await fetch('https://fuwa.ng/api/v1/verifications/nin', {
   method: 'POST',
   headers: {
     'Authorization': 'Bearer fk_live_948201a8f9024c',
     'Content-Type': 'application/json'
   },
   body: JSON.stringify({
-    nin: '54928103947',
-    generate_slip: true,
-    slip_type: 'premium'
+    number: '12345678901',
+    mode: 'nin'
   })
 });
 const data = await response.json();`,
         python: `import requests
 
 response = requests.post(
-    'https://api.fuwa.ng/v1/kyc/nin/verify',
+    'https://fuwa.ng/api/v1/verifications/nin',
     headers={
         'Authorization': 'Bearer fk_live_948201a8f9024c',
         'Content-Type': 'application/json'
     },
     json={
-        'nin': '54928103947',
-        'generate_slip': True,
-        'slip_type': 'premium'
+        'number': '12345678901',
+        'mode': 'nin'
     }
 )
 data = response.json()`

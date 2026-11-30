@@ -1,54 +1,89 @@
 # Developer API Documentation & Integration Guide
 
-Welcome to the Developer API. This document provides a comprehensive guide to integrating with our platform services, including authentication flows, code examples, and SDK details.
+Welcome to the Fuwa.NG Developer API. This guide covers authentication, wallet billing, the endpoint reference and working code examples.
 
-## 1. Authentication Flow
+**Base URL:** `https://fuwa.ng/api/v1`
 
-Our API utilizes a **wallet-based authentication system** via Bearer tokens (OAuth 2.0 standard). To access any API endpoint, developers must maintain a minimum balance in their platform wallet.
+## 1. Authentication
 
-### 1.1 Generating an API Token
-You can generate a token via the dashboard or using the `/auth/token` endpoint.
+The API uses **Bearer API keys**. You apply for API access from your dashboard (regular users: Developer Portal; enrollment agents: Agency Dashboard, Developer API). Once your application is approved, generate a key. Keys look like `nx_...` and are shown only once, at creation. Store yours server-side and never expose it in browser or mobile code.
+
+Until your access is approved, authenticated calls return `403` with `error: api_access_denied` and an `access_status` field (`none`, `pending` or `rejected`).
+
+### 1.1 Generating a token programmatically
+
+You can also mint a token with your account credentials:
 
 ```bash
-curl -X POST https://api.fuwa.ng/api/v1/auth/token \
+curl -X POST https://fuwa.ng/api/v1/auth/token \
   -H "Content-Type: application/json" \
   -d '{
     "email": "developer@example.com",
     "password": "your_password",
-    "device_name": "server_1"
+    "name": "server_1"
   }'
 ```
 
-### 1.2 Using the Token
-Pass the token in the `Authorization` header for all subsequent requests:
-`Authorization: Bearer <your_token>`
+### 1.2 Using the token
 
-### 1.3 Wallet Balance Enforcement
-If your wallet balance falls below the minimum required threshold, your API key will be automatically suspended. The API will respond with HTTP `402 Payment Required` and the following message:
+Pass the token on every request:
+
+`Authorization: Bearer <redacted>`
+
+You can revoke the current token at any time with `DELETE /api/v1/auth/token`, and list your account with `GET /api/v1/me`. These housekeeping calls work at any wallet balance.
+
+### 1.3 Wallet balance enforcement
+
+Billable calls are charged to your Fuwa wallet. For billable (POST) calls, your wallet must hold at least the minimum balance (default ₦100, shown in your developer dashboard). If it does not, the API returns HTTP `402 Payment Required`:
 
 ```json
 {
   "status": false,
-  "message": "fund not sufficient",
-  "error": "fund not sufficient"
+  "message": "Insufficient wallet balance. Please fund your account to continue using the API.",
+  "error": "fund_not_sufficient",
+  "minimum": 100
 }
 ```
 
-## 2. API Endpoints Reference
+Your key is **not** suspended or revoked when this happens. Fund your wallet and retry. Read calls (GET) and token housekeeping (DELETE) are never blocked by balance.
 
-Our API follows strict RESTful design principles and enforces HTTPS.
+If a billable call fails after your wallet is debited (for example, a provider error), the debit is refunded automatically.
 
-### 2.1 Identity Verification
-- **POST /api/v1/verifications/nin**: Verify National Identity Number.
-- **POST /api/v1/verifications/bvn**: Verify Bank Verification Number.
+## 2. Endpoint Reference
 
-### 2.2 VTU & Bill Payments
-- **POST /api/v1/vtu/airtime**: Top up mobile airtime.
-- **POST /api/v1/vtu/data**: Purchase data bundles.
-- **POST /api/v1/vtu/cable**: Subscribe to Cable TV (DSTV, GOTV, etc.).
-- **POST /api/v1/vtu/electricity**: Pay prepaid or postpaid electricity bills.
+### 2.1 Account
+- **GET /api/v1/me**: Your account profile.
+- **DELETE /api/v1/auth/token**: Revoke the token used for the call.
 
-For detailed request/response schemas, please refer to the OpenAPI 3.0 specification available at `/api-docs/openapi.yaml`.
+### 2.2 Identity Verification
+- **POST /api/v1/verifications/nin**: Verify a NIN. Body: `number` and `mode` (`nin`, `phone`, or `demographic`; demographic mode also takes `firstname`, `lastname`, `dob`, `gender`).
+- **POST /api/v1/verifications/bvn**: Verify a BVN. Body: `number` and `type` (`basic` or `premium`).
+- **POST /api/v1/verifications/validation**: Submit or check an NIN validation. Body: `number`, optional `validation_reason`, `mode` (`submit` or `status`).
+- **POST /api/v1/verifications/clearance**: Submit or check an IPE clearance. Body: `tracking_id`, `mode` (`submit` or `status`). `/api/v1/verifications/ipe` is an alias.
+- **GET /api/v1/verifications/{id}**: Fetch one of your earlier verification results.
+- **GET /api/v1/verifications/nin/slip/{id}/{type}**: Download the NIN slip PDF for a result.
+- **GET /api/v1/verifications/report/{id}**: Download the verification report PDF for a result.
+
+### 2.3 VTU & Bill Payments
+
+Every purchase call must carry a unique idempotency reference: either an `Idempotency-Key` header or a `request_id` field in the body. Repeating a purchase with the same reference will not double-charge you.
+
+- **GET /api/v1/vtu/catalog/{serviceType}**: Product codes and prices for `vtu_data`, `vtu_cable_tv`, `vtu_electricity` or `vtu_epin`. Use the returned `code` values as `plan_id` or `variation_code` when buying.
+- **POST /api/v1/vtu/airtime**: Body: `network` (`MTN`, `GLO`, `AIRTEL` or `9MOBILE`), `amount` (min ₦50), `phone` (11 digits).
+- **POST /api/v1/vtu/data**: Body: `network`, `plan_id` (from the catalogue), `amount`, `phone`.
+- **POST /api/v1/vtu/cable/validate**: Body: `serviceID`, `smart_card_number`. Returns a `validation_token` valid for 15 minutes.
+- **POST /api/v1/vtu/cable**: Body: `serviceID`, `variation_code` (from the catalogue), `smart_card_number`, `amount` (min ₦100), `phone`, and the `validation_token` from the validate call.
+- **POST /api/v1/vtu/electricity/validate**: Body: `serviceID`, `variation_code` (meter type, e.g. `prepaid`), `meter_number`. Returns a `validation_token` valid for 15 minutes.
+- **POST /api/v1/vtu/electricity**: Body: `serviceID`, `variation_code`, `meter_number`, `amount` (min ₦500), `phone`, and the `validation_token` from the validate call.
+
+### 2.4 Legal Documents Catalogue
+- **GET /api/v1/legal/catalog**: All legal document types and prices.
+- **GET /api/v1/legal/catalog/{documentType}**: One document type.
+- **GET /api/v1/legal/pricing/{documentType}**: Price for one document type.
+
+A VUVAA integration group (`/api/v1/vuvaa/*`) is also available to approved accounts; see the OpenAPI specification for its operations.
+
+For full request and response schemas, use the OpenAPI 3.0 specification at `/api-docs/openapi.yaml`, the documentation page in your dashboard, or the downloadable Postman collection.
 
 ## 3. Code Examples
 
@@ -56,7 +91,7 @@ For detailed request/response schemas, please refer to the OpenAPI 3.0 specifica
 ```python
 import requests
 
-url = "https://api.fuwa.ng/api/v1/vtu/airtime"
+url = "https://fuwa.ng/api/v1/vtu/airtime"
 headers = {
     "Authorization": "Bearer YOUR_API_TOKEN",
     "Content-Type": "application/json"
@@ -64,7 +99,8 @@ headers = {
 payload = {
     "network": "MTN",
     "amount": 1000,
-    "phone": "08012345678"
+    "phone": "08012345678",
+    "request_id": "order-1001"
 }
 
 response = requests.post(url, json=payload, headers=headers)
@@ -77,10 +113,11 @@ const axios = require('axios');
 
 async function buyAirtime() {
   try {
-    const response = await axios.post('https://api.fuwa.ng/api/v1/vtu/airtime', {
+    const response = await axios.post('https://fuwa.ng/api/v1/vtu/airtime', {
       network: 'MTN',
       amount: 1000,
-      phone: '08012345678'
+      phone: '08012345678',
+      request_id: 'order-1001'
     }, {
       headers: {
         'Authorization': 'Bearer YOUR_API_TOKEN'
@@ -89,7 +126,7 @@ async function buyAirtime() {
     console.log(response.data);
   } catch (error) {
     if (error.response && error.response.status === 402) {
-      console.error("Error: fund not sufficient");
+      console.error("Error: fund_not_sufficient - fund your wallet and retry");
     }
   }
 }
@@ -102,13 +139,14 @@ buyAirtime();
 $ch = curl_init();
 
 curl_setopt_array($ch, [
-    CURLOPT_URL => "https://api.fuwa.ng/api/v1/vtu/airtime",
+    CURLOPT_URL => "https://fuwa.ng/api/v1/vtu/airtime",
     CURLOPT_RETURNTRANSFER => true,
     CURLOPT_POST => true,
     CURLOPT_POSTFIELDS => json_encode([
         "network" => "MTN",
         "amount" => 1000,
-        "phone" => "08012345678"
+        "phone" => "08012345678",
+        "request_id" => "order-1001"
     ]),
     CURLOPT_HTTPHEADER => [
         "Authorization: Bearer YOUR_API_TOKEN",
@@ -121,23 +159,21 @@ curl_close($ch);
 echo $response;
 ```
 
-## 4. SDK Availability
+## 4. SDKs
 
-We provide official SDKs to accelerate your integration:
-- **PHP SDK**: Available via Composer (`composer require fuwang/sdk-php`)
-- **Node.js SDK**: Available via NPM (`npm install @fuwang/sdk-node`)
-- **Python SDK**: Available via Pip (`pip install fuwang-sdk`)
-
-Each SDK automatically handles token management, retries, and rate limit tracking.
+There are no official SDK packages yet. Integrate with plain HTTPS requests from any language, and use the OpenAPI specification or the Postman collection from your developer dashboard to generate a client in your toolchain if you want one.
 
 ## 5. Best Practices & Error Handling
 
-1. **Rate Limiting**: Our API allows 60 requests per minute by default. If exceeded, a `429 Too Many Requests` status is returned.
-2. **HTTPS**: All traffic must be sent over HTTPS. Non-HTTPS requests are rejected.
-3. **HTTP Status Codes**:
+1. **Rate limiting**: 60 requests per minute per token by default. Responses carry `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset` headers. Exceeding the limit returns `429 Too Many Requests`.
+2. **Idempotency**: Always send a unique `request_id` (or `Idempotency-Key` header) on purchase calls, and reuse the same reference when retrying a timed-out request.
+3. **HTTPS**: Send all traffic over HTTPS.
+4. **HTTP status codes**:
    - `200 OK`: Success
-   - `400 Bad Request`: Validation error
-   - `401 Unauthorized`: Invalid or missing token
-   - `402 Payment Required`: "fund not sufficient"
-   - `429 Too Many Requests`: Rate limit exceeded
-   - `500 Internal Server Error`: Platform error
+   - `401 Unauthorized`: Missing, invalid, revoked or expired token
+   - `402 Payment Required`: Wallet below the minimum for a billable call (`fund_not_sufficient`)
+   - `403 Forbidden`: API access not approved (`api_access_denied`), an endpoint is disabled, or the record belongs to another account
+   - `404 Not Found`: Unknown record or document type
+   - `422 Unprocessable Entity`: Validation failed; the response lists the offending fields
+   - `429 Too Many Requests`: Rate limit exceeded, or the same verification is already in progress
+   - `503 Service Unavailable`: No active provider for the requested verification

@@ -30,12 +30,11 @@ class ApiRateLimit
         $window = now()->format('YmdHi');
         $key = 'api_rl:' . $token->id . ':' . $window;
 
-        // Atomic increment — always set a TTL on first write to prevent immortal keys
+        // Create the window key atomically with a TTL, then increment.
+        // (Increment-then-put reset the count back to 1 on the first
+        // request of a window and could undercount under concurrency.)
+        Cache::add($key, 0, 120);
         $count = Cache::increment($key);
-        if ($count === 1) {
-            // 2-minute TTL ensures the window always expires even under concurrent load
-            Cache::put($key, 1, 120);
-        }
 
         if ($count > $limit) {
             throw new TooManyRequestsHttpException(60, 'Rate limit exceeded.');

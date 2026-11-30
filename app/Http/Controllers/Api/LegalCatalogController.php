@@ -30,6 +30,7 @@ class LegalCatalogController extends Controller
         }
 
         return response()->json([
+            'status' => true,
             'success' => true,
             'data' => $out,
         ]);
@@ -39,10 +40,11 @@ class LegalCatalogController extends Controller
     {
         $d = $catalog->findByType($documentType);
         if (!$d) {
-            return response()->json(['success' => false, 'message' => 'Unknown document type.'], 404);
+            return response()->json(['status' => false, 'success' => false, 'message' => 'Unknown document type.'], 404);
         }
 
         return response()->json([
+            'status' => true,
             'success' => true,
             'data' => [
                 'document_type' => $d->document_type,
@@ -58,10 +60,11 @@ class LegalCatalogController extends Controller
     {
         $d = $catalog->findByType($documentType);
         if (!$d) {
-            return response()->json(['success' => false, 'message' => 'Unknown document type.'], 404);
+            return response()->json(['status' => false, 'success' => false, 'message' => 'Unknown document type.'], 404);
         }
 
         return response()->json([
+            'status' => true,
             'success' => true,
             'data' => [
                 'document_type' => $d->document_type,
