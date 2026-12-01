@@ -125,7 +125,7 @@
                             </div>
                             <div>
                                 <h5 class="h6 font-weight-bold text-white mb-1">Lost or Forgotten BVN Retrieval</h5>
-                                <p class="text-white-50 small mb-0">Send a phone number with the account owner's full name to retrieve the linked BVN. Most requests resolve within 24 hours.</p>
+                                <p class="text-white-50 small mb-0">Send a phone number with the account owner's full name to retrieve the linked BVN. {{ ($retrievalMode ?? 'instant') === 'async' ? 'Most requests resolve within 24 hours.' : 'Most searches return the BVN within seconds.' }}</p>
                             </div>
                         </div>
                         <div class="d-flex align-items-center gap-3">

@@ -66,7 +66,9 @@ class PollBvnRetrievalCommand extends Command
             }
 
             try {
-                $statusRes = $client->checkBvnRetrievalStatus($txToCheck);
+                $statusRes = DataVerifyClient::isInstantBvnTransactionId($txToCheck)
+                    ? $client->checkBvnRetrievalInstantStatus($txToCheck)
+                    : $client->checkBvnRetrievalStatus($txToCheck);
 
                 if ($statusRes['status'] === 'completed' && !empty($statusRes['bvn'])) {
                     $bvn = (string) $statusRes['bvn'];

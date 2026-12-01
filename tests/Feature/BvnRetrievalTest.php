@@ -34,6 +34,11 @@ class BvnRetrievalTest extends TestCase
         ]);
 
         SystemSetting::set('bvn_retrieval_price', 800);
+
+        // This file covers the legacy queued flow. The instant flow
+        // is the default since 2026-12-01 and has its own test file
+        // (BvnRetrievalInstantTest).
+        SystemSetting::set('bvn_retrieval_mode', 'async');
     }
 
     public function test_user_can_view_bvn_page_with_retrieval_tab(): void

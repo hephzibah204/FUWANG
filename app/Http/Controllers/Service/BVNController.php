@@ -71,9 +71,13 @@ class BVNController extends Controller
             'retrieval' => \App\Models\SystemSetting::get('bvn_retrieval_price', 800),
         ];
 
+        $retrievalMode = strtolower((string) \App\Models\SystemSetting::get('bvn_retrieval_mode', 'instant')) === 'async'
+            ? 'async'
+            : 'instant';
+
         return view('services.identity.bvn', compact(
-            'bvnProviders', 'matchProviders', 'combinedProviders', 
-            'apiCenter', 'myResults', 'retrievalRequests', 'prices'
+            'bvnProviders', 'matchProviders', 'combinedProviders',
+            'apiCenter', 'myResults', 'retrievalRequests', 'prices', 'retrievalMode'
         ));
     }
 
@@ -538,7 +542,12 @@ class BVNController extends Controller
     }
 
     /**
-     * Submit BVN Retrieval Request (Async 24h SLA)
+     * Submit BVN Retrieval Request.
+     *
+     * Default mode is "instant" (SystemSetting bvn_retrieval_mode):
+     * one synchronous DataVerify call returns the BVN in seconds.
+     * Setting the mode to "async" restores the original queued flow
+     * (submit now, poll for up to 24 hours).
      */
     public function submitRetrieval(Request $request)
     {
@@ -588,6 +597,14 @@ class BVNController extends Controller
                     ?? CustomApi::where('provider_identifier', 'like', '%dataverify%')->where('status', true)->first();
 
                 $client = new DataVerifyClient($provider);
+
+                // Instant mode (default): the BVN comes back in the
+                // same call. The queued flow below stays available by
+                // setting bvn_retrieval_mode to "async".
+                if (strtolower((string) \App\Models\SystemSetting::get('bvn_retrieval_mode', 'instant')) !== 'async') {
+                    return $this->submitRetrievalInstant($client, $txId, $phone, $fullName, $dob, $user, $price);
+                }
+
                 $submitRes = $client->submitBvnRetrieval($phone, $fullName, $dob);
 
                 if (!$submitRes['ok']) {
@@ -649,6 +666,118 @@ class BVNController extends Controller
     }
 
     /**
+     * Instant-mode BVN retrieval, run inside the PaidActionService
+     * debit. Returning normally keeps the payment; throwing refunds
+     * the wallet automatically, so the "not found" branch records
+     * the refunded request first and then throws, exactly mirroring
+     * how the poller settles a not-found queued request.
+     */
+    private function submitRetrievalInstant(DataVerifyClient $client, string $txId, string $phone, string $fullName, ?string $dob, $user, float $price): array
+    {
+        $res = $client->retrieveBvnInstant($phone, $fullName);
+        $providerTxId = $res['provider_transaction_id'] ?? null;
+
+        if (($res['status'] ?? null) === 'completed' && !empty($res['bvn'])) {
+            $bvn = (string) $res['bvn'];
+
+            $retrieval = BvnRetrievalRequest::create([
+                'user_id' => $user->id,
+                'phone_number' => $phone,
+                'full_name' => $fullName,
+                'dob' => $dob,
+                'transaction_id' => $txId,
+                'provider_transaction_id' => $providerTxId,
+                'provider' => 'dataverify',
+                'amount' => $price,
+                'status' => 'completed',
+                'retrieved_bvn' => $bvn,
+                'completed_at' => now(),
+                'provider_response' => $res['data'] ?? [],
+            ]);
+
+            try {
+                app(VerificationResultService::class)->create(
+                    $user,
+                    'bvn_retrieval',
+                    $bvn,
+                    'DataVerify BVN Retrieval',
+                    array_merge((array) ($res['data'] ?? []), [
+                        'phone_number' => $phone,
+                        'full_name' => $fullName,
+                        'dob' => $dob,
+                        'bvn' => $bvn,
+                    ]),
+                    'success',
+                    'BVNRET'
+                );
+            } catch (\Throwable $e) {
+                Log::warning('Failed creating vault record for instant BVN retrieval: ' . $e->getMessage());
+            }
+
+            return [
+                'retrieval_id' => $retrieval->id,
+                'transaction_id' => $txId,
+                'provider_transaction_id' => $providerTxId,
+                'phone_number' => $phone,
+                'full_name' => $fullName,
+                'bvn' => $bvn,
+                'state' => 'completed',
+                'message' => "BVN successfully retrieved: {$bvn}! It has also been saved to your vault.",
+            ];
+        }
+
+        if (($res['status'] ?? null) === 'not_found') {
+            BvnRetrievalRequest::create([
+                'user_id' => $user->id,
+                'phone_number' => $phone,
+                'full_name' => $fullName,
+                'dob' => $dob,
+                'transaction_id' => $txId,
+                'provider_transaction_id' => $providerTxId,
+                'provider' => 'dataverify',
+                'amount' => $price,
+                'status' => 'refunded',
+                'failure_reason' => $res['message'] ?? 'BVN record not found for this phone and name.',
+                'refunded_at' => now(),
+                'provider_response' => $res['data'] ?? [],
+            ]);
+
+            throw new \Exception('No BVN was found for this phone number and name. The payment has been refunded to your wallet.');
+        }
+
+        if (($res['status'] ?? null) === 'pending' && $providerTxId) {
+            $retrieval = BvnRetrievalRequest::create([
+                'user_id' => $user->id,
+                'phone_number' => $phone,
+                'full_name' => $fullName,
+                'dob' => $dob,
+                'transaction_id' => $txId,
+                'provider_transaction_id' => $providerTxId,
+                'provider' => 'dataverify',
+                'amount' => $price,
+                'status' => 'pending',
+                'provider_response' => $res['data'] ?? [],
+            ]);
+
+            return [
+                'retrieval_id' => $retrieval->id,
+                'transaction_id' => $txId,
+                'provider_transaction_id' => $providerTxId,
+                'phone_number' => $phone,
+                'full_name' => $fullName,
+                'state' => 'pending',
+                'message' => 'Your BVN search is still finishing at the provider. It completes automatically, usually within a few minutes. Check back shortly to view your result.',
+            ];
+        }
+
+        // Provider error (unavailable, insufficient provider balance,
+        // bad key) or a pending answer with nothing to poll: refund
+        // via the PaidActionService exception path, leaving no
+        // dangling request behind.
+        throw new \Exception($res['message'] ?? 'BVN Retrieval submission failed.');
+    }
+
+    /**
      * Check Status of a BVN Retrieval Request
      */
     public function checkRetrievalStatus(Request $request, $id)
@@ -686,7 +815,9 @@ class BVNController extends Controller
             ?? CustomApi::where('provider_identifier', 'like', '%dataverify%')->where('status', true)->first();
 
         $client = new DataVerifyClient($provider);
-        $statusRes = $client->checkBvnRetrievalStatus($providerTxId);
+        $statusRes = DataVerifyClient::isInstantBvnTransactionId($providerTxId)
+            ? $client->checkBvnRetrievalInstantStatus($providerTxId)
+            : $client->checkBvnRetrievalStatus($providerTxId);
 
         if ($statusRes['status'] === 'completed' && !empty($statusRes['bvn'])) {
             $bvn = $statusRes['bvn'];
@@ -770,7 +901,7 @@ class BVNController extends Controller
         }
 
         // Still pending
-        $pendingMsg = 'Your BVN retrieval request is still being processed by the provider (usually completed within 24 hours). Please check back soon.';
+        $pendingMsg = 'Your BVN retrieval request is still being processed by the provider. Please check back soon.';
         if ($expectsJson) {
             return response()->json([
                 'status' => true,

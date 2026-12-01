@@ -476,6 +476,316 @@ class DataVerifyClient
         ];
     }
 
+    /**
+     * Instant BVN retrieval transaction ids are prefixed IBVN by
+     * DataVerify (the queued endpoint uses BVNR), which is how the
+     * poller and the status check know which status endpoint a
+     * pending request belongs to.
+     */
+    public static function isInstantBvnTransactionId(?string $transactionId): bool
+    {
+        return is_string($transactionId) && str_starts_with($transactionId, 'IBVN');
+    }
+
+    /**
+     * Instant BVN Retrieval (DataVerify, launched 2026-12-01).
+     *
+     * One synchronous call: send the phone number and the owner's
+     * name, get the full BVN record back in the same response,
+     * usually within seconds. DataVerify charges only when a BVN is
+     * found; a miss is refunded inside the same reply. Rarely the
+     * search is still finishing (request_status "pending") — the
+     * transaction id can then be resolved through
+     * checkBvnRetrievalInstantStatus().
+     *
+     * Returns the platform-normalized shape:
+     * ['ok', 'status' => completed|not_found|pending|error, 'bvn',
+     *  'refund', 'message', 'data', 'provider_transaction_id', 'charged']
+     */
+    public function retrieveBvnInstant(string $phone, string $name, string $slipType = 'none'): array
+    {
+        $url = $this->resolveBvnRetrievalInstantEndpoint();
+        $apiKey = $this->apiKey();
+        if ($apiKey === '') {
+            return [
+                'ok' => false,
+                'status' => 'error',
+                'bvn' => null,
+                'refund' => false,
+                'provider_transaction_id' => null,
+                'charged' => null,
+                'message' => 'DataVerify API key is missing.',
+                'data' => [],
+            ];
+        }
+
+        $headers = is_array($this->provider?->headers) ? $this->provider->headers : [];
+        $headers['Content-Type'] = $headers['Content-Type'] ?? 'application/json';
+
+        $payload = [
+            'api_key' => $apiKey,
+            'phone' => trim($phone),
+            'name' => trim($name),
+        ];
+        if ($slipType !== '' && $slipType !== 'none') {
+            $payload['slip_type'] = $slipType;
+        }
+
+        // The vendor's own example allows 90s: the answer is normally
+        // back in 2-3 seconds, but a premature client timeout would
+        // leave the charge state unknown, so never go below that.
+        $timeout = max(90, (int) ($this->provider?->timeout_seconds ?: 0));
+
+        try {
+            $res = Http::timeout($timeout)
+                ->acceptJson()
+                ->asJson()
+                ->withHeaders($headers)
+                ->post($url, $payload);
+        } catch (\Throwable $e) {
+            Log::error('DataVerify Instant BVN Retrieval network error', [
+                'url' => $url,
+                'error' => $e->getMessage(),
+            ]);
+
+            return [
+                'ok' => false,
+                'status' => 'error',
+                'bvn' => null,
+                'refund' => false,
+                'provider_transaction_id' => null,
+                'charged' => null,
+                'message' => 'Network error connecting to DataVerify BVN Retrieval service: ' . $e->getMessage(),
+                'data' => [],
+            ];
+        }
+
+        $json = $res->json();
+        if (!is_array($json)) {
+            Log::warning('DataVerify Instant BVN Retrieval invalid response', [
+                'status' => $res->status(),
+                'url' => $url,
+                'body' => $res->body(),
+            ]);
+
+            return [
+                'ok' => false,
+                'status' => 'error',
+                'bvn' => null,
+                'refund' => false,
+                'provider_transaction_id' => null,
+                'charged' => null,
+                'message' => 'Invalid response from DataVerify BVN Retrieval service.',
+                'data' => [],
+            ];
+        }
+
+        return $this->normalizeInstantBvnResponse($json, $res->status());
+    }
+
+    /**
+     * Status check for an Instant BVN Retrieval that came back
+     * "pending" (free; same response shape as the retrieve call).
+     * Transient failures degrade to "pending" so pollers keep the
+     * request alive instead of resolving it on a network blip,
+     * mirroring checkBvnRetrievalStatus().
+     */
+    public function checkBvnRetrievalInstantStatus(string $transactionId, string $slipType = 'none'): array
+    {
+        $url = $this->resolveBvnRetrievalInstantStatusEndpoint();
+        $apiKey = $this->apiKey();
+        if ($apiKey === '') {
+            return [
+                'ok' => false,
+                'status' => 'error',
+                'bvn' => null,
+                'message' => 'DataVerify API key is missing.',
+                'data' => [],
+            ];
+        }
+
+        $headers = is_array($this->provider?->headers) ? $this->provider->headers : [];
+        $headers['Content-Type'] = $headers['Content-Type'] ?? 'application/json';
+
+        $payload = [
+            'api_key' => $apiKey,
+            'transaction_id' => trim($transactionId),
+        ];
+        if ($slipType !== '' && $slipType !== 'none') {
+            $payload['slip_type'] = $slipType;
+        }
+
+        $timeout = (int) ($this->provider?->timeout_seconds ?: 60);
+
+        try {
+            $res = Http::timeout($timeout)
+                ->acceptJson()
+                ->asJson()
+                ->withHeaders($headers)
+                ->post($url, $payload);
+        } catch (\Throwable $e) {
+            Log::error('DataVerify Instant BVN Retrieval status check network error', [
+                'url' => $url,
+                'tx_id' => $transactionId,
+                'error' => $e->getMessage(),
+            ]);
+
+            return [
+                'ok' => false,
+                'status' => 'pending',
+                'bvn' => null,
+                'message' => 'Unable to reach provider to check status: ' . $e->getMessage(),
+                'data' => [],
+            ];
+        }
+
+        $json = $res->json();
+        if (!is_array($json)) {
+            return [
+                'ok' => false,
+                'status' => 'pending',
+                'bvn' => null,
+                'message' => 'Invalid response from provider',
+                'data' => [],
+            ];
+        }
+
+        $normalized = $this->normalizeInstantBvnResponse($json, $res->status());
+
+        // A hard error on a status check is not a resolution: keep
+        // the request pending so a later poll can settle it.
+        if ($normalized['status'] === 'error') {
+            $normalized['status'] = 'pending';
+            $normalized['ok'] = false;
+        }
+
+        return $normalized;
+    }
+
+    /**
+     * Map an Instant BVN Retrieval response (retrieve or status
+     * call — same shape) onto the normalized array the rest of the
+     * platform already consumes.
+     */
+    private function normalizeInstantBvnResponse(array $json, int $httpStatus): array
+    {
+        $transactionId = isset($json['transaction_id']) ? (string) $json['transaction_id'] : null;
+        $requestStatus = strtolower((string) ($json['request_status'] ?? ''));
+        $message = (string) ($json['message'] ?? $json['detail'] ?? '');
+        $userData = is_array($json['user_data'] ?? null) ? $json['user_data'] : [];
+        $bvn = isset($userData['bvn']) ? trim((string) $userData['bvn']) : '';
+        $charged = array_key_exists('charged', $json) ? (bool) $json['charged'] : null;
+
+        $base = [
+            'bvn' => null,
+            'refund' => false,
+            'provider_transaction_id' => $transactionId,
+            'charged' => $charged,
+            'message' => $message,
+            'data' => !empty($userData) ? $userData : $json,
+        ];
+
+        if ($requestStatus === 'completed' && strlen($bvn) === 11) {
+            return array_merge($base, [
+                'ok' => true,
+                'status' => 'completed',
+                'bvn' => $bvn,
+                'message' => $message ?: 'BVN retrieved successfully.',
+            ]);
+        }
+
+        if ($requestStatus === 'failed' || ($json['refunded'] ?? false) === true) {
+            return array_merge($base, [
+                'ok' => false,
+                'status' => 'not_found',
+                'refund' => true,
+                'message' => $message ?: 'No BVN is linked to this phone number and name.',
+            ]);
+        }
+
+        // 409 = the same phone is already being searched on this key
+        // (already_open): not charged again, and the in-flight
+        // transaction id is returned so the request can be polled.
+        if ($requestStatus === 'pending' || $httpStatus === 409) {
+            return array_merge($base, [
+                'ok' => true,
+                'status' => 'pending',
+                'message' => $message ?: 'BVN retrieval is currently in progress.',
+            ]);
+        }
+
+        if ($httpStatus >= 400) {
+            Log::warning('DataVerify Instant BVN Retrieval HTTP failed', [
+                'status' => $httpStatus,
+                'body' => $json,
+            ]);
+
+            return array_merge($base, [
+                'ok' => false,
+                'status' => 'error',
+                'message' => $message ?: 'DataVerify BVN Retrieval failed with HTTP status ' . $httpStatus,
+            ]);
+        }
+
+        return array_merge($base, [
+            'ok' => true,
+            'status' => 'pending',
+            'message' => $message ?: 'BVN retrieval is currently in progress.',
+        ]);
+    }
+
+    public function resolveBvnRetrievalInstantEndpoint(): string
+    {
+        $configured = trim((string) (
+            \App\Models\SystemSetting::get('dataverify_endpoint_bvn_retrieval_instant')
+            ?? $this->apiCenterEndpointValue('dataverify_endpoint_bvn_retrieval_instant')
+            ?? ''
+        ));
+
+        if ($configured !== '') {
+            return self::normalizeDomain($configured);
+        }
+
+        return 'https://dataverify.org/api/developers/bvn_retrieval_instant.php';
+    }
+
+    public function resolveBvnRetrievalInstantStatusEndpoint(): string
+    {
+        $configured = trim((string) (
+            \App\Models\SystemSetting::get('dataverify_endpoint_bvn_retrieval_instant_status')
+            ?? $this->apiCenterEndpointValue('dataverify_endpoint_bvn_retrieval_instant_status')
+            ?? ''
+        ));
+
+        if ($configured !== '') {
+            return self::normalizeDomain($configured);
+        }
+
+        return 'https://dataverify.org/api/developers/bvn_retrieval_instant_status.php';
+    }
+
+    /**
+     * Read an endpoint override from the api_centers table when the
+     * column exists. The instant-retrieval override columns are not
+     * part of the original api_centers schema, so querying them
+     * unconditionally would throw; SystemSetting is the primary
+     * override route for these endpoints.
+     */
+    private function apiCenterEndpointValue(string $column): ?string
+    {
+        try {
+            if (!\Illuminate\Support\Facades\Schema::hasColumn('api_centers', $column)) {
+                return null;
+            }
+
+            $value = ApiCenter::query()->value($column);
+
+            return $value !== null ? (string) $value : null;
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
     public function resolveBvnRetrievalEndpoint(): string
     {
         $configured = trim((string) (
