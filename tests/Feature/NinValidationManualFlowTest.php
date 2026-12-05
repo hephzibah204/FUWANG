@@ -206,7 +206,7 @@ class NinValidationManualFlowTest extends TestCase
         $response->assertOk();
         $response->assertJson([
             'status' => true,
-            'provider' => 'Robosttech',
+            'provider' => 'Band 3',
             'data' => [
                 'nin' => '12345678901',
                 'status' => 'waiting_for_review',

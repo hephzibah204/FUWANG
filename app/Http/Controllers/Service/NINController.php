@@ -741,7 +741,7 @@ class NINController extends Controller
         }
 
         if (! is_array($json)) {
-            return ['status' => false, 'message' => 'RobostTech returned invalid response.'];
+            return ['status' => false, 'message' => 'The verification service returned an invalid response.'];
         }
 
         $statusVal = strtolower((string) ($json['status'] ?? ''));
@@ -751,7 +751,7 @@ class NINController extends Controller
             || ($json['personalized'] ?? false) === true
             || $statusVal === 'success' || $statusVal === 'true' || $statusVal === 'ok' || $statusVal === 'completed';
         if (! $looksSuccessful && (isset($json['status']) || isset($json['success']))) {
-            $failureMsg = is_string($json['message'] ?? null) ? (string) $json['message'] : 'RobostTech verification was not successful.';
+            $failureMsg = is_string($json['message'] ?? null) ? (string) $json['message'] : 'Verification was not successful.';
             return [
                 'status' => false,
                 'message' => $failureMsg,

@@ -405,12 +405,12 @@ class SmartSwitcherService
                 $txId = (string) ($request->input('transaction_id') ?: $request->input('reference_id') ?: '');
                 $res = $client->checkPersonalizationStatus($trackingId, $txId ?: null);
             } else {
-                return ['status' => false, 'message' => "Mode [{$mode}] not supported by DataVerify."];
+                return ['status' => false, 'message' => "Mode [{$mode}] is not supported."];
             }
 
             return [
                 'status' => $res['ok'] ?? false,
-                'message' => $res['message'] ?? 'DataVerify response error',
+                'message' => $res['message'] ?? 'Verification service response error',
                 'data' => $res['data'] ?? [],
                 'provider' => $provider->name,
             ];
@@ -551,7 +551,7 @@ class SmartSwitcherService
             || $st === 'success' || $st === 'true' || $st === 'ok' || $st === 'completed' || ($json['status'] ?? null) === true;
 
         if (!$ok) {
-            return ['status' => false, 'message' => (string) ($json['message'] ?? 'RobostTech verification failed')];
+            return ['status' => false, 'message' => (string) ($json['message'] ?? 'Verification failed')];
         }
 
         return [
@@ -569,7 +569,7 @@ class SmartSwitcherService
     {
         $apiKey = $provider->api_key ?: env('VERIFYME_API_KEY') ?: SystemSetting::get('verifyme_api_key');
         if (empty($apiKey)) {
-            return ['status' => false, 'message' => 'VerifyMe API key is not configured.'];
+            return ['status' => false, 'message' => 'Verification service is not configured.'];
         }
 
         $url = (string) $provider->endpoint;
@@ -598,14 +598,14 @@ class SmartSwitcherService
 
         $json = $res->json();
         if (!$res->successful() || !is_array($json)) {
-            return ['status' => false, 'message' => is_array($json) ? ($json['message'] ?? 'VerifyMe request failed') : 'VerifyMe HTTP ' . $res->status()];
+            return ['status' => false, 'message' => is_array($json) ? ($json['message'] ?? 'Verification request failed') : 'Verification service HTTP ' . $res->status()];
         }
 
         $st = strtolower((string) ($json['status'] ?? ''));
         $ok = $st === 'success' || ($json['status'] ?? null) === true;
 
         if (!$ok) {
-            return ['status' => false, 'message' => (string) ($json['message'] ?? 'VerifyMe verification failed')];
+            return ['status' => false, 'message' => (string) ($json['message'] ?? 'Verification failed')];
         }
 
         return [

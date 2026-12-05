@@ -331,11 +331,11 @@ class VerificationController extends Controller
         if (! $res->successful()) {
             return [
                 'status' => false,
-                'message' => (is_array($json) ? ($json['message'] ?? $json['detail'] ?? null) : null) ?: 'RobostTech verification failed.',
+                'message' => (is_array($json) ? ($json['message'] ?? $json['detail'] ?? null) : null) ?: 'Verification failed.',
             ];
         }
         if (! is_array($json)) {
-            return ['status' => false, 'message' => 'RobostTech returned invalid response.'];
+            return ['status' => false, 'message' => 'The verification service returned an invalid response.'];
         }
 
         $statusVal = strtolower((string) ($json['status'] ?? ''));
@@ -344,7 +344,7 @@ class VerificationController extends Controller
             || ($json['approved'] ?? false) === true
             || in_array($statusVal, ['success', 'true', 'ok', 'completed', '1'], true);
         if (! $looksSuccessful && (isset($json['status']) || isset($json['success']))) {
-            return ['status' => false, 'message' => (string) ($json['message'] ?? 'RobostTech verification was not successful.')];
+            return ['status' => false, 'message' => (string) ($json['message'] ?? 'Verification was not successful.')];
         }
 
         return [

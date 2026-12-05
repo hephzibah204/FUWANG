@@ -82,7 +82,7 @@ class DataVerifyClient
     public function verify(string $mode, array $input, ?string $requestedType = null): array
     {
         if (!in_array($mode, ['nin', 'phone', 'demographic', 'tracking', 'tid'], true)) {
-            return ['ok' => false, 'message' => 'Selected mode is not supported by DataVerify.', 'data' => []];
+            return ['ok' => false, 'message' => 'Selected mode is not supported.', 'data' => []];
         }
 
         $configuredEndpoint = (string) $this->provider->endpoint;
@@ -91,7 +91,7 @@ class DataVerifyClient
 
         $apiKey = $this->apiKey();
         if ($apiKey === '') {
-            return ['ok' => false, 'message' => 'DataVerify API key is missing.', 'data' => []];
+            return ['ok' => false, 'message' => 'Verification service is not configured.', 'data' => []];
         }
 
         $headers = is_array($this->provider->headers) ? $this->provider->headers : [];
@@ -124,7 +124,7 @@ class DataVerifyClient
 
         if (!$res->successful()) {
             $message = (is_array($json) ? ($json['message'] ?? $json['detail'] ?? null) : null)
-                ?: 'DataVerify verification failed.';
+                ?: 'Verification failed.';
 
             Log::warning('DataVerify NIN call failed', [
                 'provider_id' => $this->provider->id,
@@ -143,14 +143,14 @@ class DataVerifyClient
         }
 
         if (!is_array($json)) {
-            return ['ok' => false, 'message' => 'DataVerify returned invalid response.', 'data' => []];
+            return ['ok' => false, 'message' => 'The verification service returned an invalid response.', 'data' => []];
         }
 
         $statusVal = strtolower((string) ($json['status'] ?? ''));
         $responseCode = (string) ($json['response_code'] ?? '');
         $looksSuccessful = $statusVal === 'success' || $statusVal === 'true' || $responseCode === '00' || $responseCode === '0';
         if (!$looksSuccessful) {
-            $message = (string) ($json['message'] ?? 'DataVerify verification was not successful.');
+            $message = (string) ($json['message'] ?? 'Verification was not successful.');
 
             return [
                 'ok' => false,
@@ -176,7 +176,7 @@ class DataVerifyClient
         $url = $this->resolveBvnEndpoint((string) $this->provider->endpoint, $path);
         $apiKey = $this->apiKey();
         if ($apiKey === '') {
-            return ['ok' => false, 'message' => 'DataVerify API key is missing.', 'data' => []];
+            return ['ok' => false, 'message' => 'Verification service is not configured.', 'data' => []];
         }
 
         $headers = is_array($this->provider->headers) ? $this->provider->headers : [];
@@ -204,13 +204,13 @@ class DataVerifyClient
 
             return [
                 'ok' => false,
-                'message' => (is_array($json) ? ($json['message'] ?? $json['detail'] ?? null) : null) ?: 'DataVerify BVN verification failed.',
+                'message' => (is_array($json) ? ($json['message'] ?? $json['detail'] ?? null) : null) ?: 'BVN verification failed.',
                 'data' => is_array($json) ? $json : [],
             ];
         }
 
         if (!is_array($json)) {
-            return ['ok' => false, 'message' => 'DataVerify returned invalid response.', 'data' => []];
+            return ['ok' => false, 'message' => 'The verification service returned an invalid response.', 'data' => []];
         }
 
         $statusVal = strtolower((string) ($json['status'] ?? ''));
@@ -219,7 +219,7 @@ class DataVerifyClient
         if (!$looksSuccessful) {
             return [
                 'ok' => false,
-                'message' => (string) ($json['message'] ?? 'DataVerify BVN verification was not successful.'),
+                'message' => (string) ($json['message'] ?? 'BVN verification was not successful.'),
                 'data' => $json,
             ];
         }
@@ -247,7 +247,7 @@ class DataVerifyClient
             return [
                 'ok' => false,
                 'provider_transaction_id' => null,
-                'message' => 'DataVerify API key is missing.',
+                'message' => 'Verification service is not configured.',
                 'data' => [],
             ];
         }
@@ -285,7 +285,7 @@ class DataVerifyClient
             return [
                 'ok' => false,
                 'provider_transaction_id' => null,
-                'message' => 'Network error connecting to DataVerify BVN Retrieval service: ' . $e->getMessage(),
+                'message' => 'Network error connecting to the BVN retrieval service: ' . $e->getMessage(),
                 'data' => [],
             ];
         }
@@ -294,7 +294,7 @@ class DataVerifyClient
 
         if (!$res->successful()) {
             $message = (is_array($json) ? ($json['message'] ?? $json['detail'] ?? null) : null)
-                ?: 'DataVerify BVN retrieval submission failed with HTTP status ' . $res->status();
+                ?: 'BVN retrieval submission failed with HTTP status ' . $res->status();
 
             Log::warning('DataVerify BVN retrieval submission HTTP failed', [
                 'status' => $res->status(),
@@ -315,7 +315,7 @@ class DataVerifyClient
             return [
                 'ok' => false,
                 'provider_transaction_id' => null,
-                'message' => 'DataVerify returned an invalid response.',
+                'message' => 'The verification service returned an invalid response.',
                 'data' => [],
             ];
         }
@@ -326,7 +326,7 @@ class DataVerifyClient
             || in_array($responseCode, ['00', '0', '01'], true);
 
         if (!$looksSuccessful) {
-            $message = (string) ($json['message'] ?? 'DataVerify BVN retrieval submission failed.');
+            $message = (string) ($json['message'] ?? 'BVN retrieval submission failed.');
 
             return [
                 'ok' => false,
@@ -367,7 +367,7 @@ class DataVerifyClient
                 'ok' => false,
                 'status' => 'error',
                 'bvn' => null,
-                'message' => 'DataVerify API key is missing.',
+                'message' => 'Verification service is not configured.',
                 'data' => [],
             ];
         }
@@ -523,7 +523,7 @@ class DataVerifyClient
                 'tracking_id' => $trackingId,
                 'transaction_id' => null,
                 'price' => null,
-                'message' => 'DataVerify API key is missing.',
+                'message' => 'Verification service is not configured.',
                 'data' => [],
             ];
         }
@@ -553,14 +553,14 @@ class DataVerifyClient
                 'tracking_id' => $trackingId,
                 'transaction_id' => null,
                 'price' => null,
-                'message' => 'Connection to DataVerify failed: ' . $e->getMessage(),
+                'message' => 'Connection to the verification service failed: ' . $e->getMessage(),
                 'data' => [],
             ];
         }
 
         $json = $res->json();
         if (!$res->successful() || !is_array($json)) {
-            $msg = is_array($json) ? ($json['message'] ?? $json['detail'] ?? 'DataVerify personalization submission failed.') : ('HTTP ' . $res->status());
+            $msg = is_array($json) ? ($json['message'] ?? $json['detail'] ?? 'Personalization submission failed.') : ('HTTP ' . $res->status());
             return [
                 'ok' => false,
                 'status' => 'failed',
@@ -578,7 +578,7 @@ class DataVerifyClient
             || strtolower((string) ($json['request_status'] ?? '')) === 'pending';
 
         if (!$isAccepted) {
-            $msg = (string) ($json['message'] ?? $json['detail'] ?? 'DataVerify personalization request rejected.');
+            $msg = (string) ($json['message'] ?? $json['detail'] ?? 'Personalization request rejected.');
             return [
                 'ok' => false,
                 'status' => 'failed',
@@ -599,7 +599,7 @@ class DataVerifyClient
             'transaction_id' => $txId ?: null,
             'price' => isset($json['price']) ? (float) $json['price'] : null,
             'category' => (string) ($json['category'] ?? 'to_get_slip'),
-            'message' => (string) ($json['message'] ?? 'Personalization request submitted successfully to DataVerify.'),
+            'message' => (string) ($json['message'] ?? 'Personalization request submitted successfully.'),
             'data' => $json,
         ];
     }
@@ -624,7 +624,7 @@ class DataVerifyClient
                 'nin' => null,
                 'user_data' => null,
                 'pdf_base64' => null,
-                'message' => 'DataVerify API key is missing.',
+                'message' => 'Verification service is not configured.',
                 'data' => [],
             ];
         }
@@ -659,14 +659,14 @@ class DataVerifyClient
                 'nin' => null,
                 'user_data' => null,
                 'pdf_base64' => null,
-                'message' => 'Connection to DataVerify failed: ' . $e->getMessage(),
+                'message' => 'Connection to the verification service failed: ' . $e->getMessage(),
                 'data' => [],
             ];
         }
 
         $json = $res->json();
         if (!$res->successful() || !is_array($json)) {
-            $msg = is_array($json) ? ($json['message'] ?? $json['detail'] ?? 'DataVerify status check failed.') : ('HTTP ' . $res->status());
+            $msg = is_array($json) ? ($json['message'] ?? $json['detail'] ?? 'Status check failed.') : ('HTTP ' . $res->status());
             return [
                 'ok' => false,
                 'status' => 'failed',
@@ -729,7 +729,7 @@ class DataVerifyClient
                 'tracking_id' => $trackingId,
                 'transaction_id' => null,
                 'price' => null,
-                'message' => 'DataVerify API key is missing.',
+                'message' => 'Verification service is not configured.',
                 'data' => [],
             ];
         }
@@ -759,14 +759,14 @@ class DataVerifyClient
                 'tracking_id' => $trackingId,
                 'transaction_id' => null,
                 'price' => null,
-                'message' => 'Connection to DataVerify failed: ' . $e->getMessage(),
+                'message' => 'Connection to the verification service failed: ' . $e->getMessage(),
                 'data' => [],
             ];
         }
 
         $json = $res->json();
         if (!$res->successful() || !is_array($json)) {
-            $msg = is_array($json) ? ($json['message'] ?? $json['detail'] ?? 'DataVerify IPE submission failed.') : ('HTTP ' . $res->status());
+            $msg = is_array($json) ? ($json['message'] ?? $json['detail'] ?? 'IPE submission failed.') : ('HTTP ' . $res->status());
             return [
                 'ok' => false,
                 'tracking_id' => $trackingId,
@@ -794,7 +794,7 @@ class DataVerifyClient
         );
 
         if (!$looksSuccessful) {
-            $msg = (string) ($json['message'] ?? $json['detail'] ?? 'DataVerify IPE submission failed.');
+            $msg = (string) ($json['message'] ?? $json['detail'] ?? 'IPE submission failed.');
             return [
                 'ok' => false,
                 'tracking_id' => $trackingId,
@@ -842,7 +842,7 @@ class DataVerifyClient
                 'tracking_id' => $trackingId,
                 'new_tracking_id' => null,
                 'new_nin' => null,
-                'message' => 'DataVerify API key is missing.',
+                'message' => 'Verification service is not configured.',
                 'data' => [],
             ];
         }
@@ -878,7 +878,7 @@ class DataVerifyClient
                 'tracking_id' => $trackingId,
                 'new_tracking_id' => null,
                 'new_nin' => null,
-                'message' => 'Connection to DataVerify failed: ' . $e->getMessage(),
+                'message' => 'Connection to the verification service failed: ' . $e->getMessage(),
                 'data' => [],
             ];
         }
@@ -945,7 +945,7 @@ class DataVerifyClient
                 'transaction_id' => null,
                 'request_status' => 'error',
                 'price' => null,
-                'message' => 'DataVerify API key is missing.',
+                'message' => 'Verification service is not configured.',
                 'data' => [],
             ];
         }
@@ -977,14 +977,14 @@ class DataVerifyClient
                 'transaction_id' => null,
                 'request_status' => 'error',
                 'price' => null,
-                'message' => 'Connection to DataVerify failed: ' . $e->getMessage(),
+                'message' => 'Connection to the verification service failed: ' . $e->getMessage(),
                 'data' => [],
             ];
         }
 
         $json = $res->json();
         if (!$res->successful() || !is_array($json)) {
-            $msg = is_array($json) ? ($json['message'] ?? $json['detail'] ?? 'DataVerify validation submission failed.') : ('HTTP ' . $res->status());
+            $msg = is_array($json) ? ($json['message'] ?? $json['detail'] ?? 'Validation submission failed.') : ('HTTP ' . $res->status());
             return [
                 'ok' => false,
                 'nin' => $nin,
@@ -1013,7 +1013,7 @@ class DataVerifyClient
         );
 
         if (!$looksSuccessful) {
-            $msg = (string) ($json['message'] ?? $json['detail'] ?? 'DataVerify validation submission failed.');
+            $msg = (string) ($json['message'] ?? $json['detail'] ?? 'Validation submission failed.');
             return [
                 'ok' => false,
                 'nin' => $nin,
@@ -1063,7 +1063,7 @@ class DataVerifyClient
                 'nin' => $nin,
                 'response' => null,
                 'error_detail' => null,
-                'message' => 'DataVerify API key is missing.',
+                'message' => 'Verification service is not configured.',
                 'data' => [],
             ];
         }
@@ -1099,7 +1099,7 @@ class DataVerifyClient
                 'nin' => $nin,
                 'response' => null,
                 'error_detail' => null,
-                'message' => 'Connection to DataVerify failed: ' . $e->getMessage(),
+                'message' => 'Connection to the verification service failed: ' . $e->getMessage(),
                 'data' => [],
             ];
         }
@@ -1248,7 +1248,7 @@ class DataVerifyClient
             return [
                 'ok' => false,
                 'balance' => null,
-                'message' => 'DataVerify API key is missing.',
+                'message' => 'Verification service is not configured.',
                 'data' => [],
             ];
         }
@@ -1290,14 +1290,14 @@ class DataVerifyClient
             return [
                 'ok' => false,
                 'balance' => null,
-                'message' => 'Failed to reach DataVerify balance endpoint: ' . $e->getMessage(),
+                'message' => 'Failed to reach the verification balance endpoint: ' . $e->getMessage(),
                 'data' => [],
             ];
         }
 
         $json = $res ? $res->json() : null;
         if (!$res || !$res->successful() || !is_array($json)) {
-            $errMsg = is_array($json) ? ($json['message'] ?? $json['detail'] ?? 'Failed to check balance') : ($res ? ('HTTP ' . $res->status() . ' - Invalid response from DataVerify') : 'No response from DataVerify');
+            $errMsg = is_array($json) ? ($json['message'] ?? $json['detail'] ?? 'Failed to check balance') : ($res ? ('HTTP ' . $res->status() . ' - Invalid response from the verification service') : 'No response from the verification service');
             return [
                 'ok' => false,
                 'balance' => null,
@@ -1336,7 +1336,7 @@ class DataVerifyClient
             return [
                 'ok' => false,
                 'balance' => null,
-                'message' => (string) ($json['message'] ?? 'DataVerify returned unsuccessful status.'),
+                'message' => (string) ($json['message'] ?? 'The verification service returned an unsuccessful status.'),
                 'data' => $json,
             ];
         }

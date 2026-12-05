@@ -1271,7 +1271,7 @@ class VerificationController extends Controller
                     if (!$subRes['ok']) {
                         return [
                             'ok' => false,
-                            'message' => $subRes['message'] ?: 'DataVerify validation submission failed.',
+                            'message' => $subRes['message'] ?: 'Validation submission failed.',
                             'data' => $subRes['data'] ?? [],
                         ];
                     }
@@ -1304,7 +1304,7 @@ class VerificationController extends Controller
                     if ($robostKey === '') {
                         return [
                             'ok' => false,
-                            'message' => 'Robosttech API credentials not configured in Admin Settings.',
+                            'message' => 'Verification service is not configured.',
                             'data' => [],
                         ];
                     }
@@ -1441,7 +1441,7 @@ class VerificationController extends Controller
                 }
 
                 if (!$attempt || !$attempt['ok']) {
-                    $errorMsg = $attempt['message'] ?? 'Validation API credentials not configured in Admin Settings. Please configure DataVerify or Robosttech credentials.';
+                    $errorMsg = $attempt['message'] ?? 'Validation service is temporarily unavailable. Please try again shortly.';
                     throw new \Exception($errorMsg);
                 }
 
@@ -1466,8 +1466,8 @@ class VerificationController extends Controller
                 if ($expectsJson) {
                     return response()->json([
                         'status' => true,
-                        'message' => 'Validation request submitted successfully to ' . $providerName . ' queue.',
-                        'provider' => $providerName,
+                        'message' => 'Validation request submitted successfully. Your validation is now being processed.',
+                        'provider' => \App\Support\NetworkBandResolver::resolve($providerName),
                         'data' => [
                             'nin' => $ninNumber,
                             'reference_id' => $referenceId,
@@ -1846,7 +1846,7 @@ class VerificationController extends Controller
                 if (!($subRes['ok'] ?? false)) {
                     return [
                         'ok' => false,
-                        'message' => $subRes['message'] ?: 'DataVerify clearance submission failed.',
+                        'message' => $subRes['message'] ?: 'Clearance submission failed.',
                         'data' => $subRes['data'] ?? [],
                     ];
                 }
@@ -1884,7 +1884,7 @@ class VerificationController extends Controller
                 if (!$apiKey) {
                     return [
                         'ok' => false,
-                        'message' => 'Robosttech API credentials not configured in Admin Settings.',
+                        'message' => 'Verification service is not configured.',
                         'data' => [],
                     ];
                 }
@@ -1977,7 +1977,7 @@ class VerificationController extends Controller
                 } catch (\Throwable $e) {
                     return [
                         'ok' => false,
-                        'message' => 'Robosttech connection error: ' . $e->getMessage(),
+                        'message' => 'Connection error while submitting your request. Please try again.',
                         'data' => [],
                     ];
                 }
@@ -2459,7 +2459,7 @@ class VerificationController extends Controller
             $executeRobosttech = function () use ($robostProvider, $apiCenter, $trackingId, $debit) {
                 $apiKey = $this->getRobosttechApiKey($robostProvider);
                 if ($apiKey === '') {
-                    return ['ok' => false, 'message' => 'Robosttech API credentials not configured.'];
+                    return ['ok' => false, 'message' => 'Verification service is not configured.'];
                 }
                 $endpoint = $this->resolveRobostEndpoint(
                     (string) ($apiCenter?->robosttech_endpoint_personalization ?: $robostProvider?->endpoint ?: 'https://robosttech.com/api'),
@@ -2534,7 +2534,7 @@ class VerificationController extends Controller
                 if (!($subRes['ok'] ?? false)) {
                     return [
                         'ok' => false,
-                        'message' => $subRes['message'] ?: 'DataVerify personalization submission failed.',
+                        'message' => $subRes['message'] ?: 'Personalization submission failed.',
                     ];
                 }
 

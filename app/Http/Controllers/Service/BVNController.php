@@ -312,7 +312,7 @@ class BVNController extends Controller
             if ($mode !== 'standard') {
                 return [
                     'status' => false,
-                    'message' => 'Selected mode is not supported by DataVerify for BVN.',
+                    'message' => 'Selected mode is not supported for BVN.',
                 ];
             }
 
