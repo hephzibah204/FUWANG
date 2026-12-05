@@ -237,7 +237,7 @@ class IpeClearanceNetworkBandFailoverTest extends TestCase
     }
 
     #[Test]
-    public function test_ipe_clearance_history_displays_network_band_badge(): void
+    public function test_ipe_clearance_history_does_not_announce_network_band(): void
     {
         VerificationResult::create([
             'user_id' => $this->user->id,
@@ -259,6 +259,9 @@ class IpeClearanceNetworkBandFailoverTest extends TestCase
         $response->assertOk();
         $response->assertSee('BTX947E60001020');
         $response->assertSee('NEWTID999111');
-        $response->assertSee('Band 1');
+        // Bands are only offered in the selection dropdown; results
+        // and history must not announce which band processed a job.
+        $response->assertDontSee('cardBandText');
+        $response->assertDontSee('Network Band</th>', false);
     }
 }

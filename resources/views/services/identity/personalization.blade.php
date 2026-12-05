@@ -85,7 +85,6 @@
                                 <tr>
                                     <th>Reference</th>
                                     <th>Tracking ID</th>
-                                    <th>Band</th>
                                     <th>Status</th>
                                     <th>Date</th>
                                     <th class="text-right">Action</th>
@@ -96,12 +95,10 @@
                                     @php
                                         $isSucc = in_array(strtolower((string)$res->status), ['successful', 'success', 'cleared', 'active', 'completed']);
                                         $isPend = in_array(strtolower((string)$res->status), ['pending', 'waiting_for_review', 'processing']);
-                                        $bandLabel = $res->response_data['network_band'] ?? (str_contains(strtolower($res->provider_name ?? ''), 'dataverify') ? 'Band 2' : 'Band 1');
                                     @endphp
                                     <tr>
                                         <td><code class="text-primary">{{ $res->reference_id }}</code></td>
                                         <td><strong>{{ $res->identifier }}</strong></td>
-                                        <td><span class="badge badge-secondary px-2 py-1"><i class="fa-solid fa-server mr-1"></i> {{ $bandLabel }}</span></td>
                                         <td>
                                             @if($isSucc)
                                                 <span class="badge badge-success px-2 py-1"><i class="fa-solid fa-circle-check mr-1"></i> Completed</span>

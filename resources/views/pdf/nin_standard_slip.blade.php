@@ -294,7 +294,6 @@
                     <table class="meta-table">
                         <tr><td class="meta-k">Reference</td><td class="meta-v">{{ $result->reference_id }}</td></tr>
                         <tr><td class="meta-k">Generated</td><td class="meta-v">{{ $result->created_at->format('d M Y, H:i') }}</td></tr>
-                        <tr><td class="meta-k">Provider</td><td class="meta-v">{{ $result->provider_name ?? '—' }}</td></tr>
                         <tr><td class="meta-k">Mode</td><td class="meta-v">{{ $mode ?: '—' }}</td></tr>
                         <tr><td class="meta-k">Phone</td><td class="meta-v">{{ $phone ?: '—' }}</td></tr>
                         <tr><td class="meta-k">Address</td><td class="meta-v">{{ $address ?: '—' }}</td></tr>

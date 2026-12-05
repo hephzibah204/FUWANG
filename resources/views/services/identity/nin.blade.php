@@ -399,7 +399,6 @@
                                     <th>Reference</th>
                                     <th>Name</th>
                                     <th>Identifier</th>
-                                    <th>Network Band</th>
                                     <th>Date</th>
                                     <th class="text-right">Action</th>
                                 </tr>
@@ -422,7 +421,6 @@
                                                 echo strlen($ident) > 6 ? substr($ident, 0, 3) . '****' . substr($ident, -3) : $ident;
                                             @endphp
                                         </td>
-                                        <td><span class="badge badge-outline-primary">{{ $res->provider_name }}</span></td>
                                         <td>{{ $res->created_at->format('M d, Y') }}</td>
                                         <td class="text-right">
                                             <button class="btn btn-xs btn-outline-primary" onclick='viewVaultResult(@json($res->response_data), {{ $res->id }})'>

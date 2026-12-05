@@ -7,9 +7,6 @@
     @if(session('status'))
         <div class="alert alert-success mb-4">
             <strong>{{ session('status') }}</strong>
-            @if(session('validation_provider'))
-                <span class="d-block small mt-1">Provider: {{ session('validation_provider') }}</span>
-            @endif
             @if(session('validation_reference_id'))
                 <span class="d-block small">Reference: {{ session('validation_reference_id') }}</span>
             @endif
@@ -259,10 +256,6 @@
                                     <span class="small text-muted d-block">Date Submitted</span>
                                     <small id="modalDate" class="text-white"></small>
                                 </div>
-                                <div class="col-6">
-                                    <span class="small text-muted d-block">Processing Engine</span>
-                                    <small id="modalProvider" class="text-white-50"></small>
-                                </div>
                             </div>
                             <div class="mb-3">
                                 <span class="small text-muted d-block mb-1">Official Resolution / Admin Note:</span>
@@ -377,7 +370,6 @@
         
         let dateStr = record.created_at ? new Date(record.created_at).toLocaleString() : 'Recent';
         $('#modalDate').text(dateStr);
-        $('#modalProvider').text(record.provider_name || 'Official Provider');
 
         let note = record.admin_note || 'Processing with NIMC / provider.';
         $('#modalNote').text(note);

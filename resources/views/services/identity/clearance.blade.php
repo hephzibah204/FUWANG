@@ -205,12 +205,6 @@
                 <span id="cardCategory" class="text-white font-weight-600"></span>
             </div>
             <div class="col-md-2 mb-2">
-                <small class="text-muted d-block">Network Band</small>
-                <span class="badge badge-outline-primary px-2 py-1" style="border: 1px solid rgba(59, 130, 246, 0.4); color: #93c5fd; background: rgba(59, 130, 246, 0.1);">
-                    <i class="fa-solid fa-server mr-1"></i> <span id="cardBandText">Band 1</span>
-                </span>
-            </div>
-            <div class="col-md-2 mb-2">
                 <small class="text-muted d-block">System Reference</small>
                 <code id="cardRefId" class="text-primary font-weight-bold"></code>
             </div>
@@ -304,7 +298,6 @@
                             <th>Original Tracking ID</th>
                             <th>New Tracking ID</th>
                             <th>IPE Category</th>
-                            <th>Network Band</th>
                             <th>Status</th>
                             <th>Admin Remarks / Note</th>
                             <th>Submitted At</th>
@@ -317,16 +310,6 @@
                                 $d = $res->response_data ?? []; 
                                 $rowStatus = $res->status ?? 'waiting_for_review';
                                 $newTid = $res->resolved_new_tracking_id ?? ($d['new_tracking_id'] ?? null);
-                                $rowBand = $d['network_band'] ?? null;
-                                if (!$rowBand) {
-                                    $rawP = strtolower((string)($res->getRawOriginal('provider_name') ?: $res->provider_name ?: ''));
-                                    if (str_contains($rawP, 'dataverify')) {
-                                        $rowBand = 'Band 1';
-                                    } elseif (str_contains($rawP, 'robost')) {
-                                        $rowBand = 'Band 2';
-                                    } else {
-                                        $rowBand = \App\Support\NetworkBandResolver::resolve($rawP) ?: 'Band 1';
-                                    }
                                 }
                             @endphp
                             <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);" class="result-row" data-status="{{ $rowStatus }}" id="row-{{ $res->id }}">
@@ -366,11 +349,6 @@
                                 <td>
                                     <span class="badge badge-secondary px-2 py-1">
                                         {{ $d['category'] ?? 'Improcessing Error' }}
-                                    </span>
-                                </td>
-                                <td>
-                                    <span class="badge badge-outline-primary" style="border: 1px solid rgba(59, 130, 246, 0.4); color: #93c5fd; background: rgba(59, 130, 246, 0.1);">
-                                        <i class="fa-solid fa-server mr-1"></i> {{ $rowBand }}
                                     </span>
                                 </td>
                                 <td class="status-cell">
@@ -665,7 +643,6 @@
         let adminNote = data.admin_note || (status === 'successful' ? 'Cleared successfully.' : 'Under review by verification desk.');
         let submittedAt = data.created_at || data.submitted_at || 'Just now';
         let serviceMode = resp.service_mode || 'Automated Processing';
-        let band = resp.network_band || (data.provider_name ? (String(data.provider_name).toLowerCase().includes('dataverify') ? 'Band 1' : 'Band 2') : 'Band 1');
         let resultId = data.result_id || data.id;
         let reportUrl = data.report_url || (resultId ? `{{ url('/services/clearance/report') }}/${resultId}` : null);
 
@@ -675,7 +652,6 @@
         $('#cardTrackingId').text(trackingId);
         $('#cardRefId').text(refId);
         $('#cardCategory').text(category);
-        $('#cardBandText').text(band);
         $('#cardSubmittedAt').text(submittedAt);
         $('#cardAdminNote').text(adminNote);
 

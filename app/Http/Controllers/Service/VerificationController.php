@@ -1467,7 +1467,6 @@ class VerificationController extends Controller
                     return response()->json([
                         'status' => true,
                         'message' => 'Validation request submitted successfully. Your validation is now being processed.',
-                        'provider' => \App\Support\NetworkBandResolver::resolve($providerName),
                         'data' => [
                             'nin' => $ninNumber,
                             'reference_id' => $referenceId,
@@ -1483,7 +1482,6 @@ class VerificationController extends Controller
                 return redirect()
                     ->route('services.validation')
                     ->with('status', 'Validation Submitted Successfully')
-                    ->with('validation_provider', \App\Support\NetworkBandResolver::resolve($providerName))
                     ->with('validation_result', $data)
                     ->with('validation_result_id', $result->id)
                     ->with('validation_reference_id', $result->reference_id);
@@ -2120,7 +2118,6 @@ class VerificationController extends Controller
 
                 return response()->json([
                     'status' => true,
-                    'provider' => $providerName,
                     'message' => 'Clearance request submitted successfully. Please check status under IPE Results in a few minutes.',
                     'report_url' => route('services.clearance.report', $result->id),
                     'data' => [

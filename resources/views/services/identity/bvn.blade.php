@@ -282,7 +282,6 @@
                         <tr>
                             <th>Reference</th>
                             <th>Identifier</th>
-                            <th>Network Band</th>
                             <th>Date</th>
                             <th class="text-right">Action</th>
                         </tr>
@@ -292,7 +291,6 @@
                             <tr>
                                 <td><code class="text-primary">{{ $res->reference_id }}</code></td>
                                 <td>{{ $res->identifier }}</td>
-                                <td><span class="badge badge-outline-primary">{{ $res->provider_name }}</span></td>
                                 <td>{{ $res->created_at->format('M d, Y') }}</td>
                                 <td class="text-right">
                                     <a href="{{ route('services.verification.report', $res->id) }}" class="btn btn-xs btn-outline-light ml-1">
