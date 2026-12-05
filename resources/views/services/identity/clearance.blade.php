@@ -310,7 +310,6 @@
                                 $d = $res->response_data ?? []; 
                                 $rowStatus = $res->status ?? 'waiting_for_review';
                                 $newTid = $res->resolved_new_tracking_id ?? ($d['new_tracking_id'] ?? null);
-                                }
                             @endphp
                             <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);" class="result-row" data-status="{{ $rowStatus }}" id="row-{{ $res->id }}">
                                 <td><code>{{ $res->reference_id }}</code></td>
