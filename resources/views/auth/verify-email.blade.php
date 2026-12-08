@@ -21,7 +21,7 @@
     <div class="auth-form-side">
         <div class="auth-card">
             <h2>Didn’t get the email?</h2>
-            <p class="auth-sub">Request a new verification link below.</p>
+            <p class="auth-sub">First, check your <strong class="text-white">spam or promotions folder</strong>. The verification email sometimes lands there instead of your inbox. If it is not there, request a new link below, and confirm the email address above is exactly right.</p>
 
             @if (session('status'))
                 <p class="text-success small text-center mb-3">{{ session('status') }}</p>

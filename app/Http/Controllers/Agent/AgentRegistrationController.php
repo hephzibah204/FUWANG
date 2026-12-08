@@ -337,7 +337,7 @@ class AgentRegistrationController extends Controller
             'claim_otp' => ['nullable', 'string', 'digits:6'],
             'full_name' => ['required', 'string', 'max:255'],
             'phone_number' => ['required', 'string', 'max:20'],
-            'email' => ['required', 'email', 'max:255'],
+            'email' => ['required', 'email', 'max:255', new \App\Rules\CompleteEmailDomain],
             'password' => [Auth::check() ? 'nullable' : 'required', 'nullable', 'string', 'min:8', 'confirmed'],
             'bvn' => ['required', 'string', 'digits:11'],
             'nin' => ['required', 'string', 'digits:11'],

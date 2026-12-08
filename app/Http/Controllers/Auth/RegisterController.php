@@ -41,7 +41,7 @@ class RegisterController extends Controller
             $request->validate([
                 'fullname' => ['required', 'string', 'max:255'],
                 'username' => ['required', 'string', 'max:20', 'unique:users'],
-                'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
+                'email' => ['required', 'string', 'email', 'max:255', 'unique:users', new \App\Rules\CompleteEmailDomain],
                 'phone' => ['required', 'string', 'regex:/^[0-9+\s\-()]{10,20}$/'],
                 'password' => ['required', 'string', Password::min(8)->mixedCase()->numbers()->symbols()],
                 'transaction_pin' => ['required', 'string', 'min:4', 'max:4'],
