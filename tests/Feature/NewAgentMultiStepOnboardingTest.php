@@ -6,6 +6,7 @@ use App\Models\EnrollmentAgent;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -100,6 +101,19 @@ class NewAgentMultiStepOnboardingTest extends TestCase
             'onboarding_step' => 'basic_info',
         ]);
 
+        // Bank details are verified against the bank's records on save.
+        config(['services.paystack.secret' => 'sk_test_bank']);
+        Http::fake([
+            'api.paystack.co/bank/resolve*' => Http::response([
+                'status' => true,
+                'data' => ['account_name' => 'Phase Two Agent', 'account_number' => '0123456789'],
+            ]),
+            'api.paystack.co/bank*' => Http::response([
+                'status' => true,
+                'data' => [['name' => 'Guaranty Trust Bank', 'code' => '058']],
+            ]),
+        ]);
+
         // Upload KYC docs
         $utilityBill = UploadedFile::fake()->create('utility.pdf', 500, 'application/pdf');
         $passportPhoto = UploadedFile::fake()->image('passport.jpg');
@@ -109,9 +123,8 @@ class NewAgentMultiStepOnboardingTest extends TestCase
             'picture' => $passportPhoto,
             'business_registration_number' => 'RC99887766',
             'shop_pictures' => [UploadedFile::fake()->image('shop.jpg')],
-            'bank_name' => 'GTBank',
+            'bank_code' => '058',
             'bank_account_number' => '0123456789',
-            'bank_account_name' => 'Phase Two Agent',
         ]);
 
         $uploadRes->assertRedirect();

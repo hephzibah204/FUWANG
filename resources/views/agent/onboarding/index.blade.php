@@ -148,10 +148,19 @@
 
                         <div class="col-md-6">
                             <label class="form-label text-white small fw-bold">6. Bank Account Details <span class="badge bg-danger font-monospace" style="font-size: 0.65rem;">Required</span></label>
-                            <input type="text" name="bank_name" value="{{ old('bank_name', $agent->bank_name) }}" class="form-control mb-2" placeholder="Bank name, e.g. GTBank">
-                            <input type="text" name="bank_account_number" value="{{ old('bank_account_number', $agent->bank_account_number) }}" class="form-control mb-2" placeholder="Account number (10 digits)" maxlength="10" inputmode="numeric">
-                            <input type="text" name="bank_account_name" value="{{ old('bank_account_name', $agent->bank_account_name) }}" class="form-control mb-2" placeholder="Account name">
-                            <small class="text-white-50" style="font-size: 0.75rem;">This is the account your commission payments will be sent to.</small>
+                            @if(!empty($banks))
+                            <select name="bank_code" id="bankCodeSelect" class="form-control mb-2">
+                                <option value="">Select your bank</option>
+                                @foreach($banks as $bank)
+                                    <option value="{{ $bank['code'] }}" {{ old('bank_code', $agent->bank_code) === $bank['code'] ? 'selected' : '' }}>{{ $bank['name'] }}</option>
+                                @endforeach
+                            </select>
+                            @else
+                            <p class="text-warning small mb-2">The bank list is unavailable right now. Please reload this page shortly to provide your bank details.</p>
+                            @endif
+                            <input type="text" name="bank_account_number" id="bankAccountNumber" value="{{ old('bank_account_number', $agent->bank_account_number) }}" class="form-control mb-2" placeholder="Account number (10 digits)" maxlength="10" inputmode="numeric">
+                            <input type="text" id="bankAccountName" value="{{ $agent->bank_account_name }}" class="form-control mb-2" placeholder="Account name (confirmed with your bank)" readonly tabindex="-1">
+                            <small id="bankResolveStatus" class="d-block" style="font-size: 0.75rem;">This is the account your commission payments will be sent to. The account name is confirmed with your bank, so payments cannot go to a wrong name.</small>
                         </div>
 
                         @if(empty($agent->bvn))
@@ -169,6 +178,56 @@
                         </button>
                     </div>
                 </form>
+                <script>
+                (function () {
+                    var bankSelect = document.getElementById('bankCodeSelect');
+                    var numberInput = document.getElementById('bankAccountNumber');
+                    var nameInput = document.getElementById('bankAccountName');
+                    var statusEl = document.getElementById('bankResolveStatus');
+                    if (!bankSelect || !numberInput || !nameInput) { return; }
+                    var timer = null;
+                    function verify() {
+                        var code = bankSelect.value;
+                        var number = numberInput.value.replace(/\D/g, '');
+                        if (!code || number.length !== 10) {
+                            nameInput.value = '';
+                            statusEl.textContent = 'Select your bank and enter the 10-digit account number. The account name is confirmed with your bank.';
+                            statusEl.style.color = '';
+                            return;
+                        }
+                        statusEl.textContent = 'Confirming account name with your bank...';
+                        statusEl.style.color = '';
+                        fetch('{{ route('agent.onboarding.resolve_bank') }}', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                            },
+                            body: JSON.stringify({ bank_code: code, bank_account_number: number })
+                        }).then(function (r) { return r.json(); }).then(function (data) {
+                            if (data.status) {
+                                nameInput.value = data.account_name;
+                                statusEl.textContent = 'Account name confirmed: ' + data.account_name;
+                                statusEl.style.color = '#4ade80';
+                            } else {
+                                nameInput.value = '';
+                                statusEl.textContent = data.message || 'Account could not be confirmed.';
+                                statusEl.style.color = '#f87171';
+                            }
+                        }).catch(function () {
+                            nameInput.value = '';
+                            statusEl.textContent = 'Could not reach the bank just now. Please try again.';
+                            statusEl.style.color = '#f87171';
+                        });
+                    }
+                    bankSelect.addEventListener('change', verify);
+                    numberInput.addEventListener('input', function () {
+                        clearTimeout(timer);
+                        timer = setTimeout(verify, 600);
+                    });
+                })();
+                </script>
             </div>
 
             <!-- NIN License Accreditation Card -->

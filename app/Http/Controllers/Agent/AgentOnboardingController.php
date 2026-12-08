@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Agent;
 
 use App\Http\Controllers\Controller;
 use App\Models\EnrollmentAgent;
+use App\Services\Payments\PaystackBankService;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 
@@ -30,8 +32,10 @@ class AgentOnboardingController extends Controller
         $walletBalance = $user->wallet_balance;
         $paystackKey = \App\Support\PaymentProviderCredentials::paystack()['public_key'];
 
+        $banks = app(PaystackBankService::class)->banks();
+
         return view('agent.onboarding.index', compact(
-            'agent', 'effectiveFee', 'isPromo', 'promoEndsAt', 'manualFunding', 'walletBalance', 'paystackKey'
+            'agent', 'effectiveFee', 'isPromo', 'promoEndsAt', 'manualFunding', 'walletBalance', 'paystackKey', 'banks'
         ));
     }
 
@@ -51,9 +55,8 @@ class AgentOnboardingController extends Controller
             'business_registration_number' => ['nullable', 'string', 'max:100'],
             'shop_pictures' => ['nullable', 'array', 'max:6'],
             'shop_pictures.*' => ['file', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
-            'bank_name' => ['nullable', 'string', 'max:100'],
+            'bank_code' => ['nullable', 'string', 'max:20'],
             'bank_account_number' => ['nullable', 'string', 'digits:10'],
-            'bank_account_name' => ['nullable', 'string', 'max:150'],
             'bvn' => ['nullable', 'string', 'digits:11'],
         ]);
 
@@ -100,9 +103,33 @@ class AgentOnboardingController extends Controller
             $updates['shop_picture_paths'] = $paths;
         }
 
-        foreach (['bank_name', 'bank_account_number', 'bank_account_name'] as $field) {
-            if ($request->filled($field)) {
-                $updates[$field] = $validated[$field];
+        // Bank details are verified against the bank's own records
+        // before they are saved (owner ruling 2026-12-08): the stored
+        // account name is the resolved name, never a typed one. An
+        // unchanged, already verified pair is not re-checked.
+        if ($request->filled('bank_code') || $request->filled('bank_account_number')) {
+            $bankCode = (string) ($validated['bank_code'] ?? '');
+            $accountNumber = (string) ($validated['bank_account_number'] ?? '');
+
+            if ($bankCode === '' || $accountNumber === '') {
+                throw ValidationException::withMessages([
+                    'bank_account_number' => 'Select your bank and enter the full 10-digit account number.',
+                ]);
+            }
+
+            $unchanged = $agent->bank_code === $bankCode && $agent->bank_account_number === $accountNumber;
+            if (!$unchanged) {
+                $bankService = app(PaystackBankService::class);
+                $resolved = $bankService->resolve($bankCode, $accountNumber);
+                if ($resolved === null) {
+                    throw ValidationException::withMessages([
+                        'bank_account_number' => 'We could not confirm that account number with the bank. Check the bank and the account number, then try again.',
+                    ]);
+                }
+                $updates['bank_code'] = $bankCode;
+                $updates['bank_name'] = $bankService->bankName($bankCode);
+                $updates['bank_account_number'] = $accountNumber;
+                $updates['bank_account_name'] = $resolved['account_name'];
             }
         }
 
@@ -151,5 +178,27 @@ class AgentOnboardingController extends Controller
         ]);
 
         return back()->with('success', 'Your full Agency KYC application & NIMC Code of Conduct agreement have been submitted! An administrator will review your application shortly.');
+    }
+
+    public function resolveBank(Request $request)
+    {
+        $validated = $request->validate([
+            'bank_code' => ['required', 'string', 'max:20'],
+            'bank_account_number' => ['required', 'string', 'digits:10'],
+        ]);
+
+        $resolved = app(PaystackBankService::class)->resolve($validated['bank_code'], $validated['bank_account_number']);
+
+        if ($resolved === null) {
+            return response()->json([
+                'status' => false,
+                'message' => 'We could not confirm that account number with the bank. Check the bank and the account number, then try again.',
+            ], 422);
+        }
+
+        return response()->json([
+            'status' => true,
+            'account_name' => $resolved['account_name'],
+        ]);
     }
 }

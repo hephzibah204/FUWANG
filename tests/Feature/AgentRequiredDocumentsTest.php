@@ -6,6 +6,7 @@ use App\Models\EnrollmentAgent;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -74,18 +75,33 @@ class AgentRequiredDocumentsTest extends TestCase
         $this->assertSame([], $this->agent->fresh()->missingRequiredDocuments());
     }
 
+    private function fakeBankApi(): void
+    {
+        config(['services.paystack.secret' => 'sk_test_bank']);
+        Http::fake([
+            'api.paystack.co/bank/resolve*' => Http::response([
+                'status' => true,
+                'data' => ['account_name' => 'RESOLVED ACCOUNT NAME', 'account_number' => '0987654321'],
+            ]),
+            'api.paystack.co/bank*' => Http::response([
+                'status' => true,
+                'data' => [['name' => 'Access Bank', 'code' => '044']],
+            ]),
+        ]);
+    }
+
     public function test_upload_docs_stores_shop_pictures_bank_details_and_bvn(): void
     {
         Storage::fake('public');
+        $this->fakeBankApi();
 
         $response = $this->actingAs($this->user)->post(route('agent.onboarding.upload_docs'), [
             'shop_pictures' => [
                 UploadedFile::fake()->image('shop-front.jpg'),
                 UploadedFile::fake()->image('shop-inside.jpg'),
             ],
-            'bank_name' => 'Access Bank',
+            'bank_code' => '044',
             'bank_account_number' => '0987654321',
-            'bank_account_name' => 'New Requirement Agent',
             'bvn' => '22345678901',
         ]);
 
@@ -96,9 +112,12 @@ class AgentRequiredDocumentsTest extends TestCase
         foreach ($agent->shop_picture_paths as $path) {
             Storage::disk('public')->assertExists($path);
         }
+        // The stored account name is the bank's resolved name, and the
+        // bank name comes from the bank list, not from typed input.
         $this->assertSame('Access Bank', $agent->bank_name);
+        $this->assertSame('044', $agent->bank_code);
         $this->assertSame('0987654321', $agent->bank_account_number);
-        $this->assertSame('New Requirement Agent', $agent->bank_account_name);
+        $this->assertSame('RESOLVED ACCOUNT NAME', $agent->bank_account_name);
         $this->assertSame('22345678901', $agent->bvn);
         $this->assertContains('Shop or Office Picture', $this->agent->missingRequiredDocuments());
         $this->assertNotContains('Shop or Office Picture', $agent->missingRequiredDocuments());
@@ -118,12 +137,36 @@ class AgentRequiredDocumentsTest extends TestCase
         $this->assertSame('12345678901', $this->agent->fresh()->bvn);
     }
 
+    public function test_unresolvable_bank_account_is_not_saved(): void
+    {
+        config(['services.paystack.secret' => 'sk_test_bank']);
+        Http::fake([
+            'api.paystack.co/bank/resolve*' => Http::response([
+                'status' => false,
+                'message' => 'Account number not found',
+            ], 404),
+            'api.paystack.co/bank*' => Http::response([
+                'status' => true,
+                'data' => [['name' => 'Access Bank', 'code' => '044']],
+            ]),
+        ]);
+
+        $response = $this->actingAs($this->user)->post(route('agent.onboarding.upload_docs'), [
+            'bank_code' => '044',
+            'bank_account_number' => '0987654321',
+        ]);
+
+        $response->assertSessionHasErrors('bank_account_number');
+        $agent = $this->agent->fresh();
+        $this->assertNull($agent->bank_account_number);
+        $this->assertNull($agent->bank_account_name);
+    }
+
     public function test_invalid_bank_account_number_is_rejected(): void
     {
         $response = $this->actingAs($this->user)->post(route('agent.onboarding.upload_docs'), [
-            'bank_name' => 'GTBank',
+            'bank_code' => '044',
             'bank_account_number' => '12345',
-            'bank_account_name' => 'New Requirement Agent',
         ]);
 
         $response->assertSessionHasErrors('bank_account_number');

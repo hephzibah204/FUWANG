@@ -34,6 +34,7 @@ class EnrollmentAgent extends Model
         'picture_path',
         'shop_picture_paths',
         'bank_name',
+        'bank_code',
         'bank_account_number',
         'bank_account_name',
         'business_registration_number',
