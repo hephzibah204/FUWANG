@@ -643,4 +643,49 @@ class NinValidationManualFlowTest extends TestCase
         $this->assertSame('waiting_for_review', $record->refresh()->status);
         $this->assertSame('Robosttech', $record->getRawOriginal('provider_name'));
     }
+
+    public function test_failed_submission_leaves_an_admin_visible_failed_record_and_refunds(): void
+    {
+        // Owner ruling 2026-12-08: when a paid submission never
+        // reaches a provider response (e.g. provider balance low),
+        // the admin must still see the failed transaction, and the
+        // customer must get the money back.
+        SystemSetting::set('nin_validation_mode', 'robosttech');
+        ApiCenter::create([
+            'robosttech_api_key' => 'test-val-key',
+            'robosttech_endpoint_validation' => 'https://robosttech.com/api/validation',
+        ]);
+
+        Http::fake([
+            'https://robosttech.com/api/validation' => Http::response([
+                'success' => false,
+                'message' => 'Insufficient balance',
+            ], 402),
+        ]);
+
+        $user = $this->makeUser(1000.00);
+
+        $response = $this->actingAs($user)->postJson(route('services.validation.verify'), [
+            'mode' => 'submit',
+            'number' => '12345678901',
+            'validation_reason' => 'Corporate KYC',
+        ]);
+
+        $this->assertNotSame(500, $response->getStatusCode());
+        $response->assertJson(['status' => false]);
+
+        $balance = AccountBalance::where('user_id', $user->id)->value('user_balance');
+        $this->assertEquals(1000.00, (float) $balance);
+
+        $record = VerificationResult::where('user_id', $user->id)
+            ->where('service_type', 'validation')
+            ->latest('id')
+            ->first();
+        $this->assertNotNull($record, 'A failed submission must leave a record the admin can see.');
+        $this->assertSame('failed', $record->status);
+        $this->assertTrue($record->response_data['submit_failed'] ?? false);
+        $this->assertTrue($record->response_data['refunded'] ?? false);
+        $this->assertNotEmpty($record->response_data['wallet_transaction_id'] ?? null);
+        $this->assertStringContainsString('Insufficient balance', (string) $record->admin_note);
+    }
 }

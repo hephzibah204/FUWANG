@@ -1251,6 +1251,7 @@ class VerificationController extends Controller
 
         try {
             $referenceId = 'VAL-' . strtoupper(bin2hex(random_bytes(4)));
+            $failedSubmitRecord = null;
 
             if (in_array($validationMode, ['robosttech', 'api', 'dataverify', 'auto'], true)) {
                 // Map reason to official validation categories
@@ -1428,6 +1429,7 @@ class VerificationController extends Controller
                 }
 
                 $attempt = null;
+                $primaryFailure = null;
                 if ($primary === 'dataverify') {
                     if ($hasDv) {
                         $attempt = $executeDataVerify();
@@ -1437,6 +1439,7 @@ class VerificationController extends Controller
                             'error' => $attempt['message'] ?? 'No credentials',
                             'nin' => $ninNumber,
                         ]);
+                        $primaryFailure = $attempt['message'] ?? null;
                         $attempt = $executeRobosttech();
                     }
                 } else { // primary === 'robosttech'
@@ -1448,12 +1451,39 @@ class VerificationController extends Controller
                             'error' => $attempt['message'] ?? 'No credentials',
                             'nin' => $ninNumber,
                         ]);
+                        $primaryFailure = $attempt['message'] ?? null;
                         $attempt = $executeDataVerify();
                     }
                 }
 
                 if (!$attempt || !$attempt['ok']) {
                     $errorMsg = $attempt['message'] ?? 'Validation service is temporarily unavailable. Please try again shortly.';
+                    // Owner ruling 2026-12-08: a paid submission that
+                    // never reached a provider (for example because
+                    // the provider balance is low) must still be
+                    // visible to the admin as a failed transaction.
+                    // The refund happens in the catch block, which
+                    // also stamps this record once the money is back.
+                    $failedSubmitRecord = VerificationResult::create([
+                        'user_id' => $user->id,
+                        'service_type' => 'validation',
+                        'identifier' => $ninNumber,
+                        'provider_name' => 'Failed Submission',
+                        'status' => 'failed',
+                        'reference_id' => $referenceId,
+                        'admin_note' => 'Submission failed before a provider response was received: ' . ($primaryFailure ?: $errorMsg),
+                        'response_data' => [
+                            'nin' => $ninNumber,
+                            'validation_reason' => $reason,
+                            'service_mode' => 'Submission Failed',
+                            'amount_paid' => (float) $price,
+                            'wallet_transaction_id' => $debit['txId'],
+                            'submit_failed' => true,
+                            'failure_reason' => $errorMsg,
+                            'primary_failure_reason' => $primaryFailure,
+                            'failed_at' => now()->toDateTimeString(),
+                        ],
+                    ]);
                     throw new \Exception($errorMsg);
                 }
 
@@ -1550,7 +1580,15 @@ class VerificationController extends Controller
                     ->with('validation_reference_id', $result->reference_id);
             }
         } catch (\Exception $e) {
-            $wallet->failAndRefund($user, (float) $price, 'Document Validation Failure', $debit['txId']);
+            $submitRefunded = $wallet->failAndRefund($user, (float) $price, 'Document Validation Failure', $debit['txId']);
+            if ($submitRefunded && !empty($failedSubmitRecord)) {
+                $failedData = $failedSubmitRecord->response_data ?? [];
+                $failedData['refunded'] = true;
+                $failedData['refunded_amount'] = (float) $price;
+                $failedData['refunded_at'] = now()->toDateTimeString();
+                $failedSubmitRecord->response_data = $failedData;
+                $failedSubmitRecord->save();
+            }
             if ($expectsJson) {
                 return response()->json([
                     'status' => false,
@@ -1856,6 +1894,7 @@ class VerificationController extends Controller
 
         try {
             $referenceId = 'CLR-' . strtoupper(bin2hex(random_bytes(4)));
+            $failedSubmitRecord = null;
 
             $executeDataVerify = function () use ($dvProvider, $trackingId, $category, $user, $price, $request) {
                 $client = new \App\Services\DataVerify\DataVerifyClient($dvProvider);
@@ -2099,6 +2138,30 @@ class VerificationController extends Controller
                 if (!$attempt || !($attempt['ok'] ?? false)) {
                     $errorMsg = $attempt['message'] ?? 'Clearance service is temporarily unavailable. Please try again later.';
                     $cleanErr = preg_replace('/robosttech|dataverify|vuvaa/i', 'Gateway', (string) $errorMsg);
+                    // Owner ruling 2026-12-08: same admin visibility
+                    // for clearance submissions that never reached a
+                    // provider. Raw reasons stay internal (admin
+                    // only); the customer sees the cleaned message.
+                    $failedSubmitRecord = VerificationResult::create([
+                        'user_id' => $user->id,
+                        'service_type' => 'ipe_clearance',
+                        'identifier' => $trackingId,
+                        'provider_name' => 'Failed Submission',
+                        'status' => 'failed',
+                        'reference_id' => $referenceId,
+                        'admin_note' => 'Submission failed before a provider response was received: ' . ($failoverReason ?: $errorMsg),
+                        'response_data' => [
+                            'tracking_id' => $trackingId,
+                            'category' => $category,
+                            'service_mode' => 'Submission Failed',
+                            'amount_paid' => (float) $price,
+                            'wallet_transaction_id' => $debit['txId'],
+                            'submit_failed' => true,
+                            'failure_reason' => $errorMsg,
+                            'primary_failure_reason' => $failoverReason,
+                            'failed_at' => now()->toDateTimeString(),
+                        ],
+                    ]);
                     throw new \Exception($cleanErr);
                 }
 
@@ -2200,7 +2263,15 @@ class VerificationController extends Controller
                 ]);
             }
         } catch (\Exception $e) {
-            $wallet->failAndRefund($user, (float) $price, 'IPE Clearance Submission Failure', $debit['txId']);
+            $submitRefunded = $wallet->failAndRefund($user, (float) $price, 'IPE Clearance Submission Failure', $debit['txId']);
+            if ($submitRefunded && !empty($failedSubmitRecord)) {
+                $failedData = $failedSubmitRecord->response_data ?? [];
+                $failedData['refunded'] = true;
+                $failedData['refunded_amount'] = (float) $price;
+                $failedData['refunded_at'] = now()->toDateTimeString();
+                $failedSubmitRecord->response_data = $failedData;
+                $failedSubmitRecord->save();
+            }
             $msg = preg_replace('/robosttech|dataverify|vuvaa/i', 'Gateway', $e->getMessage());
             if ($wantsJson) {
                 return response()->json(['status' => false, 'message' => 'Failed to process submission: ' . $msg]);

@@ -700,6 +700,40 @@ class IpeClearanceManualFlowTest extends TestCase
         $this->assertTrue($response->json('status'));
         $this->assertEquals('waiting_for_review', $response->json('data.status'));
     }
+
+    public function test_failed_clearance_submission_leaves_an_admin_visible_failed_record_and_refunds(): void
+    {
+        SystemSetting::set('ipe_clearance_mode', 'dataverify');
+        SystemSetting::set('dataverify_api_key', 'dv-test-key-777');
+
+        Http::fake([
+            'https://dataverify.org/api/developers/ipe.php' => Http::response([
+                'status' => false,
+                'message' => 'Insufficient balance',
+            ], 402),
+        ]);
+
+        $user = $this->makeUser(1000.00);
+
+        $response = $this->actingAs($user)->postJson(route('services.clearance.verify'), [
+            'mode' => 'submit',
+            'number' => 'BTX-FAIL-SUBMIT-01',
+            'category' => 'Biometric Exception',
+        ]);
+
+        $this->assertNotSame(500, $response->getStatusCode());
+        $response->assertJson(['status' => false]);
+
+        $balance = AccountBalance::where('user_id', $user->id)->value('user_balance');
+        $this->assertEquals(1000.00, (float) $balance);
+
+        $record = VerificationResult::where('user_id', $user->id)
+            ->whereIn('service_type', ['ipe_clearance', 'clearance', 'clearance_request'])
+            ->latest('id')
+            ->first();
+        $this->assertNotNull($record, 'A failed clearance submission must leave a record the admin can see.');
+        $this->assertSame('failed', $record->status);
+        $this->assertTrue($record->response_data['submit_failed'] ?? false);
+        $this->assertTrue($record->response_data['refunded'] ?? false);
+    }
 }
-
-
