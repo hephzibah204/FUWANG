@@ -103,7 +103,10 @@ class PaymentVerificationController extends Controller
             return response()->json(['status' => false, 'message' => 'Invalid payment amount.'], 422);
         }
 
-        if ($intent && $intent->amount_expected !== null && abs((float) $intent->amount_expected - (float) $amount) > 0.01) {
+        // Same rounding tolerance as the webhook processor: a
+        // variance of one naira or less is the gateway's fee
+        // gross-up rounding, not a wrong payment.
+        if ($intent && $intent->amount_expected !== null && abs((float) $intent->amount_expected - (float) $amount) > 1.00) {
             return response()->json(['status' => false, 'message' => 'Amount mismatch.'], 422);
         }
 

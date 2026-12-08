@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\AccountBalance;
 use App\Models\ApiCenter;
 use App\Models\BankDetail;
+use App\Models\PaymentIntent;
 use App\Models\PaymentWebhookEvent;
 use App\Models\Transaction;
 use App\Models\User;
@@ -443,5 +444,69 @@ class PaymentWebhookFundingTest extends TestCase
         $event->refresh();
         $this->assertEquals('succeeded', $event->processing_status);
         $this->assertStringContainsString('Resolved via existing manual credit', (string) $event->processing_error);
+    }
+
+    #[Test]
+    public function paystack_credits_when_received_amount_differs_only_by_rounding(): void
+    {
+        // Production case 2026-12-07: the intent expected 1015.25
+        // but Paystack reported 1015.23, and the funding died on
+        // the exact-match amount check. A variance of one naira or
+        // less is gateway rounding; credit what actually arrived.
+        config(['services.paystack.secret' => 'test-paystack-secret']);
+        PaymentIntent::create([
+            'user_id' => $this->user->id,
+            'reference' => 'NXS-VARIANCE',
+            'gateway' => 'paystack',
+            'amount_expected' => 1015.25,
+            'currency' => 'NGN',
+            'status' => 'pending',
+        ]);
+        $payload = [
+            'event' => 'charge.success',
+            'data' => [
+                'id' => 202,
+                'reference' => 'NXS-VARIANCE',
+                'status' => 'success',
+                'currency' => 'NGN',
+                'amount' => 101523,
+                'customer' => ['email' => $this->user->email],
+            ],
+        ];
+        $signature = hash_hmac('sha512', json_encode($payload), 'test-paystack-secret');
+        $this->postJson('/webhooks/paystack', $payload, ['x-paystack-signature' => $signature])->assertOk();
+        $this->assertEquals(1015.23, (float) AccountBalance::where('user_id', $this->user->id)->value('user_balance'));
+    }
+
+    #[Test]
+    public function paystack_still_rejects_a_large_amount_mismatch(): void
+    {
+        config(['services.paystack.secret' => 'test-paystack-secret']);
+        PaymentIntent::create([
+            'user_id' => $this->user->id,
+            'reference' => 'NXS-BIGDIFF',
+            'gateway' => 'paystack',
+            'amount_expected' => 1015.25,
+            'currency' => 'NGN',
+            'status' => 'pending',
+        ]);
+        $payload = [
+            'event' => 'charge.success',
+            'data' => [
+                'id' => 303,
+                'reference' => 'NXS-BIGDIFF',
+                'status' => 'success',
+                'currency' => 'NGN',
+                'amount' => 50000,
+                'customer' => ['email' => $this->user->email],
+            ],
+        ];
+        $signature = hash_hmac('sha512', json_encode($payload), 'test-paystack-secret');
+        // The processing job throws on a large mismatch; in tests
+        // that surfaces through the sync dispatch. The invariant
+        // that matters: the wallet is NOT credited.
+        $this->postJson('/webhooks/paystack', $payload, ['x-paystack-signature' => $signature]);
+        $this->assertEquals(0.00, (float) AccountBalance::where('user_id', $this->user->id)->value('user_balance'));
+        $this->assertSame(0, DB::table('fundings')->where('reference', 'NXS-BIGDIFF')->count());
     }
 }

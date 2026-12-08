@@ -527,8 +527,24 @@ class ProcessPaymentWebhookEvent implements ShouldQueue
             }
 
             $intent = PaymentIntent::query()->where('reference', $reference)->lockForUpdate()->first();
-            if ($intent && $intent->amount_expected !== null && abs((float) $intent->amount_expected - (float) $amount) > 0.01) {
-                throw new \RuntimeException('Amount mismatch');
+            if ($intent && $intent->amount_expected !== null) {
+                // Gateways round their fee gross-up differently (a
+                // 2026-12-07 funding died over 2 kobo: expected
+                // 1015.25, received 1015.23). A variance of one naira
+                // or less is rounding, not fraud: credit what
+                // actually arrived and log the difference. Anything
+                // larger still fails loudly.
+                $variance = abs((float) $intent->amount_expected - (float) $amount);
+                if ($variance > 1.00) {
+                    throw new \RuntimeException('Amount mismatch');
+                }
+                if ($variance > 0.01) {
+                    Log::warning('Funding amount variance within tolerance; crediting the received amount', [
+                        'reference' => $reference,
+                        'expected' => (float) $intent->amount_expected,
+                        'received' => (float) $amount,
+                    ]);
+                }
             }
 
             $this->creditWallet($user, (float) $amount, $reference, 'Wallet Funding – Paystack', $event);
@@ -591,8 +607,24 @@ class ProcessPaymentWebhookEvent implements ShouldQueue
             }
 
             $intent = PaymentIntent::query()->where('reference', $reference)->lockForUpdate()->first();
-            if ($intent && $intent->amount_expected !== null && abs((float) $intent->amount_expected - (float) $amount) > 0.01) {
-                throw new \RuntimeException('Amount mismatch');
+            if ($intent && $intent->amount_expected !== null) {
+                // Gateways round their fee gross-up differently (a
+                // 2026-12-07 funding died over 2 kobo: expected
+                // 1015.25, received 1015.23). A variance of one naira
+                // or less is rounding, not fraud: credit what
+                // actually arrived and log the difference. Anything
+                // larger still fails loudly.
+                $variance = abs((float) $intent->amount_expected - (float) $amount);
+                if ($variance > 1.00) {
+                    throw new \RuntimeException('Amount mismatch');
+                }
+                if ($variance > 0.01) {
+                    Log::warning('Funding amount variance within tolerance; crediting the received amount', [
+                        'reference' => $reference,
+                        'expected' => (float) $intent->amount_expected,
+                        'received' => (float) $amount,
+                    ]);
+                }
             }
 
             $this->creditWallet($user, (float) $amount, $reference, 'Wallet Funding – Flutterwave', $event);
