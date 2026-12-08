@@ -5,7 +5,9 @@ namespace Tests\Feature;
 use App\Models\AccountBalance;
 use App\Models\Admin;
 use App\Models\ApiCenter;
+use App\Models\CustomApi;
 use App\Models\SystemSetting;
+use App\Models\Transaction;
 use App\Models\User;
 use App\Models\VerificationPrice;
 use App\Models\VerificationResult;
@@ -131,6 +133,18 @@ class NinValidationManualFlowTest extends TestCase
         $user = $this->makeUser(800.00);
         $admin = $this->makeUser(0.00);
 
+        // Model the submission honestly: the wallet debit happened
+        // first (1500 -> 800) under its own transaction id, and the
+        // record carries that id. The refund must find it.
+        Transaction::create([
+            'user_email' => $user->email,
+            'order_type' => 'Document Validation (99887766554)',
+            'balance_before' => 1500.00,
+            'balance_after' => 800.00,
+            'transaction_id' => 'VAL-ORIG-700',
+            'status' => 'successful',
+        ]);
+
         $record = VerificationResult::create([
             'user_id' => $user->id,
             'service_type' => 'validation',
@@ -141,6 +155,7 @@ class NinValidationManualFlowTest extends TestCase
             'response_data' => [
                 'amount_paid' => 700.00,
                 'nin' => '99887766554',
+                'wallet_transaction_id' => 'VAL-ORIG-700',
             ],
         ]);
 
@@ -463,5 +478,169 @@ class NinValidationManualFlowTest extends TestCase
         $response->assertOk();
         $this->assertTrue($response->json('status'));
         $this->assertEquals('waiting_for_review', $response->json('data.status'));
+    }
+
+    public function test_admin_failed_refund_resolves_legacy_record_without_stored_debit_id(): void
+    {
+        // Records created before 2026-12-08 never stored the wallet
+        // debit id. The refund must still land by finding the debit
+        // through its order-type wording and amount.
+        $user = $this->makeUser(800.00);
+        $admin = $this->makeUser(0.00);
+
+        Transaction::create([
+            'user_email' => $user->email,
+            'order_type' => 'Document Validation (99887766554)',
+            'balance_before' => 1500.00,
+            'balance_after' => 800.00,
+            'transaction_id' => 'VAL-LEGACY-1',
+            'status' => 'successful',
+        ]);
+
+        $record = VerificationResult::create([
+            'user_id' => $user->id,
+            'service_type' => 'validation',
+            'identifier' => '99887766554',
+            'provider_name' => 'Robosttech',
+            'status' => 'waiting_for_review',
+            'reference_id' => 'VAL-LEGACY-REF',
+            'response_data' => [
+                'amount_paid' => 700.00,
+                'nin' => '99887766554',
+                'transaction_id' => 'PROVIDER-TX-999',
+            ],
+        ]);
+
+        $response = $this->actingAs($admin, 'admin')->post(route('admin.verifications.nin_validation.update', $record->id), [
+            'status' => 'failed',
+            'nin' => '99887766554',
+            'admin_note' => 'Record mismatch or invalid NIN.',
+        ]);
+
+        $response->assertRedirect();
+        $response->assertSessionMissing('error');
+        $balance = AccountBalance::where('user_id', $user->id)->value('user_balance');
+        $this->assertEquals(1500.00, (float) $balance);
+        $this->assertTrue($record->refresh()->response_data['refunded'] ?? false);
+    }
+
+    public function test_admin_failed_refund_without_a_matching_debit_warns_and_credits_nothing(): void
+    {
+        $user = $this->makeUser(800.00);
+        $admin = $this->makeUser(0.00);
+
+        $record = VerificationResult::create([
+            'user_id' => $user->id,
+            'service_type' => 'validation',
+            'identifier' => '99887766554',
+            'provider_name' => 'ADMIN_MANUAL',
+            'status' => 'waiting_for_review',
+            'reference_id' => 'VAL-TEST-NODEBIT',
+            'response_data' => [
+                'amount_paid' => 700.00,
+                'nin' => '99887766554',
+            ],
+        ]);
+
+        $response = $this->actingAs($admin, 'admin')->post(route('admin.verifications.nin_validation.update', $record->id), [
+            'status' => 'failed',
+            'nin' => '99887766554',
+            'admin_note' => 'Record mismatch or invalid NIN.',
+        ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHas('error');
+        $balance = AccountBalance::where('user_id', $user->id)->value('user_balance');
+        $this->assertEquals(800.00, (float) $balance);
+        $this->assertEmpty($record->refresh()->response_data['refunded'] ?? null);
+    }
+
+    public function test_provider_failover_resubmits_a_failed_robosttech_validation_to_dataverify(): void
+    {
+        SystemSetting::set('dataverify_endpoint_validation', 'https://dataverify.test/api/validation');
+        CustomApi::create([
+            'name' => 'DataVerify',
+            'service_type' => 'nin_validation',
+            'provider_identifier' => 'dataverify',
+            'status' => true,
+            'api_key' => 'dv-test-key',
+        ]);
+
+        Http::fake([
+            'https://dataverify.test/api/validation' => Http::response([
+                'status' => 'success',
+                'transaction_id' => 'DV-NEW-123',
+                'message' => 'Validation queued',
+            ], 200),
+        ]);
+
+        $user = $this->makeUser(800.00);
+        $record = VerificationResult::create([
+            'user_id' => $user->id,
+            'service_type' => 'validation',
+            'identifier' => '99887766554',
+            'provider_name' => 'Robosttech',
+            'status' => 'waiting_for_review',
+            'reference_id' => 'VAL-FO-1',
+            'response_data' => [
+                'amount_paid' => 700.00,
+                'nin' => '99887766554',
+                'service_mode' => 'Robosttech API',
+                'validation_type' => 'no_record_found',
+                'wallet_transaction_id' => 'VAL-FO-DEBIT',
+            ],
+        ]);
+
+        $service = app(\App\Services\Verification\ProviderFailoverService::class);
+        $this->assertTrue($service->tryFailover($record));
+
+        $record->refresh();
+        $this->assertSame('waiting_for_review', $record->status);
+        $this->assertSame('DataVerify', $record->getRawOriginal('provider_name'));
+        $this->assertTrue($record->response_data['failover_attempted']);
+        $this->assertSame('DV-NEW-123', $record->response_data['transaction_id']);
+        $this->assertSame('VAL-FO-DEBIT', $record->response_data['wallet_transaction_id']);
+
+        // One switch only: a second failure must end the record.
+        $this->assertFalse($service->tryFailover($record));
+    }
+
+    public function test_provider_failover_gives_up_cleanly_when_the_alternate_also_fails(): void
+    {
+        SystemSetting::set('dataverify_endpoint_validation', 'https://dataverify.test/api/validation');
+        CustomApi::create([
+            'name' => 'DataVerify',
+            'service_type' => 'nin_validation',
+            'provider_identifier' => 'dataverify',
+            'status' => true,
+            'api_key' => 'dv-test-key',
+        ]);
+
+        Http::fake([
+            'https://dataverify.test/api/validation' => Http::response([
+                'status' => 'error',
+                'message' => 'Insufficient balance',
+            ], 402),
+        ]);
+
+        $user = $this->makeUser(800.00);
+        $record = VerificationResult::create([
+            'user_id' => $user->id,
+            'service_type' => 'validation',
+            'identifier' => '99887766554',
+            'provider_name' => 'Robosttech',
+            'status' => 'waiting_for_review',
+            'reference_id' => 'VAL-FO-2',
+            'response_data' => [
+                'amount_paid' => 700.00,
+                'nin' => '99887766554',
+                'service_mode' => 'Robosttech API',
+            ],
+        ]);
+
+        $service = app(\App\Services\Verification\ProviderFailoverService::class);
+        $this->assertFalse($service->tryFailover($record));
+        $this->assertSame('waiting_for_review', $record->refresh()->status);
+        $this->assertSame('Robosttech', $record->getRawOriginal('provider_name'));
     }
 }

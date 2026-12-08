@@ -117,13 +117,13 @@ class IpeClearanceAdminController extends Controller
                             if ($user) {
                                 $refundAmount = (float) ($responseData['amount_paid'] ?? \App\Models\VerificationPrice::first()->ipe_clearance_price ?? 700);
                                 $wallet = app(WalletService::class);
-                                $ref = $wallet->failAndRefund(
+                                $ref = $wallet->refundForVerification(
                                     $user,
                                     $refundAmount,
                                     'IPE Clearance Rejected (DataVerify Sync): ' . $verification->admin_note,
-                                    $verification->reference_id
+                                    $verification
                                 );
-                                if ($ref['ok'] ?? false) {
+                                if ($ref) {
                                     $responseData['refunded'] = true;
                                     $responseData['refunded_amount'] = $refundAmount;
                                     $responseData['refunded_at'] = now()->toDateTimeString();
@@ -179,20 +179,23 @@ class IpeClearanceAdminController extends Controller
                     }
                     $verification->admin_note = $data['message'] ?? 'Cleared via Robosttech API sync.';
                 } elseif (in_array($apiStatus, ['failed', 'rejected', 'error', 'false', '0'])) {
-                    $verification->status = 'failed';
                     $verification->admin_note = $data['message'] ?? 'Rejected via Robosttech API sync.';
-                    if (empty($responseData['refunded'])) {
+                    if (app(\App\Services\Verification\ProviderFailoverService::class)->tryFailover($verification)) {
+                        $verification->refresh();
+                        $responseData = $verification->response_data ?? [];
+                    } elseif (empty($responseData['refunded'])) {
+                        $verification->status = 'failed';
                         $user = User::find($verification->user_id);
                         if ($user) {
                             $refundAmount = (float) ($responseData['amount_paid'] ?? \App\Models\VerificationPrice::first()->ipe_clearance_price ?? 700);
                             $wallet = app(WalletService::class);
-                            $ref = $wallet->failAndRefund(
+                            $ref = $wallet->refundForVerification(
                                 $user,
                                 $refundAmount,
                                 'IPE Clearance Rejected (API Sync): ' . $verification->admin_note,
-                                $verification->reference_id
+                                $verification
                             );
-                            if ($ref['ok'] ?? false) {
+                            if ($ref) {
                                 $responseData['refunded'] = true;
                                 $responseData['refunded_amount'] = $refundAmount;
                                 $responseData['refunded_at'] = now()->toDateTimeString();
@@ -293,20 +296,26 @@ class IpeClearanceAdminController extends Controller
         ]);
 
         // Handle failure and refund
+        $refundFailed = false;
         if ($request->status === 'failed' && $oldStatus !== 'failed') {
             $price = (float) ($responseData['amount_paid'] 
                 ?? \App\Models\VerificationPrice::first()->ipe_clearance_price 
                 ?? 700);
             $wallet = app(WalletService::class);
-            $wallet->failAndRefund(
+            $refundFailed = !$wallet->refundForVerification(
                 $user,
                 $price,
                 'IPE Clearance Rejected: ' . ($request->admin_note ?: 'Request unsuccessful'),
-                $verification->reference_id
+                $verification
             );
         }
 
-        return back()->with('success', 'IPE Clearance status updated to ' . ucfirst($request->status));
+        $redirect = back()->with('success', 'IPE Clearance status updated to ' . ucfirst($request->status));
+        if ($refundFailed) {
+            $redirect->with('error', 'Status updated, but the refund could NOT be applied: the original wallet debit could not be matched. Do not tell the customer they were refunded. Escalate this record.');
+        }
+
+        return $redirect;
     }
 
     /**
@@ -498,11 +507,11 @@ class IpeClearanceAdminController extends Controller
                     $refundAmount = (float) ($resp['amount_paid'] 
                         ?? \App\Models\VerificationPrice::first()->ipe_clearance_price 
                         ?? 700);
-                    $wallet->failAndRefund(
+                    $wallet->refundForVerification(
                         $user,
                         $refundAmount,
                         'IPE Clearance Rejected (Bulk Update): ' . ($adminNote ?: 'Request unsuccessful'),
-                        $record->reference_id
+                        $record
                     );
                     $refunded++;
                 }

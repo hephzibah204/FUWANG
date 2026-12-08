@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\AccountBalance;
 use App\Models\ApiCenter;
 use App\Models\SystemSetting;
+use App\Models\Transaction;
 use App\Models\User;
 use App\Models\VerificationPrice;
 use App\Models\VerificationResult;
@@ -124,6 +125,15 @@ class IpeClearanceManualFlowTest extends TestCase
         $user = $this->makeUser(800.00);
         $admin = $this->makeUser(0.00);
 
+        Transaction::create([
+            'user_email' => $user->email,
+            'order_type' => 'IPE Clearance Submission (BTX-FAIL-001)',
+            'balance_before' => 1500.00,
+            'balance_after' => 800.00,
+            'transaction_id' => 'CLR-ORIG-700',
+            'status' => 'successful',
+        ]);
+
         $record = VerificationResult::create([
             'user_id' => $user->id,
             'service_type' => 'ipe_clearance',
@@ -133,6 +143,7 @@ class IpeClearanceManualFlowTest extends TestCase
             'reference_id' => 'CLR-TEST-FAIL',
             'response_data' => [
                 'amount_paid' => 700.00,
+                'wallet_transaction_id' => 'CLR-ORIG-700',
             ],
         ]);
 

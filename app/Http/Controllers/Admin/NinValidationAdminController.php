@@ -105,27 +105,35 @@ class NinValidationAdminController extends Controller
         ]);
 
         // Handle failure and refund
+        $refundFailed = false;
         if ($request->status === 'failed' && $oldStatus !== 'failed') {
             $price = (float) ($responseData['amount_paid'] 
                 ?? \App\Models\VerificationPrice::first()->validation_price 
                 ?? 700);
             $wallet = app(WalletService::class);
-            $ref = $wallet->failAndRefund(
+            $ref = $wallet->refundForVerification(
                 $user,
                 $price,
                 'NIN Validation Rejected: ' . ($request->admin_note ?: 'Request unsuccessful'),
-                $verification->reference_id
+                $verification
             );
-            if ($ref['ok'] ?? false) {
+            if ($ref) {
                 $responseData['refunded'] = true;
                 $responseData['refunded_amount'] = $price;
                 $responseData['refunded_at'] = now()->toDateTimeString();
                 $verification->response_data = $responseData;
                 $verification->save();
+            } else {
+                $refundFailed = true;
             }
         }
 
-        return back()->with('success', 'NIN Validation status updated to ' . ucfirst($request->status));
+        $redirect = back()->with('success', 'NIN Validation status updated to ' . ucfirst($request->status));
+        if ($refundFailed) {
+            $redirect->with('error', 'Status updated, but the refund could NOT be applied: the original wallet debit could not be matched. Do not tell the customer they were refunded. Escalate this record.');
+        }
+
+        return $redirect;
     }
 
     /**
@@ -299,13 +307,13 @@ class NinValidationAdminController extends Controller
                     $price = (float) ($d['amount_paid'] 
                         ?? \App\Models\VerificationPrice::first()->validation_price 
                         ?? 700);
-                    $ref = $wallet->failAndRefund(
+                    $ref = $wallet->refundForVerification(
                         $user,
                         $price,
                         'NIN Validation Rejected (Bulk Update): ' . ($adminNote ?: 'Request unsuccessful'),
-                        $record->reference_id
+                        $record
                     );
-                    if ($ref['ok'] ?? false) {
+                    if ($ref) {
                         $d['refunded'] = true;
                         $d['refunded_amount'] = $price;
                         $d['refunded_at'] = now()->toDateTimeString();
@@ -367,13 +375,13 @@ class NinValidationAdminController extends Controller
                         if ($user) {
                             $refundAmount = (float) ($responseData['amount_paid'] ?? \App\Models\VerificationPrice::first()->validation_price ?? 700);
                             $wallet = app(WalletService::class);
-                            $ref = $wallet->failAndRefund(
+                            $ref = $wallet->refundForVerification(
                                 $user,
                                 $refundAmount,
                                 'NIN Validation Rejected (DataVerify Sync): ' . $verification->admin_note,
-                                $verification->reference_id
+                                $verification
                             );
-                            if ($ref['ok'] ?? false) {
+                            if ($ref) {
                                 $responseData['refunded'] = true;
                                 $responseData['refunded_amount'] = $refundAmount;
                                 $responseData['refunded_at'] = now()->toDateTimeString();
@@ -427,20 +435,23 @@ class NinValidationAdminController extends Controller
                     $verification->status = 'successful';
                     $verification->admin_note = $data['message'] ?? 'Validated via Robosttech API sync.';
                 } elseif ($isFailed) {
-                    $verification->status = 'failed';
                     $verification->admin_note = $data['message'] ?? 'Rejected via Robosttech API sync.';
-                    if (empty($responseData['refunded'])) {
+                    if (app(\App\Services\Verification\ProviderFailoverService::class)->tryFailover($verification)) {
+                        $verification->refresh();
+                        $responseData = $verification->response_data ?? [];
+                    } elseif (empty($responseData['refunded'])) {
+                        $verification->status = 'failed';
                         $user = User::find($verification->user_id);
                         if ($user) {
                             $refundAmount = (float) ($responseData['amount_paid'] ?? \App\Models\VerificationPrice::first()->validation_price ?? 700);
                             $wallet = app(WalletService::class);
-                            $ref = $wallet->failAndRefund(
+                            $ref = $wallet->refundForVerification(
                                 $user,
                                 $refundAmount,
                                 'NIN Validation Rejected (API Sync): ' . $verification->admin_note,
-                                $verification->reference_id
+                                $verification
                             );
-                            if ($ref['ok'] ?? false) {
+                            if ($ref) {
                                 $responseData['refunded'] = true;
                                 $responseData['refunded_amount'] = $refundAmount;
                                 $responseData['refunded_at'] = now()->toDateTimeString();

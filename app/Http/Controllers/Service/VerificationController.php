@@ -1102,8 +1102,8 @@ class VerificationController extends Controller
                             if (empty($exData['refunded'])) {
                                 $refundAmount = (float) ($exData['amount_paid'] ?? VerificationPrice::first()->validation_price ?? 700);
                                 $wallet = app(WalletService::class);
-                                $ref = $wallet->failAndRefund($user, $refundAmount, 'NIN Validation Failed: ' . $existing->admin_note, $existing->reference_id);
-                                if ($ref['ok'] ?? false) {
+                                $ref = $wallet->refundForVerification($user, $refundAmount, 'NIN Validation Failed: ' . $existing->admin_note, $existing);
+                                if ($ref) {
                                     $exData['refunded'] = true;
                                     $exData['refunded_amount'] = $refundAmount;
                                     $exData['refunded_at'] = now()->toDateTimeString();
@@ -1150,16 +1150,24 @@ class VerificationController extends Controller
                                 $existing->status = 'successful';
                                 $existing->admin_note = $apiData['message'] ?? 'Validated via Robosttech API.';
                             } elseif ($isFailed) {
-                                $existing->status = 'failed';
                                 $existing->admin_note = $apiData['message'] ?? 'Rejected via Robosttech API.';
-                                if (empty($exData['refunded'])) {
-                                    $refundAmount = (float) ($exData['amount_paid'] ?? VerificationPrice::first()->validation_price ?? 700);
-                                    $wallet = app(WalletService::class);
-                                    $ref = $wallet->failAndRefund($user, $refundAmount, 'NIN Validation Rejected (API): ' . $existing->admin_note, $existing->reference_id);
-                                    if ($ref['ok'] ?? false) {
-                                        $exData['refunded'] = true;
-                                        $exData['refunded_amount'] = $refundAmount;
-                                        $exData['refunded_at'] = now()->toDateTimeString();
+                                // Owner ruling 2026-12-08: switch to the
+                                // alternate provider before calling it failed.
+                                if (app(\App\Services\Verification\ProviderFailoverService::class)->tryFailover($existing)) {
+                                    $existing->refresh();
+                                    $exData = $existing->response_data ?? [];
+                                    $exData['robosttech_last_status'] = $apiData;
+                                } else {
+                                    $existing->status = 'failed';
+                                    if (empty($exData['refunded'])) {
+                                        $refundAmount = (float) ($exData['amount_paid'] ?? VerificationPrice::first()->validation_price ?? 700);
+                                        $wallet = app(WalletService::class);
+                                        $ref = $wallet->refundForVerification($user, $refundAmount, 'NIN Validation Rejected (API): ' . $existing->admin_note, $existing);
+                                        if ($ref) {
+                                            $exData['refunded'] = true;
+                                            $exData['refunded_amount'] = $refundAmount;
+                                            $exData['refunded_at'] = now()->toDateTimeString();
+                                        }
                                     }
                                 }
                             }
@@ -1452,6 +1460,7 @@ class VerificationController extends Controller
                 $providerName = $attempt['provider_name'];
                 $initialStatus = $attempt['status'];
                 $resPayload = $attempt['response_data'];
+                $resPayload['wallet_transaction_id'] = $debit['txId'];
                 $data = $attempt['data'];
 
                 $result = VerificationResult::create([
@@ -1500,6 +1509,7 @@ class VerificationController extends Controller
                     'remarks' => $request->input('remarks'),
                     'service_mode' => 'Manual Vetting',
                     'amount_paid' => (float) $price,
+                    'wallet_transaction_id' => $debit['txId'],
                 ];
 
                 $result = VerificationResult::create([
@@ -1674,8 +1684,8 @@ class VerificationController extends Controller
                                 if (empty($exData['refunded'])) {
                                     $refundAmount = (float) ($exData['amount_paid'] ?? VerificationPrice::first()->ipe_clearance_price ?? 700);
                                     $wallet = app(WalletService::class);
-                                    $ref = $wallet->refund($user, $refundAmount, 'IPE Clearance Rejected: ' . $existing->admin_note, 'IPE-REFUND');
-                                    if ($ref['ok'] ?? false) {
+                                    $ref = $wallet->refundForVerification($user, $refundAmount, 'IPE Clearance Rejected: ' . $existing->admin_note, $existing);
+                                    if ($ref) {
                                         $exData['refunded'] = true;
                                         $exData['refunded_amount'] = $refundAmount;
                                         $exData['refunded_at'] = now()->toDateTimeString();
@@ -1734,16 +1744,21 @@ class VerificationController extends Controller
                                 }
                                 $existing->admin_note = $apiData['message'] ?? 'Cleared successfully via verification desk.';
                             } elseif (in_array($apiStatus, ['failed', 'rejected', 'error', 'false', '0'])) {
-                                $existing->status = 'failed';
                                 $existing->admin_note = $apiData['message'] ?? 'Clearance rejected during verification.';
-                                if (empty($exData['refunded'])) {
-                                    $refundAmount = (float) ($exData['amount_paid'] ?? VerificationPrice::first()->ipe_clearance_price ?? 700);
-                                    $wallet = app(WalletService::class);
-                                    $ref = $wallet->refund($user, $refundAmount, 'IPE Clearance Rejected: ' . $existing->admin_note, 'IPE-REFUND');
-                                    if ($ref['ok'] ?? false) {
-                                        $exData['refunded'] = true;
-                                        $exData['refunded_amount'] = $refundAmount;
-                                        $exData['refunded_at'] = now()->toDateTimeString();
+                                if (app(\App\Services\Verification\ProviderFailoverService::class)->tryFailover($existing)) {
+                                    $existing->refresh();
+                                    $exData = $existing->response_data ?? [];
+                                } else {
+                                    $existing->status = 'failed';
+                                    if (empty($exData['refunded'])) {
+                                        $refundAmount = (float) ($exData['amount_paid'] ?? VerificationPrice::first()->ipe_clearance_price ?? 700);
+                                        $wallet = app(WalletService::class);
+                                        $ref = $wallet->refundForVerification($user, $refundAmount, 'IPE Clearance Rejected: ' . $existing->admin_note, $existing);
+                                        if ($ref) {
+                                            $exData['refunded'] = true;
+                                            $exData['refunded_amount'] = $refundAmount;
+                                            $exData['refunded_at'] = now()->toDateTimeString();
+                                        }
                                     }
                                 }
                             }
@@ -2091,6 +2106,7 @@ class VerificationController extends Controller
                 $initialStatus = $attempt['status'];
                 $newTid = $attempt['new_tracking_id'];
                 $resPayload = $attempt['response_data'];
+                $resPayload['wallet_transaction_id'] = $debit['txId'];
 
                 // Annotate user-facing Network Band
                 $isDv = str_contains(strtolower($providerName), 'dataverify');

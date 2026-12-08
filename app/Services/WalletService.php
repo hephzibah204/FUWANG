@@ -284,6 +284,81 @@ class WalletService
     }
 
     /**
+     * Refund a verification purchase (NIN validation, IPE clearance)
+     * back to the customer's wallet.
+     *
+     * The admin and status-sync refund paths historically passed the
+     * VerificationResult reference_id to failAndRefund(), but the
+     * wallet debit for a submission carries its own transaction id,
+     * so the lookup never matched and the refund silently never
+     * landed (owner report, 2026-12-08). This resolves the real
+     * debit first: the wallet_transaction_id stored on the record at
+     * submission time, a stored transaction_id that is genuinely a
+     * wallet debit, or, for legacy records that stored neither, the
+     * original debit found by its order-type wording and amount.
+     */
+    public function refundForVerification(User $user, float $amount, string $orderType, \App\Models\VerificationResult $record): bool
+    {
+        $txId = $this->resolveVerificationDebitId($user, $record, $amount);
+        if ($txId === null) {
+            Log::error('failAndRefund failed', [
+                'user_id' => $user->id,
+                'transaction_id' => $record->reference_id,
+                'amount' => $amount,
+                'error' => 'Original debit not found for verification record.',
+            ]);
+            return false;
+        }
+
+        return $this->failAndRefund($user, $amount, $orderType, $txId);
+    }
+
+    private function resolveVerificationDebitId(User $user, \App\Models\VerificationResult $record, float $amount): ?string
+    {
+        $data = is_array($record->response_data) ? $record->response_data : [];
+
+        foreach (['wallet_transaction_id', 'transaction_id'] as $key) {
+            $candidate = $data[$key] ?? null;
+            if (is_string($candidate) && $candidate !== '') {
+                $exists = Transaction::where('transaction_id', $candidate)
+                    ->where('user_email', $user->email)
+                    ->exists();
+                if ($exists) {
+                    return $candidate;
+                }
+            }
+        }
+
+        $pattern = match ($record->service_type) {
+            'validation' => 'Document Validation (' . $record->identifier . ')%',
+            'ipe_clearance' => 'IPE Clearance Submission (' . $record->identifier . ')%',
+            default => null,
+        };
+        if ($pattern === null) {
+            return null;
+        }
+
+        $candidates = Transaction::where('user_email', $user->email)
+            ->where('order_type', 'like', $pattern)
+            ->where('status', '!=', 'refunded')
+            ->get();
+
+        $recordTime = $record->created_at ? $record->created_at->getTimestamp() : time();
+        $candidates = $candidates->sortBy(function ($tx) use ($recordTime) {
+            return $tx->created_at ? abs($tx->created_at->getTimestamp() - $recordTime) : PHP_INT_MAX;
+        });
+
+        foreach ($candidates as $tx) {
+            $debited = round((float) $tx->balance_before - (float) $tx->balance_after, 2);
+            if ($debited > 0 && abs($debited - $amount) <= 0.005) {
+                return $tx->transaction_id;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Queue email and (when configured) SMS after a wallet refund is applied.
      */
     public function notifyWalletRefund(User $user, float $amount, string $reasonSummary, string $referenceId): void
