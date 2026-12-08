@@ -32,6 +32,10 @@ class EnrollmentAgent extends Model
         'machine_imei',
         'utility_bill_path',
         'picture_path',
+        'shop_picture_paths',
+        'bank_name',
+        'bank_account_number',
+        'bank_account_name',
         'business_registration_number',
         'business_registration_doc_path',
         'status',
@@ -67,6 +71,7 @@ class EnrollmentAgent extends Model
         'is_fast_tracked' => 'boolean',
         'is_mva_of_month' => 'boolean',
         'meta' => 'array',
+        'shop_picture_paths' => 'array',
         'approved_at' => 'datetime',
         'terms_accepted_at' => 'datetime',
         'total_enrollments' => 'integer',
@@ -182,6 +187,13 @@ class EnrollmentAgent extends Model
      *
      * @return string[] labels of the documents still missing
      */
+    /**
+     * Everything an agent must have on file before paying for the NIN
+     * License (owner ruling 2026-12-08): Utility Bill, Passport
+     * Picture, BVN number, pictures of their shop or office, and bank
+     * account details for commission payments. The CAC certificate is
+     * optional and never blocks payment.
+     */
     public function missingRequiredDocuments(): array
     {
         $missing = [];
@@ -191,8 +203,31 @@ class EnrollmentAgent extends Model
         if (empty($this->picture_path)) {
             $missing[] = 'Passport Picture';
         }
+        if (empty($this->bvn)) {
+            $missing[] = 'BVN';
+        }
+        if (empty($this->shop_picture_paths)) {
+            $missing[] = 'Shop or Office Picture';
+        }
+        if (empty($this->bank_name) || empty($this->bank_account_number) || empty($this->bank_account_name)) {
+            $missing[] = 'Bank Account Details';
+        }
 
         return $missing;
+    }
+
+    public function getShopPictureUrlsAttribute(): array
+    {
+        $urls = [];
+        foreach ($this->shop_picture_paths ?? [] as $path) {
+            if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+                $urls[] = $path;
+            } else {
+                $urls[] = route('agent.media', ['path' => $path]);
+            }
+        }
+
+        return $urls;
     }
 
     public function hasAllRequiredDocuments(): bool

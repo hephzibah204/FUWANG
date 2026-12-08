@@ -49,6 +49,12 @@ class AgentOnboardingController extends Controller
             'picture' => ['nullable', 'file', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
             'business_doc' => ['nullable', 'file', 'mimes:jpeg,png,jpg,webp,pdf', 'max:5120'],
             'business_registration_number' => ['nullable', 'string', 'max:100'],
+            'shop_pictures' => ['nullable', 'array', 'max:6'],
+            'shop_pictures.*' => ['file', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
+            'bank_name' => ['nullable', 'string', 'max:100'],
+            'bank_account_number' => ['nullable', 'string', 'digits:10'],
+            'bank_account_name' => ['nullable', 'string', 'max:150'],
+            'bvn' => ['nullable', 'string', 'digits:11'],
         ]);
 
         $updates = [];
@@ -81,6 +87,32 @@ class AgentOnboardingController extends Controller
             $updates['business_registration_number'] = $validated['business_registration_number'];
         }
 
+        if ($request->hasFile('shop_pictures')) {
+            foreach ($agent->shop_picture_paths ?? [] as $oldPath) {
+                Storage::disk('public')->delete($oldPath);
+            }
+            $paths = [];
+            foreach ($request->file('shop_pictures') as $picture) {
+                $stored = $picture->store('agent_kyc', 'public');
+                AgentMediaController::mirrorToPublicStorage($stored);
+                $paths[] = $stored;
+            }
+            $updates['shop_picture_paths'] = $paths;
+        }
+
+        foreach (['bank_name', 'bank_account_number', 'bank_account_name'] as $field) {
+            if ($request->filled($field)) {
+                $updates[$field] = $validated[$field];
+            }
+        }
+
+        // BVN is collected at registration; agents whose record predates
+        // that (or was created for them) supply it here. Once set it is
+        // not editable from this form.
+        if (empty($agent->bvn) && $request->filled('bvn')) {
+            $updates['bvn'] = $validated['bvn'];
+        }
+
         if (!empty($updates)) {
             $updates['onboarding_step'] = 'kyc_docs';
             $agent->update($updates);
@@ -98,8 +130,9 @@ class AgentOnboardingController extends Controller
             return redirect()->route('agent.register');
         }
 
-        if (empty($agent->utility_bill_path) || empty($agent->picture_path)) {
-            return back()->with('error', 'Please upload your Utility Bill and Passport Picture before accepting compliance terms.');
+        $missingDocuments = $agent->missingRequiredDocuments();
+        if (!empty($missingDocuments)) {
+            return back()->with('error', 'Please provide the following before accepting compliance terms: ' . implode(', ', $missingDocuments) . '.');
         }
 
         $request->validate([

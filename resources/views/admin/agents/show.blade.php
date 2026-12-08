@@ -291,6 +291,27 @@
                     </div>
                 </div>
             </div>
+
+            <!-- Shop Pictures & Commission Bank Details -->
+            <div class="card border-0 rounded-4 p-4 mb-4" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08) !important;">
+                <h5 class="text-white fw-bold mb-3"><i class="fa-solid fa-store text-primary me-2"></i>Shop / Office & Bank Details</h5>
+                <strong class="text-white d-block mb-2 text-xs text-uppercase tracking-wider">Shop or Office Pictures</strong>
+                @if(!empty($agent->shop_picture_paths))
+                    <div class="d-flex gap-2 flex-wrap mb-3">
+                        @foreach($agent->shop_picture_urls as $shopUrl)
+                            <img src="{{ $shopUrl }}" class="rounded" style="width: 90px; height: 90px; object-fit: cover;" alt="Shop or Office" role="button" onclick="openLightbox('{{ $shopUrl }}', 'Shop or Office Picture')">
+                        @endforeach
+                    </div>
+                @else
+                    <p class="text-white-50 small mb-3">Not uploaded yet.</p>
+                @endif
+                <strong class="text-white d-block mb-2 text-xs text-uppercase tracking-wider">Commission Bank Account</strong>
+                @if($agent->bank_name && $agent->bank_account_number)
+                    <p class="text-white-50 small mb-0">{{ $agent->bank_name }} &middot; <span class="font-monospace text-white">{{ $agent->bank_account_number }}</span> &middot; {{ $agent->bank_account_name }}</p>
+                @else
+                    <p class="text-white-50 small mb-0">Not provided yet.</p>
+                @endif
+            </div>
         </div>
 
         <!-- Sidebar Column -->

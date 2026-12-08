@@ -417,7 +417,7 @@
                         <i class="fa-solid fa-circle-info text-primary mt-1"></i>
                         <div>
                             <strong class="text-white">Next Step: Agency KYC Documents</strong>
-                            <p class="text-muted small mb-0">After submitting your identification details, you will be guided to upload your Utility Bill, Passport Photo, Business CAC document, and accept NIMC Code of Conduct compliance.</p>
+                            <p class="text-muted small mb-0">After submitting your identification details, you will be guided to upload your Utility Bill, Passport Photo and pictures of your shop or office, provide your bank account details for commission payments, and accept NIMC Code of Conduct compliance. A CAC document is optional.</p>
                         </div>
                     </div>
                 </div>

@@ -108,6 +108,10 @@ class NewAgentMultiStepOnboardingTest extends TestCase
             'utility_bill' => $utilityBill,
             'picture' => $passportPhoto,
             'business_registration_number' => 'RC99887766',
+            'shop_pictures' => [UploadedFile::fake()->image('shop.jpg')],
+            'bank_name' => 'GTBank',
+            'bank_account_number' => '0123456789',
+            'bank_account_name' => 'Phase Two Agent',
         ]);
 
         $uploadRes->assertRedirect();

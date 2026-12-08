@@ -43,8 +43,8 @@
                     </div>
                 </div>
                 <div class="col-md-3">
-                    <div class="card border-0 rounded-3 p-3 text-center" style="{{ $agent->utility_bill_path && $agent->picture_path ? 'background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.3) !important;' : 'background: rgba(59, 130, 246, 0.12); border: 1px solid rgba(59, 130, 246, 0.3) !important;' }}">
-                        <small class="{{ $agent->utility_bill_path && $agent->picture_path ? 'text-success' : 'text-info' }} fw-bold text-uppercase d-block mb-1">Step 2</small>
+                    <div class="card border-0 rounded-3 p-3 text-center" style="{{ empty($agent->missingRequiredDocuments()) ? 'background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.3) !important;' : 'background: rgba(59, 130, 246, 0.12); border: 1px solid rgba(59, 130, 246, 0.3) !important;' }}">
+                        <small class="{{ empty($agent->missingRequiredDocuments()) ? 'text-success' : 'text-info' }} fw-bold text-uppercase d-block mb-1">Step 2</small>
                         <strong class="text-white">KYC Documents</strong>
                     </div>
                 </div>
@@ -78,7 +78,7 @@
             <!-- Upload Agency KYC Documents Form -->
             <div class="card border-0 rounded-4 p-4 mb-4" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08) !important;">
                 <h5 class="text-white fw-bold mb-3"><i class="fa-solid fa-file-arrow-up text-warning me-2"></i>Upload Verification Documents</h5>
-                <p class="text-white-50 small mb-4">Please upload clear copies of your Utility Bill, Passport Photo, and Business Registration Certificate.</p>
+                <p class="text-white-50 small mb-4">Please upload clear copies of your Utility Bill, Passport Photo, and pictures of your shop or office, and provide your BVN number and bank account details for commission payments. A CAC certificate is optional.</p>
 
                 <form action="{{ route('agent.onboarding.upload_docs') }}" method="POST" enctype="multipart/form-data">
                     @csrf
@@ -128,6 +128,39 @@
                                 <small class="text-white-50" style="font-size: 0.75rem;">PNG, JPG, WEBP, or PDF (max 5MB). Increases profile trust rating.</small>
                             @endif
                         </div>
+                    </div>
+
+
+                        <div class="col-md-6">
+                            <label class="form-label text-white small fw-bold">5. Shop or Office Pictures <span class="badge bg-danger font-monospace" style="font-size: 0.65rem;">Required</span></label>
+                            <input type="file" name="shop_pictures[]" accept="image/png,image/jpeg,image/webp" class="form-control mb-2" multiple>
+                            @if(!empty($agent->shop_picture_paths))
+                                <div class="d-flex align-items-center gap-2 flex-wrap">
+                                    @foreach($agent->shop_picture_urls as $shopUrl)
+                                        <a href="{{ $shopUrl }}" target="_blank"><img src="{{ $shopUrl }}" alt="Shop or Office" class="rounded border border-success" style="width: 44px; height: 44px; object-fit: cover;"></a>
+                                    @endforeach
+                                    <span class="badge bg-success">{{ count($agent->shop_picture_paths) }} uploaded</span>
+                                </div>
+                            @else
+                                <small class="text-white-50" style="font-size: 0.75rem;">Clear pictures of your shop or office (up to 6). PNG, JPG or WEBP, max 5MB each.</small>
+                            @endif
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label text-white small fw-bold">6. Bank Account Details <span class="badge bg-danger font-monospace" style="font-size: 0.65rem;">Required</span></label>
+                            <input type="text" name="bank_name" value="{{ old('bank_name', $agent->bank_name) }}" class="form-control mb-2" placeholder="Bank name, e.g. GTBank">
+                            <input type="text" name="bank_account_number" value="{{ old('bank_account_number', $agent->bank_account_number) }}" class="form-control mb-2" placeholder="Account number (10 digits)" maxlength="10" inputmode="numeric">
+                            <input type="text" name="bank_account_name" value="{{ old('bank_account_name', $agent->bank_account_name) }}" class="form-control mb-2" placeholder="Account name">
+                            <small class="text-white-50" style="font-size: 0.75rem;">This is the account your commission payments will be sent to.</small>
+                        </div>
+
+                        @if(empty($agent->bvn))
+                        <div class="col-md-6">
+                            <label class="form-label text-white small fw-bold">7. BVN (Bank Verification Number) <span class="badge bg-danger font-monospace" style="font-size: 0.65rem;">Required</span></label>
+                            <input type="text" name="bvn" value="{{ old('bvn') }}" class="form-control mb-2" placeholder="11-digit BVN" maxlength="11" inputmode="numeric">
+                            <small class="text-white-50" style="font-size: 0.75rem;">Your 11-digit BVN number. This is not a BVN licence; no licence is needed.</small>
+                        </div>
+                        @endif
                     </div>
 
                     <div class="mt-4">

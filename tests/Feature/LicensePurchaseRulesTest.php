@@ -16,8 +16,10 @@ use Tests\TestCase;
 
 /**
  * Owner rules 2026-11-27: agents may buy MORE THAN ONE license, and an
- * agent must have uploaded all required documents (Utility Bill +
- * Passport Picture) before paying for a license.
+ * agent must have provided all required documents and details
+ * (Utility Bill, Passport Picture, BVN number, Shop or Office
+ * Picture, Bank Account Details; owner ruling 2026-12-08) before
+ * paying for a license. The CAC certificate is optional.
  */
 class LicensePurchaseRulesTest extends TestCase
 {
@@ -60,6 +62,10 @@ class LicensePurchaseRulesTest extends TestCase
             'nin' => '12345678901',
             'utility_bill_path' => 'agent_kyc/test-utility-bill.pdf',
             'picture_path' => 'agent_kyc/test-passport.jpg',
+            'shop_picture_paths' => ['agent_kyc/test-shop.jpg'],
+            'bank_name' => 'GTBank',
+            'bank_account_number' => '0123456789',
+            'bank_account_name' => 'Multi License Agent',
             'state' => 'Lagos',
             'status' => 'approved',
             'license_status' => 'paid',
