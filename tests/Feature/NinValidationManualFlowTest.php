@@ -180,6 +180,41 @@ class NinValidationManualFlowTest extends TestCase
         $this->assertEquals('manual', SystemSetting::get('nin_validation_mode'));
     }
 
+    public function test_robosttech_array_error_message_does_not_crash_submission(): void
+    {
+        // Regression 2026-12-08: production log showed a TypeError
+        // (stripos() given an array) when the provider's error payload
+        // carried its message as a nested array. Two users hit a 500
+        // instead of a clean failure.
+        SystemSetting::set('nin_validation_mode', 'robosttech');
+        ApiCenter::create([
+            'robosttech_api_key' => 'test-val-key',
+            'robosttech_endpoint_validation' => 'https://robosttech.com/api/validation',
+        ]);
+
+        Http::fake([
+            'https://robosttech.com/api/validation' => Http::response([
+                'success' => false,
+                'message' => ['Invalid NIN', 'Try again'],
+            ], 400),
+        ]);
+
+        $user = $this->makeUser(1000.00);
+
+        $response = $this->actingAs($user)->postJson(route('services.validation.verify'), [
+            'mode' => 'submit',
+            'number' => '12345678901',
+            'validation_reason' => 'Corporate KYC',
+        ]);
+
+        $this->assertNotSame(500, $response->getStatusCode());
+        $response->assertJsonStructure(['status']);
+
+        // A failed submission must not keep the customer's money.
+        $balance = AccountBalance::where('user_id', $user->id)->value('user_balance');
+        $this->assertEquals(1000.00, (float) $balance);
+    }
+
     public function test_robosttech_mode_submits_via_api(): void
     {
         SystemSetting::set('nin_validation_mode', 'robosttech');

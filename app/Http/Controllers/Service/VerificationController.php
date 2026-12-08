@@ -1332,8 +1332,12 @@ class VerificationController extends Controller
                     $response = Http::timeout(45)->withHeaders($headers)->post($endpoint, $payload);
                     $data = $response->json();
                     if (!$response->successful() || (is_array($data) && isset($data['success']) && $data['success'] === false)) {
-                        $msg = (is_array($data) ? ($data['message'] ?? $data['detail'] ?? null) : null)
-                            ?: ('Robosttech validation failed (HTTP ' . $response->status() . ')');
+                        $msg = (is_array($data) ? ($data['message'] ?? $data['detail'] ?? null) : null);
+                        if (!is_string($msg) || $msg === '') {
+                            // Some error payloads carry a nested array
+                            // message; stripos() below needs a string.
+                            $msg = 'Robosttech validation failed (HTTP ' . $response->status() . ')';
+                        }
 
                         // Check duplicate / already exists
                         $isAlreadyExists = is_array($data) && (
