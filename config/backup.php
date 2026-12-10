@@ -152,10 +152,11 @@ return [
 
             /*
              * The disk names on which the backups will be stored.
+             * Comma-separated via BACKUP_DISKS. Defaults to local because
+             * production S3 credentials are unverified; set BACKUP_DISKS=s3
+             * (or local,s3) once S3 is configured and proven.
              */
-            'disks' => [
-                's3',
-            ],
+            'disks' => array_values(array_filter(array_map('trim', explode(',', env('BACKUP_DISKS', 'local'))))),
         ],
 
         /*
@@ -258,7 +259,7 @@ return [
     'monitor_backups' => [
         [
             'name' => env('APP_NAME', 'laravel-backup'),
-            'disks' => ['s3'],
+            'disks' => array_values(array_filter(array_map('trim', explode(',', env('BACKUP_MONITOR_DISKS', env('BACKUP_DISKS', 'local')))))),
             'health_checks' => [
                 \Spatie\Backup\Tasks\Monitor\HealthChecks\MaximumAgeInDays::class => 1,
                 \Spatie\Backup\Tasks\Monitor\HealthChecks\MaximumStorageInMegabytes::class => 5000,
