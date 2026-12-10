@@ -175,6 +175,8 @@
                                         $cat = $rd['validation_reason'] ?? ($rd['validation_type'] ?? 'NIN Validation');
                                         $rowStatus = $res->canonical() ?? 'waiting_for_review';
                                         $rowNote = $rowStatus === 'successful' ? 'Validated successfully.' : ($rowStatus === 'failed' ? 'Validation was not successful.' : 'Your validation is being processed.');
+                                        $cardData = ['id' => $res->id, 'reference_id' => $res->reference_id, 'identifier' => $res->identifier, 'status' => $rowStatus, 'created_at' => $res->created_at->toIso8601String(), 'note' => $rowNote];
+                                        $cardMeta = ['validation_reason' => $cat];
                                     @endphp
                                     <tr id="row-{{ $res->id }}">
                                         <td><code class="text-primary">{{ $res->reference_id ?? ('VAL-' . $res->id) }}</code></td>
@@ -206,7 +208,7 @@
                                                         <i class="fa-solid fa-rotate"></i> Sync
                                                     </button>
                                                 @endif
-                                                <button class="btn btn-xs btn-outline-light" onclick='openReportModal(@json(['id' => $res->id, 'reference_id' => $res->reference_id, 'identifier' => $res->identifier, 'status' => $rowStatus, 'created_at' => $res->created_at->toIso8601String(), 'note' => $rowNote]), @json(['validation_reason' => $cat]))' title="View Full Report">
+                                                <button class="btn btn-xs btn-outline-light" onclick='openReportModal(@json($cardData), @json($cardMeta))' title="View Full Report">
                                                     <i class="fa-solid fa-file-lines"></i>
                                                 </button>
                                             </div>

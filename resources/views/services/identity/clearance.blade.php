@@ -312,6 +312,7 @@
                                 $rowCategory = str_replace('Improcessing Error', 'In-processing Error', (string) ($d['category'] ?? 'In-processing Error'));
                                 $rowNote = $rowStatus === 'successful' ? 'Cleared successfully.' : ($rowStatus === 'failed' ? 'Clearance was not successful.' : 'Your clearance is being processed.');
                                 $newTid = $res->resolved_new_tracking_id ?? ($d['new_tracking_id'] ?? null);
+                                $cardData = ['id' => $res->id, 'reference_id' => $res->reference_id, 'identifier' => $res->identifier, 'status' => $rowStatus, 'category' => $rowCategory, 'new_tracking_id' => $newTid, 'note' => $rowNote, 'created_at' => $res->created_at->format('M d, Y H:i')];
                             @endphp
                             <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);" class="result-row" data-status="{{ $rowStatus }}" id="row-{{ $res->id }}">
                                 <td><code>{{ $res->reference_id }}</code></td>
@@ -369,7 +370,7 @@
                                 <td><small class="text-muted">{{ $res->created_at->format('M d, Y H:i') }}</small></td>
                                 <td class="text-end">
                                     <div class="btn-group btn-group-sm">
-                                        <button class="btn btn-outline-primary" onclick='displayCardDetails(@json(['id' => $res->id, 'reference_id' => $res->reference_id, 'identifier' => $res->identifier, 'status' => $rowStatus, 'category' => $rowCategory, 'new_tracking_id' => $newTid, 'note' => $rowNote, 'created_at' => $res->created_at->format('M d, Y H:i')]))' title="View details">
+                                        <button class="btn btn-outline-primary" onclick='displayCardDetails(@json($cardData))' title="View details">
                                             <i class="fa-solid fa-eye me-1"></i> View
                                         </button>
                                         <a href="{{ route('services.clearance.report', $res->id) }}" class="btn btn-outline-info" target="_blank" title="View official printable report">
