@@ -614,8 +614,14 @@
 </style>
 
 @php
-    $promoEndsAt = \Carbon\Carbon::create(2026, 10, 10, 23, 59, 59, 'Africa/Lagos');
-    $isPromoActive = now('Africa/Lagos')->lte($promoEndsAt);
+    $licensePromoPrice = \App\Models\EnrollmentAgent::configuredLicensePrice('agent_license_promo_price');
+    $licenseRegularPrice = \App\Models\EnrollmentAgent::configuredLicensePrice('agent_license_regular_price');
+    $licensePromoEndsAt = \App\Models\EnrollmentAgent::licensePromoEndsAt();
+    $promoEndsAt = $licensePromoEndsAt ? \Carbon\Carbon::parse($licensePromoEndsAt, 'Africa/Lagos') : null;
+    $isPromoActive = \App\Models\EnrollmentAgent::isPromoActive() && $licenseRegularPrice !== null;
+    $licenseDiscountPercent = $isPromoActive && $licenseRegularPrice > $licensePromoPrice
+        ? (int) round((1 - ($licensePromoPrice / $licenseRegularPrice)) * 100)
+        : 0;
 @endphp
 
 <div class="agent-landing-page py-4 py-lg-5">
@@ -631,7 +637,7 @@
                     </span>
                     @if($isPromoActive)
                         <a href="#fuwaLaunchPromoSection" id="fuwaHeroPromoBadge" class="badge agent-badge-danger ms-2 text-decoration-none">
-                            <i class="fa-solid fa-bullhorn me-1"></i> Launch Promo: 50% Off Licence
+                            <i class="fa-solid fa-bullhorn me-1"></i> Launch Promo{{ $licenseDiscountPercent > 0 ? ': ' . $licenseDiscountPercent . '% Off Licence' : '' }}
                         </a>
                     @endif
                 </div>
@@ -789,7 +795,7 @@
 
         @if($isPromoActive)
         <!-- FUWA.NG Launch Promo Section -->
-        <div id="fuwaLaunchPromoSection" class="mb-5 pb-3" data-promo-end="2026-10-10T23:59:59+01:00">
+        <div id="fuwaLaunchPromoSection" class="mb-5 pb-3" data-promo-end="{{ $promoEndsAt?->toIso8601String() }}">
             <div class="agent-promo-card p-4 p-lg-5">
                 <div class="row align-items-center g-4 g-lg-5">
                     <div class="col-lg-7">
@@ -798,7 +804,7 @@
                                 <i class="fa-solid fa-bullhorn me-1.5"></i>FUWA.NG LAUNCH PROMO
                             </span>
                             <span class="badge agent-badge-neutral">
-                                <i class="fa-regular fa-calendar-check me-1.5"></i>4 – 10 OCTOBER 2026 ONLY
+                                <i class="fa-regular fa-calendar-check me-1.5"></i>ENDS {{ strtoupper($promoEndsAt->format('j F Y')) }}
                             </span>
                         </div>
 
@@ -814,9 +820,9 @@
                             <div class="row align-items-center g-3">
                                 <div class="col-sm-8">
                                     <div class="d-flex align-items-baseline gap-3 flex-wrap">
-                                        <span class="agent-price-regular">&#8358;200,000</span>
-                                        <span class="agent-price-discounted">&#8358;100,000</span>
-                                        <span class="badge agent-badge-discount">50% License Discount</span>
+                                        <span class="agent-price-regular">&#8358;{{ number_format($licenseRegularPrice) }}</span>
+                                        <span class="agent-price-discounted">&#8358;{{ number_format($licensePromoPrice) }}</span>
+                                        @if($licenseDiscountPercent > 0)<span class="badge agent-badge-discount">{{ $licenseDiscountPercent }}% License Discount</span>@endif
                                     </div>
                                     <div class="agent-price-caption mt-1">One-time accreditation and terminal license fee.</div>
                                 </div>
@@ -874,7 +880,7 @@
                                 <i class="fa-brands fa-whatsapp me-2 fs-5"></i>Join Promo WhatsApp Group
                             </a>
                             <a href="{{ route('agent.register', ['type' => 'new']) }}" class="btn btn-primary agent-btn-primary d-inline-flex align-items-center">
-                                Claim 50% Off Licence
+                                Claim{{ $licenseDiscountPercent > 0 ? ' ' . $licenseDiscountPercent . '% Off' : '' }} Licence
                             </a>
                         </div>
                     </div>

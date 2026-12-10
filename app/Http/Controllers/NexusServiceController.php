@@ -74,39 +74,36 @@ class NexusServiceController extends Controller
     // ─────────────────────────────────────────────
     public function agencyBanking()
     {
-        $agencyFee = (float) \App\Models\SystemSetting::get('agency_banking_fee', 50);
         $agencyHistory = Transaction::where('user_email', Auth::user()->email)
             ->where('order_type', 'like', 'Agency Banking%')
             ->latest()
             ->take(10)
             ->get();
 
-        return view('services.agency-banking', compact('agencyFee', 'agencyHistory'));
+        return view('services.agency-banking', compact('agencyHistory'));
     }
 
     public function agencyRequest(Request $request)
     {
-        $request->validate([
-            'service_type'   => 'required|string|in:cash_in,cash_out,transfer,account_opening',
-            'customer_name'  => 'required|string|max:100',
-            'customer_phone' => 'required|string|digits:11',
-            'amount'         => 'required|numeric|min:100',
-        ]);
-
-        // Dynamic service fee for agency transactions
-        $fee = \App\Models\SystemSetting::get('agency_banking_fee', 50);
-        $result = $this->deductAndLog('Agency Banking – ' . ucwords(str_replace('_', ' ', $request->service_type)), $fee);
-
-        if (!$result['ok']) {
-            return response()->json(['status' => false, 'message' => $result['message']]);
+        // Cash in, cash out, transfer and account opening have no real
+        // fulfilment behind them yet. Refuse every one before validation
+        // or debit so an old page or direct request cannot take a fee for
+        // a service that will not happen.
+        if (in_array($request->input('service_type'), ['cash_in', 'cash_out', 'transfer', 'account_opening'], true)) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Agency banking is not available yet. No charge was made.',
+            ], 503);
         }
 
-        return response()->json([
-            'status'  => true,
-            'message' => 'Agency request submitted successfully.',
-            'ref'     => $result['txId'],
-            'balance' => number_format($result['balance'], 2),
+        $request->validate([
+            'service_type' => 'required|string|in:cash_in,cash_out,transfer,account_opening',
         ]);
+
+        return response()->json([
+            'status' => false,
+            'message' => 'Agency banking is not available yet. No charge was made.',
+        ], 503);
     }
 
     // ─────────────────────────────────────────────

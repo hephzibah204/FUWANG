@@ -424,7 +424,7 @@
                 <div class="d-flex flex-column gap-2 text-white small mb-3">
                     <div>
                         <span class="text-white-50">Accreditation Fee:</span>
-                        <strong class="text-white ms-1">₦{{ number_format((float)($agent->license_fee_paid ?? \App\Models\EnrollmentAgent::getEffectiveLicenseFee()), 2) }}</strong>
+                        <strong class="text-white ms-1">{{ $agent->license_fee_paid !== null ? '₦' . number_format((float) $agent->license_fee_paid, 2) : 'Not recorded' }}</strong>
                     </div>
                     <div>
                         <span class="text-white-50">Payment Method:</span>
@@ -748,7 +748,7 @@
 
                         <div class="mb-3">
                             <label class="form-label text-white small fw-bold">Amount Paid (₦)</label>
-                            <input type="number" step="0.01" name="amount" value="{{ $agent->license_fee_paid ?? \App\Models\EnrollmentAgent::getEffectiveLicenseFee() }}" class="form-control text-white bg-dark border-secondary rounded-3">
+                            <input type="number" step="0.01" name="amount" value="{{ $agent->license_fee_paid ?? \App\Models\EnrollmentAgent::getEffectiveLicenseFee() ?? '' }}" placeholder="Enter amount paid" class="form-control text-white bg-dark border-secondary rounded-3">
                             <small class="text-white-50 text-2xs">Correct the recorded payment amount if wrong.</small>
                         </div>
 

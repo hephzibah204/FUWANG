@@ -3,6 +3,9 @@
 @section('title', 'Agency Dashboard | ' . config('app.name'))
 
 @section('content')
+@php
+    $licenseFeeAvailable = isset($effectiveFee) && is_numeric($effectiveFee) && (float) $effectiveFee > 0;
+@endphp
 <div class="container py-4">
     <!-- Top Welcome & Mode Switcher Bar -->
     <div class="card border-0 rounded-4 p-4 mb-4 agent-hero-card" style="background: linear-gradient(135deg, rgba(30, 58, 138, 0.6), rgba(15, 23, 42, 0.8)); border: 1px solid rgba(59, 130, 246, 0.3) !important;">
@@ -63,15 +66,23 @@
                         <p class="text-white-50 mb-0">Your offline transfer / pre-launch payment claim is being verified by the operations desk within 24 hours.</p>
                     @else
                         <div class="d-flex align-items-center gap-2 mb-1">
-                            @if($isPromo ?? false)
+                            @if(!$licenseFeeAvailable)
+                                <span class="badge bg-secondary font-monospace fw-bold">LICENCE FEE NOT SET</span>
+                            @elseif($isPromo ?? false)
                                 <span class="badge bg-warning text-dark font-monospace fw-bold">PROMO FEE: ₦{{ number_format($effectiveFee, 2) }}</span>
-                                <span class="badge bg-danger rounded-pill">Promo Ends Oct 10, 2026</span>
+                                @if(!empty($promoEndsAt))
+                                    <span class="badge bg-danger rounded-pill">Promo Ends {{ \Carbon\Carbon::parse($promoEndsAt)->format('M j, Y') }}</span>
+                                @endif
                             @else
                                 <span class="badge bg-warning text-dark font-monospace fw-bold">LICENSE FEE: ₦{{ number_format($effectiveFee, 2) }}</span>
                             @endif
                         </div>
                         <h5 class="text-white fw-bold mb-1">Accredit Your NIN License</h5>
-                        <p class="text-white-50 mb-0">Pay your NIN License fee online via Paystack, wallet balance, or submit offline transfer receipt / pre-launch payment proof.</p>
+                        @if($licenseFeeAvailable)
+                            <p class="text-white-50 mb-0">Pay your NIN License fee online via Paystack, wallet balance, or submit offline transfer receipt / pre-launch payment proof.</p>
+                        @else
+                            <p class="text-white-50 mb-0">Licence payment is not available right now because the licence fee has not been set. Please try again later.</p>
+                        @endif
                         @if(!empty($missingDocuments ?? []))
                             <p class="text-warning mb-0 mt-2"><i class="fa-solid fa-triangle-exclamation me-1"></i><strong>Documents required first:</strong> upload your {{ implode(' and ', $missingDocuments) }} before you can pay for your license.</p>
                         @endif
@@ -83,11 +94,11 @@
                     <a href="{{ route('agent.onboarding.index') }}" class="btn btn-warning text-dark rounded-pill px-4 py-2 fw-bold">
                         <i class="fa-solid fa-upload me-2"></i>Upload Required Documents
                     </a>
-                @elseif(!$agent->isLicensePendingReview())
+                @elseif(!$agent->isLicensePendingReview() && $licenseFeeAvailable)
                     <button type="button" class="btn btn-warning text-dark rounded-pill px-4 py-2 fw-bold" data-toggle="modal" data-bs-toggle="modal" data-target="#accreditLicenseModal" data-bs-target="#accreditLicenseModal">
                         <i class="fa-solid fa-shield-check me-2"></i>Pay for License Now
                     </button>
-                @else
+                @elseif($licenseFeeAvailable)
                     <button type="button" class="btn btn-outline-warning rounded-pill px-4 py-2" data-toggle="modal" data-bs-toggle="modal" data-target="#accreditLicenseModal" data-bs-target="#accreditLicenseModal">
                         <i class="fa-solid fa-eye me-2"></i>View / Update Claim
                     </button>
@@ -104,7 +115,11 @@
                 <div>
                     <span class="badge bg-success font-monospace fw-bold mb-1">NIN LICENSE ACTIVE</span>
                     <h5 class="text-white fw-bold mb-1">You Hold {{ $agent->licensesOwned() }} NIN {{ $agent->licensesOwned() === 1 ? 'License' : 'Licenses' }}</h5>
-                    <p class="text-white-50 mb-0">Need a license for another station or terminal? You can purchase an additional license at ₦{{ number_format($effectiveFee, 2) }}.</p>
+                    @if($licenseFeeAvailable)
+                        <p class="text-white-50 mb-0">Need a license for another station or terminal? You can purchase an additional license at ₦{{ number_format($effectiveFee, 2) }}.</p>
+                    @else
+                        <p class="text-white-50 mb-0">Additional licence payment is not available right now because the licence fee has not been set.</p>
+                    @endif
                 </div>
             </div>
             <div class="d-flex gap-2 flex-wrap agent-license-actions">
@@ -115,7 +130,7 @@
                     <a href="{{ route('agent.onboarding.index') }}" class="btn btn-warning text-dark rounded-pill px-4 py-2 fw-bold">
                         <i class="fa-solid fa-upload me-2"></i>Upload Required Documents
                     </a>
-                @else
+                @elseif($licenseFeeAvailable)
                     <button type="button" class="btn btn-success rounded-pill px-4 py-2 fw-bold" data-toggle="modal" data-bs-toggle="modal" data-target="#accreditLicenseModal" data-bs-target="#accreditLicenseModal">
                         <i class="fa-solid fa-plus me-2"></i>Pay for Another License
                     </button>
@@ -543,6 +558,7 @@
     </div>
 </div>
 
+@if($licenseFeeAvailable)
 <!-- Modal: Accredit NIN License -->
 <div class="modal fade" id="accreditLicenseModal" tabindex="-1" aria-labelledby="accreditLicenseModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
@@ -558,10 +574,10 @@
                 <div class="alert border-0 rounded-3 p-3 mb-4 d-flex align-items-center justify-content-between flex-wrap gap-2" style="background: linear-gradient(135deg, rgba(234, 179, 8, 0.15), rgba(180, 83, 9, 0.25)); border: 1px solid rgba(234, 179, 8, 0.4) !important;">
                     <div>
                         @if($isPromo ?? false)
-                            <span class="badge bg-warning text-dark font-monospace fw-bold mb-1">PROMO RATE: ₦{{ number_format($effectiveFee ?? 100000, 2) }}</span>
+                            <span class="badge bg-warning text-dark font-monospace fw-bold mb-1">PROMO RATE: ₦{{ number_format($effectiveFee, 2) }}</span>
                             <strong class="text-white d-block">Special Enrollment License Promo Ending October 10th, 2026</strong>
                         @else
-                            <span class="badge bg-warning text-dark font-monospace fw-bold mb-1">LICENSE FEE: ₦{{ number_format($effectiveFee ?? 100000, 2) }}</span>
+                            <span class="badge bg-warning text-dark font-monospace fw-bold mb-1">LICENSE FEE: ₦{{ number_format($effectiveFee, 2) }}</span>
                             <strong class="text-white d-block">NIN License</strong>
                         @endif
                         <small class="text-white-50">Select your preferred payment channel to complete accreditation.</small>
@@ -618,7 +634,7 @@
                             </div>
                             <div>
                                 <button type="button" id="dashPaystackPayBtn" class="btn btn-primary rounded-pill px-4 py-2 fw-bold">
-                                    <i class="fa-solid fa-lock me-2"></i>Pay ₦{{ number_format($effectiveFee ?? 100000, 2) }}
+                                    <i class="fa-solid fa-lock me-2"></i>Pay ₦{{ number_format($effectiveFee, 2) }}
                                 </button>
                             </div>
                         </div>
@@ -630,14 +646,14 @@
                             <div>
                                 <h6 class="text-white fw-bold mb-1"><i class="fa-solid fa-wallet text-info me-2"></i>Pay from Fuwa Wallet</h6>
                                 <p class="text-white-50 small mb-1">Current Wallet Balance: <strong class="text-warning">₦{{ number_format($walletBalance ?? 0, 2) }}</strong>.</p>
-                                <small class="text-danger" id="walletInsufficientNote" style="{{ ($walletBalance ?? 0) < ($effectiveFee ?? 100000) ? '' : 'display: none;' }}"><i class="fa-solid fa-circle-exclamation me-1"></i>Insufficient balance. Fund your wallet or pay via Paystack.</small>
+                                <small class="text-danger" id="walletInsufficientNote" style="{{ ($walletBalance ?? 0) < ($effectiveFee) ? '' : 'display: none;' }}"><i class="fa-solid fa-circle-exclamation me-1"></i>Insufficient balance. Fund your wallet or pay via Paystack.</small>
                             </div>
                             <div>
                                 <form action="{{ route('agent.license.pay_wallet') }}" method="POST" id="walletPayForm">
                                     @csrf
                                     <input type="hidden" name="discount_code" id="walletDiscountCode">
-                                    <button type="submit" id="walletPayBtn" class="btn btn-info text-dark rounded-pill px-4 py-2 fw-bold" {{ ($walletBalance ?? 0) < ($effectiveFee ?? 100000) ? 'disabled' : '' }}>
-                                        <i class="fa-solid fa-check me-2"></i>Pay <span id="walletPayAmount">₦{{ number_format($effectiveFee ?? 100000, 2) }}</span>
+                                    <button type="submit" id="walletPayBtn" class="btn btn-info text-dark rounded-pill px-4 py-2 fw-bold" {{ ($walletBalance ?? 0) < ($effectiveFee) ? 'disabled' : '' }}>
+                                        <i class="fa-solid fa-check me-2"></i>Pay <span id="walletPayAmount">₦{{ number_format($effectiveFee, 2) }}</span>
                                     </button>
                                 </form>
                             </div>
@@ -661,7 +677,7 @@
                             <div class="row g-3">
                                 <div class="col-md-6">
                                     <label class="form-label text-white-50 small">Amount Paid (₦)</label>
-                                    <input type="number" step="0.01" name="amount_paid" id="offlineAmountPaid" class="form-control bg-transparent text-white border-secondary" value="{{ $effectiveFee ?? 100000 }}" required>
+                                    <input type="number" step="0.01" name="amount_paid" id="offlineAmountPaid" class="form-control bg-transparent text-white border-secondary" value="{{ $effectiveFee }}" required>
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label text-white-50 small">Bank Reference / Session ID</label>
@@ -708,7 +724,7 @@
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label text-white-50 small">Amount Paid (₦)</label>
-                                    <input type="number" step="0.01" name="amount_paid" class="form-control bg-transparent text-white border-secondary" placeholder="100000" required>
+                                    <input type="number" step="0.01" name="amount_paid" class="form-control bg-transparent text-white border-secondary" placeholder="Amount paid" required>
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label text-white-50 small">Original Bank / Transaction Reference</label>
@@ -735,6 +751,7 @@
         </div>
     </div>
 </div>
+@endif
 
 <style>
     /* License modal wiring: the nexus layout ships no Bootstrap JS/CSS, so the
@@ -774,7 +791,7 @@
     }
 </style>
 <script>
-window.licenseFee = {{ (float)($effectiveFee ?? 0) }};
+window.licenseFee = @json($licenseFeeAvailable ? (float) $effectiveFee : null);
 window.licenseWalletBalance = {{ (float)($walletBalance ?? 0) }};
 window.licenseDiscount = null;
 window.fmtLicense = function (n) { return '₦' + Number(n).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };

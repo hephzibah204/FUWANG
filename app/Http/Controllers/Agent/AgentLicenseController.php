@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\AgentLicenseTransaction;
 use App\Models\ApiCenter;
 use App\Models\EnrollmentAgent;
-use App\Models\SystemSetting;
 use App\Services\LicenseDiscountService;
 use App\Services\WalletService;
 use App\Support\PaymentProviderCredentials;
@@ -34,9 +33,9 @@ class AgentLicenseController extends Controller
 
         $effectiveFee = EnrollmentAgent::getEffectiveLicenseFee();
         $isPromo = EnrollmentAgent::isPromoActive();
-        $promoEndsAt = SystemSetting::get('agent_license_promo_ends_at', '2026-10-10 23:59:59');
-        $promoPrice = (float) SystemSetting::get('agent_license_promo_price', 100000.00);
-        $regularPrice = (float) SystemSetting::get('agent_license_regular_price', 150000.00);
+        $promoEndsAt = EnrollmentAgent::licensePromoEndsAt();
+        $promoPrice = EnrollmentAgent::configuredLicensePrice('agent_license_promo_price');
+        $regularPrice = EnrollmentAgent::configuredLicensePrice('agent_license_regular_price');
 
         $manualFunding = DB::table('manual_funding')->first();
 
@@ -84,6 +83,11 @@ class AgentLicenseController extends Controller
             . '. Upload them on your agent onboarding page, then try again.';
     }
 
+    private function licenseFeeUnavailableMessage(): string
+    {
+        return 'Licence payment is not available right now because the licence fee has not been set. Please try again later.';
+    }
+
     /**
      * Resolve an optional discount_code on the request against a fee.
      *
@@ -128,6 +132,9 @@ class AgentLicenseController extends Controller
         }
 
         $fee = EnrollmentAgent::getEffectiveLicenseFee();
+        if ($fee === null) {
+            return response()->json(['status' => false, 'message' => $this->licenseFeeUnavailableMessage()], 503);
+        }
         $dq = $this->discountQuoteFor($request, $user, $fee);
 
         if ($dq['error']) {
@@ -162,6 +169,9 @@ class AgentLicenseController extends Controller
         }
 
         $fee = EnrollmentAgent::getEffectiveLicenseFee();
+        if ($fee === null) {
+            return response()->json(['status' => false, 'message' => $this->licenseFeeUnavailableMessage()], 503);
+        }
         $dq = $this->discountQuoteFor($request, $user, $fee);
         if ($dq['error']) {
             return response()->json(['status' => false, 'message' => $dq['error']], 422);
@@ -286,7 +296,12 @@ class AgentLicenseController extends Controller
         // The amount due is the one locked in at checkout init (which already
         // reflects any discount code), not the fee as it stands now.
         $initTxn = AgentLicenseTransaction::where('reference', $reference)->first();
-        $expectedFee = $initTxn ? (float) $initTxn->amount : EnrollmentAgent::getEffectiveLicenseFee();
+        $expectedFee = $initTxn && (float) $initTxn->amount > 0
+            ? (float) $initTxn->amount
+            : EnrollmentAgent::getEffectiveLicenseFee();
+        if ($expectedFee === null) {
+            return response()->json(['status' => false, 'message' => $this->licenseFeeUnavailableMessage()], 503);
+        }
         if ($amount < ($expectedFee - 1)) {
             return response()->json(['status' => false, 'message' => 'Paid amount does not match required license fee.'], 422);
         }
@@ -347,6 +362,12 @@ class AgentLicenseController extends Controller
         }
 
         $fee = EnrollmentAgent::getEffectiveLicenseFee();
+        if ($fee === null) {
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json(['status' => false, 'message' => $this->licenseFeeUnavailableMessage()], 503);
+            }
+            return back()->with('error', $this->licenseFeeUnavailableMessage());
+        }
         $dq = $this->discountQuoteFor($request, $user, $fee);
         if ($dq['error']) {
             if ($request->expectsJson() || $request->ajax()) {
@@ -450,13 +471,17 @@ class AgentLicenseController extends Controller
             return back()->with('error', $gate);
         }
 
+        $effectiveFee = EnrollmentAgent::getEffectiveLicenseFee();
+        if ($effectiveFee === null) {
+            return back()->with('error', $this->licenseFeeUnavailableMessage());
+        }
+
         if ($agent->license_proof_path) {
             Storage::disk('public')->delete($agent->license_proof_path);
         }
 
         $proofPath = $request->file('payment_proof')->store('agent_licenses/proofs', 'public');
         \App\Http\Controllers\Agent\AgentMediaController::mirrorToPublicStorage($proofPath);
-        $effectiveFee = EnrollmentAgent::getEffectiveLicenseFee();
 
         $dq = $this->discountQuoteFor($request, $user, $effectiveFee);
         if ($dq['error']) {

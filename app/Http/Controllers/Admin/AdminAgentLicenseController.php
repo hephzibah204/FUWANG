@@ -198,9 +198,12 @@ class AdminAgentLicenseController extends Controller
         $admin = Auth::guard('admin')->user();
         $method = $request->payment_method;
 
-        $feeAmount = $request->filled('amount') 
-            ? (float) $request->amount 
+        $feeAmount = $request->filled('amount')
+            ? (float) $request->amount
             : ($method === 'waived' ? 0.00 : EnrollmentAgent::getEffectiveLicenseFee());
+        if ($feeAmount === null) {
+            return back()->with('error', 'The licence fee has not been set. Enter the amount paid or set the licence fee in pricing settings first.');
+        }
 
         $paymentDate = $request->filled('payment_date') 
             ? Carbon::parse($request->payment_date) 
@@ -292,14 +295,21 @@ class AdminAgentLicenseController extends Controller
         $status = $request->license_status;
         $method = $request->payment_method ?: ($agent->license_payment_method ?: 'admin_manual');
 
+        $resolvedAmount = $request->filled('amount')
+            ? (float) $request->amount
+            : ((float) ($agent->license_fee_paid ?? 0) > 0
+                ? (float) $agent->license_fee_paid
+                : EnrollmentAgent::getEffectiveLicenseFee());
+        if (in_array($status, ['paid', 'pending_review'], true) && $resolvedAmount === null) {
+            return back()->with('error', 'The licence fee has not been set. Enter the amount or set the licence fee in pricing settings first.');
+        }
+
         AgentLicenseTransaction::ensureSchemaIntegrity();
         PreApprovedAgent::ensureSchemaIntegrity();
 
-        DB::transaction(function () use ($agent, $admin, $status, $method, $request) {
+        DB::transaction(function () use ($agent, $admin, $status, $method, $request, $resolvedAmount) {
             if ($status === 'paid') {
-                $amount = $request->filled('amount') 
-                    ? (float) $request->amount 
-                    : (float) ($agent->license_fee_paid ?? EnrollmentAgent::getEffectiveLicenseFee());
+                $amount = (float) $resolvedAmount;
                 $paidAt = $request->filled('payment_date') 
                     ? Carbon::parse($request->payment_date) 
                     : ($agent->license_paid_at ?: now());
@@ -397,7 +407,7 @@ class AdminAgentLicenseController extends Controller
                     } catch (\Throwable $preEx) {}
                 }
             } elseif ($status === 'pending_review') {
-                $amount = $request->filled('amount') ? (float) $request->amount : (float) ($agent->license_fee_paid ?? EnrollmentAgent::getEffectiveLicenseFee());
+                $amount = (float) $resolvedAmount;
                 $agent->update([
                     'license_status' => 'pending_review',
                     'license_fee_amount' => $amount,
@@ -467,7 +477,12 @@ class AdminAgentLicenseController extends Controller
         $admin = Auth::guard('admin')->user();
 
         $meta = (array) ($agent->license_proof_meta ?? []);
-        $amount = (float) ($meta['amount_paid'] ?? EnrollmentAgent::getEffectiveLicenseFee());
+        $amount = isset($meta['amount_paid']) && (float) $meta['amount_paid'] > 0
+            ? (float) $meta['amount_paid']
+            : EnrollmentAgent::getEffectiveLicenseFee();
+        if ($amount === null) {
+            return back()->with('error', 'The amount paid is missing and the licence fee has not been set. Set the licence fee in pricing settings before approving this proof.');
+        }
         $reference = (string) ($meta['transaction_reference'] ?? $agent->license_payment_reference ?: ('PROOF-APPV-' . $agent->id));
 
         AgentLicenseTransaction::ensureSchemaIntegrity();

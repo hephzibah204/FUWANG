@@ -3,6 +3,9 @@
 @section('title', 'Agency KYC Onboarding Portal | ' . config('app.name'))
 
 @section('content')
+@php
+    $licenseFeeAvailable = isset($effectiveFee) && is_numeric($effectiveFee) && (float) $effectiveFee > 0;
+@endphp
 <div class="container py-4">
     <div class="row justify-content-center">
         <div class="col-lg-10 fade-in">
@@ -249,12 +252,22 @@
                     </div>
                 </div>
 
-                <!-- Promo Alert Banner -->
+                <!-- Licence fee banner -->
                 <div class="alert border-0 rounded-3 p-3 mb-4 d-flex align-items-center justify-content-between flex-wrap gap-2" style="background: linear-gradient(135deg, rgba(234, 179, 8, 0.15), rgba(180, 83, 9, 0.25)); border: 1px solid rgba(234, 179, 8, 0.4) !important;">
                     <div>
-                        <span class="badge bg-warning text-dark font-monospace fw-bold mb-1">PROMO RATE: ₦{{ number_format($effectiveFee, 2) }}</span>
-                        <strong class="text-white d-block">Special Enrollment License Promo Ending October 10th, 2026</strong>
-                        <small class="text-white-50">Notice: Prior payment is not strictly mandatory for admin approval (approval is at admin discretion). You can pay online, via wallet, or upload offline proof now or post-approval.</small>
+                        @if(!$licenseFeeAvailable)
+                            <span class="badge bg-secondary font-monospace fw-bold mb-1">LICENCE FEE NOT SET</span>
+                            <strong class="text-white d-block">Licence payment is not available right now</strong>
+                            <small class="text-white-50">The licence fee has not been set. Please try again later.</small>
+                        @elseif($isPromo ?? false)
+                            <span class="badge bg-warning text-dark font-monospace fw-bold mb-1">PROMO RATE: ₦{{ number_format($effectiveFee, 2) }}</span>
+                            <strong class="text-white d-block">Special Enrollment License Promo{{ !empty($promoEndsAt) ? ' Ending ' . \Carbon\Carbon::parse($promoEndsAt)->format('F jS, Y') : '' }}</strong>
+                            <small class="text-white-50">Notice: Prior payment is not strictly mandatory for admin approval (approval is at admin discretion). You can pay online, via wallet, or upload offline proof now or post-approval.</small>
+                        @else
+                            <span class="badge bg-warning text-dark font-monospace fw-bold mb-1">LICENSE FEE: ₦{{ number_format($effectiveFee, 2) }}</span>
+                            <strong class="text-white d-block">NIN License</strong>
+                            <small class="text-white-50">Notice: Prior payment is not strictly mandatory for admin approval (approval is at admin discretion). You can pay online, via wallet, or upload offline proof now or post-approval.</small>
+                        @endif
                     </div>
                 </div>
 
@@ -276,6 +289,10 @@
                         @if($agent->license_payment_reference)
                             <div class="small">Submitted Reference: <code class="text-white font-monospace">{{ $agent->license_payment_reference }}</code></div>
                         @endif
+                    </div>
+                @elseif(!$licenseFeeAvailable)
+                    <div class="alert alert-secondary border-0 rounded-3 p-4 mb-0">
+                        Licence payment is not available right now because the licence fee has not been set. Please try again later.
                     </div>
                 @else
                     <!-- Tabs for 4 Payment Methods -->
@@ -481,6 +498,7 @@
     </div>
 </div>
 
+@if($licenseFeeAvailable)
 <script src="https://js.paystack.co/v1/inline.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
@@ -560,4 +578,5 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 });
 </script>
+@endif
 @endsection

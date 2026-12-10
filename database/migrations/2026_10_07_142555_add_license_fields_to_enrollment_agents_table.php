@@ -16,7 +16,7 @@ return new class extends Migration
                 $table->enum('license_status', ['unpaid', 'pending_review', 'paid', 'waived'])->default('unpaid')->after('status');
             }
             if (!Schema::hasColumn('enrollment_agents', 'license_fee_amount')) {
-                $table->decimal('license_fee_amount', 12, 2)->default(100000.00)->after('license_status');
+                $table->decimal('license_fee_amount', 12, 2)->nullable()->after('license_status');
             }
             if (!Schema::hasColumn('enrollment_agents', 'license_fee_paid')) {
                 $table->decimal('license_fee_paid', 12, 2)->nullable()->after('license_fee_amount');

@@ -49,9 +49,9 @@ class SettingsController extends Controller
         $bvnRetrievalPrice = (float) SystemSetting::get('bvn_retrieval_price', 800);
         $ipeClearanceMode = (string) SystemSetting::get('ipe_clearance_mode', 'robosttech');
         $ninValidationMode = (string) SystemSetting::get('nin_validation_mode', 'auto');
-        $agentLicensePromoPrice = (float) SystemSetting::get('agent_license_promo_price', 100000);
-        $agentLicenseRegularPrice = (float) SystemSetting::get('agent_license_regular_price', 150000);
-        $agentLicensePromoEndsAt = (string) SystemSetting::get('agent_license_promo_ends_at', '2026-10-10 23:59:59');
+        $agentLicensePromoPrice = \App\Models\EnrollmentAgent::configuredLicensePrice('agent_license_promo_price');
+        $agentLicenseRegularPrice = \App\Models\EnrollmentAgent::configuredLicensePrice('agent_license_regular_price');
+        $agentLicensePromoEndsAt = \App\Models\EnrollmentAgent::licensePromoEndsAt();
 
         $agentDiscountPercentage = (float) SystemSetting::get('agent_discount_percentage', 15.0);
         $agentNinModificationPrice = SystemSetting::get('agent_nin_modification_price');
@@ -112,8 +112,8 @@ class SettingsController extends Controller
             'ipe_clearance_price'       => 'required|numeric|min:0',
             'personalization_price'     => 'required|numeric|min:0',
             'bvn_retrieval_price'       => 'nullable|numeric|min:0',
-            'agent_license_promo_price' => 'nullable|numeric|min:0',
-            'agent_license_regular_price' => 'nullable|numeric|min:0',
+            'agent_license_promo_price' => 'nullable|numeric|gt:0',
+            'agent_license_regular_price' => 'nullable|numeric|gt:0',
             'agent_license_promo_ends_at' => 'nullable|string',
             'agent_discount_percentage' => 'nullable|numeric|min:0|max:100',
             'agent_nin_by_nin_price'          => 'nullable|numeric|min:0',

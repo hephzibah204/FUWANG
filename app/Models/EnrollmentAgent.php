@@ -246,9 +246,27 @@ class EnrollmentAgent extends Model
         return empty($this->license_status) || $this->license_status === 'unpaid';
     }
 
+    public static function configuredLicensePrice(string $key): ?float
+    {
+        $value = SystemSetting::get($key);
+
+        return is_numeric($value) && (float) $value > 0 ? (float) $value : null;
+    }
+
+    public static function licensePromoEndsAt(): ?string
+    {
+        $value = SystemSetting::get('agent_license_promo_ends_at');
+
+        return is_string($value) && trim($value) !== '' ? trim($value) : null;
+    }
+
     public static function isPromoActive(): bool
     {
-        $promoEndsAt = SystemSetting::get('agent_license_promo_ends_at', '2026-10-10 23:59:59');
+        $promoEndsAt = self::licensePromoEndsAt();
+        if ($promoEndsAt === null || self::configuredLicensePrice('agent_license_promo_price') === null) {
+            return false;
+        }
+
         try {
             return now()->lessThanOrEqualTo(\Carbon\Carbon::parse($promoEndsAt));
         } catch (\Throwable $e) {
@@ -256,13 +274,16 @@ class EnrollmentAgent extends Model
         }
     }
 
-    public static function getEffectiveLicenseFee(): float
+    /**
+     * The licence fee has one source: admin pricing settings. Returning
+     * null is deliberate when it is not configured, so callers must stop
+     * instead of quoting or charging an invented fallback fee.
+     */
+    public static function getEffectiveLicenseFee(): ?float
     {
-        if (self::isPromoActive()) {
-            return (float) SystemSetting::get('agent_license_promo_price', 100000.00);
-        }
-
-        return (float) SystemSetting::get('agent_license_regular_price', 150000.00);
+        return self::configuredLicensePrice(
+            self::isPromoActive() ? 'agent_license_promo_price' : 'agent_license_regular_price'
+        );
     }
 
     public function isApproved(): bool

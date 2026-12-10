@@ -3,6 +3,9 @@
 @section('title', 'NIN Licenses | Admin')
 
 @section('content')
+@php
+    $licenseFeeAvailable = isset($effectiveFee) && is_numeric($effectiveFee) && (float) $effectiveFee > 0;
+@endphp
 <div class="container-fluid py-4">
     <!-- Top Header -->
     <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4">
@@ -53,15 +56,21 @@
                 </div>
                 <div>
                     <div class="d-flex align-items-center gap-2">
-                        @if($isPromo)
+                        @if(!$licenseFeeAvailable)
+                            <span class="badge bg-secondary font-monospace fw-bold">LICENCE FEE NOT SET</span>
+                            <span class="text-white fw-bold fs-5">Not configured</span>
+                        @elseif($isPromo)
                             <span class="badge bg-warning text-dark font-monospace fw-bold">ACTIVE PROMO PRICE</span>
+                            <span class="text-white fw-bold fs-5">₦{{ number_format($effectiveFee, 2) }}</span>
                         @else
                             <span class="badge bg-primary font-monospace fw-bold">CURRENT LICENSE FEE</span>
+                            <span class="text-white fw-bold fs-5">₦{{ number_format($effectiveFee, 2) }}</span>
                         @endif
-                        <span class="text-white fw-bold fs-5">₦{{ number_format($effectiveFee, 2) }}</span>
                     </div>
-                    @if($isPromo)
-                        <small class="text-white-50">Current promo price is active until <strong>October 10th, 2026</strong>. Agents can pay online via Paystack, wallet balance, or offline bank transfer.</small>
+                    @if(!$licenseFeeAvailable)
+                        <small class="text-white-50">Set the licence fee in Pricing Config before agents can pay.</small>
+                    @elseif($isPromo)
+                        <small class="text-white-50">Agents can pay online via Paystack, wallet balance, or offline bank transfer.</small>
                     @else
                         <small class="text-white-50">Agents pay this fee online via Paystack, wallet balance, or offline bank transfer. Change it any time in Pricing Config.</small>
                     @endif
@@ -245,7 +254,7 @@
                                     @endif
                                 </td>
                                 <td>
-                                    <strong class="text-white">₦{{ number_format((float)($meta['amount_paid'] ?? $effectiveFee), 2) }}</strong>
+                                    <strong class="text-white">{{ isset($meta['amount_paid']) && is_numeric($meta['amount_paid']) ? '₦' . number_format((float) $meta['amount_paid'], 2) : 'Not recorded' }}</strong>
                                 </td>
                                 <td>
                                     <span class="text-white">{{ $meta['bank_name'] ?? 'N/A' }}</span>
@@ -491,8 +500,8 @@
 
                                                     <div class="mb-3">
                                                         <label class="form-label text-white small fw-bold">Amount Paid (₦)</label>
-                                                        <input type="number" step="0.01" name="amount" value="{{ $effectiveFee }}" class="form-control text-white bg-dark border-secondary rounded-3">
-                                                        <small class="text-white-50 text-2xs">Leave default for active promo fee.</small>
+                                                        <input type="number" step="0.01" name="amount" value="{{ $licenseFeeAvailable ? $effectiveFee : '' }}" placeholder="Enter amount paid" class="form-control text-white bg-dark border-secondary rounded-3">
+                                                        <small class="text-white-50 text-2xs">{{ $licenseFeeAvailable ? 'Prefilled with the current licence fee.' : 'Licence fee is not set. Enter the amount paid.' }}</small>
                                                     </div>
 
                                                     <div class="mb-3">
@@ -557,7 +566,7 @@
 
                                                     <div class="mb-3">
                                                         <label class="form-label text-white small fw-bold">Amount Paid (₦)</label>
-                                                        <input type="number" step="0.01" name="amount" value="{{ $agent->license_fee_paid ?? $effectiveFee }}" class="form-control text-white bg-dark border-secondary rounded-3">
+                                                        <input type="number" step="0.01" name="amount" value="{{ $agent->license_fee_paid ?? ($licenseFeeAvailable ? $effectiveFee : '') }}" placeholder="Enter amount paid" class="form-control text-white bg-dark border-secondary rounded-3">
                                                         <small class="text-white-50 text-2xs">Correct the recorded payment amount if wrong.</small>
                                                     </div>
 
