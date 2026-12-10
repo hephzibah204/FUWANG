@@ -67,6 +67,7 @@ class PaymentWebhookFundingTest extends TestCase
                 'status' => 'success',
                 'currency' => 'NGN',
                 'amount' => 50000,
+                'fees' => 750,
                 'customer' => ['email' => $this->user->email],
             ],
         ];
@@ -84,7 +85,8 @@ class PaymentWebhookFundingTest extends TestCase
             $this->postJson('/webhooks/paystack', $payload, ['x-paystack-signature' => $signature])
                 ->assertOk();
         }
-        $this->assertEquals(500, AccountBalance::where('user_id', $this->user->id)->value('user_balance'));
+        // Charges are borne by the customer: 500 paid, 7.50 charge, 492.50 credited.
+        $this->assertEquals(492.50, (float) AccountBalance::where('user_id', $this->user->id)->value('user_balance'));
         $this->assertSame('succeeded', $failed->refresh()->processing_status);
         $this->assertSame(1, DB::table('fundings')->where('reference', 'NXS-TESTCARD')->count());
     }
@@ -470,17 +472,22 @@ class PaymentWebhookFundingTest extends TestCase
                 'status' => 'success',
                 'currency' => 'NGN',
                 'amount' => 101523,
+                'fees' => 1523,
                 'customer' => ['email' => $this->user->email],
             ],
         ];
         $signature = hash_hmac('sha512', json_encode($payload), 'test-paystack-secret');
         $this->postJson('/webhooks/paystack', $payload, ['x-paystack-signature' => $signature])->assertOk();
-        $this->assertEquals(1015.23, (float) AccountBalance::where('user_id', $this->user->id)->value('user_balance'));
+        $this->assertEquals(1000.00, (float) AccountBalance::where('user_id', $this->user->id)->value('user_balance'));
     }
 
     #[Test]
-    public function paystack_still_rejects_a_large_amount_mismatch(): void
+    public function paystack_credits_received_amount_when_transfer_lands_short(): void
     {
+        // Production pattern 2026-12-03..10: seven fundings stranded
+        // on "Amount mismatch" because bank/POS transfers arrived
+        // different from the amount typed when starting the funding.
+        // Identified money is credited at the amount that arrived.
         config(['services.paystack.secret' => 'test-paystack-secret']);
         PaymentIntent::create([
             'user_id' => $this->user->id,
@@ -498,15 +505,86 @@ class PaymentWebhookFundingTest extends TestCase
                 'status' => 'success',
                 'currency' => 'NGN',
                 'amount' => 50000,
+                'fees' => 750,
                 'customer' => ['email' => $this->user->email],
             ],
         ];
         $signature = hash_hmac('sha512', json_encode($payload), 'test-paystack-secret');
-        // The processing job throws on a large mismatch; in tests
-        // that surfaces through the sync dispatch. The invariant
-        // that matters: the wallet is NOT credited.
-        $this->postJson('/webhooks/paystack', $payload, ['x-paystack-signature' => $signature]);
-        $this->assertEquals(0.00, (float) AccountBalance::where('user_id', $this->user->id)->value('user_balance'));
-        $this->assertSame(0, DB::table('fundings')->where('reference', 'NXS-BIGDIFF')->count());
+        $this->postJson('/webhooks/paystack', $payload, ['x-paystack-signature' => $signature])->assertOk();
+        $this->assertEquals(492.50, (float) AccountBalance::where('user_id', $this->user->id)->value('user_balance'));
+        $this->assertSame(1, DB::table('fundings')->where('reference', 'NXS-BIGDIFF')->count());
+    }
+
+    #[Test]
+    public function paystack_credits_received_amount_when_transfer_exceeds_intent(): void
+    {
+        // Production case 2026-12-10: agent started a 3,000 funding
+        // and transferred 3,147.21; the wallet was never credited.
+        config(['services.paystack.secret' => 'test-paystack-secret']);
+        PaymentIntent::create([
+            'user_id' => $this->user->id,
+            'reference' => 'NXS-OVERPAID',
+            'gateway' => 'paystack',
+            'amount_expected' => 3000.00,
+            'currency' => 'NGN',
+            'status' => 'pending',
+        ]);
+        $payload = [
+            'event' => 'charge.success',
+            'data' => [
+                'id' => 404,
+                'reference' => 'NXS-OVERPAID',
+                'status' => 'success',
+                'currency' => 'NGN',
+                'amount' => 314721,
+                'fees' => 14721,
+                'customer' => ['email' => $this->user->email],
+            ],
+        ];
+        $signature = hash_hmac('sha512', json_encode($payload), 'test-paystack-secret');
+        $this->postJson('/webhooks/paystack', $payload, ['x-paystack-signature' => $signature])->assertOk();
+        // 3,147.21 paid = 3,000 funding + 147.21 charge (1.5% + 100 flat).
+        $this->assertEquals(3000.00, (float) AccountBalance::where('user_id', $this->user->id)->value('user_balance'));
+    }
+
+    #[Test]
+    public function failed_webhook_alerts_admins_once_per_distinct_failure(): void
+    {
+        \Illuminate\Support\Facades\Mail::fake();
+        \App\Models\SystemSetting::set('agent_support_email', 'ops@fuwa.ng');
+
+        $event = PaymentWebhookEvent::create([
+            'provider' => 'paystack',
+            'event_type' => 'charge.success',
+            'provider_event_id' => '505',
+            'reference' => 'NXS-UNKNOWN-USER',
+            'email' => 'ghost@example.com',
+            'amount' => 2500.00,
+            'signature_valid' => true,
+            'payload' => [
+                'event' => 'charge.success',
+                'data' => [
+                    'id' => 505,
+                    'reference' => 'NXS-UNKNOWN-USER',
+                    'status' => 'success',
+                    'currency' => 'NGN',
+                    'amount' => 250000,
+                    'customer' => ['email' => 'ghost@example.com'],
+                ],
+            ],
+            'processing_status' => 'pending',
+        ]);
+
+        foreach ([1, 2] as $attempt) {
+            try {
+                \App\Jobs\ProcessPaymentWebhookEvent::dispatchSync($event->id);
+            } catch (\Throwable) {
+                // Expected: user not found.
+            }
+        }
+
+        $this->assertSame('failed', $event->refresh()->processing_status);
+        // One alert for the first failure; the identical retry stays quiet.
+        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\AdminFundingFailureMail::class, 1);
     }
 }

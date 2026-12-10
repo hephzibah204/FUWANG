@@ -13,7 +13,11 @@ Schedule::command('agent:retry-pending-nin')->everyFifteenMinutes();
 Schedule::command('auction:process-status')->everyMinute();
 Schedule::command('bvn:poll-retrievals')->everyFifteenMinutes();
 Schedule::command('vtu:reconcile')->everyFiveMinutes()->withoutOverlapping();
-Schedule::command('payments:reprocess-webhooks --recent-only')->everyFiveMinutes()->withoutOverlapping();
+// No --recent-only: failed payments must keep retrying until they are
+// resolved, however old they are. The 6-hour window let failures age
+// out of the retry loop and sit uncredited (found 2026-12-10: seven
+// amount-mismatch failures from Dec 3-10 still stranded).
+Schedule::command('payments:reprocess-webhooks')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('payments:reconcile-intents --credit')->hourly()->withoutOverlapping();
 Schedule::command('system:health-check')->daily();
 

@@ -98,16 +98,32 @@ class PaymentVerificationController extends Controller
         }
 
         $amountKobo = (int) ($data['amount'] ?? 0);
-        $amount = round($amountKobo / 100, 2);
-        if ($amount <= 0) {
+        $paidAmount = round($amountKobo / 100, 2);
+        if ($paidAmount <= 0) {
             return response()->json(['status' => false, 'message' => 'Invalid payment amount.'], 422);
         }
 
-        // Same rounding tolerance as the webhook processor: a
-        // variance of one naira or less is the gateway's fee
-        // gross-up rounding, not a wrong payment.
+        // Gateway charges are borne by the customer: credit the net
+        // after the gateway's charge (1.5% + NGN 100 flat at or
+        // above NGN 2,500, capped at NGN 2,000), which is the amount
+        // the customer set out to fund. The verify response's own
+        // fee figure is authoritative; the formula is a fallback.
+        // Never refuse identified money over an amount difference.
+        $fee = isset($data['fees'])
+            ? round(((int) $data['fees']) / 100, 2)
+            : min(round($paidAmount * 0.015, 2) + ($paidAmount >= 2500 ? 100.00 : 0.00), 2000.00);
+        $amount = round($paidAmount - $fee, 2);
+        if ($amount <= 0) {
+            return response()->json(['status' => false, 'message' => 'Payment does not cover gateway charges.'], 422);
+        }
         if ($intent && $intent->amount_expected !== null && abs((float) $intent->amount_expected - (float) $amount) > 1.00) {
-            return response()->json(['status' => false, 'message' => 'Amount mismatch.'], 422);
+            \Illuminate\Support\Facades\Log::warning('Funding net differs from intent; crediting the net received', [
+                'reference' => $reference,
+                'expected' => (float) $intent->amount_expected,
+                'paid' => $paidAmount,
+                'gateway_charge' => $fee,
+                'credited' => $amount,
+            ]);
         }
 
         try {
@@ -419,8 +435,12 @@ class PaymentVerificationController extends Controller
         }
 
         $intent = PaymentIntent::where('reference', $reference)->first();
-        if ($intent && $intent->amount_expected !== null && (float) $intent->amount_expected != (float) $amount) {
-            return response()->json(['status' => false, 'message' => 'Amount mismatch.'], 422);
+        if ($intent && $intent->amount_expected !== null && abs((float) $intent->amount_expected - (float) $amount) > 0.01) {
+            \Illuminate\Support\Facades\Log::warning('Funding amount differs from intent; crediting the received amount', [
+                'reference' => $reference,
+                'expected' => (float) $intent->amount_expected,
+                'received' => (float) $amount,
+            ]);
         }
 
         try {

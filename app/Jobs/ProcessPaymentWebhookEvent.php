@@ -44,6 +44,9 @@ class ProcessPaymentWebhookEvent implements ShouldQueue
             return;
         }
 
+        $previousStatus = $event->processing_status;
+        $previousError = $event->processing_error;
+
         $lock = null;
         try {
             $lockKey = "webhook_process_{$event->provider}_{$event->provider_event_id}_{$event->reference}";
@@ -85,6 +88,12 @@ class ProcessPaymentWebhookEvent implements ShouldQueue
                 'processing_error' => $msg,
             ]);
             Log::error('Webhook processing failed: ' . $msg);
+            // A payment that cannot be credited must shout, not sit in
+            // a log until the customer complains. Alert once per
+            // distinct failure; retries of the same failure stay quiet.
+            if ($previousStatus !== 'failed' || $previousError !== $msg) {
+                $this->alertAdminsOfFailure($event, $msg);
+            }
             throw $e;
         } finally {
             if ($lock) {
@@ -134,6 +143,34 @@ class ProcessPaymentWebhookEvent implements ShouldQueue
             'processing_error' => $reason,
             'processed_at' => now(),
         ]);
+    }
+
+    private function alertAdminsOfFailure(PaymentWebhookEvent $event, string $error): void
+    {
+        try {
+            $recipients = collect();
+            if (Schema::hasTable('admins')) {
+                $recipients = $recipients->merge(
+                    DB::table('admins')->where('is_super_admin', 1)->pluck('email')
+                );
+            }
+            $supportEmail = (string) \App\Models\SystemSetting::get('agent_support_email', 'support@fuwa.ng');
+            $recipients->push($supportEmail);
+
+            $recipients = $recipients
+                ->filter(fn ($email) => is_string($email) && filter_var($email, FILTER_VALIDATE_EMAIL))
+                ->unique()
+                ->values();
+
+            if ($recipients->isEmpty()) {
+                return;
+            }
+
+            \Illuminate\Support\Facades\Mail::to($recipients->all())
+                ->send(new \App\Mail\AdminFundingFailureMail($event, $error));
+        } catch (\Throwable $alertError) {
+            Log::warning('Failed to send webhook failure alert: ' . $alertError->getMessage());
+        }
     }
 
     public function findExistingManualCredit(User $user, float $amount, ?PaymentWebhookEvent $event = null): ?object
@@ -520,7 +557,24 @@ class ProcessPaymentWebhookEvent implements ShouldQueue
             return;
         }
 
-        DB::transaction(function () use ($email, $amount, $reference, $event) {
+        // Gateway charges are borne by the customer (owner's ruling,
+        // restated 2026-12-10): the wallet is credited the amount
+        // that remains after the gateway's charge, which is the
+        // amount the customer set out to fund. Example: funding
+        // 3,000 costs the customer 3,147.21 (1.5% + NGN 100 flat);
+        // the wallet gets 3,000. The payload's own fee figure is
+        // authoritative; the formula is only a fallback.
+        $feesKobo = isset($obj['fees']) ? (int) $obj['fees'] : null;
+        $fee = $feesKobo !== null
+            ? round($feesKobo / 100, 2)
+            : min(round($amount * 0.015, 2) + ($amount >= 2500 ? 100.00 : 0.00), 2000.00);
+        $creditAmount = round($amount - $fee, 2);
+        if ($creditAmount <= 0) {
+            $this->markIgnored($event, 'Amount does not cover gateway charges');
+            return;
+        }
+
+        DB::transaction(function () use ($email, $amount, $creditAmount, $fee, $reference, $event) {
             $user = $this->findUserForPayment($email, null, $reference);
             if (!$user) {
                 throw new \RuntimeException("User not found for Paystack payment (email: '{$email}')");
@@ -528,26 +582,24 @@ class ProcessPaymentWebhookEvent implements ShouldQueue
 
             $intent = PaymentIntent::query()->where('reference', $reference)->lockForUpdate()->first();
             if ($intent && $intent->amount_expected !== null) {
-                // Gateways round their fee gross-up differently (a
-                // 2026-12-07 funding died over 2 kobo: expected
-                // 1015.25, received 1015.23). A variance of one naira
-                // or less is rounding, not fraud: credit what
-                // actually arrived and log the difference. Anything
-                // larger still fails loudly.
-                $variance = abs((float) $intent->amount_expected - (float) $amount);
+                // Never refuse identified money over an amount
+                // difference: bank and POS transfers land different
+                // from what was typed, and refusing stranded seven
+                // fundings between 2026-12-03 and 2026-12-10. Credit
+                // the net that arrived and log the variance.
+                $variance = abs((float) $intent->amount_expected - (float) $creditAmount);
                 if ($variance > 1.00) {
-                    throw new \RuntimeException('Amount mismatch');
-                }
-                if ($variance > 0.01) {
-                    Log::warning('Funding amount variance within tolerance; crediting the received amount', [
+                    Log::warning('Funding net differs from intent; crediting the net received', [
                         'reference' => $reference,
                         'expected' => (float) $intent->amount_expected,
-                        'received' => (float) $amount,
+                        'paid' => (float) $amount,
+                        'gateway_charge' => (float) $fee,
+                        'credited' => (float) $creditAmount,
                     ]);
                 }
             }
 
-            $this->creditWallet($user, (float) $amount, $reference, 'Wallet Funding – Paystack', $event);
+            $this->creditWallet($user, (float) $creditAmount, $reference, 'Wallet Funding – Paystack', $event);
             $this->updateIntent($reference, 'paystack');
         });
 
@@ -608,18 +660,18 @@ class ProcessPaymentWebhookEvent implements ShouldQueue
 
             $intent = PaymentIntent::query()->where('reference', $reference)->lockForUpdate()->first();
             if ($intent && $intent->amount_expected !== null) {
-                // Gateways round their fee gross-up differently (a
-                // 2026-12-07 funding died over 2 kobo: expected
-                // 1015.25, received 1015.23). A variance of one naira
-                // or less is rounding, not fraud: credit what
-                // actually arrived and log the difference. Anything
-                // larger still fails loudly.
+                // Wallet funding credits what actually arrived, never
+                // what the user typed when starting the funding. Bank
+                // and POS transfers routinely land short (charges
+                // deducted on the way), and refusing identified money
+                // over the difference stranded customers on
+                // 2026-12-07 (2 kobo) and again on 2026-12-10
+                // (expected more than the 3147.21 that arrived).
+                // The variance is logged for the operators; the user
+                // simply gets the amount that reached us.
                 $variance = abs((float) $intent->amount_expected - (float) $amount);
-                if ($variance > 1.00) {
-                    throw new \RuntimeException('Amount mismatch');
-                }
                 if ($variance > 0.01) {
-                    Log::warning('Funding amount variance within tolerance; crediting the received amount', [
+                    Log::warning('Funding amount differs from intent; crediting the received amount', [
                         'reference' => $reference,
                         'expected' => (float) $intent->amount_expected,
                         'received' => (float) $amount,
