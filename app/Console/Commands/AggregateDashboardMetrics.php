@@ -39,23 +39,17 @@ class AggregateDashboardMetrics extends Command
     {
         $this->info('Starting metric aggregation...');
 
-        $todayStart = now()->startOfDay();
+        $todayStart = \App\Services\Admin\RevenueService::lagosDayStartUtc();
+        $revenue = app(\App\Services\Admin\RevenueService::class);
         
         $metrics = [
             'totalUsers' => User::count(),
             'onlineUsers' => User::where('online_status', 'online')->count(),
             'newUsersToday' => User::where('created_at', '>=', $todayStart)->count(),
             
-            'totalRevenue' => (float) Transaction::query()
-                ->where('status', 'success')
-                ->selectRaw('COALESCE(SUM(CASE WHEN balance_before > balance_after THEN (balance_before - balance_after) ELSE 0 END), 0) as total')
-                ->value('total'),
+            'totalRevenue' => $revenue->total(),
                 
-            'revenueToday' => (float) Transaction::query()
-                ->where('status', 'success')
-                ->where('created_at', '>=', $todayStart)
-                ->selectRaw('COALESCE(SUM(CASE WHEN balance_before > balance_after THEN (balance_before - balance_after) ELSE 0 END), 0) as total')
-                ->value('total'),
+            'revenueToday' => $revenue->today(),
                 
             'tx24h' => Transaction::where('created_at', '>=', now()->subDay())->count(),
             'failedTx24h' => Transaction::where('created_at', '>=', now()->subDay())->where('status', 'failed')->count(),

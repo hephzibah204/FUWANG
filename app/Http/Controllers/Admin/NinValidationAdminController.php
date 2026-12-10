@@ -73,7 +73,7 @@ class NinValidationAdminController extends Controller
      */
     public function show($id)
     {
-        $request = VerificationResult::with(['user:id,fullname,email,number'])->findOrFail($id);
+        $request = VerificationResult::whereIn('service_type', ['nin_validation','validation'])->with(['user:id,fullname,email,number'])->findOrFail($id);
         return view('admin.verifications.nin_validation.show', compact('request'));
     }
 
@@ -88,7 +88,7 @@ class NinValidationAdminController extends Controller
             'admin_note' => 'nullable|string|max:1000'
         ]);
 
-        $verification = VerificationResult::findOrFail($id);
+        $verification = VerificationResult::whereIn('service_type', ['nin_validation','validation'])->findOrFail($id);
         if ($verification->isTerminal() && $verification->canonical() !== $request->status) {
             return back()->with('error', 'This record is already final. Its status cannot be changed without a money reversal.');
         }
@@ -366,7 +366,7 @@ class NinValidationAdminController extends Controller
      */
     public function syncRobosttech($id)
     {
-        $verification = VerificationResult::findOrFail($id);
+        $verification = VerificationResult::whereIn('service_type', ['nin_validation','validation'])->findOrFail($id);
         if ($verification->isTerminal()) {
             return back()->with('error', 'This record is already final and cannot be re-polled.');
         }

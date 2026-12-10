@@ -73,7 +73,7 @@ class IpeClearanceAdminController extends Controller
      */
     public function syncRobosttech($id)
     {
-        $verification = VerificationResult::findOrFail($id);
+        $verification = VerificationResult::whereIn('service_type', ['ipe_clearance','clearance','clearance_request'])->findOrFail($id);
         if ($verification->isTerminal()) {
             return back()->with('error', 'This record is already final and cannot be re-polled.');
         }
@@ -265,7 +265,7 @@ class IpeClearanceAdminController extends Controller
 
     public function show($id)
     {
-        $request = VerificationResult::with(['user:id,fullname,email,number'])->findOrFail($id);
+        $request = VerificationResult::whereIn('service_type', ['ipe_clearance','clearance','clearance_request'])->with(['user:id,fullname,email,number'])->findOrFail($id);
         return view('admin.verifications.ipe_clearance.show', compact('request'));
     }
 
@@ -278,7 +278,7 @@ class IpeClearanceAdminController extends Controller
             'admin_note' => 'nullable|string|max:1000'
         ]);
 
-        $verification = VerificationResult::findOrFail($id);
+        $verification = VerificationResult::whereIn('service_type', ['ipe_clearance','clearance','clearance_request'])->findOrFail($id);
         if ($verification->isTerminal() && $verification->canonical() !== $request->status) {
             return back()->with('error', 'This record is already final. Its status cannot be changed without a money reversal.');
         }

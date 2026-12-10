@@ -54,7 +54,9 @@ class ApiTokenAuth
         $minBalance = (float) \App\Models\SystemSetting::get('api_min_wallet_balance', 100.0);
         $userBalance = (float) ($user->balance->user_balance ?? 0.0);
 
-        if ($request->isMethod('POST') && $userBalance < $minBalance) {
+        $isFreeStatusCheck = $request->input('mode') === 'status'
+            || str_contains($request->path(), 'status');
+        if ($request->isMethod('POST') && !$isFreeStatusCheck && $userBalance < $minBalance) {
             // Do NOT revoke the token — the user may top up and retry.
             // Notify them via a 402 so they know to fund their wallet.
             return response()->json([

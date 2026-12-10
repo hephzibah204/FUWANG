@@ -28,8 +28,8 @@ class PaymentIntentController extends Controller
         // `transactions` has no `amount` column; amount is balance_after - balance_before (see Transaction::getAmountAttribute).
         $todayTransactions = (float) Transaction::query()
             ->where('user_email', $user->email)
-            ->whereDate('created_at', today())
-            ->selectRaw('COALESCE(SUM(balance_after - balance_before), 0) as daily_flow')
+            ->where('created_at', '>=', \App\Services\Admin\RevenueService::lagosDayStartUtc())
+            ->selectRaw('COALESCE(SUM(CASE WHEN balance_after > balance_before THEN balance_after - balance_before ELSE 0 END), 0) as daily_flow')
             ->value('daily_flow');
 
         if ($todayTransactions + $request->amount > $dailyLimit) {
@@ -78,6 +78,10 @@ class PaymentIntentController extends Controller
 
         if (!$intent) {
             return response()->json(['status' => false, 'message' => 'Not found'], 404);
+        }
+
+        if ($intent->status === 'pending' && $intent->expires_at && now()->greaterThan($intent->expires_at)) {
+            $intent->update(['status' => 'expired']);
         }
 
         return response()->json([

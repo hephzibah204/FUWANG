@@ -67,55 +67,22 @@ class RevenueBreakdownService
     private function walletCategorySums(?Carbon $from): array
     {
         $sums = ['vtu' => 0.0, 'verification' => 0.0, 'other' => 0.0];
-
-        if (!Schema::hasTable('transactions')) {
-            return $sums;
+        foreach (app(RevenueService::class)->walletRevenueByService($from) as $service => $total) {
+            $sums[$this->categoryFor((string) $service)] += (float) $total;
         }
-
-        $query = Transaction::whereIn(DB::raw('LOWER(status)'), $this->statuses)
-            ->where('order_type', 'not like', '%License%')
-            ->where(function ($q) {
-                $q->where('balance_before', '>', DB::raw('balance_after'))
-                    ->orWhere(function ($q2) {
-                        $q2->where('order_type', 'not like', '%Funding%')
-                            ->where('order_type', 'not like', '%Credit%')
-                            ->where('order_type', 'not like', '%Refund%')
-                            ->whereRaw('ABS(COALESCE(balance_after, 0) - COALESCE(balance_before, 0)) > 0');
-                    });
-            })
-            ->selectRaw("order_type as service, SUM({$this->debitExpr}) as total")
-            ->groupBy('order_type');
-
-        if ($from) {
-            $query->where('created_at', '>=', $from);
-        }
-
-        foreach ($query->get() as $row) {
-            $sums[$this->categoryFor((string) $row->service)] += (float) $row->total;
-        }
-
         return $sums;
     }
 
     private function licenseSums(?Carbon $from): float
     {
-        if (!Schema::hasTable('agent_license_transactions')) {
-            return 0.0;
-        }
-
-        $query = AgentLicenseTransaction::whereIn(DB::raw('LOWER(status)'), $this->statuses);
-        if ($from) {
-            $query->where('created_at', '>=', $from);
-        }
-
-        return (float) $query->sum('amount');
+        return app(RevenueService::class)->licenceRevenue($from);
     }
 
     public function summary(): array
     {
         $periods = [
-            'today' => Carbon::today(),
-            'month' => Carbon::now()->startOfMonth(),
+            'today' => RevenueService::lagosDayStartUtc(),
+            'month' => RevenueService::lagosMonthStartUtc(),
             'total' => null,
         ];
 

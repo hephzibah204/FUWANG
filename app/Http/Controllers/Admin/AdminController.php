@@ -103,7 +103,7 @@ class AdminController extends Controller
             return [
                 'totalUsers' => $aggregates['total_users'] ?? User::count(),
                 'totalVerifications' => $aggregates['total_verifications'] ?? VerificationResult::count(),
-                'totalRevenue' => $aggregates['total_revenue'] ?? Transaction::where('status', 'success')->where('balance_before', '>', 'balance_after')->sum(DB::raw('balance_before - balance_after')),
+                'totalRevenue' => $aggregates['total_revenue'] ?? app(\App\Services\Admin\RevenueService::class)->total(),
                 'pendingTickets' => Ticket::where('status', 'open')->count(),
                 'recentUsers' => $recentUsers,
                 'topServices' => $topServices,

@@ -108,8 +108,8 @@ class KycService
         return (float) Transaction::where('user_email', $user->email)
             ->whereIn('status', ['success', 'pending'])
             ->whereIn('order_type', $this->getDebitTypes())
-            ->whereDate('created_at', Carbon::today())
-            ->sum(DB::raw('ABS(balance_after - balance_before)'));
+            ->where('created_at', '>=', \App\Services\Admin\RevenueService::lagosDayStartUtc())
+            ->sum(DB::raw('CASE WHEN balance_before > balance_after THEN balance_before - balance_after ELSE 0 END'));
     }
 
     /**
@@ -120,9 +120,8 @@ class KycService
         return (float) Transaction::where('user_email', $user->email)
             ->whereIn('status', ['success', 'pending'])
             ->whereIn('order_type', $this->getDebitTypes())
-            ->whereMonth('created_at', Carbon::now()->month)
-            ->whereYear('created_at', Carbon::now()->year)
-            ->sum(DB::raw('ABS(balance_after - balance_before)'));
+            ->where('created_at', '>=', \App\Services\Admin\RevenueService::lagosMonthStartUtc())
+            ->sum(DB::raw('CASE WHEN balance_before > balance_after THEN balance_before - balance_after ELSE 0 END'));
     }
 
     /**
@@ -221,12 +220,14 @@ class KycService
 
     private function userHasSuccessfulNinOrBvn(User $user): bool
     {
-        $ninTypes = ['nin', 'nin_verification', 'nin_face_verification', 'kyc_tier_nin'];
-        $bvnTypes = ['bvn', 'bvn_verification', 'bvn_matching', 'bvn_nin_phone_verification', 'kyc_tier_bvn'];
+        // Only account-KYC records count (P1-23): verifying a stranger's
+        // NIN/BVN as a paid service must not raise the buyer's tier.
+        $ninTypes = ['kyc_tier_nin'];
+        $bvnTypes = ['kyc_tier_bvn'];
 
         return VerificationResult::query()
             ->where('user_id', $user->id)
-            ->where('status', 'success')
+            ->whereIn('status', VerificationResult::SUCCESS_ALIASES)
             ->where(function ($q) use ($ninTypes, $bvnTypes) {
                 $q->whereIn('service_type', $ninTypes)
                     ->orWhereIn('service_type', $bvnTypes);

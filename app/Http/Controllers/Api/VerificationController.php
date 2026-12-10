@@ -38,12 +38,31 @@ class VerificationController extends Controller
             'api_provider_id' => ['nullable', 'exists:custom_apis,id'],
         ]);
 
+        // Canonicalise identifiers before any debit (P2-24).
+        if ($request->mode === 'nin') {
+            $digits = preg_replace('/\D+/', '', (string) $request->number);
+            if (!preg_match('/^\d{11}$/', $digits)) {
+                return response()->json(['status' => false, 'message' => 'NIN must be exactly 11 digits.'], 422);
+            }
+            $request->merge(['number' => $digits]);
+        } elseif ($request->mode === 'phone') {
+            $digits = preg_replace('/\D+/', '', (string) $request->number);
+            if (str_starts_with($digits, '234')) $digits = '0' . substr($digits, 3);
+            if (!preg_match('/^0\d{10}$/', $digits)) {
+                return response()->json(['status' => false, 'message' => 'Phone number must be a valid Nigerian number.'], 422);
+            }
+            $request->merge(['number' => $digits]);
+        }
+
         $user = $request->user();
-        
+
         // --- SMART ROUTING LOGIC ---
         $activeProviders = [];
         if ($request->filled('api_provider_id')) {
-            $specificProvider = CustomApi::where('id', $request->api_provider_id)->where('status', true)->first();
+            // Provider choice is constrained to this service type (P2-25).
+            $specificProvider = CustomApi::where('id', $request->api_provider_id)
+                ->whereIn('service_type', ['nin', 'nin_verification'])
+                ->where('status', true)->first();
             if ($specificProvider) {
                 $activeProviders = [$specificProvider];
             }
@@ -398,9 +417,15 @@ class VerificationController extends Controller
             'api_provider_id' => ['nullable', 'exists:custom_apis,id'],
         ]);
 
+        $bvnDigits = preg_replace('/\D+/', '', (string) $request->number);
+        if (!preg_match('/^\d{11}$/', $bvnDigits)) {
+            return response()->json(['status' => false, 'message' => 'BVN must be exactly 11 digits.'], 422);
+        }
+        $request->merge(['number' => $bvnDigits]);
+
         $user = $request->user();
         $provider = $request->filled('api_provider_id')
-            ? CustomApi::find($request->api_provider_id)
+            ? CustomApi::where('id', $request->api_provider_id)->where('service_type', 'bvn_verification')->first()
             : CustomApi::where('service_type', 'bvn_verification')->where('status', true)->first();
 
         if (!$provider || !$provider->status) {
@@ -577,7 +602,7 @@ class VerificationController extends Controller
             'mode' => ['nullable', 'in:submit,status'],
         ]);
 
-        $trackingId = trim((string) ($request->tracking_id ?: $request->number));
+        $trackingId = strtoupper(trim((string) ($request->tracking_id ?: $request->number)));
         if ($trackingId === '') {
             return response()->json(['status' => false, 'message' => 'The tracking_id or number field is required.'], 422);
         }
@@ -606,6 +631,27 @@ class VerificationController extends Controller
                     'status' => false,
                     'message' => 'No clearance application found for this tracking ID.',
                 ], 404);
+            }
+
+            // Status mode polls the provider, same as web (P2-15).
+            // Success still requires a NEW tracking ID.
+            if (!$existing->isTerminal()) {
+                try {
+                    $switcher = app(SmartSwitcherService::class);
+                    foreach ($switcher->getCandidateProviders('clearance_status') as $candidate) {
+                        $poll = $switcher->callProvider($candidate, $request, 'clearance_status');
+                        $newTid = VerificationResult::extractNewTrackingId($poll['data'] ?? [], $trackingId);
+                        if ($newTid) {
+                            $data = is_array($existing->response_data) ? $existing->response_data : [];
+                            $data['new_tracking_id'] = $newTid;
+                            $existing->update(['status' => 'successful', 'response_data' => $data]);
+                        }
+                        break;
+                    }
+                } catch (\Throwable $e) {
+                    Log::warning('API clearance status poll failed', ['result_id' => $existing->id]);
+                }
+                $existing->refresh();
             }
 
             return response()->json([

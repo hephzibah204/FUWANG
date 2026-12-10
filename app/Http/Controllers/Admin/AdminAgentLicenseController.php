@@ -60,7 +60,7 @@ class AdminAgentLicenseController extends Controller
             'unpaid' => EnrollmentAgent::where(function($q) {
                 $q->whereNull('license_status')->orWhere('license_status', 'unpaid');
             })->count(),
-            'total_revenue' => (float) EnrollmentAgent::whereIn('license_status', ['paid'])->sum('license_fee_paid'),
+            'total_revenue' => app(\App\Services\Admin\RevenueService::class)->licenceRevenue(),
         ];
 
         // Specific queue of pending proof reviews

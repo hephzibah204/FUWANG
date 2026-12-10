@@ -420,15 +420,10 @@ class SmartSwitcherService
             return $this->callRobostTech($provider, $request, $mode);
         }
 
-        // 4. VerifyMe Client
-        if (strtolower((string) $provider->provider_identifier) === 'verifyme') {
-            return $this->callVerifyMe($provider, $request, $mode);
-        }
-
-        // 5. Generic CustomApi POST endpoint
-        if (!empty($provider->endpoint)) {
-            return $this->callGenericHttpProvider($provider, $request, $mode);
-        }
+        // D7: unimplemented generic routes are removed. Refuse plainly
+        // before any debit; never POST the raw request to a guessed
+        // endpoint or guess success from its reply.
+        return ['status' => false, 'message' => 'This verification route is not available. Please try another mode.', 'terminal' => true];
 
         return ['status' => false, 'message' => "Provider [{$provider->name}] is not configured."];
     }

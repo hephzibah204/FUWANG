@@ -25,18 +25,6 @@ class WalletService
         if (!is_finite($amount) || $amount <= 0) {
             return ['ok' => false, 'message' => 'Amount must be greater than zero.'];
         }
-        // Enforcement of KYC Tiers for non-admin actions
-        if (!str_starts_with($orderType, 'Admin')) {
-            $kycCheck = app(KycService::class)->canTransact($user, $amount);
-            if (!$kycCheck['allowed']) {
-                return [
-                    'ok' => false,
-                    'message' => $kycCheck['message'] ?? 'Transaction blocked due to Tier limits.',
-                    'code' => 'KYC_LIMIT_EXCEEDED'
-                ];
-            }
-        }
-
         return DB::transaction(function () use ($user, $amount, $orderType, $txIdPrefix, $transactionId) {
             $balance = AccountBalance::query()
                 ->where('user_id', $user->id)
@@ -73,6 +61,19 @@ class WalletService
                 }
                 if (!$balance->email) {
                     $balance->email = $user->email;
+                }
+            }
+
+            // KYC limit check inside the balance lock (P2-11): parallel
+            // debits cannot both pass against the same daily total.
+            if (!str_starts_with($orderType, 'Admin')) {
+                $kycCheck = app(KycService::class)->canTransact($user, $amount);
+                if (!$kycCheck['allowed']) {
+                    return [
+                        'ok' => false,
+                        'message' => $kycCheck['message'] ?? 'Transaction blocked due to Tier limits.',
+                        'code' => 'KYC_LIMIT_EXCEEDED',
+                    ];
                 }
             }
 

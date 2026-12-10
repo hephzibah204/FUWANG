@@ -33,48 +33,11 @@ class DashboardController extends Controller
 
         $dashboardData = Cache::remember('admin_dashboard_bi_v1', now()->addSeconds(60), function () {
             $successfulStatuses = ['success', 'successful', 'completed', 'approved', 'paid'];
-
-            // Revenue calculation:
-            // 1) Debits where user spent wallet funds: balance_before > balance_after
-            // 2) Fallback for non-wallet service debits (order_type not funding/credit/refund)
-            $serviceDebitExpr = "CASE 
-                WHEN balance_before > balance_after THEN (balance_before - balance_after) 
-                WHEN order_type NOT LIKE '%Funding%' AND order_type NOT LIKE '%Credit%' AND order_type NOT LIKE '%Refund%' 
-                THEN ABS(COALESCE(balance_after, 0) - COALESCE(balance_before, 0)) 
-                ELSE 0 
-            END";
-
-            // License order types are excluded from wallet service revenue:
-            // license money is counted once, from agent_license_transactions
-            // (a wallet license payment leaves BOTH rows and used to double-count).
-            $serviceRevenue = (float) Transaction::whereIn(DB::raw('LOWER(status)'), $successfulStatuses)
-                ->where('order_type', 'not like', '%License%')
-                ->where(function ($q) {
-                    $q->where('balance_before', '>', DB::raw('balance_after'))
-                        ->orWhere(function ($q2) {
-                            $q2->where('order_type', 'not like', '%Funding%')
-                                ->where('order_type', 'not like', '%Credit%')
-                                ->where('order_type', 'not like', '%Refund%')
-                                ->whereRaw('ABS(COALESCE(balance_after, 0) - COALESCE(balance_before, 0)) > 0');
-                        });
-                })
-                ->selectRaw("SUM({$serviceDebitExpr}) as total")
-                ->value('total');
-
-            // Agent accreditation revenue if applicable
-            $agentLicenseRevenue = 0.0;
-            try {
-                if (Schema::hasTable('agent_license_transactions')) {
-                    $agentLicenseRevenue = (float) AgentLicenseTransaction::whereIn(DB::raw('LOWER(status)'), ['paid', 'approved', 'success', 'successful', 'completed'])->sum('amount');
-                }
-                if ($agentLicenseRevenue == 0 && Schema::hasTable('enrollment_agents')) {
-                    $agentLicenseRevenue = (float) DB::table('enrollment_agents')->where('license_status', 'paid')->sum('license_fee_paid');
-                }
-            } catch (\Throwable $e) {
-                $agentLicenseRevenue = 0.0;
-            }
-
-            $totalRevenue = round($serviceRevenue + $agentLicenseRevenue, 2);
+            // One revenue definition everywhere (P1-41): RevenueService.
+            $revenue = app(\App\Services\Admin\RevenueService::class);
+            $serviceRevenue = $revenue->walletRevenue();
+            $agentLicenseRevenue = $revenue->licenceRevenue();
+            $totalRevenue = $revenue->total();
 
             // Invested vs. Made (Profitability & ROI)
             $manualCapital = (float) SystemSetting::get('total_capital_invested', 0);
@@ -130,22 +93,10 @@ class DashboardController extends Controller
 
             // Revenue by service (license rows excluded; the license total
             // is pushed once below as "Agent Accreditation")
-            $revenueByService = Transaction::whereIn(DB::raw('LOWER(status)'), $successfulStatuses)
-                ->where('order_type', 'not like', '%License%')
-                ->where(function ($q) {
-                    $q->where('balance_before', '>', DB::raw('balance_after'))
-                        ->orWhere(function ($q2) {
-                            $q2->where('order_type', 'not like', '%Funding%')
-                                ->where('order_type', 'not like', '%Credit%')
-                                ->where('order_type', 'not like', '%Refund%')
-                                ->whereRaw('ABS(COALESCE(balance_after, 0) - COALESCE(balance_before, 0)) > 0');
-                        });
-                })
-                ->selectRaw("order_type as service, SUM({$serviceDebitExpr}) as total")
-                ->groupBy('order_type')
-                ->havingRaw('total > 0')
-                ->orderByDesc('total')
-                ->get();
+            $revenueByService = collect($revenue->walletRevenueByService())
+                ->map(fn ($total, $service) => (object) ['service' => $service, 'total' => $total])
+                ->filter(fn ($row) => $row->total > 0)
+                ->values();
 
             if ($agentLicenseRevenue > 0) {
                 $revenueByService->push((object)[

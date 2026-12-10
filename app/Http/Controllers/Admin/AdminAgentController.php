@@ -315,7 +315,15 @@ class AdminAgentController extends Controller
     {
         $agent = EnrollmentAgent::findOrFail($id);
         $agentName = $agent->full_name;
-        
+
+        // Never delete an agent with licence payments: the ledger is
+        // revenue history (P2-33). Suspend instead.
+        $hasLicencePayments = \App\Models\AgentLicenseTransaction::where('agent_id', $agent->id)->exists()
+            || ($agent->user_id && \App\Models\AgentLicenseTransaction::where('user_id', $agent->user_id)->exists());
+        if ($hasLicencePayments) {
+            return back()->with('error', 'This agent has licence payments on record and cannot be deleted. Suspend the agent instead.');
+        }
+
         $agent->delete();
 
         return redirect()->route('admin.agents.index')->with('success', "Enrollment Agent profile for {$agentName} has been deleted. Their main user account remains active.");

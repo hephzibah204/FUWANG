@@ -103,6 +103,10 @@ class DeveloperPortalController extends Controller
             ], 403);
         }
 
+        if (ApiToken::where('user_id', $user->id)->whereNull('revoked_at')->count() >= 5) {
+            return response()->json(['status' => false, 'message' => 'You already have 5 active API keys. Revoke one before creating another.'], 422);
+        }
+
         $plain = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
         $hash = hash('sha256', $plain);
         $lastFour = substr($plain, -4);
@@ -114,7 +118,8 @@ class DeveloperPortalController extends Controller
             'name' => $name,
             'token_hash' => $hash,
             'last_four' => $lastFour,
-            'abilities' => ['*'],
+            'abilities' => ['verifications', 'vtu', 'account'],
+            'expires_at' => now()->addYear(),
             'rate_limit_per_minute' => 60,
         ]);
 
@@ -386,6 +391,14 @@ class DeveloperPortalController extends Controller
         }
 
         $isOwnToken = ($token->user_id === $user->id);
+        if (!$isOwnToken) {
+            // Diagnostics are for your own keys only (P2-30): never leak
+            // another owner's email, balance or account state.
+            return response()->json([
+                'status' => false, 'valid' => false, 'error_code' => 'key_not_found',
+                'message' => 'API Key not found. Please ensure you copied the key correctly including the "nx_" prefix.',
+            ], 404);
+        }
         $owner = $token->user;
         $isRevoked = (bool) $token->revoked_at;
         $isExpired = (bool) ($token->expires_at && $token->expires_at->isPast());
