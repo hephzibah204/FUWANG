@@ -2228,6 +2228,7 @@ class VerificationController extends Controller
                     'remarks' => $request->input('remarks'),
                     'service_mode' => 'Verification Desk Review',
                     'amount_paid' => (float) $price,
+                    'wallet_transaction_id' => $debit['txId'],
                 ];
 
                 $result = VerificationResult::create([
@@ -2522,8 +2523,38 @@ class VerificationController extends Controller
                 }
             }
 
+            // Terminal failure refunds the exact debit (D5: no
+            // provider terms on file keep the money). Exactly once:
+            // the wallet refund path is idempotent and the record is
+            // stamped only after a verified credit (P1-12).
+            $refundNote = '';
+            $result->refresh();
             $currentData = is_array($result->response_data) ? $result->response_data : [];
-            $cleanMsg = preg_replace('/robosttech|dataverify|vuvaa/i', 'Gateway', (string) ($result->admin_note ?? ($result->status === 'successful' ? 'Personalization completed.' : 'Personalization in progress.')));
+            if ($result->status === 'failed' && empty($currentData['refunded'])) {
+                $refundAmount = (float) ($currentData['amount_paid'] ?? 0);
+                if ($refundAmount <= 0 && !empty($currentData['wallet_transaction_id'])) {
+                    $debitTx = \App\Models\Transaction::where('transaction_id', $currentData['wallet_transaction_id'])->first();
+                    if ($debitTx) {
+                        $refundAmount = round((float) $debitTx->balance_before - (float) $debitTx->balance_after, 2);
+                    }
+                }
+                if ($refundAmount > 0) {
+                    $refunded = app(WalletService::class)->refundForVerification($user, $refundAmount, 'Personalization Failed', $result);
+                    if ($refunded) {
+                        $currentData['refunded'] = true;
+                        $currentData['refunded_amount'] = $refundAmount;
+                        $currentData['refunded_at'] = now()->toDateTimeString();
+                        $result->response_data = $currentData;
+                        $result->save();
+                        $refundNote = ' Your wallet has been refunded.';
+                    } else {
+                        $refundNote = ' Your refund could not be completed automatically. Our team has been alerted; please contact support if it does not arrive shortly.';
+                    }
+                }
+            }
+
+            $currentData = is_array($result->response_data) ? $result->response_data : [];
+            $cleanMsg = preg_replace('/robosttech|dataverify|vuvaa/i', 'Gateway', (string) ($result->admin_note ?? ($result->status === 'successful' ? 'Personalization completed.' : 'Personalization in progress.'))) . $refundNote;
 
             return response()->json([
                 'status' => true,
@@ -2548,7 +2579,7 @@ class VerificationController extends Controller
             ]);
         }
 
-        // SUBMIT MODE (Charged on submission, not refunded per provider billing terms)
+        // SUBMIT MODE (charged on submission; terminal failure refunds, D5)
         $price = \App\Services\Pricing\PriceResolverService::resolve(Auth::user(), 'personalization_price', 100);
 
         $wallet = app(WalletService::class);
@@ -2709,10 +2740,38 @@ class VerificationController extends Controller
                     $data['pdf_base64'] = $pdfBase64;
                 }
 
+                $data['wallet_transaction_id'] = $debit['txId'];
+                $data['amount_paid'] = (float) $price;
                 $result = $this->storeResult($user, 'personalization', $trackingId, $providerName, $data);
                 $result->status = $initialStatus;
                 $result->admin_note = $attempt['admin_note'] ?? 'Personalization request submitted.';
                 $result->save();
+
+                if ($initialStatus === 'failed') {
+                    $refund = $wallet->failAndRefundDetailed($user, (float) $price, 'Personalization Failed', $debit['txId']);
+                    if ($refund['ok']) {
+                        $data['refunded'] = true;
+                        $data['refunded_amount'] = (float) $price;
+                        $data['refunded_at'] = now()->toDateTimeString();
+                        $result->response_data = $data;
+                        $result->save();
+                    }
+                    $failNote = $refund['ok']
+                        ? ' Your wallet has been refunded.'
+                        : ' Your refund could not be completed automatically. Our team has been alerted; please contact support if it does not arrive shortly.';
+                    return response()->json([
+                        'status' => false,
+                        'request_status' => 'failed',
+                        'is_completed' => false,
+                        'is_pending' => false,
+                        'is_failed' => true,
+                        'refunded' => $refund['ok'],
+                        'message' => 'Personalization could not be completed for this Tracking ID.' . $failNote,
+                        'result_id' => $result->id,
+                        'reference_id' => $result->reference_id,
+                        'tracking_id' => $trackingId,
+                    ]);
+                }
 
                 $wallet->markTransactionSuccess($debit['txId']);
 
@@ -2747,14 +2806,17 @@ class VerificationController extends Controller
             $cleanMsg = preg_replace('/robosttech|dataverify|vuvaa/i', 'Gateway', $failMsg);
             throw new \Exception($cleanMsg);
         } catch (\Throwable $e) {
-            $wallet->failAndRefund($user, (float) $price, 'Personalization', $debit['txId']);
+            $refund = $wallet->failAndRefundDetailed($user, (float) $price, 'Personalization', $debit['txId']);
             $msg = preg_replace('/robosttech|dataverify|vuvaa/i', 'Gateway', $e->getMessage());
             // Never show raw engine errors to the customer.
             if (preg_match('/array to string|undefined (array key|variable|index)|call to a member function|typeerror|syntax error/i', $msg)) {
                 Log::error('Personalization submission engine error: ' . $e->getMessage());
-                $msg = 'Personalization setup failed. Your wallet has been refunded; please try again or contact support.';
+                $msg = 'Personalization setup failed.';
             }
-            return response()->json(['status' => false, 'message' => $msg]);
+            $msg .= $refund['ok']
+                ? ' Your wallet has been refunded; please try again or contact support.'
+                : ' Your refund could not be completed automatically. Our team has been alerted; please contact support if it does not arrive shortly.';
+            return response()->json(['status' => false, 'refunded' => $refund['ok'], 'message' => $msg]);
         }
     }
 

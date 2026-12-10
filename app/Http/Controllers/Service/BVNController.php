@@ -799,17 +799,27 @@ class BVNController extends Controller
         }
 
         if ($statusRes['status'] === 'not_found' || !empty($statusRes['refund'])) {
-            // Auto refund
-            $refundTxId = 'RF-' . $retrieval->transaction_id;
-            try {
-                app(\App\Services\WalletService::class)->credit(
-                    $user,
-                    (float) $retrieval->amount,
-                    'Refund – BVN Retrieval Not Found (' . $retrieval->phone_number . ')',
-                    $refundTxId
-                );
-            } catch (\Throwable $e) {
-                Log::error('Auto-refund failed for BVN retrieval #' . $retrieval->id . ': ' . $e->getMessage());
+            // Refund through the one refund path and only claim it
+            // when the credit verifiably posted. On failure the
+            // request stays pending so a later check retries, and
+            // admins are alerted by the wallet service (P1-14).
+            $refund = app(\App\Services\WalletService::class)->failAndRefundDetailed(
+                $user,
+                (float) $retrieval->amount,
+                'BVN Retrieval Not Found',
+                (string) $retrieval->transaction_id
+            );
+
+            if (!$refund['ok']) {
+                $retrieval->update([
+                    'failure_reason' => $statusRes['message'] ?? 'BVN record not found for this phone and name.',
+                    'provider_response' => $statusRes['data'] ?? [],
+                ]);
+                $msg = 'BVN record was not found for this phone and name. Your refund could not be completed automatically. Our team has been alerted; please contact support if it does not arrive shortly.';
+                if ($expectsJson) {
+                    return response()->json(['status' => false, 'state' => 'pending', 'message' => $msg]);
+                }
+                return redirect()->route('services.bvn')->with('error', $msg)->with('bvn_active_panel', 'retrieve');
             }
 
             $retrieval->update([

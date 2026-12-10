@@ -378,6 +378,16 @@ class VTUController extends Controller
 
         $tx = $debitResult['tx'] ?? null;
 
+        // One refund path, exact debit, exactly once. Returns the
+        // honest suffix for the customer message (P1-15, P2-10).
+        $refundPins = function () use ($walletService, $user, $totalCost, $orderType, $requestId, $tx): string {
+            $refund = $walletService->failAndRefundDetailed($user, (float) $totalCost, $orderType, $requestId);
+            if ($tx) $tx->update(['status' => 'failed']);
+            return $refund['ok']
+                ? ' Your wallet was refunded.'
+                : ' Your refund could not be completed automatically. Our team has been alerted; please contact support if it does not arrive shortly.';
+        };
+
         // Try Datasub247 first if configured
         if ($hasDatasub) {
             try {
@@ -433,14 +443,11 @@ class VTUController extends Controller
                         'async' => false,
                     ]);
                 } else {
-                    $walletService->credit($user, $totalCost, 'Refund: ' . $orderType, 'REF-' . $requestId);
-                    if ($tx) $tx->update(['status' => 'failed']);
-                    return response()->json(['status' => false, 'message' => $res['message'] ?? 'Unable to generate PINs.']);
+                    $note = $refundPins();
+                    return response()->json(['status' => false, 'message' => ($res['message'] ?? 'Unable to generate PINs.') . $note]);
                 }
             } catch (\Throwable $e) {
-                $walletService->credit($user, $totalCost, 'Refund: ' . $orderType, 'REF-' . $requestId);
-                if ($tx) $tx->update(['status' => 'failed']);
-                return response()->json(['status' => false, 'message' => 'Error contacting PIN provider. Your wallet was refunded.']);
+                return response()->json(['status' => false, 'message' => 'Error contacting PIN provider.' . $refundPins()]);
             }
         }
 
@@ -459,9 +466,7 @@ class VTUController extends Controller
 
                 // Check for errors
                 if (isset($data['status']) && in_array($data['status'], ['API_ERROR', 'INVALID_CREDENTIALS', 'MISSING_CREDENTIALS', 'INVALID_DATAPLAN', 'MISSING_DATAPLAN'])) {
-                    $walletService->credit($user, $totalCost, 'Refund: ' . $orderType, 'REF-' . $requestId);
-                    if ($tx) $tx->update(['status' => 'failed']);
-                    return response()->json(['status' => false, 'message' => 'Provider error: '.($data['status'] ?? 'Unknown')]);
+                    return response()->json(['status' => false, 'message' => 'Unable to generate PINs.' . $refundPins()]);
                 }
 
                 if (isset($data['status']) && $data['status'] === 'ORDER_RECEIVED') {
@@ -487,9 +492,7 @@ class VTUController extends Controller
                 $data = $response->json();
 
                 if (isset($data['status']) && $data['status'] === 'API_ERROR') {
-                    $walletService->credit($user, $totalCost, 'Refund: ' . $orderType, 'REF-' . $requestId);
-                    if ($tx) $tx->update(['status' => 'failed']);
-                    return response()->json(['status' => false, 'message' => 'Provider error: '.($data['msg'] ?? 'Unknown')]);
+                    return response()->json(['status' => false, 'message' => 'Unable to generate PINs.' . $refundPins()]);
                 }
 
                 if (isset($data['TXN_EPIN']) && is_array($data['TXN_EPIN'])) {
@@ -504,16 +507,11 @@ class VTUController extends Controller
                 }
             }
         } catch (\Throwable $e) {
-            $walletService->credit($user, $totalCost, 'Refund: ' . $orderType, 'REF-' . $requestId);
-            if ($tx) $tx->update(['status' => 'failed']);
-            return response()->json(['status' => false, 'message' => 'Network error connecting to card provider. Your wallet was refunded.']);
+            return response()->json(['status' => false, 'message' => 'Network error connecting to card provider.' . $refundPins()]);
         }
 
         // If provider responded without expected payload, refund and fail safely
-        $walletService->credit($user, $totalCost, 'Refund: ' . $orderType, 'REF-' . $requestId);
-        if ($tx) $tx->update(['status' => 'failed']);
-
-        return response()->json(['status' => false, 'message' => 'Failed to generate pins. Your wallet was refunded.']);
+        return response()->json(['status' => false, 'message' => 'Failed to generate pins.' . $refundPins()]);
     }
 
     public function queryRechargeOrder(Request $request)

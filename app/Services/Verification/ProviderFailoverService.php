@@ -33,7 +33,7 @@ class ProviderFailoverService
 {
     public function tryFailover(VerificationResult $record): bool
     {
-        if (!in_array($record->service_type, ['validation', 'ipe_clearance'], true)) {
+        if (!in_array($record->service_type, ['validation', 'nin_validation', 'ipe_clearance'], true)) {
             return false;
         }
 
@@ -49,7 +49,7 @@ class ProviderFailoverService
             return false;
         }
 
-        $serviceTypes = $record->service_type === 'validation'
+        $serviceTypes = in_array($record->service_type, ['validation', 'nin_validation'], true)
             ? ['validation', 'nin_validation', 'nin_verification']
             : ['ipe_clearance', 'clearance', 'clearance_request'];
 
@@ -69,7 +69,7 @@ class ProviderFailoverService
         try {
             $client = new DataVerifyClient($dvProvider);
 
-            if ($record->service_type === 'validation') {
+            if (in_array($record->service_type, ['validation', 'nin_validation'], true)) {
                 $type = (string) ($data['validation_type'] ?? $this->validationTypeFor((string) ($data['validation_reason'] ?? '')));
                 $res = $client->submitNinValidation((string) $record->identifier, $type);
             } else {

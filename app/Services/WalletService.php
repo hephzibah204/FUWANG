@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Cache;
 use App\Mail\LowBalanceMail;
 use App\Mail\WalletRefundMail;
+use App\Mail\AdminRefundFailureMail;
 use App\Models\CustomApi;
 use App\Models\SystemSetting;
 
@@ -179,9 +180,19 @@ class WalletService
 
             $oldBalance = round((float) $balance->user_balance, 2);
             // The balance row lock serializes credits for this wallet, including callback retries.
-            $existing = Transaction::where('transaction_id', $transactionId)->first();
+            $existing = Transaction::where('transaction_id', $transactionId)->lockForUpdate()->first();
             if ($existing) {
-                return ['ok' => $existing->user_email === $user->email, 'duplicate' => true,
+                // Duplicate is only ok when it is the same successful
+                // credit: same wallet, credit direction, exact amount.
+                // Reusing a debit id or a different amount is a conflict,
+                // never a silent success (P1-17).
+                $credited = round((float) $existing->balance_after - (float) $existing->balance_before, 2);
+                $sameCredit = $existing->user_email === $user->email
+                    && $existing->status === 'success'
+                    && $credited > 0
+                    && abs($credited - round($amount, 2)) <= 0.005;
+                return ['ok' => $sameCredit, 'duplicate' => true,
+                    'message' => $sameCredit ? 'Already credited.' : 'Transaction reference already used for a different entry.',
                     'oldBalance' => $oldBalance, 'newBalance' => $oldBalance];
             }
             $newBalance = round($oldBalance + $amount, 2);
@@ -241,37 +252,81 @@ class WalletService
         $tx->save();
     }
 
+    /**
+     * Legacy refund reference shapes. One refund path now, but old
+     * credits used {tx}-RF, REF-{tx} and RF-{tx}; all are checked
+     * inside the lock so an admin refund and an automatic refund can
+     * never both credit the same debit (P2-10).
+     */
+    public static function refundReferenceIds(string $transactionId): array
+    {
+        return array_values(array_unique([
+            $transactionId . '-RF',
+            'REF-' . $transactionId,
+            'RF-' . $transactionId,
+        ]));
+    }
+
     public function failAndRefund(User $user, float $amount, string $orderType, string $transactionId): bool
+    {
+        return $this->failAndRefundDetailed($user, $amount, $orderType, $transactionId)['ok'];
+    }
+
+    /**
+     * Refund exactly the debited amount, exactly once.
+     *
+     * Returns ok=true only when money is verifiably back: applied
+     * now, or a matching refund credit already exists (duplicate).
+     * A debit stamped refunded with no credit is repaired by
+     * crediting now, never reported as done. Any other outcome is
+     * ok=false, logged, and alerted to admins (P1-17, P2-10).
+     */
+    public function failAndRefundDetailed(User $user, float $amount, string $orderType, string $transactionId): array
     {
         $creditId = $transactionId . '-RF';
         $creditType = 'Refund – ' . $orderType;
 
         try {
-            $applied = DB::transaction(function () use ($user, $amount, $creditType, $creditId, $transactionId) {
+            $outcome = DB::transaction(function () use ($user, $amount, $creditType, $creditId, $transactionId) {
                 $original = Transaction::where('transaction_id', $transactionId)->lockForUpdate()->first();
                 if (!$original || $original->user_email !== $user->email) {
                     throw new \RuntimeException('Original debit not found.');
                 }
-                if ($original->status === 'refunded') {
-                    return false;
-                }
                 $debited = round((float) $original->balance_before - (float) $original->balance_after, 2);
-                if ($debited <= 0 || abs($debited - $amount) > 0.005) {
+                if ($debited <= 0 || abs($debited - round($amount, 2)) > 0.005) {
                     throw new \RuntimeException('Refund does not match original debit.');
                 }
+
+                $existingRefund = Transaction::whereIn('transaction_id', self::refundReferenceIds($transactionId))
+                    ->where('user_email', $user->email)
+                    ->lockForUpdate()
+                    ->get()
+                    ->first(function ($tx) use ($amount) {
+                        $credited = round((float) $tx->balance_after - (float) $tx->balance_before, 2);
+                        return $tx->status === 'success' && $credited > 0
+                            && abs($credited - round($amount, 2)) <= 0.005;
+                    });
+                if ($existingRefund) {
+                    if ($original->status !== 'refunded') {
+                        $original->status = 'refunded';
+                        $original->save();
+                    }
+                    return ['applied' => false, 'duplicate' => true, 'creditId' => $existingRefund->transaction_id];
+                }
+
                 $result = $this->credit($user, $amount, $creditType, $creditId);
                 if (!($result['ok'] ?? false)) {
                     throw new \RuntimeException($result['message'] ?? 'Credit failed');
                 }
-                $tx = Transaction::query()->where('transaction_id', $transactionId)->first();
-                if ($tx) {
-                    $tx->status = 'refunded';
-                    $tx->save();
-                }
-                return true;
+                $original->status = 'refunded';
+                $original->save();
+                return ['applied' => !($result['duplicate'] ?? false), 'duplicate' => (bool) ($result['duplicate'] ?? false), 'creditId' => $creditId];
             });
-            if ($applied) $this->notifyWalletRefund($user, $amount, $creditType, $creditId);
-            return true;
+            if ($outcome['applied']) {
+                $this->notifyWalletRefund($user, $amount, $creditType, $outcome['creditId']);
+            }
+            return ['ok' => true, 'applied' => $outcome['applied'], 'duplicate' => $outcome['duplicate'],
+                'creditId' => $outcome['creditId'], 'message' => $outcome['applied'] ? 'Refunded.' : 'Already refunded.'];
         } catch (\Throwable $e) {
             Log::error('failAndRefund failed', [
                 'user_id' => $user->id,
@@ -279,7 +334,33 @@ class WalletService
                 'amount' => $amount,
                 'error' => $e->getMessage(),
             ]);
-            return false;
+            $this->alertAdminsRefundFailed($user, $amount, $orderType, $transactionId, $e->getMessage());
+            return ['ok' => false, 'applied' => false, 'duplicate' => false,
+                'message' => 'Refund could not be completed automatically.'];
+        }
+    }
+
+    public function alertAdminsRefundFailed(User $user, float $amount, string $orderType, string $transactionId, string $error): void
+    {
+        try {
+            $recipients = collect();
+            if (Schema::hasTable('admins')) {
+                $recipients = $recipients->merge(
+                    DB::table('admins')->where('is_super_admin', 1)->pluck('email')
+                );
+            }
+            $recipients->push((string) SystemSetting::get('agent_support_email', 'support@fuwa.ng'));
+            $recipients = $recipients
+                ->filter(fn ($email) => is_string($email) && filter_var($email, FILTER_VALIDATE_EMAIL))
+                ->unique()->values();
+            if ($recipients->isEmpty()) {
+                return;
+            }
+            Mail::to($recipients->all())->queue(new AdminRefundFailureMail(
+                $user->email, $amount, $orderType, $transactionId, $error
+            ));
+        } catch (\Throwable $alertError) {
+            Log::warning('Refund failure admin alert could not be queued: ' . $alertError->getMessage());
         }
     }
 
@@ -307,6 +388,7 @@ class WalletService
                 'amount' => $amount,
                 'error' => 'Original debit not found for verification record.',
             ]);
+            $this->alertAdminsRefundFailed($user, $amount, $orderType, (string) $record->reference_id, 'Original debit not found for verification record.');
             return false;
         }
 
@@ -329,17 +411,30 @@ class WalletService
             }
         }
 
-        $pattern = match ($record->service_type) {
-            'validation' => 'Document Validation (' . $record->identifier . ')%',
-            'ipe_clearance' => 'IPE Clearance Submission (' . $record->identifier . ')%',
-            default => null,
+        $patterns = match ($record->service_type) {
+            'validation', 'nin_validation' => [
+                'Document Validation (' . $record->identifier . ')%',
+                'API: NIN Validation (' . $record->identifier . ')%',
+            ],
+            'ipe_clearance' => [
+                'IPE Clearance Submission (' . $record->identifier . ')%',
+                'API: IPE Clearance (' . $record->identifier . ')%',
+            ],
+            'personalization' => ['Personalization%'],
+            'nin_modification' => ['NIN Modification%'],
+            default => [],
         };
+        $pattern = $patterns[0] ?? null;
         if ($pattern === null) {
             return null;
         }
 
         $candidates = Transaction::where('user_email', $user->email)
-            ->where('order_type', 'like', $pattern)
+            ->where(function ($q) use ($patterns) {
+                foreach ($patterns as $p) {
+                    $q->orWhere('order_type', 'like', $p);
+                }
+            })
             ->where('status', '!=', 'refunded')
             ->get();
 

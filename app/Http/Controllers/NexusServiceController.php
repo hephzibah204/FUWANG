@@ -415,8 +415,8 @@ class NexusServiceController extends Controller
 
         if (!$providerRes['ok']) {
             // Refund the user if card creation fails
-            app(WalletService::class)->credit($user, $total, 'Refund: Virtual Card Creation Failed', 'REF-'.$result['txId']);
-            return response()->json(['status' => false, 'message' => $providerRes['message']]);
+            $refund = app(WalletService::class)->failAndRefundDetailed($user, $total, 'Virtual Card Creation Failed', $result['txId']);
+            return response()->json(['status' => false, 'refunded' => $refund['ok'], 'message' => $providerRes['message'] . ($refund['ok'] ? ' Your wallet has been refunded.' : ' Your refund could not be completed automatically. Our team has been alerted; please contact support if it does not arrive shortly.')]);
         }
 
         $cardData = $providerRes['data'];
@@ -483,8 +483,8 @@ class NexusServiceController extends Controller
         if ($card->provider_card_id) {
             $providerRes = $cardService->fundCard($card->provider_card_id, $request->amount);
             if (!$providerRes['ok']) {
-                app(WalletService::class)->credit($user, $total, 'Refund: Card Funding Failed', 'REF-'.$result['txId']);
-                return response()->json(['status' => false, 'message' => $providerRes['message']]);
+                $refund = app(WalletService::class)->failAndRefundDetailed($user, $total, 'Card Funding Failed', $result['txId']);
+                return response()->json(['status' => false, 'refunded' => $refund['ok'], 'message' => $providerRes['message'] . ($refund['ok'] ? ' Your wallet has been refunded.' : ' Your refund could not be completed automatically. Our team has been alerted; please contact support if it does not arrive shortly.')]);
             }
         }
 

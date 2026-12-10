@@ -41,8 +41,30 @@ class PaidActionService
 
         try {
             $result = $action($debit['txId']);
+
+            // A closure that returns failure without throwing is still
+            // a failure: refund the exact debit, pay no commission,
+            // and never report success (P1-13). An explicitly pending
+            // job keeps its debit until its terminal outcome, where
+            // the status paths refund on failure.
+            if (is_array($result) && (($result['ok'] ?? null) === false || ($result['status'] ?? null) === false)) {
+                $refund = $wallet->failAndRefundDetailed($user, $amount, $orderType, $debit['txId']);
+                $message = is_string($result['message'] ?? null) && $result['message'] !== ''
+                    ? $result['message']
+                    : 'The request could not be completed.';
+                return [
+                    'ok' => false,
+                    'txId' => $debit['txId'],
+                    'result' => $result,
+                    'refunded' => $refund['ok'],
+                    'message' => $message . ($refund['ok']
+                        ? ' Your wallet has been refunded.'
+                        : ' Your refund could not be completed automatically. Our team has been alerted; please contact support if it does not arrive shortly.'),
+                ];
+            }
+
             $wallet->markTransactionSuccess($debit['txId']);
-            
+
             // Process matrix commission if the action was successful
             try {
                 app(ReferralService::class)->processTransaction($user, $amount);
@@ -56,11 +78,14 @@ class PaidActionService
                 'result' => $result,
             ];
         } catch (\Throwable $e) {
-            $wallet->failAndRefund($user, $amount, $orderType, $debit['txId']);
+            $refund = $wallet->failAndRefundDetailed($user, $amount, $orderType, $debit['txId']);
             return [
                 'ok' => false,
                 'txId' => $debit['txId'],
-                'message' => $e->getMessage(),
+                'refunded' => $refund['ok'],
+                'message' => $refund['ok']
+                    ? $e->getMessage()
+                    : $e->getMessage() . ' Your refund could not be completed automatically. Our team has been alerted; please contact support if it does not arrive shortly.',
             ];
         }
     }

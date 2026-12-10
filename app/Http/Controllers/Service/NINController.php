@@ -279,7 +279,7 @@ class NINController extends Controller
         }
 
         try {
-            $paid = app(PaidActionService::class)->run($user, $price, $orderType, 'NIN', function () use ($mode, $provider, $request, $user) {
+            $paid = app(PaidActionService::class)->run($user, $price, $orderType, 'NIN', function ($walletTxId) use ($mode, $provider, $request, $user, $price) {
                 $selfieMeta = null;
                 if ($mode === 'selfie') {
                     $selfieMeta = $this->processSelfie($request, $user->id);
@@ -297,6 +297,8 @@ class NINController extends Controller
                     }
 
                     if (is_array($data)) {
+                        $data['wallet_transaction_id'] = $walletTxId;
+                        $data['amount_paid'] = (float) $price;
                         $data['_verification_mode'] = $mode;
                         $data['_requested_output_type'] = (string) $request->input('output_type', 'info_page');
                         if ($mode === 'validation') {

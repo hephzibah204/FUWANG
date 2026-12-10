@@ -104,8 +104,10 @@ class NINModificationController extends Controller
 
         } catch (\Exception $e) {
             report($e);
-            $wallet->failAndRefund($user, (float)$price, 'NIN Modification Failure', $debit['txId']);
-            return response()->json(['status' => false, 'message' => 'An error occurred during submission. Your balance has been refunded.']);
+            $refund = $wallet->failAndRefundDetailed($user, (float)$price, 'NIN Modification Failure', $debit['txId']);
+            return response()->json(['status' => false, 'refunded' => $refund['ok'], 'message' => $refund['ok']
+                ? 'An error occurred during submission. Your balance has been refunded.'
+                : 'An error occurred during submission. Your refund could not be completed automatically. Our team has been alerted; please contact support if it does not arrive shortly.']);
         }
     }
 

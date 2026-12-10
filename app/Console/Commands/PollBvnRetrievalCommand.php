@@ -102,19 +102,27 @@ class PollBvnRetrievalCommand extends Command
                     $this->info("Request #{$request->id} ({$request->phone_number}) completed with BVN: {$bvn}");
                     Log::info("PollBvnRetrieval: request #{$request->id} completed successfully.");
                 } elseif ($statusRes['status'] === 'not_found' || !empty($statusRes['refund'])) {
-                    // Refund to user wallet
-                    if ($request->user && (float) $request->amount > 0) {
-                        $refundTxId = 'RF-' . $request->transaction_id;
-                        try {
-                            $wallet->credit(
-                                $request->user,
-                                (float) $request->amount,
-                                'Refund – BVN Retrieval Not Found (' . $request->phone_number . ')',
-                                $refundTxId
-                            );
-                        } catch (\Throwable $we) {
-                            Log::error('PollBvnRetrieval: refund failed for request #' . $request->id . ': ' . $we->getMessage());
-                        }
+                    // Only stamp refunded after a verified credit.
+                    // Failure stays pending for the next poll and
+                    // alerts admins through the wallet service.
+                    $refund = ($request->user && (float) $request->amount > 0)
+                        ? $wallet->failAndRefundDetailed(
+                            $request->user,
+                            (float) $request->amount,
+                            'BVN Retrieval Not Found',
+                            (string) $request->transaction_id
+                        )
+                        : ['ok' => false];
+
+                    if (!$refund['ok']) {
+                        $request->update([
+                            'failure_reason' => $statusRes['message'] ?? 'BVN record not found for this phone and name.',
+                            'provider_response' => $statusRes['data'] ?? [],
+                        ]);
+                        $pendingCount++;
+                        $this->error("Request #{$request->id} ({$request->phone_number}) not found but refund did not post. Left pending for retry.");
+                        Log::error("PollBvnRetrieval: refund did not post for request #{$request->id}; left pending.");
+                        continue;
                     }
 
                     $request->update([

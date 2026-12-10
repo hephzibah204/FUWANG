@@ -453,6 +453,7 @@ class IpeClearanceAdminController extends Controller
         $processed = 0;
         $updated = 0;
         $refunded = 0;
+        $refundFailures = 0;
         $errors = 0;
 
         $wallet = app(WalletService::class);
@@ -530,20 +531,29 @@ class IpeClearanceAdminController extends Controller
             $record->update($updateData);
             $updated++;
 
-            // Handle refund if newly marked failed
-            if ($status === 'failed' && $oldStatus !== 'failed' && $record->user_id) {
+            // Refund when marked failed, including retry of a
+            // previously failed record whose refund never posted.
+            // Count only verified credits (P1-16).
+            if ($status === 'failed' && $record->user_id && empty($resp['refunded'])) {
                 $user = User::find($record->user_id);
                 if ($user) {
-                    $refundAmount = (float) ($resp['amount_paid'] 
-                        ?? \App\Models\VerificationPrice::first()->ipe_clearance_price 
+                    $refundAmount = (float) ($resp['amount_paid']
+                        ?? \App\Models\VerificationPrice::first()?->ipe_clearance_price
                         ?? 700);
-                    $wallet->refundForVerification(
+                    if ($wallet->refundForVerification(
                         $user,
                         $refundAmount,
                         'IPE Clearance Rejected (Bulk Update): ' . ($adminNote ?: 'Request unsuccessful'),
                         $record
-                    );
-                    $refunded++;
+                    )) {
+                        $refunded++;
+                        $resp['refunded'] = true;
+                        $resp['refunded_amount'] = $refundAmount;
+                        $record->response_data = $resp;
+                        $record->save();
+                    } else {
+                        $refundFailures++;
+                    }
                 }
             }
         }
@@ -553,6 +563,9 @@ class IpeClearanceAdminController extends Controller
         $msg = "Bulk upload completed. Processed: {$processed}, Updated: {$updated}";
         if ($refunded > 0) {
             $msg .= ", Auto-refunded failed: {$refunded}";
+        }
+        if (($refundFailures ?? 0) > 0) {
+            $msg .= ", Refunds that did not post: {$refundFailures} (admins alerted, re-upload the row to retry)";
         }
         if ($errors > 0) {
             $msg .= ", Rejected/unmatched rows: {$errors} (successful rows need a new tracking ID different from the submitted one)";

@@ -608,7 +608,7 @@ class VerificationController extends Controller
         }
 
         try {
-            $paid = app(PaidActionService::class)->run($user, $price, 'API: IPE Clearance (' . $trackingId . ')', 'CLEARAPI', function () use ($trackingId, $category, $user, $price, $ipeClearanceMode) {
+            $paid = app(PaidActionService::class)->run($user, $price, 'API: IPE Clearance (' . $trackingId . ')', 'CLEARAPI', function ($walletTxId) use ($trackingId, $category, $user, $price, $ipeClearanceMode) {
                 $referenceId = 'CLR-' . strtoupper(bin2hex(random_bytes(4)));
 
                 if ($ipeClearanceMode !== 'manual') {
@@ -649,6 +649,7 @@ class VerificationController extends Controller
                                     'category' => $category,
                                     'new_tracking_id' => $newTid,
                                     'amount_paid' => (float) $price,
+                                    'wallet_transaction_id' => $walletTxId,
                                     'api_response' => $apiData ?: [],
                                 ];
 
@@ -697,6 +698,7 @@ class VerificationController extends Controller
                             'new_tracking_id' => $newTid,
                             'transaction_id' => $dvRes['transaction_id'] ?? null,
                             'amount_paid' => (float) $price,
+                            'wallet_transaction_id' => $walletTxId,
                             'api_response' => $apiData,
                         ];
 
@@ -726,10 +728,18 @@ class VerificationController extends Controller
                     }
                 }
 
+                if ($ipeClearanceMode !== 'manual') {
+                    // Providers could not accept the job. Refund and
+                    // say unavailable plainly instead of silently
+                    // queueing a manual record (D4).
+                    throw new \RuntimeException('Clearance service is currently unavailable. Please try again shortly.');
+                }
+
                 $payload = [
                     'tracking_id' => $trackingId,
                     'category' => $category,
                     'amount_paid' => (float) $price,
+                    'wallet_transaction_id' => $walletTxId,
                 ];
 
                 $vr = VerificationResult::create([
@@ -831,7 +841,7 @@ class VerificationController extends Controller
         }
 
         try {
-            $paid = app(PaidActionService::class)->run($user, $price, 'API: NIN Validation (' . $ninNumber . ')', 'VALAPI', function () use ($ninNumber, $reason, $user, $price, $validationMode) {
+            $paid = app(PaidActionService::class)->run($user, $price, 'API: NIN Validation (' . $ninNumber . ')', 'VALAPI', function ($walletTxId) use ($ninNumber, $reason, $user, $price, $validationMode) {
                 $referenceId = 'VAL-' . strtoupper(bin2hex(random_bytes(4)));
 
                 if ($validationMode !== 'manual') {
@@ -874,6 +884,7 @@ class VerificationController extends Controller
                                         'nin' => $ninNumber,
                                         'validation_reason' => $reason,
                                         'amount_paid' => (float) $price,
+                                        'wallet_transaction_id' => $walletTxId,
                                         'api_response' => $apiData ?: [],
                                     ],
                                 ]);
@@ -917,6 +928,7 @@ class VerificationController extends Controller
                                     'validation_reason' => $reason,
                                     'transaction_id' => $subRes['transaction_id'] ?? null,
                                     'amount_paid' => (float) $price,
+                                    'wallet_transaction_id' => $walletTxId,
                                     'api_response' => $subRes['data'] ?? [],
                                 ],
                             ]);
@@ -936,6 +948,10 @@ class VerificationController extends Controller
                     }
                 }
 
+                if ($validationMode !== 'manual') {
+                    throw new \RuntimeException('Validation service is currently unavailable. Please try again shortly.');
+                }
+
                 $vr = VerificationResult::create([
                     'user_id' => $user->id,
                     'service_type' => 'nin_validation',
@@ -948,6 +964,7 @@ class VerificationController extends Controller
                         'nin' => $ninNumber,
                         'validation_reason' => $reason,
                         'amount_paid' => (float) $price,
+                        'wallet_transaction_id' => $walletTxId,
                     ],
                 ]);
 

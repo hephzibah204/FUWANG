@@ -385,19 +385,6 @@ class AdminController extends Controller
         try {
             $transaction = Transaction::where('transaction_id', $request->transaction_id)->firstOrFail();
 
-            if ($transaction->status === 'refunded') {
-                return response()->json(['status' => false, 'message' => 'Transaction already refunded.'], 422);
-            }
-
-            $adminCreditId = 'REF-' . $request->transaction_id;
-            if (Transaction::where('transaction_id', $adminCreditId)->exists()
-                || Transaction::where('transaction_id', $request->transaction_id . '-RF')->exists()) {
-                return response()->json([
-                    'status' => false,
-                    'message' => 'This debit was already reversed (a refund credit already exists).',
-                ], 422);
-            }
-
             $before = round((float) $transaction->balance_before, 2);
             $after = round((float) $transaction->balance_after, 2);
             if ($after >= $before) {
@@ -415,22 +402,27 @@ class AdminController extends Controller
             $user = User::where('email', $transaction->user_email)->firstOrFail();
             $note = trim((string) ($request->note ?? ''));
             $orderType = 'Admin Refund: ' . $transaction->transaction_id . ($note !== '' ? (' – ' . $note) : '');
-            $creditTxId = $adminCreditId;
 
-            DB::beginTransaction();
+            // One refund path: checks every legacy refund reference
+            // inside the lock, credits exactly once, and repairs a
+            // debit stamped refunded with no credit (P2-10).
+            $refund = app(WalletService::class)->failAndRefundDetailed(
+                $user, $amount, $orderType, $transaction->transaction_id
+            );
 
-            $credit = app(WalletService::class)->credit($user, $amount, $orderType, $creditTxId);
-            if (!($credit['ok'] ?? false)) {
-                DB::rollBack();
-
+            if (!$refund['ok']) {
                 return response()->json([
                     'status' => false,
-                    'message' => $credit['message'] ?? 'Could not credit wallet.',
+                    'message' => 'Refund did not post. The debit could not be matched to a refundable entry. Admins have been alerted.',
                 ], 422);
             }
 
-            $transaction->status = 'refunded';
-            $transaction->save();
+            if ($refund['duplicate']) {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'This debit was already reversed (a refund credit already exists).',
+                ], 422);
+            }
 
             $admin = Auth::guard('admin')->user();
             AdminAuditLog::create([
@@ -438,7 +430,7 @@ class AdminController extends Controller
                 'action' => 'admin.user.refund',
                 'meta' => [
                     'transaction_id' => $transaction->transaction_id,
-                    'credit_transaction_id' => $creditTxId,
+                    'credit_transaction_id' => $refund['creditId'],
                     'amount' => $amount,
                     'user' => $user->email,
                     'note' => $note,
@@ -447,16 +439,11 @@ class AdminController extends Controller
                 'user_agent' => substr((string) $request->userAgent(), 0, 1000),
             ]);
 
-            DB::commit();
-
-            app(WalletService::class)->notifyWalletRefund($user, $amount, $orderType, $creditTxId);
-
             return response()->json([
                 'status' => true,
-                'message' => '✅ Successfully refunded ₦' . number_format($amount, 2) . ' for TX: ' . $transaction->transaction_id,
+                'message' => 'Successfully refunded ₦' . number_format($amount, 2) . ' for TX: ' . $transaction->transaction_id,
             ]);
         } catch (\Throwable $e) {
-            DB::rollBack();
             Log::error('Admin wallet refund failed', [
                 'error' => $e->getMessage(),
                 'tx_id' => $request->transaction_id,
@@ -464,7 +451,7 @@ class AdminController extends Controller
 
             return response()->json([
                 'status' => false,
-                'message' => 'Operation failed: ' . $e->getMessage(),
+                'message' => 'Operation failed. Please try again or escalate this record.',
             ], 500);
         }
     }
@@ -486,6 +473,7 @@ class AdminController extends Controller
         $refundIds = [];
         foreach ($ids as $tid) {
             $refundIds[] = 'REF-' . $tid;
+            $refundIds[] = 'RF-' . $tid;
             $refundIds[] = $tid . '-RF';
         }
         $existingRefundIds = $refundIds === []
@@ -499,6 +487,8 @@ class AdminController extends Controller
         foreach ($existingRefundIds as $rid) {
             if (str_starts_with($rid, 'REF-')) {
                 $blockedOriginal[substr($rid, 4)] = true;
+            } elseif (str_starts_with($rid, 'RF-')) {
+                $blockedOriginal[substr($rid, 3)] = true;
             } elseif (str_ends_with($rid, '-RF') && strlen($rid) > 3) {
                 $blockedOriginal[substr($rid, 0, -3)] = true;
             }

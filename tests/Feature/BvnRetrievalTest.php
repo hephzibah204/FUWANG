@@ -8,6 +8,7 @@ use App\Models\BvnRetrievalRequest;
 use App\Models\CustomApi;
 use App\Models\FeatureToggle;
 use App\Models\SystemSetting;
+use App\Models\Transaction;
 use App\Models\User;
 use App\Models\VerificationResult;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -178,6 +179,17 @@ class BvnRetrievalTest extends TestCase
             'user_balance' => 1000.00,
         ]);
 
+        // The wallet debit every real retrieval carries; the refund
+        // must reverse this exact entry, never a bare credit.
+        Transaction::create([
+            'user_email' => $user->email,
+            'order_type' => 'BVN Retrieval',
+            'balance_before' => 1800.00,
+            'balance_after' => 1000.00,
+            'transaction_id' => 'BVNRET-TEST-002',
+            'status' => 'success',
+        ]);
+
         $request = BvnRetrievalRequest::create([
             'user_id' => $user->id,
             'phone_number' => '08099999999',
@@ -235,6 +247,15 @@ class BvnRetrievalTest extends TestCase
             'provider' => 'dataverify',
             'amount' => 800.00,
             'status' => 'pending',
+        ]);
+
+        Transaction::create([
+            'user_email' => $user2->email,
+            'order_type' => 'BVN Retrieval',
+            'balance_before' => 1300.00,
+            'balance_after' => 500.00,
+            'transaction_id' => 'BVNRET-CMD-002',
+            'status' => 'success',
         ]);
 
         $req2 = BvnRetrievalRequest::create([

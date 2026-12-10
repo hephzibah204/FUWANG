@@ -67,7 +67,7 @@ class AdminUserRefundTest extends TestCase
         $original = Transaction::where('transaction_id', $debitId)->firstOrFail();
         $this->assertSame('refunded', $original->status);
 
-        $credit = Transaction::where('transaction_id', 'REF-' . $debitId)->firstOrFail();
+        $credit = Transaction::where('transaction_id', 'DEBIT-TEST-REFUND-1-RF')->firstOrFail();
         $this->assertSame('success', $credit->status);
         $this->assertSame(900.0, (float) $credit->balance_before);
         $this->assertSame(1000.0, (float) $credit->balance_after);
