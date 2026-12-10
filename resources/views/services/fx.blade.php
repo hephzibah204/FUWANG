@@ -6,7 +6,7 @@
 <div class="service-page fade-in-up">
     <!-- Service Header -->
     <div class="service-header-card mb-4" style="background: linear-gradient(135deg, rgba(168, 85, 247, 0.1), rgba(124, 58, 237, 0.05)); border: 1px solid rgba(168, 85, 247, 0.2);">
-        <div class="sh-icon" style="background: linear-gradient(135deg, #7c3aed, #a855f7); color: #fff;"><i class="fa-solid fa-arrows-rotate"></i></div>
+        <div class="sh-icon" style="background: linear-gradient(135deg, #0E7C66, #0E7C66); color: #fff;"><i class="fa-solid fa-arrows-rotate"></i></div>
         <div class="sh-text">
             <h1 class="h3 fw-bold mb-1">Currency Exchange</h1>
             <p class="text-white-50 small mb-0">Live mid-market rates. Convert between global currencies with a 0.5% flat fee.</p>
@@ -44,14 +44,14 @@
                             </div>
 
                             <div class="text-center my-n2 position-relative" style="z-index: 2;">
-                                <button class="btn btn-dark btn-sm rounded-circle p-2 border-primary" style="width: 44px; height: 44px; background: #0a0a0f;" onclick="swapCurrencies()">
+                                <button class="btn btn-dark btn-sm rounded-circle p-2 border-primary" style="width: 44px; height: 44px; background: #0D1B34;" onclick="swapCurrencies()">
                                     <i class="fa-solid fa-arrow-down-up-across-line text-primary"></i>
                                 </button>
                             </div>
 
                             <div class="mb-3 mt-4 small text-muted uppercase tracking-widest fw-bold" style="font-size: 0.65rem;">Recipient Gets</div>
                             <div class="d-flex align-items-center gap-3 mb-2 bg-black-10 p-3 rounded-12">
-                                <input type="number" id="receiveAmt" class="form-control form-control-lg border-0 bg-transparent flex-grow-1 h-auto py-0 fw-bold" style="font-size: 2.2rem; color: #a855f7; box-shadow: none;" readonly>
+                                <input type="number" id="receiveAmt" class="form-control form-control-lg border-0 bg-transparent flex-grow-1 h-auto py-0 fw-bold" style="font-size: 2.2rem; color: #0E7C66; box-shadow: none;" readonly>
                                 <select id="receiveCurr" class="curr-selector-nexus" onchange="calculateExchange()">
                                     <option value="USD">🇺🇸 USD</option>
                                     <option value="EUR">🇪🇺 EUR</option>
@@ -65,7 +65,7 @@
                             </div>
                         </div>
 
-                        <button class="btn btn-primary btn-lg w-100 py-3 fw-bold" style="background: linear-gradient(135deg, #7c3aed, #a855f7); border: none; border-radius: 12px;" onclick="executeFX()">
+                        <button class="btn btn-primary btn-lg w-100 py-3 fw-bold" style="background: linear-gradient(135deg, #0E7C66, #0E7C66); border: none; border-radius: 12px;" onclick="executeFX()">
                             <i class="fa-solid fa-bolt me-2"></i> Execute Instant Conversion
                         </button>
                     </div>
@@ -130,10 +130,10 @@
                     <!-- SEND ABROAD -->
                     <div class="s-panel" id="fx-send">
                         <div class="text-center py-5">
-                            <div class="sh-icon mx-auto mb-4" style="background: rgba(168, 85, 247, 0.1); color: #a855f7; width: 80px; height: 80px; font-size: 2rem;"><i class="fa-solid fa-globe-africa"></i></div>
+                            <div class="sh-icon mx-auto mb-4" style="background: rgba(168, 85, 247, 0.1); color: #0E7C66; width: 80px; height: 80px; font-size: 2rem;"><i class="fa-solid fa-globe-africa"></i></div>
                             <h4 class="fw-bold text-white">International Wire Transfer</h4>
                             <p class="text-white-50 mx-auto" style="max-width: 400px;">Send money to 50+ countries via SWIFT, SEPA, and local networks. Lowest fees in the market.</p>
-                            <button class="btn btn-primary btn-lg px-5 mt-3" style="background: #a855f7; border: none; border-radius: 12px;">Start International Transfer</button>
+                            <button class="btn btn-primary btn-lg px-5 mt-3" style="background: #0E7C66; border: none; border-radius: 12px;">Start International Transfer</button>
                         </div>
                     </div>
                 </div>
@@ -150,13 +150,13 @@
                     </div>
                     <input type="number" class="form-control bg-black-10 border-white-5 text-white" placeholder="Target Rate">
                     <div class="input-group-append">
-                        <button class="btn btn-primary px-3" style="background: #a855f7; border: none;">Set</button>
+                        <button class="btn btn-primary px-3" style="background: #0E7C66; border: none;">Set</button>
                     </div>
                 </div>
             </div>
 
             <div class="stat-card" style="background: rgba(168, 85, 247, 0.05); border: 1px solid rgba(168, 85, 247, 0.2);">
-                <div class="stat-icon" style="color: #a855f7;"><i class="fa-solid fa-chart-line"></i></div>
+                <div class="stat-icon" style="color: #0E7C66;"><i class="fa-solid fa-chart-line"></i></div>
                 <div class="stat-val">Low</div>
                 <div class="stat-label">Market Volatility Index</div>
             </div>
@@ -182,13 +182,13 @@
     
     .tab-strip { display: flex; gap: 0; overflow-x: auto; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
     .s-tab { padding: 15px 25px; background: none; border: none; color: rgba(255,255,255,0.4); cursor: pointer; font-size: 0.9rem; font-weight: 600; border-bottom: 3px solid transparent; transition: all 0.3s; white-space: nowrap; }
-    .s-tab.active { color: #a855f7; border-bottom-color: #a855f7; background: rgba(168, 85, 247, 0.05); }
+    .s-tab.active { color: #0E7C66; border-bottom-color: #0E7C66; background: rgba(168, 85, 247, 0.05); }
 
     .s-panel { display: none; }
     .s-panel.active { display: block; animation: fadeInUp 0.5s ease; }
 
     .curr-selector-nexus { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.1); color: #fff; padding: 12px 18px; border-radius: 12px; font-weight: 700; outline: none; transition: 0.3s; }
-    .curr-selector-nexus:focus { border-color: #a855f7; background: rgba(255,255,255,0.12); }
+    .curr-selector-nexus:focus { border-color: #0E7C66; background: rgba(255,255,255,0.12); }
     
     @@keyframes fadeInUp {
         from { opacity: 0; transform: translateY(20px); }
@@ -249,13 +249,13 @@
             html: `Exchange <strong>${amt} ${from}</strong> to NGN?<br><small class="text-muted">Rate: ₦${(RATES[from]||RATES[to]).toLocaleString()} | Fee: ${FX_FEE}%</small>`,
             icon: 'question',
             showCancelButton: true,
-            confirmButtonColor: '#a855f7',
+            confirmButtonColor: '#0E7C66',
             confirmButtonText: 'Confirm & Exchange',
-            background: '#0a0a0f',
+            background: '#0D1B34',
             color: '#fff'
         }).then((r) => {
             if (!r.isConfirmed) return;
-            Swal.fire({ title: 'Processing Exchange...', didOpen: () => Swal.showLoading(), background: '#0a0a0f', color: '#fff' });
+            Swal.fire({ title: 'Processing Exchange...', didOpen: () => Swal.showLoading(), background: '#0D1B34', color: '#fff' });
             
             $.post('{{ route("services.fx.exchange") }}', {
                 _token: '{{ csrf_token() }}',
@@ -272,7 +272,7 @@
                     title: title,
                     html: `${res.message}<br><small class="text-muted">Ref: ${res.ref}</small>`,
                     icon: res.is_pending ? 'info' : 'success',
-                    background: '#0a0a0f',
+                    background: '#0D1B34',
                     color: '#fff'
                 }).then(() => window.location.reload());
             }).fail((xhr) => {

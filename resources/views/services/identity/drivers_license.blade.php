@@ -5,8 +5,8 @@
 @section('content')
 <div class="service-page fade-in">
     <!-- Service Header -->
-    <div class="service-header-card mb-4" style="background: linear-gradient(135deg, rgba(52, 211, 153, 0.1), rgba(16, 185, 129, 0.05)); border-color: rgba(52, 211, 153, 0.2);">
-        <div class="sh-icon" style="background: rgba(52, 211, 153, 0.15); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.3);">
+    <div class="service-header-card mb-4" style="background: linear-gradient(135deg, rgba(52, 211, 153, 0.1), rgba(45,196,175, 0.05)); border-color: rgba(52, 211, 153, 0.2);">
+        <div class="sh-icon" style="background: rgba(52, 211, 153, 0.15); color: #2DC4AF; border: 1px solid rgba(52, 211, 153, 0.3);">
             <i class="fa-solid fa-address-card"></i>
         </div>
         <div class="sh-text">
@@ -137,7 +137,7 @@
                             </div>
                         </div>
 
-                        <div class="mt-4 p-3 rounded" style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.2);">
+                        <div class="mt-4 p-3 rounded" style="background: rgba(45,196,175, 0.1); border: 1px solid rgba(45,196,175, 0.2);">
                             <div class="d-flex justify-content-between align-items-center">
                                 <span class="small text-success">Field Match Status</span>
                                 <div id="res-matches" class="d-flex gap-2">
@@ -160,21 +160,21 @@
                 <h3 class="h6 fw-bold mb-4 border-bottom border-white-5 pb-2">Verification Guide</h3>
                 <ul class="list-unstyled p-0">
                     <li class="d-flex gap-3 mb-4">
-                        <div class="badge-icon" style="background: rgba(59, 130, 246, 0.1); color: #3b82f6;"><i class="fa-solid fa-1"></i></div>
+                        <div class="badge-icon" style="background: rgba(45,196,175, 0.1); color: #0E7C66;"><i class="fa-solid fa-1"></i></div>
                         <div>
                             <h6 class="mb-1 small fw-bold text-white">Input Details</h6>
                             <p class="small text-muted m-0">Ensure the License Number, Name, and Date of Birth match the official document.</p>
                         </div>
                     </li>
                     <li class="d-flex gap-3 mb-4">
-                        <div class="badge-icon" style="background: rgba(16, 185, 129, 0.1); color: #10b981;"><i class="fa-solid fa-2"></i></div>
+                        <div class="badge-icon" style="background: rgba(45,196,175, 0.1); color: #2DC4AF;"><i class="fa-solid fa-2"></i></div>
                         <div>
                             <h6 class="mb-1 small fw-bold text-white">Instant Search</h6>
                             <p class="small text-muted m-0">Our system connects directly to FRSC servers via verified government gateways to retrieve verified data.</p>
                         </div>
                     </li>
                     <li class="d-flex gap-3 mb-4">
-                        <div class="badge-icon" style="background: rgba(245, 158, 11, 0.1); color: #f59e0b;"><i class="fa-solid fa-3"></i></div>
+                        <div class="badge-icon" style="background: rgba(245, 158, 11, 0.1); color: #E8B74C;"><i class="fa-solid fa-3"></i></div>
                         <div>
                             <h6 class="mb-1 small fw-bold text-white">Balance Check</h6>
                             <p class="small text-muted m-0">A fee of <span id="fee-text">₦{{ number_format((float) ($price ?? 300), 2) }}</span> will be deducted per search attempt.</p>
@@ -239,7 +239,7 @@
 <style>
     .tab-strip { display: flex; gap: 0; border-bottom: 2px solid rgba(255,255,255,0.05); margin-bottom: 20px; }
     .s-tab { padding: 12px 25px; background: none; border: none; color: var(--clr-text-muted); font-weight: 600; font-size: 0.85rem; cursor: pointer; border-bottom: 2px solid transparent; transition: 0.3s; }
-    .s-tab.active { color: #34d399; border-bottom-color: #34d399; }
+    .s-tab.active { color: #2DC4AF; border-bottom-color: #2DC4AF; }
     .main-panel { display: none; }
     .main-panel.active { display: block; }
     
@@ -289,7 +289,7 @@
             currentPrice = Number(price || 0);
             $('#price-tag').data('price', currentPrice);
             $('#price-tag').text('₦' + currentPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
-            $('#fee-text').text('₦' + currentPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+            $('#F2FBFA-text').text('₦' + currentPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
         }
 
         function loadTypes() {
@@ -339,8 +339,8 @@
                 text: `A fee of ₦${parseFloat(price).toLocaleString()} will be charged. Continue?`,
                 icon: 'question',
                 showCancelButton: true,
-                confirmButtonColor: '#3b82f6',
-                background: '#0a0a0f',
+                confirmButtonColor: '#0E7C66',
+                background: '#0D1B34',
                 color: '#fff'
             }).then((result) => {
                 if (result.isConfirmed) {
@@ -382,14 +382,14 @@
 
                                 $('#resultArea').fadeIn();
                                 
-                                Swal.fire({ title: 'Verified!', text: 'Identity retrieved successfully.', icon: 'success', background: '#0a0a0f', color: '#fff' });
+                                Swal.fire({ title: 'Verified!', text: 'Identity retrieved successfully.', icon: 'success', background: '#0D1B34', color: '#fff' });
                             } else {
-                                Swal.fire({ title: 'Verification Failed', text: response.message, icon: 'error', background: '#0a0a0f', color: '#fff' });
+                                Swal.fire({ title: 'Verification Failed', text: response.message, icon: 'error', background: '#0D1B34', color: '#fff' });
                                 btn.prop('disabled', false).html(originalHtml);
                             }
                         },
                         error: function() {
-                            Swal.fire({ title: 'System Error', text: 'Identity server is currently unreachable.', icon: 'error', background: '#0a0a0f', color: '#fff' });
+                            Swal.fire({ title: 'System Error', text: 'Identity server is currently unreachable.', icon: 'error', background: '#0D1B34', color: '#fff' });
                             btn.prop('disabled', false).html(originalHtml);
                         }
                     });

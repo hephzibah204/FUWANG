@@ -5,8 +5,8 @@
 @section('content')
 <div class="service-page fade-in">
     <!-- Service Header -->
-    <div class="service-header-card mb-4" style="background: linear-gradient(135deg, rgba(139, 92, 246, 0.1), rgba(124, 58, 237, 0.05)); border-color: rgba(139, 92, 246, 0.2);">
-        <div class="sh-icon" style="background: rgba(139, 92, 246, 0.15); color: #8b5cf6; border: 1px solid rgba(139, 92, 246, 0.3);">
+    <div class="service-header-card mb-4" style="background: linear-gradient(135deg, rgba(45,196,175, 0.1), rgba(124, 58, 237, 0.05)); border-color: rgba(45,196,175, 0.2);">
+        <div class="sh-icon" style="background: rgba(45,196,175, 0.15); color: #0E7C66; border: 1px solid rgba(45,196,175, 0.3);">
             <i class="fa-solid fa-face-viewfinder"></i>
         </div>
         <div class="sh-text">
@@ -85,7 +85,7 @@
 
                 <!-- Results display -->
                 <div id="resultArea" class="mt-4" style="display: none;">
-                    <div class="p-4 rounded-xl" style="background: rgba(139, 92, 246, 0.05); border: 1px solid rgba(139, 92, 246, 0.15);">
+                    <div class="p-4 rounded-xl" style="background: rgba(45,196,175, 0.05); border: 1px solid rgba(45,196,175, 0.15);">
                         <div class="d-flex align-items-center mb-4">
                            <div id="res-photo" style="width: 80px; height: 80px; border-radius: 50%; border: 3px solid var(--clr-primary); overflow: hidden;">
                                 <img alt="" src="" style="width: 100%; height: 100%; object-fit: cover;">
@@ -124,14 +124,14 @@
             <div class="panel-card p-4">
                 <h3 class="h6 fw-bold mb-4 border-bottom border-white-5 pb-2">Why Biometrics?</h3>
                 <div class="mb-4 d-flex align-items-start gap-3">
-                    <div class="badge-icon-bg" style="background: rgba(34, 197, 94, 0.1); color: #22c55e;"><i class="fa-solid fa-shield-halved"></i></div>
+                    <div class="badge-icon-bg" style="background: rgba(34, 197, 94, 0.1); color: #0E7C66;"><i class="fa-solid fa-shield-halved"></i></div>
                     <div>
                         <h6 class="small fw-bold">Zero Fraud Tolerance</h6>
                         <p class="x-small text-muted mb-0">Biometric matching ensures that the person performing the action is the actual owner of the ID.</p>
                     </div>
                 </div>
                 <div class="mb-4 d-flex align-items-start gap-3">
-                    <div class="badge-icon-bg" style="background: rgba(59, 130, 246, 0.1); color: #3b82f6;"><i class="fa-solid fa-robot"></i></div>
+                    <div class="badge-icon-bg" style="background: rgba(45,196,175, 0.1); color: #0E7C66;"><i class="fa-solid fa-robot"></i></div>
                     <div>
                         <h6 class="small fw-bold">AI Driven Logic</h6>
                         <p class="x-small text-muted mb-0">Uses advanced neural networks to compare your snapshot with official government records.</p>
@@ -171,7 +171,7 @@
             let file = e.target.files[0];
             if (file) {
                 if (file.size > 1024 * 1024) {
-                    Swal.fire({ title: 'Image too large', text: 'Max size is 1MB', icon: 'error', background: '#0a0a0f', color: '#fff' });
+                    Swal.fire({ title: 'Image too large', text: 'Max size is 1MB', icon: 'error', background: '#0D1B34', color: '#fff' });
                     $(this).val('');
                     return;
                 }
@@ -196,8 +196,8 @@
                 text: "A fee of ₦1,000.00 will be charged. Continue?",
                 icon: 'question',
                 showCancelButton: true,
-                confirmButtonColor: '#8b5cf6',
-                background: '#0a0a0f',
+                confirmButtonColor: '#0E7C66',
+                background: '#0D1B34',
                 color: '#fff'
             }).then((result) => {
                 if (result.isConfirmed) {
@@ -232,14 +232,14 @@
                                 }
 
                                 $('#resultArea').fadeIn();
-                                Swal.fire({ title: 'Matched!', text: 'Identity verified with biometrics.', icon: 'success', background: '#0a0a0f', color: '#fff' });
+                                Swal.fire({ title: 'Matched!', text: 'Identity verified with biometrics.', icon: 'success', background: '#0D1B34', color: '#fff' });
                             } else {
-                                Swal.fire({ title: 'Verification Failed', text: response.message, icon: 'error', background: '#0a0a0f', color: '#fff' });
+                                Swal.fire({ title: 'Verification Failed', text: response.message, icon: 'error', background: '#0D1B34', color: '#fff' });
                                 btn.prop('disabled', false).html('<i class="fa-solid fa-bolt me-2"></i> Run Biometric Check');
                             }
                         },
                         error: function() {
-                            Swal.fire({ title: 'System Error', text: 'Cloud AI services are currently busy.', icon: 'error', background: '#0a0a0f', color: '#fff' });
+                            Swal.fire({ title: 'System Error', text: 'Cloud AI services are currently busy.', icon: 'error', background: '#0D1B34', color: '#fff' });
                             btn.prop('disabled', false).html('<i class="fa-solid fa-bolt me-2"></i> Run Biometric Check');
                         }
                     });

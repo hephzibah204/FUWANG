@@ -474,7 +474,7 @@
     /* ── Service Header ── */
     .service-header-card { background: rgba(255,255,255,0.03); border: var(--border-glass); border-radius: 20px; padding: 24px; display: flex; align-items: center; gap: 20px; }
     .sh-icon { width: 60px; height: 60px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; flex-shrink: 0; }
-    .nin-bg { background: rgba(59, 130, 246, 0.1); color: #3b82f6; border: 1px solid rgba(59, 130, 246, 0.2); }
+    .nin-bg { background: rgba(45,196,175, 0.1); color: #0E7C66; border: 1px solid rgba(45,196,175, 0.2); }
     .sh-text h1 { font-size: 1.5rem; font-weight: 800; margin: 0; }
     .sh-text p { margin: 4px 0 0; color: var(--clr-text-muted); font-size: 0.95rem; }
     .sh-badges { gap: 10px; }
@@ -483,7 +483,7 @@
     /* ── Main Tabs (Verify / Vault) ── */
     .tab-strip { display: flex; gap: 0; border-bottom: 2px solid rgba(255,255,255,0.05); margin-bottom: 20px; }
     .s-tab { padding: 12px 25px; background: none; border: none; color: var(--clr-text-muted); font-weight: 600; font-size: 0.85rem; cursor: pointer; border-bottom: 2px solid transparent; transition: 0.3s; }
-    .s-tab.active { color: #3b82f6; border-bottom-color: #3b82f6; }
+    .s-tab.active { color: #0E7C66; border-bottom-color: #0E7C66; }
     .main-panel { display: none; }
     .main-panel.active { display: block; }
 
@@ -523,16 +523,16 @@
         color: #ffffff;
     }
     .nin-tab.active {
-        background: rgba(59, 130, 246, 0.18);
-        border-color: #3b82f6;
-        color: #60a5fa;
-        box-shadow: 0 2px 10px rgba(59, 130, 246, 0.25);
+        background: rgba(45,196,175, 0.18);
+        border-color: #0E7C66;
+        color: #0E7C66;
+        box-shadow: 0 2px 10px rgba(45,196,175, 0.25);
     }
     .nin-tab:disabled { opacity: 0.4; cursor: not-allowed; }
 
     /* ── Consent / Form ── */
-    .consent-box { background: rgba(59, 130, 246, 0.05); border: 1px solid rgba(59, 130, 246, 0.2); border-radius: 12px; padding: 15px; display: flex; gap: 12px; font-size: 0.85rem; color: var(--clr-text-muted); }
-    .consent-box i { color: #3b82f6; font-size: 1.2rem; flex-shrink: 0; }
+    .consent-box { background: rgba(45,196,175, 0.05); border: 1px solid rgba(45,196,175, 0.2); border-radius: 12px; padding: 15px; display: flex; gap: 12px; font-size: 0.85rem; color: var(--clr-text-muted); }
+    .consent-box i { color: #0E7C66; font-size: 1.2rem; flex-shrink: 0; }
     .panel-card { background: var(--clr-bg-card); backdrop-filter: blur(25px); border: var(--border-glass); border-radius: 20px; }
     .input-wrap { position: relative; display: flex; align-items: center; }
     .input-wrap i { position: absolute; left: 15px; color: var(--clr-text-muted); z-index: 1; }
@@ -578,9 +578,9 @@
     }
     .output-card.active .output-card-inner,
     .output-card input:checked + .output-card-inner {
-        background: rgba(59, 130, 246, 0.16);
-        border-color: #3b82f6;
-        box-shadow: 0 0 0 1px #3b82f6;
+        background: rgba(45,196,175, 0.16);
+        border-color: #0E7C66;
+        box-shadow: 0 0 0 1px #0E7C66;
     }
 
     /* ── Result Card ── */
@@ -591,7 +591,7 @@
     .rg-cell span { display: block; font-size: 0.7rem; color: var(--clr-text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
     .rg-cell strong { font-size: 0.9rem; color: #fff; }
     .nin-slip-success-banner { background: rgba(34, 197, 94, 0.1); border: 1px solid rgba(34, 197, 94, 0.35); border-radius: 14px; padding: 16px 18px; }
-    .badge-outline-primary { border: 1px solid rgba(59, 130, 246, 0.3); color: #3b82f6; background: transparent; font-size: 0.7rem; padding: 3px 8px; border-radius: 6px; }
+    .badge-outline-primary { border: 1px solid rgba(45,196,175, 0.3); color: #0E7C66; background: transparent; font-size: 0.7rem; padding: 3px 8px; border-radius: 6px; }
     .mode-info { padding: 10px 12px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); border-radius: 10px; }
 
     /* ── Responsive Mobile Optimizations ── */
@@ -633,9 +633,9 @@
             font-size: 0.82rem;
         }
         .s-tab.active {
-            background: var(--clr-primary, #3b82f6);
+            background: var(--clr-primary, #0E7C66);
             color: #ffffff;
-            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.35);
+            box-shadow: 0 4px 12px rgba(45,196,175, 0.35);
         }
         .output-type-cards {
             grid-template-columns: repeat(2, 1fr);
@@ -709,7 +709,7 @@
     @media print {
         body, html {
             background: #ffffff !important;
-            color: #000000 !important;
+            color: #0D1B34 !important;
         }
         nav, header, footer, .sidebar, .navbar, .topbar,
         .service-header-card, .tab-strip, .nin-tabs,
@@ -726,21 +726,21 @@
         }
         .result-card-nexus {
             background: #ffffff !important;
-            border: 1px solid #cbd5e1 !important;
+            border: 1px solid #C2C6CC !important;
             border-radius: 12px !important;
             padding: 20px !important;
-            color: #000000 !important;
+            color: #0D1B34 !important;
             box-shadow: none !important;
         }
         .result-card-nexus h4, .result-card-nexus strong {
-            color: #000000 !important;
+            color: #0D1B34 !important;
         }
         .result-card-nexus p, .result-card-nexus span {
-            color: #475569 !important;
+            color: #4A5467 !important;
         }
         .rg-cell {
-            background: #f8fafc !important;
-            border: 1px solid #e2e8f0 !important;
+            background: #F2FBFA !important;
+            border: 1px solid #E2E4E7 !important;
         }
         .badge-accent {
             display: none !important;
@@ -1312,9 +1312,9 @@
                 allowOutsideClick: false,
                 heightAuto: false,
                 scrollbarPadding: true,
-                background: '#0a0a0f',
+                background: '#0D1B34',
                 color: '#fff',
-                confirmButtonColor: '#3b82f6'
+                confirmButtonColor: '#0E7C66'
             }).then(function (r) {
                 if (r.isConfirmed && slipUrl) {
                     openSlip();
@@ -1391,7 +1391,7 @@
                         title: 'Status check failed',
                         text: r.message || 'Unable to fetch status.',
                         icon: 'error',
-                        background: '#0a0a0f',
+                        background: '#0D1B34',
                         color: '#fff'
                     });
                     $('#resultContainer').hide();
@@ -1436,7 +1436,7 @@
                     title: 'Status check failed',
                     text: msg,
                     icon: 'error',
-                    background: '#0a0a0f',
+                    background: '#0D1B34',
                     color: '#fff'
                 });
                 $('#resultContainer').hide();
@@ -1485,8 +1485,8 @@
                 text: `A fee of ₦${currentPrice.toLocaleString()} will be charged from your wallet. Continue?`,
                 icon: 'question',
                 showCancelButton: true,
-                confirmButtonColor: '#3b82f6',
-                background: '#0a0a0f',
+                confirmButtonColor: '#0E7C66',
+                background: '#0D1B34',
                 color: '#fff'
             }).then((result) => {
                 if (result.isConfirmed) {
@@ -1538,8 +1538,8 @@
                                             icon: 'success',
                                             title: 'Verification successful',
                                             text: response.message || 'Identity details are shown below.',
-                                            confirmButtonColor: '#3b82f6',
-                                            background: '#0a0a0f',
+                                            confirmButtonColor: '#0E7C66',
+                                            background: '#0D1B34',
                                             color: '#fff'
                                         });
                                     }
@@ -1551,7 +1551,7 @@
                                     title: 'Verification failed',
                                     text: response.message || 'The verification service could not complete this lookup. If your wallet was charged, a refund is processed automatically for failed verifications.',
                                     icon: 'error',
-                                    background: '#0a0a0f',
+                                    background: '#0D1B34',
                                     color: '#fff'
                                 });
                             }
@@ -1565,7 +1565,7 @@
                                 title: xhr.status === 422 ? 'Invalid request' : 'Request failed',
                                 text: msg,
                                 icon: 'error',
-                                background: '#0a0a0f',
+                                background: '#0D1B34',
                                 color: '#fff'
                             });
                             $('#resultContainer').hide();

@@ -5,8 +5,8 @@
 @section('content')
 <div class="service-page fade-in">
     <!-- Service Header -->
-    <div class="service-header-card mb-4" style="background: linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(37, 99, 235, 0.05)); border-color: rgba(59, 130, 246, 0.2);">
-        <div class="sh-icon" style="background: rgba(59, 130, 246, 0.15); color: #3b82f6; border: 1px solid rgba(59, 130, 246, 0.3);">
+    <div class="service-header-card mb-4" style="background: linear-gradient(135deg, rgba(45,196,175, 0.1), rgba(37, 99, 235, 0.05)); border-color: rgba(45,196,175, 0.2);">
+        <div class="sh-icon" style="background: rgba(45,196,175, 0.15); color: #0E7C66; border: 1px solid rgba(45,196,175, 0.3);">
             <i class="fa-solid fa-pen-to-square"></i>
         </div>
         <div class="sh-text">
@@ -84,7 +84,7 @@
                 </form>
 
                 <div id="resultArea" class="mt-4 animate__animated animate__fadeIn" style="display: none;">
-                    <div class="p-4 rounded-lg text-center" style="background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.2);">
+                    <div class="p-4 rounded-lg text-center" style="background: rgba(45,196,175, 0.1); border: 1px solid rgba(45,196,175, 0.2);">
                         <div class="mb-3"><i class="fa-solid fa-circle-check text-primary fa-3x"></i></div>
                         <h4 class="h5 fw-bold text-white mb-1">Registration PIN Issued</h4>
                         <p class="text-muted small mb-4">Your exam registration credentials are below.</p>
@@ -142,7 +142,7 @@
     .input-wrap { position: relative; display: flex; align-items: center; }
     .input-wrap i { position: absolute; left: 18px; color: var(--clr-text-muted); }
     .input-wrap .form-control { padding-left: 50px !important; height: 52px; }
-    .bg-primary-soft { background: rgba(59, 130, 246, 0.1); }
+    .bg-primary-soft { background: rgba(45,196,175, 0.1); }
     .tracking-wider { letter-spacing: 1px; }
 </style>
 @endpush
@@ -161,7 +161,7 @@
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonText: 'Confirm Purchase',
-                background: '#0a0a0f',
+                background: '#0D1B34',
                 color: '#fff'
             }).then((result) => {
                 if (result.isConfirmed) {
@@ -176,15 +176,15 @@
                                 $('#res-pin').text(response.pin);
                                 $('#res-serial').text(response.serial);
                                 $('#resultArea').fadeIn();
-                                Swal.fire({ title: 'Success!', icon: 'success', background: '#0a0a0f', color: '#fff' });
+                                Swal.fire({ title: 'Success!', icon: 'success', background: '#0D1B34', color: '#fff' });
                             } else {
-                                Swal.fire({ title: 'Error', text: response.message, icon: 'error', background: '#0a0a0f', color: '#fff' });
+                                Swal.fire({ title: 'Error', text: response.message, icon: 'error', background: '#0D1B34', color: '#fff' });
                                 btn.prop('disabled', false).html(originalBtnHtml);
                             }
                         },
                         error: function(xhr) {
                             let errMsg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Unable to connect to gateway.';
-                            Swal.fire({ title: 'Error', text: errMsg, icon: 'error', background: '#0a0a0f', color: '#fff' });
+                            Swal.fire({ title: 'Error', text: errMsg, icon: 'error', background: '#0D1B34', color: '#fff' });
                             btn.prop('disabled', false).html(originalBtnHtml);
                         }
                     });

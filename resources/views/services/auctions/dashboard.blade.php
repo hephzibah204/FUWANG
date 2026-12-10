@@ -15,7 +15,7 @@
         <!-- Stats Overview -->
         <div class="row mb-5" style="gap: 0; margin-left: -10px; margin-right: -10px;">
             <div class="col-md-4 mb-3">
-                <div class="p-4 rounded-lg h-100" style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.2);">
+                <div class="p-4 rounded-lg h-100" style="background: rgba(45,196,175, 0.1); border: 1px solid rgba(45,196,175, 0.2);">
                     <div class="text-white-50 small mb-1">Winning Bids</div>
                     <div class="h3 fw-bold text-success">{{ $winningBids->count() }}</div>
                 </div>

@@ -5,8 +5,8 @@
 @section('content')
 <div class="service-page fade-in">
     <!-- Service Header -->
-    <div class="service-header-card mb-4" style="background: linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(37, 99, 235, 0.05)); border-color: rgba(59, 130, 246, 0.2);">
-        <div class="sh-icon" style="background: rgba(59, 130, 246, 0.15); color: #3b82f6; border: 1px solid rgba(59, 130, 246, 0.3);">
+    <div class="service-header-card mb-4" style="background: linear-gradient(135deg, rgba(45,196,175, 0.1), rgba(37, 99, 235, 0.05)); border-color: rgba(45,196,175, 0.2);">
+        <div class="sh-icon" style="background: rgba(45,196,175, 0.15); color: #0E7C66; border: 1px solid rgba(45,196,175, 0.3);">
             <i class="fa-solid fa-building-shield"></i>
         </div>
         <div class="sh-text">
@@ -204,7 +204,7 @@
     .badge-accent { background: rgba(255,255,255,0.05); border: var(--border-glass); padding: 6px 14px; border-radius: 50px; font-size: 0.75rem; font-weight: 600; color: var(--clr-text-muted); margin-left: 8px; }
     .x-small { font-size: 0.7rem; }
     .icon-sq { width: 45px; height: 45px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .bg-primary-soft { background: rgba(59, 130, 246, 0.1); }
+    .bg-primary-soft { background: rgba(45,196,175, 0.1); }
     
     .director-item { display: flex; align-items: center; padding: 12px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); border-radius: 15px; margin-bottom: 10px; }
     .dir-avatar { width: 35px; height: 35px; border-radius: 50%; background: var(--clr-primary); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.8rem; flex-shrink: 0; }
@@ -215,7 +215,7 @@
 <style>
     .tab-strip { display: flex; gap: 0; border-bottom: 2px solid rgba(255, 255, 255, 0.05); }
     .s-tab { padding: 12px 25px; background: none; border: none; color: var(--clr-text-muted); font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent; transition: 0.2s; }
-    .s-tab.active { color: #3b82f6; border-bottom-color: #3b82f6; }
+    .s-tab.active { color: #0E7C66; border-bottom-color: #0E7C66; }
     .main-panel { display: none; }
     .main-panel.active { display: block; }
 </style>
@@ -286,8 +286,8 @@
                 text: `A fee of ₦${Number(currentPrice || 0).toLocaleString()} will be charged for this CAC search. Continue?`,
                 icon: 'question',
                 showCancelButton: true,
-                confirmButtonColor: '#3b82f6',
-                background: '#0a0a0f',
+                confirmButtonColor: '#0E7C66',
+                background: '#0D1B34',
                 color: '#fff'
             }).then((result) => {
                 if (result.isConfirmed) {
@@ -339,14 +339,14 @@
                                     $('#res-actions').html('<a href="/services/identity/report/' + response.result_id + '" class="btn btn-success btn-block mt-4"><i class="fa-solid fa-file-pdf me-2"></i> Download Verification Report</a>');
                                 }
 
-                                Swal.fire({ title: 'Success!', text: 'Business details retrieved.', icon: 'success', background: '#0a0a0f', color: '#fff' });
+                                Swal.fire({ title: 'Success!', text: 'Business details retrieved.', icon: 'success', background: '#0D1B34', color: '#fff' });
                             } else {
-                                Swal.fire({ title: 'Search Failed', text: response.message, icon: 'error', background: '#0a0a0f', color: '#fff' });
+                                Swal.fire({ title: 'Search Failed', text: response.message, icon: 'error', background: '#0D1B34', color: '#fff' });
                                 btn.prop('disabled', false).html(originalHtml);
                             }
                         },
                         error: function() {
-                            Swal.fire({ title: 'Error', text: 'IdentityPay CAC services are currently busy.', icon: 'error', background: '#0a0a0f', color: '#fff' });
+                            Swal.fire({ title: 'Error', text: 'IdentityPay CAC services are currently busy.', icon: 'error', background: '#0D1B34', color: '#fff' });
                             btn.prop('disabled', false).html(originalHtml);
                         }
                     });

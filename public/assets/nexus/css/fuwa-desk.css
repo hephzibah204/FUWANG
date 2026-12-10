@@ -163,3 +163,76 @@ body .mobile-toggle:hover,body .mobile-toggle:focus-visible{color:var(--fuwa-tea
   body .dashboard-content{padding-top:24px!important;}
 }
 body .top-header .header-actions{margin-left:auto;}
+
+/* Contrast sweep 2026-12-10: legacy dark-theme page styles sit in blade
+   <style> blocks after this sheet, so paper-surface rules need body
+   specificity plus !important. Headings/labels/body on paper = navy ink,
+   muted = ink-2, selected option = navy border + teal tint + navy text,
+   unselected = white + hairline + navy text. One logo palette site-wide. */
+:root{
+  --clr-bg:var(--fuwa-navy); --clr-bg-card:var(--fuwa-white); --clr-bg-nav:var(--fuwa-navy);
+  --clr-text-main:var(--fuwa-ink); --clr-text-muted:var(--fuwa-ink-2);
+  --border-glass:1px solid var(--fuwa-line); --shadow-glow:none;
+  --select-surface:var(--fuwa-white); --select-surface-hover:var(--fuwa-hover);
+  --select-surface-disabled:var(--fuwa-paper-2); --select-border:var(--fuwa-line-2);
+  --select-text:var(--fuwa-ink); --select-muted:var(--fuwa-ink-2);
+  --option-surface:var(--fuwa-white); --option-surface-hover:var(--fuwa-hover);
+  --option-selected:var(--fuwa-hover); --option-text:var(--fuwa-ink);
+  --dash-card-bg:var(--fuwa-white); --dash-card-border:var(--fuwa-line);
+  --dash-glow-primary:transparent; --dash-glow-purple:transparent;
+}
+body .service-page .text-white{color:var(--fuwa-ink)!important;}
+body .service-page .text-white-50,body .service-page .text-muted{color:var(--fuwa-ink-2)!important;}
+body .service-page .output-type-cards{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px;}
+body .service-page .output-card-inner{background:var(--fuwa-white)!important; border:1px solid var(--fuwa-line-2)!important; border-radius:var(--radius-lg)!important; color:var(--fuwa-ink)!important; box-shadow:none!important;}
+body .service-page .output-card-text strong{color:var(--fuwa-ink)!important; font-size:14px!important;}
+body .service-page .output-card-text small{color:var(--fuwa-ink-2)!important; font-size:12px!important;}
+body .service-page .output-card-inner i{color:var(--fuwa-teal-ink)!important;}
+body .service-page .output-card.active .output-card-inner,
+body .service-page .output-card input:checked + .output-card-inner{background:var(--fuwa-hover)!important; border:2px solid var(--fuwa-navy)!important; box-shadow:none!important;}
+body .service-page .output-card:focus-within .output-card-inner{outline:2px solid var(--fuwa-teal); outline-offset:2px;}
+@media (max-width:640px){body .service-page .output-type-cards{grid-template-columns:repeat(2,1fr);}}
+/* Legacy dark components on paper, swept from every service blade */
+body .service-page .nin-tab,body .service-page .amount-chip,body .service-page .vtu-chip,body .service-page .nexus-chip{
+  background:var(--fuwa-white)!important; border:1px solid var(--fuwa-line-2)!important; color:var(--fuwa-ink-2)!important; box-shadow:none!important;}
+body .service-page .nin-tab:hover,body .service-page .amount-chip:hover,body .service-page .vtu-chip:hover{color:var(--fuwa-ink)!important; background:var(--fuwa-hover)!important;}
+body .service-page .nin-tab.active,body .service-page .amount-chip.active,body .service-page .vtu-chip.active{
+  background:var(--fuwa-hover)!important; border-color:var(--fuwa-navy)!important; color:var(--fuwa-ink)!important; box-shadow:none!important;}
+body .service-page .rg-cell,body .service-page .result-card-nexus,body .service-page .consent-box,body .service-page .mode-info,
+body .service-page .vtu-stat-box,body .service-page .provider-box,body .service-page .meter-type-box,body .service-page .net-box,
+body .service-page .pin-display-card,body .service-page .conversion-ui,body .service-page .rate-item{
+  background:var(--fuwa-paper-2)!important; border:1px solid var(--fuwa-line)!important; color:var(--fuwa-ink)!important; box-shadow:none!important;}
+body .service-page .rg-cell strong,body .service-page .provider-name,body .service-page .stat-number,
+body .service-page .service-title,body .service-page .edu-title,body .service-page .bal-amount{color:var(--fuwa-ink)!important;}
+body .service-page .rg-cell span,body .service-page .provider-tag,body .service-page .stat-meta,body .service-page .meter-type-sub,
+body .service-page .service-desc,body .service-page .edu-sub,body .service-page .bal-label,body .service-page .net-box span{color:var(--fuwa-ink-2)!important;}
+body .service-page .consent-box i,body .service-page .doc-arrow,body .service-page .service-arrow{color:var(--fuwa-teal-ink)!important;}
+body .service-page .nexus-net-option input:checked + .net-box{background:var(--fuwa-hover)!important; border-color:var(--fuwa-navy)!important;}
+body .service-page .nexus-net-option input:checked + .net-box .net-title,
+body .service-page .nexus-net-option input:checked + .net-box span{color:var(--fuwa-ink)!important;}
+body .service-page .vtu-input,body .service-page .vtu-form .form-control,body .service-page .curr-selector-nexus{
+  background:var(--fuwa-paper-2)!important; border:1px solid var(--fuwa-line-2)!important; color:var(--fuwa-ink)!important;}
+body .service-page .vtu-input::placeholder,body .service-page .form-control::placeholder{color:var(--fuwa-placeholder)!important;}
+body .service-page .vtu-select option,body .service-page .vtu-form select.form-control option{background:var(--fuwa-white); color:var(--fuwa-ink);}
+body .service-page .input-wrap .input-icon{color:var(--fuwa-ink-2)!important;}
+body .service-page .badge-outline-primary{border-color:var(--fuwa-line-2)!important; color:var(--fuwa-teal-ink)!important;}
+body .service-page .nin-slip-success-banner{background:var(--fuwa-paper-2)!important; border:1px solid var(--fuwa-teal-ink)!important; color:var(--fuwa-ink)!important;}
+body .service-page a{color:var(--fuwa-teal-ink);}
+body .service-page a:hover{color:var(--fuwa-navy);}
+body .service-page .btn a,body .service-page a.btn{color:inherit;}
+
+/* Uniform light mode (owner ruling 2026-12-10): customer content areas are
+   light paper/white with navy text everywhere. Navy remains only as the
+   brand frame: sidebar, topbar, bottom nav. No dark/muddy content cards. */
+body{background:var(--fuwa-paper-2)!important; color:var(--fuwa-ink);}
+body .dashboard-content,body .main-content,body main{background:var(--fuwa-paper-2); color:var(--fuwa-ink);}
+body .dashboard-content .card,body .dashboard-content .glass-card,body .dashboard-content .panel-card,
+body .dashboard-content .dash-card,body .dashboard-content .stat-card{
+  background:var(--fuwa-white)!important; border:1px solid var(--fuwa-line)!important; color:var(--fuwa-ink)!important;
+  backdrop-filter:none!important; box-shadow:none!important;}
+body .dashboard-content h1,body .dashboard-content h2,body .dashboard-content h3,
+body .dashboard-content h4,body .dashboard-content h5,body .dashboard-content h6{color:var(--fuwa-ink)!important;}
+body .dashboard-content .text-white{color:var(--fuwa-ink)!important;}
+body .dashboard-content .text-white-50,body .dashboard-content .text-muted{color:var(--fuwa-ink-2)!important;}
+body .dashboard-content .btn-primary,body .dashboard-content a.btn-primary{color:var(--fuwa-white)!important;}
+body .sidebar .text-white,body .top-header .text-white,body .nexus-mobile-bottom-nav .text-white{color:var(--fuwa-white)!important;}

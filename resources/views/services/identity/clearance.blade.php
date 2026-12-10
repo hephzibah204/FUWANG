@@ -331,7 +331,7 @@
                 </div>
 
                 <!-- Spotlight New Tracking ID (if available) -->
-                <div id="modalNewTrackingWrap" class="p-3.5 rounded-3 mb-3" style="display: none; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4);">
+                <div id="modalNewTrackingWrap" class="p-3.5 rounded-3 mb-3" style="display: none; background: rgba(45,196,175, 0.15); border: 1px solid rgba(45,196,175, 0.4);">
                     <small class="text-success-emphasis text-uppercase fw-bold d-block mb-1" id="modalNewTrackingLabel">
                         <i class="fa-solid fa-key me-1"></i> Your New Tracking ID:
                     </small>
@@ -499,7 +499,7 @@
         let modalBadge = $('#modalStatusBadge');
 
         if (status === 'successful') {
-            banner.css('background','transparent').css('border','0').css('border-bottom','1px solid #ddd6c7');
+            banner.css('background','transparent').css('border','0').css('border-bottom','1px solid #E2E4E7');
             $('#modalStatusTitle').text('Cleared / Ready');
             modalBadge.removeClass('badge-warning badge-danger text-dark').addClass('badge-success text-white').text('Cleared');
             if (newTrackingId) {
@@ -510,7 +510,7 @@
             } else {
                 // Successful without a new tracking ID is not a completed
                 // clearance; it is still in progress.
-                banner.css('background','transparent').css('border','0').css('border-bottom','1px solid #ddd6c7');
+                banner.css('background','transparent').css('border','0').css('border-bottom','1px solid #E2E4E7');
                 $('#modalStatusTitle').text('In Progress / Under Review');
                 modalBadge.removeClass('badge-success badge-danger text-white').addClass('badge-warning text-dark').text('Processing');
                 $('#modalNewTrackingLabel').text('Submitted tracking ID');
@@ -521,13 +521,13 @@
             $('#modalNewTrackingWrap').show();
             $('#modalLiveCheckBtn').hide();
         } else if (status === 'failed') {
-            banner.css('background','transparent').css('border','0').css('border-bottom','1px solid #ddd6c7');
+            banner.css('background','transparent').css('border','0').css('border-bottom','1px solid #E2E4E7');
             $('#modalStatusTitle').text('Failed / Rejected');
             modalBadge.removeClass('badge-warning badge-success text-dark').addClass('badge-danger text-white').text('Failed, refunded');
             $('#modalNewTrackingWrap').hide();
             $('#modalLiveCheckBtn').hide();
         } else {
-            banner.css('background','transparent').css('border','0').css('border-bottom','1px solid #ddd6c7');
+            banner.css('background','transparent').css('border','0').css('border-bottom','1px solid #E2E4E7');
             $('#modalStatusTitle').text('In Progress / Under Review');
             modalBadge.removeClass('badge-success badge-danger text-white').addClass('badge-warning text-dark').text('Processing');
             $('#modalNewTrackingWrap').hide();
@@ -754,7 +754,7 @@
                 icon: 'question',
                 showCancelButton: true,
                 confirmButtonColor: '#0e7c66',
-                cancelButtonColor: '#64748b',
+                cancelButtonColor: '#4A5467',
                 confirmButtonText: 'Submit',
                 background: '#0d1b34',
                 color: '#fff'
@@ -776,8 +776,8 @@
                                     text: response.message,
                                     icon: 'success',
                                     showCancelButton: true,
-                                    confirmButtonColor: '#059669',
-                                    cancelButtonColor: '#2563eb',
+                                    confirmButtonColor: '#0E7C66',
+                                    cancelButtonColor: '#0E7C66',
                                     confirmButtonText: '<i class="fa-solid fa-file-invoice me-1"></i> View Official Report',
                                     cancelButtonText: 'View Status on Portal',
                                     background: '#0d1b34',

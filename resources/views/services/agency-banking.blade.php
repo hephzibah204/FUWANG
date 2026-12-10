@@ -4,8 +4,8 @@
 
 @section('content')
 <div class="service-page fade-in-up">
-    <div class="service-header-card mb-4" style="background: linear-gradient(135deg, rgba(5, 150, 105, 0.1), rgba(16, 185, 129, 0.05)); border: 1px solid rgba(16, 185, 129, 0.2);">
-        <div class="sh-icon" style="background: linear-gradient(135deg, #059669, #10b981); color: #fff;"><i class="fa-solid fa-building-columns"></i></div>
+    <div class="service-header-card mb-4" style="background: linear-gradient(135deg, rgba(5, 150, 105, 0.1), rgba(45,196,175, 0.05)); border: 1px solid rgba(45,196,175, 0.2);">
+        <div class="sh-icon" style="background: linear-gradient(135deg, #0E7C66, #2DC4AF); color: #fff;"><i class="fa-solid fa-building-columns"></i></div>
         <div class="sh-text">
             <h1 class="h3 fw-bold mb-1">Agency Banking</h1>
             <p class="text-white-50 small mb-0">Agency banking services are not available yet.</p>
@@ -29,7 +29,7 @@
                     @endif
                 </div>
 
-                <div class="alert alert-info border-0" style="background: rgba(59, 130, 246, 0.1); border-radius: 12px;">
+                <div class="alert alert-info border-0" style="background: rgba(45,196,175, 0.1); border-radius: 12px;">
                     <i class="fa-solid fa-circle-info me-2"></i>
                     Transfers, cash deposits, cash withdrawals and account opening are not available yet. No charge will be made for these services.
                 </div>
@@ -73,7 +73,7 @@
 @push('styles')
 <style>
     .bank-card {
-        background: linear-gradient(135deg, #10b981, #059669);
+        background: linear-gradient(135deg, #2DC4AF, #0E7C66);
         border-radius: 24px;
         padding: 30px;
         position: relative;

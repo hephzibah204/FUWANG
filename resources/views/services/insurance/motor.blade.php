@@ -5,8 +5,8 @@
 @section('content')
 <div class="service-page fade-in">
     <!-- Service Header -->
-    <div class="service-header-card mb-4" style="background: linear-gradient(135deg, rgba(139, 92, 246, 0.1), rgba(124, 58, 237, 0.05)); border-color: rgba(139, 92, 246, 0.2);">
-        <div class="sh-icon" style="background: rgba(139, 92, 246, 0.15); color: #8b5cf6; border: 1px solid rgba(139, 92, 246, 0.3);">
+    <div class="service-header-card mb-4" style="background: linear-gradient(135deg, rgba(45,196,175, 0.1), rgba(124, 58, 237, 0.05)); border-color: rgba(45,196,175, 0.2);">
+        <div class="sh-icon" style="background: rgba(45,196,175, 0.15); color: #0E7C66; border: 1px solid rgba(45,196,175, 0.3);">
             <i class="fa-solid fa-car-shield"></i>
         </div>
         <div class="sh-text">
@@ -203,8 +203,8 @@
     .input-wrap .form-control { padding-left: 45px !important; height: 50px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); }
     .form-control:focus { background: rgba(255,255,255,0.05); border-color: var(--clr-primary); }
     select.form-control { height: 50px; cursor: pointer; }
-    .bg-info-soft { background: rgba(59, 130, 246, 0.05); }
-    .border-info-20 { border: 1px solid rgba(59, 130, 246, 0.2); }
+    .bg-info-soft { background: rgba(45,196,175, 0.05); }
+    .border-info-20 { border: 1px solid rgba(45,196,175, 0.2); }
     .service-header-card { border: var(--border-glass); border-radius: 20px; padding: 24px; display: flex; align-items: center; gap: 20px; }
     .sh-icon { width: 60px; height: 60px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; }
     .badge-accent { background: rgba(255,255,255,0.05); border: var(--border-glass); padding: 6px 14px; border-radius: 50px; font-size: 0.75rem; font-weight: 600; color: var(--clr-text-muted); margin-left: 8px; }
@@ -264,8 +264,8 @@
                 text: "Purchase Third Party Motor Insurance for ₦" + parseFloat($('#amount-input').val()).toLocaleString() + "?",
                 icon: 'question',
                 showCancelButton: true,
-                confirmButtonColor: '#8b5cf6',
-                background: '#0a0a0f',
+                confirmButtonColor: '#0E7C66',
+                background: '#0D1B34',
                 color: '#fff'
             }).then((result) => {
                 if (result.isConfirmed) {
@@ -281,18 +281,18 @@
                                     text: 'Your motor insurance policy has been registered.',
                                     icon: 'success',
                                     footer: response.certUrl ? `<a href="${response.certUrl}" target="_blank" rel="noopener" class="btn btn-primary w-100">Download Certificate</a>` : (response.policy_number ? `<p class="small mb-0">Policy number: ${response.policy_number}</p>` : ''),
-                                    background: '#0a0a0f',
+                                    background: '#0D1B34',
                                     color: '#fff'
                                 }).then(() => {
                                     window.location.reload();
                                 });
                             } else {
-                                Swal.fire({ title: 'Payment Failed', text: response.message, icon: 'error', background: '#0a0a0f', color: '#fff' });
+                                Swal.fire({ title: 'Payment Failed', text: response.message, icon: 'error', background: '#0D1B34', color: '#fff' });
                                 btn.prop('disabled', false).html(originalHtml);
                             }
                         },
                         error: function() {
-                            Swal.fire({ title: 'Network Error', text: 'Error communicating with insurance server.', icon: 'error', background: '#0a0a0f', color: '#fff' });
+                            Swal.fire({ title: 'Network Error', text: 'Error communicating with insurance server.', icon: 'error', background: '#0D1B34', color: '#fff' });
                             btn.prop('disabled', false).html(originalHtml);
                         }
                     });

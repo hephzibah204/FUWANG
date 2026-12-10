@@ -6,7 +6,7 @@
 <div class="service-page fade-in">
     <!-- Service Header -->
     <div class="service-header-card mb-4" style="background: linear-gradient(135deg, rgba(79, 70, 229, 0.1), rgba(67, 56, 202, 0.05)); border-color: rgba(79, 70, 229, 0.2);">
-        <div class="sh-icon" style="background: rgba(79, 70, 229, 0.15); color: #4f46e5; border: 1px solid rgba(79, 70, 229, 0.3);">
+        <div class="sh-icon" style="background: rgba(79, 70, 229, 0.15); color: #0E7C66; border: 1px solid rgba(79, 70, 229, 0.3);">
             <i class="fa-solid fa-passport"></i>
         </div>
         <div class="sh-text">
@@ -113,7 +113,7 @@
                     <div class="row">
                         <!-- Passport Card Mockup -->
                         <div class="col-lg-5 mx-auto">
-                            <div class="passport-card panel-card p-0 overflow-hidden" style="background: linear-gradient(135deg, #1e293b, #0f172a); border: 2px solid rgba(255,255,255,0.05);">
+                            <div class="passport-card panel-card p-0 overflow-hidden" style="background: linear-gradient(135deg, #202D44, #0D1B34); border: 2px solid rgba(255,255,255,0.05);">
                                 <div class="p-3 text-white border-bottom border-white-5 d-flex align-items-center" style="background: rgba(0,0,0,0.2);">
                                     <i class="fa-solid fa-passport me-2 text-indigo"></i>
                                     <span class="x-small fw-bold uppercase tracking-widest">Passport Verification Record</span>
@@ -295,7 +295,7 @@
         $('#passportForm').on('submit', function(e) {
             e.preventDefault();
             if ($('#mode').val() === 'image' && !$('#image_data').val()) {
-                Swal.fire({ title: 'Image Required', text: 'Please upload a passport photo.', icon: 'warning', background: '#0a0a0f', color: '#fff' });
+                Swal.fire({ title: 'Image Required', text: 'Please upload a passport photo.', icon: 'warning', background: '#0D1B34', color: '#fff' });
                 return;
             }
 
@@ -307,8 +307,8 @@
                 text: "A fee of ₦500.00 will be charged for this passport lookup. Continue?",
                 icon: 'question',
                 showCancelButton: true,
-                confirmButtonColor: '#4f46e5',
-                background: '#0a0a0f',
+                confirmButtonColor: '#0E7C66',
+                background: '#0D1B34',
                 color: '#fff'
             }).then((result) => {
                 if (result.isConfirmed) {
@@ -349,14 +349,14 @@
                                 }
 
                                 $('#resultArea').fadeIn();
-                                Swal.fire({ title: 'Success!', text: 'Passport record retrieved.', icon: 'success', background: '#0a0a0f', color: '#fff' });
+                                Swal.fire({ title: 'Success!', text: 'Passport record retrieved.', icon: 'success', background: '#0D1B34', color: '#fff' });
                             } else {
-                                Swal.fire({ title: 'Search Failed', text: response.message, icon: 'error', background: '#0a0a0f', color: '#fff' });
+                                Swal.fire({ title: 'Search Failed', text: response.message, icon: 'error', background: '#0D1B34', color: '#fff' });
                                 btn.prop('disabled', false).html(originalHtml);
                             }
                         },
                         error: function() {
-                            Swal.fire({ title: 'Error', text: 'Immigration service bridge is currently busy.', icon: 'error', background: '#0a0a0f', color: '#fff' });
+                            Swal.fire({ title: 'Error', text: 'Immigration service bridge is currently busy.', icon: 'error', background: '#0D1B34', color: '#fff' });
                             btn.prop('disabled', false).html(originalHtml);
                         }
                     });

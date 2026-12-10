@@ -6,7 +6,7 @@
 <div class="service-page fade-in">
     <!-- Service Header -->
     <div class="service-header-card mb-4" style="background: linear-gradient(135deg, rgba(236, 72, 153, 0.1), rgba(219, 39, 119, 0.05)); border-color: rgba(236, 72, 153, 0.2);">
-        <div class="sh-icon" style="background: rgba(236, 72, 153, 0.15); color: #ec4899; border: 1px solid rgba(236, 72, 153, 0.3);">
+        <div class="sh-icon" style="background: rgba(236, 72, 153, 0.15); color: #0E7C66; border: 1px solid rgba(236, 72, 153, 0.3);">
             <i class="fa-solid fa-stamp"></i>
         </div>
         <div class="sh-text">
@@ -71,7 +71,7 @@
                 <div id="resultArea" class="mt-4" style="display: none;">
                     <div class="p-4 rounded-xl" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08);">
                         <div class="d-flex align-items-center mb-4">
-                            <div class="icon-box" style="width: 50px; height: 50px; border-radius: 12px; background: rgba(16, 185, 129, 0.1); color: #10b981; display: flex; align-items: center; justify-content: center;">
+                            <div class="icon-box" style="width: 50px; height: 50px; border-radius: 12px; background: rgba(45,196,175, 0.1); color: #2DC4AF; display: flex; align-items: center; justify-content: center;">
                                 <i class="fa-solid fa-certificate fa-lg"></i>
                             </div>
                             <div class="ms-3">
@@ -129,7 +129,7 @@
                     <p class="x-small text-muted m-0">To ensure the document is authentic and the required tax has been paid to the government.</p>
                 </div>
                 
-                <div class="alert alert-info p-3" style="background: rgba(59, 130, 246, 0.05); border: 1px solid rgba(59, 130, 246, 0.1);">
+                <div class="alert alert-info p-3" style="background: rgba(45,196,175, 0.05); border: 1px solid rgba(45,196,175, 0.1);">
                     <div class="d-flex align-items-center gap-3">
                         <i class="fa-solid fa-circle-info text-info"></i>
                         <p class="x-small text-muted m-0">Ensure the Name matches exactly as it appears on the printed document.</p>
@@ -167,8 +167,8 @@
                 text: "Charge ₦200.00 for Stamp Duty verification?",
                 icon: 'question',
                 showCancelButton: true,
-                confirmButtonColor: '#ec4899',
-                background: '#0a0a0f',
+                confirmButtonColor: '#0E7C66',
+                background: '#0D1B34',
                 color: '#fff'
             }).then((result) => {
                 if (result.isConfirmed) {
@@ -193,14 +193,14 @@
                                 $('#res-ref').text('Ref: ' + (response.reference || 'SUCCESS'));
 
                                 $('#resultArea').fadeIn();
-                                Swal.fire({ title: 'Success!', text: 'Stamp duty record found.', icon: 'success', background: '#0a0a0f', color: '#fff' });
+                                Swal.fire({ title: 'Success!', text: 'Stamp duty record found.', icon: 'success', background: '#0D1B34', color: '#fff' });
                             } else {
-                                Swal.fire({ title: 'Search Failed', text: response.message, icon: 'error', background: '#0a0a0f', color: '#fff' });
+                                Swal.fire({ title: 'Search Failed', text: response.message, icon: 'error', background: '#0D1B34', color: '#fff' });
                                 btn.prop('disabled', false).html(originalHtml);
                             }
                         },
                         error: function() {
-                            Swal.fire({ title: 'Error', text: 'IdentityPay server error.', icon: 'error', background: '#0a0a0f', color: '#fff' });
+                            Swal.fire({ title: 'Error', text: 'IdentityPay server error.', icon: 'error', background: '#0D1B34', color: '#fff' });
                             btn.prop('disabled', false).html(originalHtml);
                         }
                     });

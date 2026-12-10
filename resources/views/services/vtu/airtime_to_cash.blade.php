@@ -118,7 +118,7 @@
 
 @push('styles')
 <style>
-    .a2c-bg { background: rgba(16, 185, 129, 0.10); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.20); }
+    .a2c-bg { background: rgba(45,196,175, 0.10); color: #2DC4AF; border: 1px solid rgba(45,196,175, 0.20); }
     .network-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
     .nexus-net-option { cursor: pointer; position: relative; user-select: none; }
     .nexus-net-option input[type="radio"] { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
@@ -130,7 +130,7 @@
     .badge-airtel { background: #ed1c24; color: #fff; }
     .badge-9mobile { background: #00573d; color: #99cc33; }
     .net-box span { font-size: 0.7rem; font-weight: 700; color: var(--clr-text-muted); }
-    .nexus-net-option input:checked + .net-box { border-color: var(--clr-primary); background: rgba(59, 130, 246, 0.1); }
+    .nexus-net-option input:checked + .net-box { border-color: var(--clr-primary); background: rgba(45,196,175, 0.1); }
     .nexus-net-option input:checked + .net-box span { color: #fff; }
     .input-wrap { position: relative; display: flex; align-items: center; }
     .input-wrap i { position: absolute; left: 15px; color: var(--clr-text-muted); }
@@ -225,7 +225,7 @@ $(document).ready(function() {
       showCancelButton: true,
       confirmButtonText: 'Submit',
       cancelButtonText: 'Cancel',
-      background: '#0a0a0f',
+      background: '#0D1B34',
       color: '#fff'
     }).then((r) => {
       if (!r.isConfirmed) return;
@@ -241,10 +241,10 @@ $(document).ready(function() {
         success: function(resp) {
           $('#loaderOverlay').hide();
           if (resp && resp.status) {
-            Swal.fire({ title: 'Submitted!', text: resp.message || 'Request submitted.', icon: 'success', background: '#0a0a0f', color: '#fff' });
+            Swal.fire({ title: 'Submitted!', text: resp.message || 'Request submitted.', icon: 'success', background: '#0D1B34', color: '#fff' });
             $('#a2cForm')[0].reset();
           } else {
-            Swal.fire({ title: 'Failed', text: (resp && resp.message) ? resp.message : 'Request failed.', icon: 'error', background: '#0a0a0f', color: '#fff' });
+            Swal.fire({ title: 'Failed', text: (resp && resp.message) ? resp.message : 'Request failed.', icon: 'error', background: '#0D1B34', color: '#fff' });
           }
           btn.prop('disabled', false).html('<i class="fa-solid fa-money-bill-transfer me-2"></i> Submit Conversion');
           renderMeta();
@@ -252,7 +252,7 @@ $(document).ready(function() {
         error: function(xhr) {
           $('#loaderOverlay').hide();
           const msg = xhr?.responseJSON?.message || 'An unexpected error occurred.';
-          Swal.fire({ title: 'Error', text: msg, icon: 'error', background: '#0a0a0f', color: '#fff' });
+          Swal.fire({ title: 'Error', text: msg, icon: 'error', background: '#0D1B34', color: '#fff' });
           $('#submitBtn').prop('disabled', false).html('<i class="fa-solid fa-money-bill-transfer me-2"></i> Submit Conversion');
           renderMeta();
         }

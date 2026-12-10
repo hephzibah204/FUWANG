@@ -5,8 +5,8 @@
 @section('content')
 <div class="service-page fade-in">
     <!-- Service Header -->
-    <div class="service-header-card mb-4" style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(5, 150, 105, 0.05)); border-color: rgba(16, 185, 129, 0.2);">
-        <div class="sh-icon" style="background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3);">
+    <div class="service-header-card mb-4" style="background: linear-gradient(135deg, rgba(45,196,175, 0.1), rgba(5, 150, 105, 0.05)); border-color: rgba(45,196,175, 0.2);">
+        <div class="sh-icon" style="background: rgba(45,196,175, 0.15); color: #2DC4AF; border: 1px solid rgba(45,196,175, 0.3);">
             <i class="fa-solid fa-graduation-cap"></i>
         </div>
         <div class="sh-text">
@@ -86,7 +86,7 @@
 
                 <!-- Result Display (Hidden by Default) -->
                 <div id="resultArea" class="mt-4 animate__animated animate__fadeIn" style="display: none;">
-                    <div class="p-4 rounded-lg text-center" style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.2);">
+                    <div class="p-4 rounded-lg text-center" style="background: rgba(45,196,175, 0.1); border: 1px solid rgba(45,196,175, 0.2);">
                         <div class="mb-3">
                             <i class="fa-solid fa-circle-check text-success fa-3x"></i>
                         </div>
@@ -190,7 +190,7 @@
         padding-left: 50px !important; 
         height: 52px; 
     }
-    .bg-primary-soft { background: rgba(59, 130, 246, 0.1); }
+    .bg-primary-soft { background: rgba(45,196,175, 0.1); }
     .tracking-wider { letter-spacing: 1px; }
 </style>
 @endpush
@@ -209,10 +209,10 @@
                 text: "You are about to purchase a WAEC Result Checker PIN for ₦{{ number_format($price ?? \App\Models\SystemSetting::get('vtu_waec_price', 3800), 2) }}. Continue?",
                 icon: 'question',
                 showCancelButton: true,
-                confirmButtonColor: '#3b82f6',
-                cancelButtonColor: '#1e293b',
+                confirmButtonColor: '#0E7C66',
+                cancelButtonColor: '#202D44',
                 confirmButtonText: 'Yes, Purchase Now',
-                background: '#0a0a0f',
+                background: '#0D1B34',
                 color: '#fff'
             }).then((result) => {
                 if (result.isConfirmed) {
@@ -234,18 +234,18 @@
                                     title: 'Success!',
                                     text: 'PIN purchased successfully!',
                                     icon: 'success',
-                                    background: '#0a0a0f',
+                                    background: '#0D1B34',
                                     color: '#fff'
                                 });
                                                         } else if (response.pending) {
-                                Swal.fire({ title: 'Still Processing', text: response.message || 'Your order is being processed. It is not complete yet. Please do not place the order again.', icon: 'info', background: '#0a0a0f', color: '#fff' });
+                                Swal.fire({ title: 'Still Processing', text: response.message || 'Your order is being processed. It is not complete yet. Please do not place the order again.', icon: 'info', background: '#0D1B34', color: '#fff' });
                                 btn.prop('disabled', false).html(originalBtnHtml);
                             } else {
                                 Swal.fire({
                                     title: 'Transaction Failed',
                                     text: response.message,
                                     icon: 'error',
-                                    background: '#0a0a0f',
+                                    background: '#0D1B34',
                                     color: '#fff'
                                 });
                                 btn.prop('disabled', false).html(originalBtnHtml);
@@ -257,7 +257,7 @@
                                 title: 'Network Error',
                                 text: errMsg,
                                 icon: 'error',
-                                background: '#0a0a0f',
+                                background: '#0D1B34',
                                 color: '#fff'
                             });
                             btn.prop('disabled', false).html(originalBtnHtml);
@@ -278,7 +278,7 @@
                 title: 'Details Copied to Clipboard',
                 showConfirmButton: false,
                 timer: 2000,
-                background: '#1e293b',
+                background: '#202D44',
                 color: '#fff'
             });
         });

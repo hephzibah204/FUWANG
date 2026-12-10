@@ -6,7 +6,7 @@
 <div class="service-page fade-in">
     <!-- Service Header -->
     <div class="service-header-card mb-4" style="background: linear-gradient(135deg, rgba(234, 179, 8, 0.1), rgba(202, 138, 4, 0.05)); border-color: rgba(234, 179, 8, 0.2);">
-        <div class="sh-icon" style="background: rgba(234, 179, 8, 0.15); color: #eab308; border: 1px solid rgba(234, 179, 8, 0.3);">
+        <div class="sh-icon" style="background: rgba(234, 179, 8, 0.15); color: #E8B74C; border: 1px solid rgba(234, 179, 8, 0.3);">
             <i class="fa-solid fa-graduation-cap"></i>
         </div>
         <div class="sh-text">
@@ -86,7 +86,7 @@
 
                 <!-- Result Display (Hidden by Default) -->
                 <div id="resultArea" class="mt-4 animate__animated animate__fadeIn" style="display: none;">
-                    <div class="p-4 rounded-lg text-center" style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.2);">
+                    <div class="p-4 rounded-lg text-center" style="background: rgba(45,196,175, 0.1); border: 1px solid rgba(45,196,175, 0.2);">
                         <div class="mb-3">
                             <i class="fa-solid fa-circle-check text-success fa-3x"></i>
                         </div>
@@ -155,7 +155,7 @@
     .input-wrap { position: relative; display: flex; align-items: center; }
     .input-wrap i { position: absolute; left: 18px; color: var(--clr-text-muted); }
     .input-wrap .form-control { padding-left: 50px !important; height: 52px; }
-    .bg-primary-soft { background: rgba(59, 130, 246, 0.1); }
+    .bg-primary-soft { background: rgba(45,196,175, 0.1); }
     .tracking-wider { letter-spacing: 1px; }
 </style>
 @endpush
@@ -173,10 +173,10 @@
                 text: "You are about to purchase a NABTEB PIN for ₦{{ number_format($price ?? \App\Models\SystemSetting::get('vtu_nabteb_price', 1200), 2) }}. Continue?",
                 icon: 'question',
                 showCancelButton: true,
-                confirmButtonColor: '#3b82f6',
-                cancelButtonColor: '#1e293b',
+                confirmButtonColor: '#0E7C66',
+                cancelButtonColor: '#202D44',
                 confirmButtonText: 'Yes, Purchase Now',
-                background: '#0a0a0f',
+                background: '#0D1B34',
                 color: '#fff'
             }).then((result) => {
                 if (result.isConfirmed) {
@@ -192,18 +192,18 @@
                                 $('#res-pin').text(deliveredPin);
                                 $('#res-serial').text(response.serial || 'Not provided');
                                 $('#resultArea').fadeIn();
-                                Swal.fire({ title: 'Success!', text: 'PIN generated successfully!', icon: 'success', background: '#0a0a0f', color: '#fff' });
+                                Swal.fire({ title: 'Success!', text: 'PIN generated successfully!', icon: 'success', background: '#0D1B34', color: '#fff' });
                             } else if (response.pending) {
-                                Swal.fire({ title: 'Still Processing', text: response.message || 'Your order is being processed. It is not complete yet. Please do not place the order again.', icon: 'info', background: '#0a0a0f', color: '#fff' });
+                                Swal.fire({ title: 'Still Processing', text: response.message || 'Your order is being processed. It is not complete yet. Please do not place the order again.', icon: 'info', background: '#0D1B34', color: '#fff' });
                                 btn.prop('disabled', false).html(originalBtnHtml);
                             } else {
-                                Swal.fire({ title: 'Transaction Failed', text: response.message || 'Your order could not be completed. No PIN was delivered.', icon: 'error', background: '#0a0a0f', color: '#fff' });
+                                Swal.fire({ title: 'Transaction Failed', text: response.message || 'Your order could not be completed. No PIN was delivered.', icon: 'error', background: '#0D1B34', color: '#fff' });
                                 btn.prop('disabled', false).html(originalBtnHtml);
                             }
                         },
                         error: function(xhr) {
                             let errMsg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Unable to communicate with the payment server.';
-                            Swal.fire({ title: 'Network Error', text: errMsg, icon: 'error', background: '#0a0a0f', color: '#fff' });
+                            Swal.fire({ title: 'Network Error', text: errMsg, icon: 'error', background: '#0D1B34', color: '#fff' });
                             btn.prop('disabled', false).html(originalBtnHtml);
                         }
                     });
@@ -215,7 +215,7 @@
     function copyPin() {
         let text = "NABTEB SERIAL: " + $('#res-serial').text() + "\nNABTEB PIN: " + $('#res-pin').text();
         navigator.clipboard.writeText(text).then(() => {
-            Swal.fire({ toast: true, position: 'top-end', icon: 'info', title: 'Details Copied', showConfirmButton: false, timer: 2000, background: '#1e293b', color: '#fff' });
+            Swal.fire({ toast: true, position: 'top-end', icon: 'info', title: 'Details Copied', showConfirmButton: false, timer: 2000, background: '#202D44', color: '#fff' });
         });
     }
 </script>

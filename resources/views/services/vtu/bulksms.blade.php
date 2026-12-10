@@ -151,7 +151,7 @@
 
 @push('styles')
 <style>
-    .sms-bg { background: rgba(16, 185, 129, 0.12); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.25); }
+    .sms-bg { background: rgba(45,196,175, 0.12); color: #2DC4AF; border: 1px solid rgba(45,196,175, 0.25); }
 
     /* Dark Input Theme */
     .vtu-input {
@@ -164,8 +164,8 @@
     }
     .vtu-input:focus {
         background: rgba(255, 255, 255, 0.08) !important;
-        border-color: #3b82f6 !important;
-        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25) !important;
+        border-color: #0E7C66 !important;
+        box-shadow: 0 0 0 3px rgba(45,196,175, 0.25) !important;
         color: #ffffff !important;
     }
     .vtu-input::placeholder {
@@ -220,7 +220,7 @@
         font-weight: 700;
         font-size: 1rem;
         padding: 14px;
-        box-shadow: 0 8px 24px -4px rgba(59, 130, 246, 0.4);
+        box-shadow: 0 8px 24px -4px rgba(45,196,175, 0.4);
     }
 </style>
 @endpush
@@ -333,7 +333,7 @@
                                 icon: 'warning',
                                 title: 'Recipients Required',
                                 text: 'Please enter at least one valid recipient phone number.',
-                                background: '#0a0a0f',
+                                background: '#0D1B34',
                                 color: '#fff'
                             });
                         } else {
@@ -370,9 +370,9 @@
                         showCancelButton: true,
                         confirmButtonText: 'Send Campaign',
                         cancelButtonText: 'Cancel',
-                        confirmButtonColor: '#3b82f6',
-                        cancelButtonColor: '#6b7280',
-                        background: '#0a0a0f',
+                        confirmButtonColor: '#0E7C66',
+                        cancelButtonColor: '#4A5467',
+                        background: '#0D1B34',
                         color: '#fff'
                     }).then((result) => {
                         if (result.isConfirmed) {

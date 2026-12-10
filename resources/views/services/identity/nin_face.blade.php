@@ -6,7 +6,7 @@
 <div class="service-page fade-in">
     <!-- Service Header -->
     <div class="service-header-card mb-4" style="background: linear-gradient(135deg, rgba(236, 72, 153, 0.1), rgba(219, 39, 119, 0.05)); border-color: rgba(236, 72, 153, 0.2);">
-        <div class="sh-icon" style="background: rgba(236, 72, 153, 0.15); color: #ec4899; border: 1px solid rgba(236, 72, 153, 0.3);">
+        <div class="sh-icon" style="background: rgba(236, 72, 153, 0.15); color: #0E7C66; border: 1px solid rgba(236, 72, 153, 0.3);">
             <i class="fa-solid fa-user-gear"></i>
         </div>
         <div class="sh-text">
@@ -92,7 +92,7 @@
                 <div class="col-lg-4">
                     <div class="panel-card p-4 text-center h-100">
                         <div id="face-match-indicator" class="mb-4">
-                            <div class="mx-auto rounded-circle overflow-hidden mb-3" style="width: 120px; height: 120px; border: 4px solid #ec4899; box-shadow: 0 0 20px rgba(236, 72, 153, 0.3);">
+                            <div class="mx-auto rounded-circle overflow-hidden mb-3" style="width: 120px; height: 120px; border: 4px solid #0E7C66; box-shadow: 0 0 20px rgba(236, 72, 153, 0.3);">
                                 <img id="res-photo" src="" alt="Registry Photo" class="w-100 h-100" style="object-fit: cover; filter: brightness(1.1);">
                             </div>
                             <h4 id="res-face-status" class="h6 fw-bold text-white mb-1">Face Match</h4>
@@ -180,12 +180,12 @@
     .input-wrap i { position: absolute; left: 1.25rem; color: var(--clr-text-muted); }
     .input-wrap .form-control { padding-left: 3.5rem !important; height: 3.5rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 1rem; }
     .upload-area { border: 2px dashed rgba(236, 72, 153, 0.2); border-radius: 1.25rem; background: rgba(236, 72, 153, 0.05); transition: all 0.3s ease; }
-    .upload-area:hover { border-color: #ec4899; background: rgba(236, 72, 153, 0.1); }
+    .upload-area:hover { border-color: #0E7C66; background: rgba(236, 72, 153, 0.1); }
     .service-header-card { border: var(--border-glass); border-radius: 1.5rem; padding: 1.5rem; display: flex; align-items: center; gap: 1.5rem; }
     .sh-icon { width: 4.5rem; height: 4.5rem; border-radius: 1.25rem; display: flex; align-items: center; justify-content: center; font-size: 2rem; }
     .badge-accent { background: rgba(255,255,255,0.05); border: var(--border-glass); padding: 0.5rem 1rem; border-radius: 5rem; font-size: 0.75rem; font-weight: 600; color: var(--clr-text-muted); margin-left: 0.5rem; }
     .x-small { font-size: 0.75rem; }
-    .text-pink { color: #ec4899; }
+    .text-pink { color: #0E7C66; }
     .bg-pink-soft { background: rgba(236, 72, 153, 0.1); }
     .icon-circle { border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .mx-auto { margin-left: auto; margin-right: auto; }
@@ -226,7 +226,7 @@
             const file = this.files[0];
             if (file) {
                 if (file.size > 1024 * 1024) {
-                    Swal.fire({ title: 'File Too Large', text: 'Please select an image smaller than 1MB.', icon: 'warning', background: '#0a0a0f', color: '#fff' });
+                    Swal.fire({ title: 'File Too Large', text: 'Please select an image smaller than 1MB.', icon: 'warning', background: '#0D1B34', color: '#fff' });
                     return;
                 }
                 const reader = new FileReader();
@@ -250,7 +250,7 @@
         $('#ninFaceForm').on('submit', function(e) {
             e.preventDefault();
             if (!$('#image_data').val()) {
-                Swal.fire({ title: 'Photo Required', text: 'Please upload or capture a face photo.', icon: 'warning', background: '#0a0a0f', color: '#fff' });
+                Swal.fire({ title: 'Photo Required', text: 'Please upload or capture a face photo.', icon: 'warning', background: '#0D1B34', color: '#fff' });
                 return;
             }
 
@@ -262,8 +262,8 @@
                 text: "A fee of ₦500.00 will be charged for this biometric search. Continue?",
                 icon: 'question',
                 showCancelButton: true,
-                confirmButtonColor: '#ec4899',
-                background: '#0a0a0f',
+                confirmButtonColor: '#0E7C66',
+                background: '#0D1B34',
                 color: '#fff'
             }).then((result) => {
                 if (result.isConfirmed) {
@@ -305,14 +305,14 @@
                                 $('#res-nok-address').text(nin.nok_address1 || 'N/A');
 
                                 $('#resultArea').fadeIn();
-                                Swal.fire({ title: 'Success!', text: 'Identity Profile Retrieved.', icon: 'success', background: '#0a0a0f', color: '#fff' });
+                                Swal.fire({ title: 'Success!', text: 'Identity Profile Retrieved.', icon: 'success', background: '#0D1B34', color: '#fff' });
                             } else {
-                                Swal.fire({ title: 'Verification Failed', text: response.message, icon: 'error', background: '#0a0a0f', color: '#fff' });
+                                Swal.fire({ title: 'Verification Failed', text: response.message, icon: 'error', background: '#0D1B34', color: '#fff' });
                                 btn.prop('disabled', false).html(originalHtml);
                             }
                         },
                         error: function(xhr) {
-                            Swal.fire({ title: 'Error', text: 'Biometric server is currently unreachable.', icon: 'error', background: '#0a0a0f', color: '#fff' });
+                            Swal.fire({ title: 'Error', text: 'Biometric server is currently unreachable.', icon: 'error', background: '#0D1B34', color: '#fff' });
                             btn.prop('disabled', false).html(originalHtml);
                         }
                     });

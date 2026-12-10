@@ -373,7 +373,7 @@
             text: '₦' + $('#displayTotal').text() + ' will be deducted from your wallet. Continue?',
             icon: 'question',
             showCancelButton: true,
-            confirmButtonColor: '#f59e0b',
+            confirmButtonColor: '#E8B74C',
             confirmButtonText: 'Yes, Book Now'
         }).then((result) => {
             if (result.isConfirmed) {
@@ -387,7 +387,7 @@
                             title: 'Success!',
                             html: 'Shipment booked. Tracking ID: <b class="text-primary">' + res.tracking_id + '</b>',
                             icon: 'success',
-                            confirmButtonColor: '#f59e0b'
+                            confirmButtonColor: '#E8B74C'
                         }).then(() => {
                             window.location.href = logisticsDashboardUrl;
                         });

@@ -5,8 +5,8 @@
 @section('content')
 <div class="service-page fade-in">
     <!-- Service Header -->
-    <div class="service-header-card mb-4" style="background: linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(37, 99, 235, 0.05)); border-color: rgba(59, 130, 246, 0.2);">
-        <div class="sh-icon" style="background: rgba(59, 130, 246, 0.15); color: #3b82f6; border: 1px solid rgba(59, 130, 246, 0.3);">
+    <div class="service-header-card mb-4" style="background: linear-gradient(135deg, rgba(45,196,175, 0.1), rgba(37, 99, 235, 0.05)); border-color: rgba(45,196,175, 0.2);">
+        <div class="sh-icon" style="background: rgba(45,196,175, 0.15); color: #0E7C66; border: 1px solid rgba(45,196,175, 0.3);">
             <i class="fa-solid fa-id-card-clip"></i>
         </div>
         <div class="sh-text">
@@ -115,7 +115,7 @@
                             
                             <div class="pvc-body p-4 row g-0">
                                 <div class="col-4 text-center">
-                                    <div class="pvc-photo rounded mb-2 mx-auto" style="width: 100px; height: 120px; background: rgba(0,0,0,0.1); border: 2px solid #ddd; display: flex; align-items: center; justify-content: center;">
+                                    <div class="pvc-photo rounded mb-2 mx-auto" style="width: 100px; height: 120px; background: rgba(0,0,0,0.1); border: 2px solid #E2E4E7; display: flex; align-items: center; justify-content: center;">
                                         <i class="fa-solid fa-user fa-3x opacity-20"></i>
                                     </div>
                                     <strong class="x-small text-muted d-block uppercase tracking-widest mt-2" id="res-vin">90A5AB...</strong>
@@ -141,7 +141,7 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="pvc-footer p-2 text-center" style="background: rgba(16, 185, 129, 0.1);">
+                            <div class="pvc-footer p-2 text-center" style="background: rgba(45,196,175, 0.1);">
                                 <span class="x-small fw-bold text-success tracking-widest">CONTINUOUS VOTER REGISTRATION</span>
                             </div>
                         </div>
@@ -227,7 +227,7 @@
     .x-small { font-size: 0.7rem; }
     
     .pvc-card-container { max-width: 500px; }
-    .pvc-card { border-radius: 15px; border: 2px solid rgba(16, 185, 129, 0.3) !important; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+    .pvc-card { border-radius: 15px; border: 2px solid rgba(45,196,175, 0.3) !important; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
     .pvc-header { background: rgba(255,255,255,0.02); border-bottom: 1px solid rgba(255,255,255,0.05); }
     .uppercase { text-transform: uppercase; }
     .tracking-widest { letter-spacing: 0.1em; }
@@ -248,8 +248,8 @@
                 text: "A fee of ₦200.00 will be charged for this INEC registry lookup. Continue?",
                 icon: 'question',
                 showCancelButton: true,
-                confirmButtonColor: '#3b82f6',
-                background: '#0a0a0f',
+                confirmButtonColor: '#0E7C66',
+                background: '#0D1B34',
                 color: '#fff'
             }).then((result) => {
                 if (result.isConfirmed) {
@@ -275,14 +275,14 @@
                                 }
 
                                 $('#resultArea').fadeIn();
-                                Swal.fire({ title: 'Success!', text: 'Voter record retrieved.', icon: 'success', background: '#0a0a0f', color: '#fff' });
+                                Swal.fire({ title: 'Success!', text: 'Voter record retrieved.', icon: 'success', background: '#0D1B34', color: '#fff' });
                             } else {
-                                Swal.fire({ title: 'Search Failed', text: response.message, icon: 'error', background: '#0a0a0f', color: '#fff' });
+                                Swal.fire({ title: 'Search Failed', text: response.message, icon: 'error', background: '#0D1B34', color: '#fff' });
                                 btn.prop('disabled', false).html(originalHtml);
                             }
                         },
                         error: function() {
-                            Swal.fire({ title: 'Error', text: 'Voter Information System is currently unreachable.', icon: 'error', background: '#0a0a0f', color: '#fff' });
+                            Swal.fire({ title: 'Error', text: 'Voter Information System is currently unreachable.', icon: 'error', background: '#0D1B34', color: '#fff' });
                             btn.prop('disabled', false).html(originalHtml);
                         }
                     });

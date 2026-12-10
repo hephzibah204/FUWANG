@@ -146,7 +146,7 @@
     /* Printable Slip Styling inside Nexus Dark Theme */
     .slip-box {
         background: #ffffff;
-        color: #0f172a;
+        color: #0D1B34;
         border: 2px solid #008751;
         border-radius: 14px;
         padding: 22px;
@@ -167,7 +167,7 @@
     .slip-box-sub {
         font-size: 11px;
         font-weight: 700;
-        color: #64748b;
+        color: #4A5467;
         text-transform: uppercase;
         letter-spacing: 0.06em;
     }
@@ -175,8 +175,8 @@
         width: 100px;
         height: 120px;
         border-radius: 6px;
-        border: 1px solid #cbd5e1;
-        background: #f8fafc;
+        border: 1px solid #C2C6CC;
+        background: #F2FBFA;
         overflow: hidden;
         display: flex;
         align-items: center;
@@ -405,7 +405,7 @@
                         <div class="row align-items-start g-3">
                             <div class="col-auto">
                                 <div class="slip-photo-box">
-                                    ${photo ? `<img alt="" src="${photo.startsWith('http') || photo.startsWith('data:') ? photo : 'data:image/jpeg;base64,' + photo}" style="width:100%;height:100%;object-fit:cover;">` : `<i class="fa-solid fa-user" style="font-size: 42px; color: #cbd5e1;"></i>`}
+                                    ${photo ? `<img alt="" src="${photo.startsWith('http') || photo.startsWith('data:') ? photo : 'data:image/jpeg;base64,' + photo}" style="width:100%;height:100%;object-fit:cover;">` : `<i class="fa-solid fa-user" style="font-size: 42px; color: #C2C6CC;"></i>`}
                                 </div>
                             </div>
                             <div class="col">
@@ -555,7 +555,7 @@
                 icon: 'question',
                 showCancelButton: true,
                 confirmButtonColor: '#0d1b34',
-                cancelButtonColor: '#64748b',
+                cancelButtonColor: '#4A5467',
                 confirmButtonText: 'Yes, Personalize ID',
                 background: '#0d1b34',
                 color: '#fff'

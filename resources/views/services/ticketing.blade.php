@@ -6,7 +6,7 @@
 <div class="service-page fade-in">
     <!-- Service Header -->
     <div class="service-header-card mb-4" style="background: linear-gradient(135deg, rgba(8, 145, 178, 0.1), rgba(6, 182, 212, 0.05)); border: 1px solid rgba(6, 182, 212, 0.2);">
-        <div class="sh-icon" style="background: linear-gradient(135deg, #0891b2, #06b6d4); color: #fff;"><i class="fa-solid fa-ticket"></i></div>
+        <div class="sh-icon" style="background: linear-gradient(135deg, #0E7C66, #0E7C66); color: #fff;"><i class="fa-solid fa-ticket"></i></div>
         <div class="sh-text">
             <h1>Fuwa.NG Tickets</h1>
             <p>Concerts, movies, and intercity transport. Global access, local pricing.</p>
@@ -33,7 +33,7 @@
                         <div class="row g-3">
                             <div class="col-md-12">
                                 <div class="event-card-nexus">
-                                    <div class="ec-banner" style="background: linear-gradient(135deg, #06b6d4, #3b82f6);">
+                                    <div class="ec-banner" style="background: linear-gradient(135deg, #0E7C66, #0E7C66);">
                                         <i class="fa-solid fa-music"></i>
                                         <span class="badge badge-warning position-absolute" style="top: 15px; right: 15px;">Trending</span>
                                     </div>
@@ -44,7 +44,7 @@
                                             <span><i class="fa-solid fa-location-dot me-1"></i> Eko Hotel, Lagos</span>
                                         </div>
                                         <div class="d-flex justify-content-between align-items-center">
-                                            <span class="h6 m-0 fw-bold" style="color: #06b6d4;">From ₦{{ number_format($ticketPrices['regular'] ?? 2500, 0) }}</span>
+                                            <span class="h6 m-0 fw-bold" style="color: #0E7C66;">From ₦{{ number_format($ticketPrices['regular'] ?? 2500, 0) }}</span>
                                             <button class="btn btn-sm btn-primary px-4" onclick="buyTicket('Afrobeats Night')">Get Tickets</button>
                                         </div>
                                     </div>
@@ -72,7 +72,7 @@
                                     </div>
                                 </div>
                             </div>
-                            <button class="btn btn-primary btn-lg w-100 mt-2" style="background: #06b6d4;">Search Carriers</button>
+                            <button class="btn btn-primary btn-lg w-100 mt-2" style="background: #0E7C66;">Search Carriers</button>
                         </form>
                     </div>
 
@@ -88,7 +88,7 @@
                         <div class="ticket-vault">
                             @foreach($myTickets as $ticket)
                             <div class="inv-item-row p-3 mb-2 d-flex align-items-center rounded-xl border border-transparent hover-border-primary" style="background: rgba(255,255,255,0.02); transition: 0.2s;">
-                                <div class="me-3 rounded-circle d-flex align-items-center justify-content-center" style="width: 40px; height: 40px; background: rgba(6, 182, 212, 0.1); color: #06b6d4;">
+                                <div class="me-3 rounded-circle d-flex align-items-center justify-content-center" style="width: 40px; height: 40px; background: rgba(6, 182, 212, 0.1); color: #0E7C66;">
                                     <i class="fa-solid fa-qrcode"></i>
                                 </div>
                                 <div class="flex-grow-1">
@@ -111,7 +111,7 @@
                 <div id="ticketResult" class="mt-4" style="display: none;">
                     <div class="result-card-nexus animate__animated animate__fadeIn">
                         <div class="p-4 text-center">
-                            <div class="sh-icon mx-auto mb-3" style="background: rgba(6, 182, 212, 0.1); color: #06b6d4;"><i class="fa-solid fa-qrcode"></i></div>
+                            <div class="sh-icon mx-auto mb-3" style="background: rgba(6, 182, 212, 0.1); color: #0E7C66;"><i class="fa-solid fa-qrcode"></i></div>
                             <h4>Payment Confirmed</h4>
                             <p class="text-muted small">Your E-Ticket for <strong id="evtName" class="text-white">...</strong> has been generated.</p>
                             <div class="alert alert-dark border-0 py-2 small mb-3">Ref: #NXS-TK-{{ date('His') }}</div>
@@ -132,7 +132,7 @@
             </div>
 
             <div class="stat-card" style="background: rgba(6, 182, 212, 0.05); border: 1px solid rgba(6, 182, 212, 0.2);">
-                <div class="stat-icon" style="color: #06b6d4;"><i class="fa-solid fa-check-double"></i></div>
+                <div class="stat-icon" style="color: #0E7C66;"><i class="fa-solid fa-check-double"></i></div>
                 <div class="stat-val">Verified</div>
                 <div class="stat-label">Official Partner</div>
             </div>
@@ -145,13 +145,13 @@
 <style>
     .tab-strip { display: flex; gap: 0; overflow-x: auto; border-bottom: 2px solid rgba(255, 255, 255, 0.05); }
     .s-tab { padding: 12px 20px; background: none; border: none; color: var(--clr-text-muted); cursor: pointer; font-size: 0.85rem; font-weight: 600; border-bottom: 2px solid transparent; transition: all 0.2s; white-space: nowrap; }
-    .s-tab.active { color: #06b6d4; border-bottom-color: #06b6d4; }
+    .s-tab.active { color: #0E7C66; border-bottom-color: #0E7C66; }
 
     .s-panel { display: none; }
     .s-panel.active { display: block; animation: fadeIn 0.4s ease; }
 
     .event-card-nexus { border: var(--border-glass); background: rgba(255,255,255,0.02); border-radius: 18px; overflow: hidden; transition: 0.3s; }
-    .event-card-nexus:hover { transform: scale(1.02); border-color: #06b6d4; }
+    .event-card-nexus:hover { transform: scale(1.02); border-color: #0E7C66; }
     .ec-banner { height: 100px; position: relative; display: flex; align-items: center; justify-content: center; font-size: 2.5rem; color: #fff; }
 
     .input-wrap { position: relative; display: flex; align-items: center; }
@@ -186,7 +186,7 @@
                 <input id="swal-email" class="swal2-input" type="email" placeholder="Attendee Email">
             `,
             showCancelButton: true,
-            confirmButtonColor: '#06b6d4',
+            confirmButtonColor: '#0E7C66',
             confirmButtonText: 'Buy Ticket',
             preConfirm: () => {
                 return {
@@ -210,7 +210,7 @@
                         $('#ticketResult').html(`
                             <div class="result-card-nexus animate__animated animate__fadeIn">
                                 <div class="p-4 text-center">
-                                    <div class="sh-icon mx-auto mb-3" style="background:rgba(6,182,212,.1);color:#06b6d4"><i class="fa-solid fa-qrcode"></i></div>
+                                    <div class="sh-icon mx-auto mb-3" style="background:rgba(6,182,212,.1);color:#0E7C66"><i class="fa-solid fa-qrcode"></i></div>
                                     <h4>Tickets Confirmed!</h4>
                                     <p class="text-muted small">Event: <strong class="text-white">${name}</strong></p>
                                     <p class="text-muted small">Ref: <strong class="text-white">${res.ticket_ref}</strong> · Total: ₦${res.total}</p>

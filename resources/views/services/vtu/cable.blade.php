@@ -88,7 +88,7 @@
                         <div id="verify-loading" class="mt-2 text-muted small" style="display:none;">
                             <i class="fa-solid fa-spinner fa-spin me-1 text-primary"></i> Querying card holder from provider...
                         </div>
-                        <div id="customer-info" class="mt-2 p-3 rounded" style="display:none; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.3);">
+                        <div id="customer-info" class="mt-2 p-3 rounded" style="display:none; background: rgba(45,196,175, 0.08); border: 1px solid rgba(45,196,175, 0.3);">
                             <div class="d-flex align-items-center">
                                 <i class="fa-solid fa-circle-check text-success me-2" style="font-size: 1.1rem;"></i>
                                 <div>
@@ -227,7 +227,7 @@
 
 @push('styles')
 <style>
-    .cable-bg { background: rgba(168, 85, 247, 0.12); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.25); }
+    .cable-bg { background: rgba(168, 85, 247, 0.12); color: #0E7C66; border: 1px solid rgba(168, 85, 247, 0.25); }
 
     /* Provider Grid */
     .vtu-provider-grid {
@@ -271,9 +271,9 @@
         transform: translateY(-2px);
     }
     .vtu-provider-card input:checked + .provider-box {
-        border-color: #3b82f6;
-        background: rgba(59, 130, 246, 0.12);
-        box-shadow: 0 0 0 1px #3b82f6, 0 8px 20px -4px rgba(59, 130, 246, 0.3);
+        border-color: #0E7C66;
+        background: rgba(45,196,175, 0.12);
+        box-shadow: 0 0 0 1px #0E7C66, 0 8px 20px -4px rgba(45,196,175, 0.3);
     }
     .provider-logo-wrap {
         width: 48px;
@@ -296,7 +296,7 @@
     }
     .vtu-provider-card input:checked + .provider-box .provider-logo-wrap {
         transform: scale(1.08);
-        background: rgba(59, 130, 246, 0.15);
+        background: rgba(45,196,175, 0.15);
     }
     .provider-name {
         font-size: 0.85rem;
@@ -313,7 +313,7 @@
         position: absolute;
         top: 8px;
         right: 8px;
-        color: #3b82f6;
+        color: #0E7C66;
         font-size: 0.85rem;
         opacity: 0;
         transform: scale(0.6);
@@ -335,8 +335,8 @@
     }
     .vtu-input:focus {
         background: rgba(255, 255, 255, 0.08) !important;
-        border-color: #3b82f6 !important;
-        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25) !important;
+        border-color: #0E7C66 !important;
+        box-shadow: 0 0 0 3px rgba(45,196,175, 0.25) !important;
         color: #ffffff !important;
     }
     .vtu-input::placeholder {
@@ -347,7 +347,7 @@
         cursor: pointer;
     }
     .vtu-select option {
-        background-color: #111827;
+        background-color: #0D1B34;
         color: #ffffff;
         padding: 10px;
     }
@@ -409,7 +409,7 @@
         font-weight: 700;
         font-size: 1rem;
         padding: 14px;
-        box-shadow: 0 8px 24px -4px rgba(59, 130, 246, 0.4);
+        box-shadow: 0 8px 24px -4px rgba(45,196,175, 0.4);
     }
 </style>
 @endpush
@@ -573,7 +573,7 @@
                                 icon: 'warning',
                                 title: 'IUC Number Required',
                                 text: 'Please enter your Smart Card or IUC number before verifying.',
-                                background: '#0a0a0f',
+                                background: '#0D1B34',
                                 color: '#fff'
                             });
                         } else {
@@ -619,7 +619,7 @@
                                     icon: 'error',
                                     title: 'Verification Failed',
                                     text: msg,
-                                    background: '#0a0a0f',
+                                    background: '#0D1B34',
                                     color: '#fff'
                                 });
                             } else {
@@ -635,7 +635,7 @@
                                 icon: 'error',
                                 title: 'Network Notice',
                                 text: 'Unable to reach provider verification gateway at this moment. You may proceed with subscription if your card number is correct.',
-                                background: '#0a0a0f',
+                                background: '#0D1B34',
                                 color: '#fff'
                             });
                         } else {
@@ -679,9 +679,9 @@
                         showCancelButton: true,
                         confirmButtonText: 'Pay ₦' + amt.toLocaleString('en-US', { minimumFractionDigits: 2 }),
                         cancelButtonText: 'Cancel',
-                        confirmButtonColor: '#3b82f6',
-                        cancelButtonColor: '#6b7280',
-                        background: '#0a0a0f',
+                        confirmButtonColor: '#0E7C66',
+                        cancelButtonColor: '#4A5467',
+                        background: '#0D1B34',
                         color: '#fff'
                     }).then((result) => {
                         if (result.isConfirmed) {

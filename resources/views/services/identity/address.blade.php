@@ -6,7 +6,7 @@
 <div class="service-page fade-in">
     <!-- Service Header -->
     <div class="service-header-card mb-4" style="background: linear-gradient(135deg, rgba(234, 179, 8, 0.1), rgba(202, 138, 4, 0.05)); border-color: rgba(234, 179, 8, 0.2);">
-        <div class="sh-icon" style="background: rgba(234, 179, 8, 0.15); color: #eab308; border: 1px solid rgba(234, 179, 8, 0.3);">
+        <div class="sh-icon" style="background: rgba(234, 179, 8, 0.15); color: #E8B74C; border: 1px solid rgba(234, 179, 8, 0.3);">
             <i class="fa-solid fa-house-chimney-user"></i>
         </div>
         <div class="sh-text">
@@ -157,7 +157,7 @@
                             </div>
 
                             <div class="text-end">
-                                <button type="submit" class="btn btn-warning btn-lg px-5" id="market-btn" style="height: 50px; color: #000;">
+                                <button type="submit" class="btn btn-warning btn-lg px-5" id="market-btn" style="height: 50px; color: #0D1B34;">
                                     <i class="fa-solid fa-magnifying-glass me-2"></i> Search Marketplace
                                 </button>
                             </div>
@@ -203,7 +203,7 @@
                 </div>
             </div>
             
-            <div class="alert alert-info mt-4" style="background: rgba(14, 165, 233, 0.1); border: 1px solid rgba(14, 165, 233, 0.2); color: #7dd3fc; border-radius: 12px;">
+            <div class="alert alert-info mt-4" style="background: rgba(14, 165, 233, 0.1); border: 1px solid rgba(14, 165, 233, 0.2); color: #0E7C66; border-radius: 12px;">
                 <i class="fa-solid fa-info-circle me-2"></i>
                 <span class="small">Address verifications can take 24-72 hours to complete once a field agent is assigned.</span>
             </div>
@@ -224,10 +224,10 @@
     .nav-pills .nav-link { color: rgba(255,255,255,0.6); padding: 8px 16px; border-radius: 10px; font-size: 0.85rem; font-weight: 500; transition: all 0.3s ease; }
     .nav-pills .nav-link.active { background: rgba(255,255,255,0.1) !important; color: #fff; }
 
-    .badge-warning-soft { background: rgba(234, 179, 8, 0.1); color: #eab308; }
-    .badge-success-soft { background: rgba(16, 185, 129, 0.15); color: #10b981; }
-    .badge-info-soft { background: rgba(14, 165, 233, 0.15); color: #0ea5e9; }
-    .badge-danger-soft { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
+    .badge-warning-soft { background: rgba(234, 179, 8, 0.1); color: #E8B74C; }
+    .badge-success-soft { background: rgba(45,196,175, 0.15); color: #2DC4AF; }
+    .badge-info-soft { background: rgba(14, 165, 233, 0.15); color: #0E7C66; }
+    .badge-danger-soft { background: rgba(239, 68, 68, 0.15); color: #B42318; }
     .uppercase { text-transform: uppercase; }
     .tracking-wider { letter-spacing: 1px; }
     .x-small { font-size: 0.75rem; }
@@ -248,8 +248,8 @@
                 text: "A fee of ₦1,000.00 will be charged for this address verification. Continue?",
                 icon: 'question',
                 showCancelButton: true,
-                confirmButtonColor: '#eab308',
-                background: '#0a0a0f',
+                confirmButtonColor: '#E8B74C',
+                background: '#0D1B34',
                 color: '#fff'
             }).then((result) => {
                 if (result.isConfirmed) {
@@ -261,15 +261,15 @@
                         data: $(this).serialize(),
                         success: function(response) {
                             if (response.status) {
-                                Swal.fire({ title: 'Submitted!', text: response.message, icon: 'success', background: '#0a0a0f', color: '#fff' })
+                                Swal.fire({ title: 'Submitted!', text: response.message, icon: 'success', background: '#0D1B34', color: '#fff' })
                                 .then(() => window.location.reload());
                             } else {
-                                Swal.fire({ title: 'Error', text: response.message, icon: 'error', background: '#0a0a0f', color: '#fff' });
+                                Swal.fire({ title: 'Error', text: response.message, icon: 'error', background: '#0D1B34', color: '#fff' });
                                 btn.prop('disabled', false).html('<i class="fa-solid fa-paper-plane me-2"></i> Submit for Field Agent');
                             }
                         },
                         error: function() {
-                            Swal.fire({ title: 'Error', text: 'Gateway timeout.', icon: 'error', background: '#0a0a0f', color: '#fff' });
+                            Swal.fire({ title: 'Error', text: 'Gateway timeout.', icon: 'error', background: '#0D1B34', color: '#fff' });
                             btn.prop('disabled', false).html('<i class="fa-solid fa-paper-plane me-2"></i> Submit for Field Agent');
                         }
                     });
@@ -303,7 +303,7 @@
                                     <span class="badge badge-success-soft x-small">Verified</span>
                                 </div>
                                 <div class="col-4 text-end">
-                                    <div class="rounded overflow-hidden ms-auto" style="width: 50px; height: 50px; border: 1px solid #eab308;">
+                                    <div class="rounded overflow-hidden ms-auto" style="width: 50px; height: 50px; border: 1px solid #E8B74C;">
                                         <img alt="" src="${d.applicant.photo}" class="w-100 h-100" style="object-fit: cover;">
                                     </div>
                                 </div>
@@ -312,12 +312,12 @@
                         resultContent.html(html);
                         resultDiv.removeClass('d-none');
                     } else {
-                        Swal.fire({ title: 'Not Found', text: response.message || 'No verified address found.', icon: 'info', background: '#0a0a0f', color: '#fff' });
+                        Swal.fire({ title: 'Not Found', text: response.message || 'No verified address found.', icon: 'info', background: '#0D1B34', color: '#fff' });
                     }
                 },
                 error: function(xhr) {
                     btn.prop('disabled', false).html('<i class="fa-solid fa-magnifying-glass me-2"></i> Search Marketplace');
-                    Swal.fire({ title: 'Error', text: xhr.responseJSON?.message || 'Search failed.', icon: 'error', background: '#0a0a0f', color: '#fff' });
+                    Swal.fire({ title: 'Error', text: xhr.responseJSON?.message || 'Search failed.', icon: 'error', background: '#0D1B34', color: '#fff' });
                 }
             });
         });
@@ -329,8 +329,8 @@
             text: "Are you sure you want to cancel this address verification request?",
             icon: 'warning',
             showCancelButton: true,
-            confirmButtonColor: '#ef4444',
-            background: '#0a0a0f',
+            confirmButtonColor: '#B42318',
+            background: '#0D1B34',
             color: '#fff'
         }).then((result) => {
             if (result.isConfirmed) {
@@ -340,14 +340,14 @@
                     data: { _token: '{{ csrf_token() }}' },
                     success: function(response) {
                         if (response.status) {
-                            Swal.fire({ title: 'Cancelled', text: response.message, icon: 'success', background: '#0a0a0f', color: '#fff' })
+                            Swal.fire({ title: 'Cancelled', text: response.message, icon: 'success', background: '#0D1B34', color: '#fff' })
                             .then(() => window.location.reload());
                         } else {
-                            Swal.fire({ title: 'Error', text: response.message, icon: 'error', background: '#0a0a0f', color: '#fff' });
+                            Swal.fire({ title: 'Error', text: response.message, icon: 'error', background: '#0D1B34', color: '#fff' });
                         }
                     },
                     error: function() {
-                        Swal.fire({ title: 'Error', text: 'Gateway timeout.', icon: 'error', background: '#0a0a0f', color: '#fff' });
+                        Swal.fire({ title: 'Error', text: 'Gateway timeout.', icon: 'error', background: '#0D1B34', color: '#fff' });
                     }
                 });
             }

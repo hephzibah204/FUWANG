@@ -11,8 +11,8 @@
         subtitle="Update your name, DOB, phone number, or other details on your NIN record."
         subtitle-class="text-muted small"
         icon="fa-solid fa-file-pen"
-        icon-style="background: linear-gradient(135deg, #3b82f6, #2563eb); color: #fff;"
-        style="background: linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(37, 99, 235, 0.05)); border: 1px solid rgba(59, 130, 246, 0.2);"
+        icon-style="background: linear-gradient(135deg, #0E7C66, #0E7C66); color: #fff;"
+        style="background: linear-gradient(135deg, rgba(45,196,175, 0.1), rgba(37, 99, 235, 0.05)); border: 1px solid rgba(45,196,175, 0.2);"
     >
         <x-slot name="badges">
             <span class="badge-accent"><i class="fa-solid fa-user-shield text-primary"></i> Authorized Agent</span>
@@ -23,7 +23,7 @@
     <div class="row">
         <div class="col-lg-8">
             <div class="panel-card p-4">
-                <div class="alert alert-danger border-0 small mb-4" style="background: rgba(239, 68, 68, 0.1); color: #f87171;">
+                <div class="alert alert-danger border-0 small mb-4" style="background: rgba(239, 68, 68, 0.1); color: #B42318;">
                     <i class="fa-solid fa-triangle-exclamation me-2"></i> 
                     <strong>Important:</strong> You cannot submit the same modification request to another platform while we process it. Violating this policy will result in no refund, as we incur costs for the modifications.
                 </div>
@@ -110,13 +110,13 @@
                                 </div>
                             </div>
 
-                            <div class="alert alert-warning border-0 small mb-4" style="background: rgba(245, 158, 11, 0.1); color: #fbbf24;">
+                            <div class="alert alert-warning border-0 small mb-4" style="background: rgba(245, 158, 11, 0.1); color: #E8B74C;">
                                 <i class="fa-solid fa-circle-info me-2"></i> 
                                 Service Fee: <strong>₦{{ number_format($price, 2) }}</strong>. Billed upon submission. Ensure your wallet has sufficient balance.
                             </div>
 
                             <!-- ALWAYS VISIBLE SUBMIT BUTTON -->
-                            <button type="submit" class="btn btn-primary btn-lg w-100 fw-bold" id="submitBtn" style="padding: 14px 24px; font-size: 1.05rem; box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4);">
+                            <button type="submit" class="btn btn-primary btn-lg w-100 fw-bold" id="submitBtn" style="padding: 14px 24px; font-size: 1.05rem; box-shadow: 0 4px 15px rgba(45,196,175, 0.4);">
                                 <i class="fa-solid fa-paper-plane me-2"></i> Submit Modification Request
                             </button>
                         </div>
@@ -150,7 +150,7 @@
 <!-- Consent & Authorization Modal -->
 <div class="modal fade" id="consentModal" data-backdrop="static" data-keyboard="false" tabindex="-1" role="dialog" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
-        <div class="modal-content border-0" style="background: #141826; border-radius: 24px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);">
+        <div class="modal-content border-0" style="background: #0D1B34; border-radius: 24px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);">
             <div class="modal-header border-0 p-4 pb-0">
                 <h5 class="modal-title text-white fw-bold d-flex align-items-center">
                     <i class="fa-solid fa-shield-check text-primary me-3" style="font-size: 1.5rem;"></i>
@@ -213,7 +213,7 @@
     .line-height-relaxed { line-height: 1.7; }
     .process-list { list-style: none; }
     .process-list li { display: flex; gap: 15px; margin-bottom: 20px; }
-    .p-icon { width: 28px; height: 28px; background: rgba(59, 130, 246, 0.1); color: #3b82f6; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: bold; flex-shrink: 0; }
+    .p-icon { width: 28px; height: 28px; background: rgba(45,196,175, 0.1); color: #0E7C66; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: bold; flex-shrink: 0; }
     .p-text { font-size: 0.85rem; color: var(--clr-text-muted); }
     .p-text strong { display: block; color: white; margin-bottom: 2px; }
 

@@ -6,7 +6,7 @@
 <div class="service-page fade-in">
     <!-- Service Header -->
     <div class="service-header-card mb-4" style="background: linear-gradient(135deg, rgba(245, 158, 11, 0.1), rgba(217, 119, 6, 0.05)); border: 1px solid rgba(245, 158, 11, 0.2);">
-        <div class="sh-icon" style="background: linear-gradient(135deg, #d97706, #f59e0b); color: #fff;"><i class="fa-solid fa-file-invoice-dollar"></i></div>
+        <div class="sh-icon" style="background: linear-gradient(135deg, #8A5A00, #E8B74C); color: #fff;"><i class="fa-solid fa-file-invoice-dollar"></i></div>
         <div class="sh-text">
             <h1>Invoicing & Billing</h1>
             <p>Professional billing solutions for businesses. Automate subscriptions and payments.</p>
@@ -46,7 +46,7 @@
                             @else
                             @foreach($invoices as $inv)
                             <div class="inv-item-row p-3 mb-2 d-flex align-items-center rounded-xl border border-transparent hover-border-primary" style="background: rgba(255,255,255,0.02); transition: 0.2s;">
-                                <div class="inv-type-icon me-3 rounded-circle d-flex align-items-center justify-content-center" style="width: 40px; height: 40px; background: rgba(245, 158, 11, 0.1); color: #f59e0b;">
+                                <div class="inv-type-icon me-3 rounded-circle d-flex align-items-center justify-content-center" style="width: 40px; height: 40px; background: rgba(245, 158, 11, 0.1); color: #E8B74C;">
                                     <i class="fa-solid fa-file-invoice"></i>
                                 </div>
                                 <div class="flex-grow-1">
@@ -119,7 +119,7 @@
                                 </div>
                             </div>
 
-                            <button type="submit" class="btn btn-primary btn-lg w-100" style="background: linear-gradient(135deg, #d97706, #f59e0b);">
+                            <button type="submit" class="btn btn-primary btn-lg w-100" style="background: linear-gradient(135deg, #8A5A00, #E8B74C);">
                                 <i class="fa-solid fa-file-invoice me-2"></i> Create Invoice
                             </button>
                         </form>
@@ -128,7 +128,7 @@
                     <!-- SUBSCRIPTIONS -->
                     <div class="s-panel" id="inv-subs">
                         <div class="text-center py-5">
-                            <div class="rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 80px; height: 80px; background: rgba(245, 158, 11, 0.05); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.2);">
+                            <div class="rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 80px; height: 80px; background: rgba(245, 158, 11, 0.05); color: #E8B74C; border: 1px solid rgba(245, 158, 11, 0.2);">
                                 <i class="fa-solid fa-rotate fa-2x"></i>
                             </div>
                             <h3>Automate your Revenue</h3>
@@ -141,14 +141,14 @@
         </div>
 
         <div class="col-lg-4">
-            <div class="panel-card p-4 mb-4" style="border-right: 4px solid #f59e0b;">
+            <div class="panel-card p-4 mb-4" style="border-right: 4px solid #E8B74C;">
                 <h3 class="h6 fw-bold mb-3">Quick Link</h3>
                 <p class="small text-muted">Accept payments anywhere with a simple URL. No invoice needed.</p>
                 <button class="btn btn-secondary btn-block btn-sm" onclick="showPayLink()"><i class="fa-solid fa-link me-2 text-warning"></i> Get Payment Link</button>
             </div>
 
             <div class="stat-card" style="background: rgba(245, 158, 11, 0.05); border: 1px solid rgba(245, 158, 11, 0.2);">
-                <div class="stat-icon" style="color: #f59e0b;"><i class="fa-solid fa-money-bill-trend-up"></i></div>
+                <div class="stat-icon" style="color: #E8B74C;"><i class="fa-solid fa-money-bill-trend-up"></i></div>
                 <div class="stat-val">₦{{ number_format($invoices->sum('total_amount'), 2) }}</div>
                 <div class="stat-label">Total Invoiced</div>
             </div>
@@ -161,12 +161,12 @@
 <style>
     .tab-strip { display: flex; gap: 0; overflow-x: auto; border-bottom: 2px solid rgba(255, 255, 255, 0.05); }
     .s-tab { padding: 12px 20px; background: none; border: none; color: var(--clr-text-muted); cursor: pointer; font-size: 0.85rem; font-weight: 600; border-bottom: 2px solid transparent; transition: all 0.2s; white-space: nowrap; }
-    .s-tab.active { color: #f59e0b; border-bottom-color: #f59e0b; }
+    .s-tab.active { color: #E8B74C; border-bottom-color: #E8B74C; }
 
     .s-panel { display: none; }
     .s-panel.active { display: block; animation: fadeIn 0.4s ease; }
 
-    .hover-border-primary:hover { border-color: #f59e0b !important; background: rgba(245, 158, 11, 0.05) !important; }
+    .hover-border-primary:hover { border-color: #E8B74C !important; background: rgba(245, 158, 11, 0.05) !important; }
     .rounded-xl { border-radius: 18px; }
     
     .input-wrap { position: relative; display: flex; align-items: center; }
@@ -231,7 +231,7 @@
             input: 'text',
             inputValue: 'pay.nexus.ng/u/{{ Auth::user()->username ?? "user" }}',
             confirmButtonText: 'Copy Link',
-            confirmButtonColor: '#f59e0b'
+            confirmButtonColor: '#E8B74C'
         }).then((result) => {
             if (result.isConfirmed) {
                 // Clipboard copy logic

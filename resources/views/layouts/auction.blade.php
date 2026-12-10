@@ -18,33 +18,33 @@
     
     <style>
         :root {
-            --auction-primary: #d97706; /* Refined Institutional Amber */
-            --auction-primary-hover: #b45309;
-            --auction-secondary: #2563eb;
+            --auction-primary: #8A5A00; /* Refined Institutional Amber */
+            --auction-primary-hover: #8A5A00;
+            --auction-secondary: #0E7C66;
             --sidebar-w: 240px;
-            --auction-bg: #090d16;
-            --auction-surface: #0f172a;
-            --auction-surface-raised: #1e293b;
+            --auction-bg: #0D1B34;
+            --auction-surface: #0D1B34;
+            --auction-surface-raised: #202D44;
             --auction-surface-subtle: rgba(15, 23, 42, 0.6);
             --auction-border: rgba(255, 255, 255, 0.08);
             --auction-border-subtle: rgba(255, 255, 255, 0.04);
-            --auction-text-main: #f8fafc;
-            --auction-text-muted: #94a3b8;
-            --auction-text-soft: #64748b;
+            --auction-text-main: #F2FBFA;
+            --auction-text-muted: #4A5467;
+            --auction-text-soft: #4A5467;
         }
 
         [data-theme="light"],
         html[data-theme="light"],
         body.theme-light {
-            --auction-bg: #f8fafc;
+            --auction-bg: #F2FBFA;
             --auction-surface: #ffffff;
-            --auction-surface-raised: #f1f5f9;
-            --auction-surface-subtle: #f8fafc;
-            --auction-border: #e2e8f0;
-            --auction-border-subtle: #edf2f7;
-            --auction-text-main: #0f172a;
-            --auction-text-muted: #475569;
-            --auction-text-soft: #64748b;
+            --auction-surface-raised: #F2FBFA;
+            --auction-surface-subtle: #F2FBFA;
+            --auction-border: #E2E4E7;
+            --auction-border-subtle: #F2FBFA;
+            --auction-text-main: #0D1B34;
+            --auction-text-muted: #4A5467;
+            --auction-text-soft: #4A5467;
         }
         
         body {
@@ -113,8 +113,8 @@
             .main-content { margin-left: 0; }
         }
 
-        .badge-winning { background: #10b981; color: #fff; }
-        .badge-outbid { background: #ef4444; color: #fff; }
+        .badge-winning { background: #2DC4AF; color: #fff; }
+        .badge-outbid { background: #B42318; color: #fff; }
 
         .glass-card {
             background: var(--auction-surface);

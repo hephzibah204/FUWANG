@@ -11,7 +11,7 @@
         subtitle="Check a BVN, match it to a name, or retrieve a forgotten BVN."
         subtitle-class="text-muted small"
         icon="fa-solid fa-university"
-        icon-style="background: rgba(79, 70, 229, 0.15); color: #4f46e5; border: 1px solid rgba(79, 70, 229, 0.3);"
+        icon-style="background: rgba(79, 70, 229, 0.15); color: #0E7C66; border: 1px solid rgba(79, 70, 229, 0.3);"
         style="background: linear-gradient(135deg, rgba(79, 70, 229, 0.1), rgba(67, 56, 202, 0.05)); border-color: rgba(79, 70, 229, 0.2);"
     >
         <x-slot name="badges">
@@ -117,7 +117,7 @@
         <div class="row">
             <div class="col-lg-12">
                 <!-- Info / Banner -->
-                <div class="panel-card p-4 mb-4" style="background: linear-gradient(135deg, rgba(79, 70, 229, 0.12), rgba(16, 185, 129, 0.08)); border: 1px solid rgba(79, 70, 229, 0.25);">
+                <div class="panel-card p-4 mb-4" style="background: linear-gradient(135deg, rgba(79, 70, 229, 0.12), rgba(45,196,175, 0.08)); border: 1px solid rgba(79, 70, 229, 0.25);">
                     <div class="d-flex flex-wrap align-items-center justify-content-between">
                         <div class="d-flex align-items-center mb-2 mb-md-0">
                             <div class="rounded-circle p-3 me-3 text-center" style="background: rgba(79, 70, 229, 0.2); width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;">

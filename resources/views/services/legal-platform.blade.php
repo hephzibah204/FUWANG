@@ -5,7 +5,7 @@
 @section('content')
 <div class="service-page fade-in">
     <div class="service-header-card mb-4" style="background: linear-gradient(135deg, rgba(79, 70, 229, 0.1), rgba(67, 56, 202, 0.05)); border: 1px solid rgba(79, 70, 229, 0.2);">
-        <div class="sh-icon" style="background: linear-gradient(135deg, #4f46e5, #4338ca); color: #fff;"><i class="fa-solid fa-scale-balanced"></i></div>
+        <div class="sh-icon" style="background: linear-gradient(135deg, #0E7C66, #0E7C66); color: #fff;"><i class="fa-solid fa-scale-balanced"></i></div>
         <div class="sh-text">
             <h1 class="h4 fw-bold mb-1">Legal Platform</h1>
             <p class="text-muted small mb-0">AI drafting and Notary services in one place.</p>

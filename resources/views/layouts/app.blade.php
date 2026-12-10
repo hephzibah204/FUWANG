@@ -102,12 +102,12 @@
         [data-theme="light"],
         html.theme-light,
         body.theme-light {
-            --clr-bg: #f8fafc;
+            --clr-bg: #F2FBFA;
             --clr-bg-card: #ffffff;
             --clr-bg-nav: rgba(255, 255, 255, 0.95);
-            --clr-text-main: #0f172a;
-            --clr-text-muted: #64748b;
-            --border-glass: 1px solid #e2e8f0;
+            --clr-text-main: #0D1B34;
+            --clr-text-muted: #4A5467;
+            --border-glass: 1px solid #E2E4E7;
             --shadow-glow: 0 4px 20px rgba(0, 0, 0, 0.05);
         }
         

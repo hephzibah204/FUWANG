@@ -6,7 +6,7 @@
 <div class="service-page fade-in">
     <!-- Service Header -->
     <div class="service-header-card mb-4" style="background: linear-gradient(135deg, rgba(79, 70, 229, 0.1), rgba(67, 56, 202, 0.05)); border: 1px solid rgba(79, 70, 229, 0.2);">
-        <div class="sh-icon" style="background: linear-gradient(135deg, #4f46e5, #4338ca); color: #fff;"><i class="fa-solid fa-gavel"></i></div>
+        <div class="sh-icon" style="background: linear-gradient(135deg, #0E7C66, #0E7C66); color: #fff;"><i class="fa-solid fa-gavel"></i></div>
         <div class="sh-text">
             <h1 class="h4 fw-bold mb-1">AI Legal Hub</h1>
             <p class="text-muted small">Draft professional agreements and access online notarization powered by AI.</p>
@@ -66,7 +66,7 @@
                                 <!-- Custom Category Panel -->
                                 <div class="category-panel" id="custom">
                                     <div class="p-4 text-center border-glass rounded-xl">
-                                        <div class="sh-icon mx-auto mb-3" style="background: rgba(79, 70, 229, 0.1); color: #4f46e5;"><i class="fa-solid fa-pen-nib"></i></div>
+                                        <div class="sh-icon mx-auto mb-3" style="background: rgba(79, 70, 229, 0.1); color: #0E7C66;"><i class="fa-solid fa-pen-nib"></i></div>
                                         <h5>Other Legal Documents</h5>
                                         <p class="text-muted small mb-4">Need something specific not listed above? We can draft custom agreements for you.</p>
                                         <div class="form-group mb-4 text-start">
@@ -115,7 +115,7 @@
                                     <input type="hidden" id="selected_doc_court">
                                     <input type="hidden" id="selected_doc_category">
 
-                                    <button type="submit" id="draftBtn" class="btn btn-primary btn-lg w-100" style="background: linear-gradient(135deg, #4f46e5, #4338ca);">
+                                    <button type="submit" id="draftBtn" class="btn btn-primary btn-lg w-100" style="background: linear-gradient(135deg, #0E7C66, #0E7C66);">
                                         <i class="fa-solid fa-wand-magic-sparkles me-2"></i> Generate Draft with AI
                                     </button>
                                 </form>
@@ -212,7 +212,7 @@
                         </div>
                     @empty
                         <div class="text-center py-5">
-                            <div class="sh-icon mx-auto mb-3" style="background: rgba(255,255,255,0.05); color: #888;"><i class="fa-solid fa-folder-open"></i></div>
+                            <div class="sh-icon mx-auto mb-3" style="background: rgba(255,255,255,0.05); color: #4A5467;"><i class="fa-solid fa-folder-open"></i></div>
                             <p class="text-muted m-0">No documents found in your vault.</p>
                             <button class="btn btn-link text-primary mt-2" onclick="switchMainPanel('drafting', '.s-tab:first')">Start a new draft</button>
                         </div>
@@ -230,7 +230,7 @@
 <style>
     .tab-strip { display: flex; gap: 0; overflow-x: auto; border-bottom: 2px solid rgba(255, 255, 255, 0.05); padding-bottom: 5px; }
     .s-tab { padding: 12px 20px; background: none; border: none; color: var(--clr-text-muted); cursor: pointer; font-size: 0.85rem; font-weight: 600; border-bottom: 2px solid transparent; transition: all 0.2s; white-space: nowrap; }
-    .s-tab.active { color: #4f46e5; border-bottom-color: #4f46e5; }
+    .s-tab.active { color: #0E7C66; border-bottom-color: #0E7C66; }
 
     .sub-tabs .s-tab { font-size: 0.75rem; padding: 10px 15px; }
 
@@ -241,8 +241,8 @@
     .category-panel.active { display: block; animation: fadeIn 0.4s ease; }
 
     .doc-item { display: flex; align-items: center; gap: 15px; padding: 15px; border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 12px; transition: 0.2s; background: rgba(255, 255, 255, 0.02); }
-    #document-selector .doc-item:hover { border-color: #4f46e5; background: rgba(79, 70, 229, 0.05); transform: translateY(-2px); cursor: pointer; }
-    .doc-icon { width: 40px; height: 40px; border-radius: 8px; background: rgba(79, 70, 229, 0.1); color: #4f46e5; display: flex; align-items: center; justify-content: center; font-size: 1rem; }
+    #document-selector .doc-item:hover { border-color: #0E7C66; background: rgba(79, 70, 229, 0.05); transform: translateY(-2px); cursor: pointer; }
+    .doc-icon { width: 40px; height: 40px; border-radius: 8px; background: rgba(79, 70, 229, 0.1); color: #0E7C66; display: flex; align-items: center; justify-content: center; font-size: 1rem; }
     .doc-info { flex: 1; }
     .doc-arrow { color: rgba(255, 255, 255, 0.1); }
 
@@ -252,11 +252,11 @@
 
     .process-list { list-style: none; }
     .process-list li { display: flex; gap: 15px; margin-bottom: 20px; }
-    .p-icon { width: 24px; height: 24px; background: rgba(79, 70, 229, 0.1); color: #4f46e5; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; }
+    .p-icon { width: 24px; height: 24px; background: rgba(79, 70, 229, 0.1); color: #0E7C66; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; }
     .p-text { font-size: 0.85rem; color: var(--clr-text-muted); }
     .p-text strong { display: block; color: white; margin-bottom: 2px; }
 
-    .document-preview-box { background: white; color: #333; padding: 40px; border-radius: 8px; position: relative; overflow: hidden; min-height: 500px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+    .document-preview-box { background: white; color: #202D44; padding: 40px; border-radius: 8px; position: relative; overflow: hidden; min-height: 500px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
     .watermark { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-45deg); font-size: 8rem; font-weight: 900; color: rgba(0, 0, 0, 0.03); pointer-events: none; z-index: 10; user-select: none; }
     .legal-content { font-family: 'Times New Roman', Times, serif; font-size: 1.05rem; line-height: 1.6; position: relative; z-index: 5; text-align: justify; }
 </style>
@@ -283,7 +283,7 @@
         if (type === 'custom') {
             const customName = $('#custom_doc_name').val();
             if (!customName) {
-                Swal.fire({ title: 'Input Needed', text: 'Please specify what document you need.', icon: 'info', background: '#0a0a0f', color: '#fff' });
+                Swal.fire({ title: 'Input Needed', text: 'Please specify what document you need.', icon: 'info', background: '#0D1B34', color: '#fff' });
                 return;
             }
             docName = customName;
@@ -332,15 +332,15 @@
                     $('#dynamic-form-container').hide();
                     $('#preview-container').fadeIn();
                     
-                    Swal.fire({ title: 'Draft Generated!', text: 'Your legal document is ready for review.', icon: 'success', background: '#0a0a0f', color: '#fff' });
+                    Swal.fire({ title: 'Draft Generated!', text: 'Your legal document is ready for review.', icon: 'success', background: '#0D1B34', color: '#fff' });
                 } else {
-                    Swal.fire({ title: 'Error', text: res.message, icon: 'error', background: '#0a0a0f', color: '#fff' });
+                    Swal.fire({ title: 'Error', text: res.message, icon: 'error', background: '#0D1B34', color: '#fff' });
                 }
             },
             error: function(xhr) {
                 let msg = 'Something went wrong. Please try again.';
                 if(xhr.responseJSON && xhr.responseJSON.message) msg = xhr.responseJSON.message;
-                Swal.fire({ title: 'Drafting Failed', text: msg, icon: 'error', background: '#0a0a0f', color: '#fff' });
+                Swal.fire({ title: 'Drafting Failed', text: msg, icon: 'error', background: '#0D1B34', color: '#fff' });
             },
             complete: function() {
                 btn.prop('disabled', false).html(oldHtml);
@@ -364,7 +364,7 @@
             icon: 'question',
             showCancelButton: true,
             confirmButtonText: 'Yes, Pay & Finalize',
-            background: '#0a0a0f',
+            background: '#0D1B34',
             color: '#fff'
         }).then((result) => {
             if (result.isConfirmed) {
@@ -383,17 +383,17 @@
                                 title: 'Certified!',
                                 text: 'Your document has been finalized and certified.',
                                 icon: 'success',
-                                background: '#0a0a0f',
+                                background: '#0D1B34',
                                 color: '#fff'
                             }).then(() => {
                                 window.location.reload();
                             });
                         } else {
-                            Swal.fire({ title: 'Payment Failed', text: res.message, icon: 'error', background: '#0a0a0f', color: '#fff' });
+                            Swal.fire({ title: 'Payment Failed', text: res.message, icon: 'error', background: '#0D1B34', color: '#fff' });
                         }
                     },
                     error: function() {
-                        Swal.fire({ title: 'Error', text: 'Payment processing failed.', icon: 'error', background: '#0a0a0f', color: '#fff' });
+                        Swal.fire({ title: 'Error', text: 'Payment processing failed.', icon: 'error', background: '#0D1B34', color: '#fff' });
                     },
                     complete: function() {
                         btn.prop('disabled', false).html(oldHtml);

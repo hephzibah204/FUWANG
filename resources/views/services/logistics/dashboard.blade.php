@@ -32,7 +32,7 @@
     </div>
     <div class="col-md-3 col-6 mb-3">
         <div class="glass-card p-4 d-flex align-items-center">
-            <div class="rounded-circle me-3 d-flex align-items-center justify-content-center" style="width: 48px; height: 48px; background: rgba(59, 130, 246, 0.1); color: var(--po-accent);">
+            <div class="rounded-circle me-3 d-flex align-items-center justify-content-center" style="width: 48px; height: 48px; background: rgba(45,196,175, 0.1); color: var(--po-accent);">
                 <i class="fa fa-truck-fast fa-lg"></i>
             </div>
             <div>
@@ -43,7 +43,7 @@
     </div>
     <div class="col-md-3 col-6 mb-3">
         <div class="glass-card p-4 d-flex align-items-center border border-warning" style="background: rgba(245, 158, 11, 0.08);">
-            <div class="rounded-circle me-3 d-flex align-items-center justify-content-center" style="width: 48px; height: 48px; background: rgba(245, 158, 11, 0.2); color: #fbbf24;">
+            <div class="rounded-circle me-3 d-flex align-items-center justify-content-center" style="width: 48px; height: 48px; background: rgba(245, 158, 11, 0.2); color: #E8B74C;">
                 <i class="fa fa-boxes-packing fa-lg"></i>
             </div>
             <div>
@@ -54,7 +54,7 @@
     </div>
     <div class="col-md-3 col-6 mb-3">
         <div class="glass-card p-4 d-flex align-items-center">
-            <div class="rounded-circle me-3 d-flex align-items-center justify-content-center" style="width: 48px; height: 48px; background: rgba(34, 197, 94, 0.1); color: #22c55e;">
+            <div class="rounded-circle me-3 d-flex align-items-center justify-content-center" style="width: 48px; height: 48px; background: rgba(34, 197, 94, 0.1); color: #0E7C66;">
                 <i class="fa fa-check-circle fa-lg"></i>
             </div>
             <div>
@@ -79,7 +79,7 @@
         </span>
     </div>
     <div class="table-responsive">
-        <table class="table table-hover mb-0" style="color: #eee;">
+        <table class="table table-hover mb-0" style="color: #F2FBFA;">
             <thead class="bg-black-10 small text-uppercase" style="letter-spacing: 1px;">
                 <tr>
                     <th class="border-0 px-4">Tracking ID</th>
@@ -163,7 +163,7 @@
         </div>
     </div>
     <div class="table-responsive">
-        <table class="table table-hover mb-0" style="color: #eee;">
+        <table class="table table-hover mb-0" style="color: #F2FBFA;">
             <thead class="bg-black-10 small text-uppercase" style="letter-spacing: 1px;">
                 <tr>
                     <th class="border-0 px-4">Tracking ID</th>
@@ -257,9 +257,9 @@
                         <b>Current Status:</b> <span class="text-warning">${res.tracking.status}</span><br>
                         <b>Last Update:</b> ${res.tracking.updated}
                     </div>` + steps,
-                    background: '#1e293b',
+                    background: '#202D44',
                     color: '#fff',
-                    confirmButtonColor: '#f59e0b'
+                    confirmButtonColor: '#E8B74C'
                 });
             } else {
                 Swal.fire('Error', res.message, 'error');

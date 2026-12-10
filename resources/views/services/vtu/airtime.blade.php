@@ -26,7 +26,7 @@
                     $airtimeDiscount = (float) \App\Models\SystemSetting::get('vtu_airtime_discount_percent', 2.0);
                 @endphp
                 @if($airtimeDiscount > 0)
-                    <div class="p-3 mb-4 rounded-3 d-flex align-items-center justify-content-between" style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25);">
+                    <div class="p-3 mb-4 rounded-3 d-flex align-items-center justify-content-between" style="background: rgba(45,196,175, 0.08); border: 1px solid rgba(45,196,175, 0.25);">
                         <div class="d-flex align-items-center">
                             <i class="fa-solid fa-tags text-success fa-lg me-3"></i>
                             <div>
@@ -272,12 +272,12 @@
     }
     .nexus-net-option input:checked + .net-box .net-logo-wrap {
         transform: scale(1.08);
-        background: rgba(59, 130, 246, 0.15);
+        background: rgba(45,196,175, 0.15);
     }
     .net-title {
         font-size: 0.75rem;
         font-weight: 700;
-        color: var(--clr-text-muted, #94a3b8);
+        color: var(--clr-text-muted, #4A5467);
         text-transform: uppercase;
         letter-spacing: 0.5px;
     }
@@ -286,7 +286,7 @@
         top: 6px;
         right: 6px;
         font-size: 0.8rem;
-        color: #3b82f6;
+        color: #0E7C66;
         opacity: 0;
         transform: scale(0.6);
         transition: all 0.2s ease;
@@ -295,15 +295,15 @@
         width: 6px;
         height: 6px;
         border-radius: 50%;
-        background: #10b981;
+        background: #2DC4AF;
         position: absolute;
         bottom: 6px;
         opacity: 0.6;
     }
     .nexus-net-option input:checked + .net-box {
-        border-color: #3b82f6 !important;
-        background: rgba(59, 130, 246, 0.12) !important;
-        box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
+        border-color: #0E7C66 !important;
+        background: rgba(45,196,175, 0.12) !important;
+        box-shadow: 0 0 0 2px rgba(45,196,175, 0.25);
     }
     .nexus-net-option input:checked + .net-box .net-title {
         color: #ffffff !important;
@@ -344,21 +344,21 @@
     }
     .vtu-form .form-control:focus {
         background: rgba(255, 255, 255, 0.08) !important;
-        border-color: #3b82f6 !important;
-        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2) !important;
+        border-color: #0E7C66 !important;
+        box-shadow: 0 0 0 3px rgba(45,196,175, 0.2) !important;
         color: #ffffff !important;
     }
     .amount-chip {
         border-color: rgba(255, 255, 255, 0.15) !important;
-        color: #94a3b8 !important;
+        color: #4A5467 !important;
         border-radius: 20px;
         font-size: 0.8rem;
         transition: all 0.2s;
     }
     .amount-chip:hover,
     .amount-chip.active {
-        background: rgba(59, 130, 246, 0.2) !important;
-        border-color: #3b82f6 !important;
+        background: rgba(45,196,175, 0.2) !important;
+        border-color: #0E7C66 !important;
         color: #ffffff !important;
     }
     .vtu-summary-card {
@@ -498,7 +498,7 @@
                                     title: 'Airtime Sent!',
                                     text: resp.message || 'Airtime top-up delivered successfully.',
                                     icon: 'success',
-                                    background: '#0a0a0f',
+                                    background: '#0D1B34',
                                     color: '#fff'
                                 });
                             } else {
@@ -512,7 +512,7 @@
                                     title: 'Top-up Failed',
                                     text: msg,
                                     icon: 'error',
-                                    background: '#0a0a0f',
+                                    background: '#0D1B34',
                                     color: '#fff'
                                 });
                             } else {
@@ -532,7 +532,7 @@
                                 title: 'Order Failed',
                                 text: errMsg,
                                 icon: 'error',
-                                background: '#0a0a0f',
+                                background: '#0D1B34',
                                 color: '#fff'
                             });
                         } else {

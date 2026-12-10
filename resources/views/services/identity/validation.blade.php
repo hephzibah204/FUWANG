@@ -337,7 +337,7 @@
                             title: 'Validated successfully on NIMC!',
                             showConfirmButton: false,
                             timer: 3500,
-                            background: '#0a0a0f',
+                            background: '#0D1B34',
                             color: '#fff'
                         });
                     } else if (res.data.status === 'failed') {
@@ -351,7 +351,7 @@
                             title: 'Validation rejected & refunded.',
                             showConfirmButton: false,
                             timer: 3500,
-                            background: '#0a0a0f',
+                            background: '#0D1B34',
                             color: '#fff'
                         });
                     } else {
@@ -363,7 +363,7 @@
                             title: 'Status: ' + (res.data.status_label || 'Under Review'),
                             showConfirmButton: false,
                             timer: 3000,
-                            background: '#0a0a0f',
+                            background: '#0D1B34',
                             color: '#fff'
                         });
                     }
@@ -375,7 +375,7 @@
                         title: res.message || 'Status updated',
                         showConfirmButton: false,
                         timer: 3000,
-                        background: '#0a0a0f',
+                        background: '#0D1B34',
                         color: '#fff'
                     });
                 }
@@ -389,7 +389,7 @@
                     title: 'Unable to sync live status right now.',
                     showConfirmButton: false,
                     timer: 3000,
-                    background: '#0a0a0f',
+                    background: '#0D1B34',
                     color: '#fff'
                 });
             }
@@ -407,8 +407,8 @@
                 text: 'A fee of ₦{{ number_format($price ?? 700, 2) }} will be charged. Continue?',
                 icon: 'question',
                 showCancelButton: true,
-                confirmButtonColor: '#10b981',
-                background: '#0a0a0f',
+                confirmButtonColor: '#2DC4AF',
+                background: '#0D1B34',
                 color: '#fff'
             }).then((result) => {
                 if (result.isConfirmed) {
@@ -428,7 +428,7 @@
                                     title: 'Submitted Successfully!',
                                     text: response.message || 'Validation request submitted.',
                                     icon: 'success',
-                                    background: '#0a0a0f',
+                                    background: '#0D1B34',
                                     color: '#fff'
                                 }).then(() => {
                                     window.location.reload();
@@ -438,7 +438,7 @@
                                     title: 'Submission Failed',
                                     text: response.message || 'Unable to submit validation request.',
                                     icon: 'error',
-                                    background: '#0a0a0f',
+                                    background: '#0D1B34',
                                     color: '#fff'
                                 });
                                 btn.prop('disabled', false).html(originalHtml);
@@ -449,7 +449,7 @@
                             if (xhr.responseJSON && xhr.responseJSON.message) {
                                 msg = xhr.responseJSON.message;
                             }
-                            Swal.fire({ title: 'Error', text: msg, icon: 'error', background: '#0a0a0f', color: '#fff' });
+                            Swal.fire({ title: 'Error', text: msg, icon: 'error', background: '#0D1B34', color: '#fff' });
                             btn.prop('disabled', false).html(originalHtml);
                         }
                     });
@@ -502,7 +502,7 @@
                             title: 'Not Found',
                             text: res.message || 'No validation record found.',
                             icon: 'info',
-                            background: '#0a0a0f',
+                            background: '#0D1B34',
                             color: '#fff'
                         });
                     }
@@ -514,7 +514,7 @@
                     if (xhr.responseJSON && xhr.responseJSON.message) {
                         msg = xhr.responseJSON.message;
                     }
-                    Swal.fire({ title: 'Error', text: msg, icon: 'error', background: '#0a0a0f', color: '#fff' });
+                    Swal.fire({ title: 'Error', text: msg, icon: 'error', background: '#0D1B34', color: '#fff' });
                 }
             });
         });

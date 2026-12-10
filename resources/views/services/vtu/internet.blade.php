@@ -90,7 +90,7 @@
 
 @push('styles')
 <style>
-    .net-bg { background: rgba(59,130,246,0.12); color: #60a5fa; border: 1px solid rgba(59,130,246,0.22); }
+    .net-bg { background: rgba(45,196,175,0.12); color: #0E7C66; border: 1px solid rgba(45,196,175,0.22); }
     .input-wrap { position: relative; display: flex; align-items: center; }
     .input-wrap i { position: absolute; left: 15px; color: var(--clr-text-muted); }
     .input-wrap .form-control { padding-left: 45px !important; height: 50px; }
@@ -171,7 +171,7 @@ $(document).ready(function() {
       showCancelButton: true,
       confirmButtonText: 'Pay',
       cancelButtonText: 'Cancel',
-      background: '#0a0a0f',
+      background: '#0D1B34',
       color: '#fff'
     }).then((r) => {
       if (!r.isConfirmed) return;
@@ -187,10 +187,10 @@ $(document).ready(function() {
         success: function(resp) {
           $('#loaderOverlay').hide();
           if (resp && resp.status) {
-            Swal.fire({ title: 'Success!', text: resp.message || 'Payment successful.', icon: 'success', background: '#0a0a0f', color: '#fff' });
+            Swal.fire({ title: 'Success!', text: resp.message || 'Payment successful.', icon: 'success', background: '#0D1B34', color: '#fff' });
             $('#internetForm')[0].reset();
           } else {
-            Swal.fire({ title: 'Failed', text: (resp && resp.message) ? resp.message : 'Payment failed.', icon: 'error', background: '#0a0a0f', color: '#fff' });
+            Swal.fire({ title: 'Failed', text: (resp && resp.message) ? resp.message : 'Payment failed.', icon: 'error', background: '#0D1B34', color: '#fff' });
           }
           btn.prop('disabled', false).html('<i class="fa-solid fa-globe me-2"></i> Pay Internet');
           renderMeta();
@@ -198,7 +198,7 @@ $(document).ready(function() {
         error: function(xhr) {
           $('#loaderOverlay').hide();
           const msg = xhr?.responseJSON?.message || 'An unexpected error occurred.';
-          Swal.fire({ title: 'Error', text: msg, icon: 'error', background: '#0a0a0f', color: '#fff' });
+          Swal.fire({ title: 'Error', text: msg, icon: 'error', background: '#0D1B34', color: '#fff' });
           $('#submitBtn').prop('disabled', false).html('<i class="fa-solid fa-globe me-2"></i> Pay Internet');
           renderMeta();
         }

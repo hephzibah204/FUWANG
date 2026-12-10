@@ -108,44 +108,44 @@
     <style>
         :root {
             --sidebar-w: 260px;
-            --clr-primary: {{ \App\Models\SystemSetting::get('theme_primary', '#3b82f6') }};
-            --clr-primary-hover: {{ \App\Models\SystemSetting::get('theme_primary_hover', '#2563eb') }};
-            --clr-accent-1: {{ \App\Models\SystemSetting::get('theme_accent_1', '#10b981') }};
-            --clr-accent-2: {{ \App\Models\SystemSetting::get('theme_accent_2', '#8b5cf6') }};
-            --clr-accent-3: {{ \App\Models\SystemSetting::get('theme_accent_3', '#f59e0b') }};
-            --select-surface: #111827;
-            --select-surface-hover: #172033;
-            --select-surface-disabled: #0b1220;
+            --clr-primary: {{ \App\Models\SystemSetting::get('theme_primary', '#0E7C66') }};
+            --clr-primary-hover: {{ \App\Models\SystemSetting::get('theme_primary_hover', '#0E7C66') }};
+            --clr-accent-1: {{ \App\Models\SystemSetting::get('theme_accent_1', '#2DC4AF') }};
+            --clr-accent-2: {{ \App\Models\SystemSetting::get('theme_accent_2', '#0E7C66') }};
+            --clr-accent-3: {{ \App\Models\SystemSetting::get('theme_accent_3', '#E8B74C') }};
+            --select-surface: #0D1B34;
+            --select-surface-hover: #0D1B34;
+            --select-surface-disabled: #0D1B34;
             --select-border: rgba(148, 163, 184, 0.38);
-            --select-text: #f8fafc;
-            --select-muted: #94a3b8;
+            --select-text: #F2FBFA;
+            --select-muted: #4A5467;
             --option-surface: #ffffff;
-            --option-surface-hover: #f8fafc;
-            --option-selected: #bfdbfe;
-            --option-text: #111827;
+            --option-surface-hover: #F2FBFA;
+            --option-selected: #E6F8F5;
+            --option-text: #0D1B34;
         }
 
         [data-theme="light"],
         html.theme-light,
         body.theme-light {
-            --clr-bg: #f8fafc;
+            --clr-bg: #F2FBFA;
             --clr-bg-card: #ffffff;
             --clr-bg-nav: rgba(255, 255, 255, 0.95);
-            --clr-text-main: #0f172a;
-            --clr-text-muted: #64748b;
-            --border-glass: 1px solid #e2e8f0;
+            --clr-text-main: #0D1B34;
+            --clr-text-muted: #4A5467;
+            --border-glass: 1px solid #E2E4E7;
             --shadow-glow: 0 4px 20px rgba(0, 0, 0, 0.05);
 
             --select-surface: #ffffff;
-            --select-surface-hover: #f1f5f9;
-            --select-surface-disabled: #f8fafc;
-            --select-border: #cbd5e1;
-            --select-text: #0f172a;
-            --select-muted: #64748b;
+            --select-surface-hover: #F2FBFA;
+            --select-surface-disabled: #F2FBFA;
+            --select-border: #C2C6CC;
+            --select-text: #0D1B34;
+            --select-muted: #4A5467;
             --option-surface: #ffffff;
-            --option-surface-hover: #f1f5f9;
-            --option-selected: #dbeafe;
-            --option-text: #0f172a;
+            --option-surface-hover: #F2FBFA;
+            --option-selected: #E6F8F5;
+            --option-text: #0D1B34;
         }
         
         body {
@@ -160,7 +160,7 @@
         .search-hub-wrapper { position: relative; max-width: 400px; }
         .search-hub-wrapper i { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: var(--clr-text-muted); pointer-events: none; }
         .search-hub-wrapper input { width: 100%; background: rgba(255,255,255,0.05); border: var(--border-glass); border-radius: 12px; padding: 10px 15px 10px 45px; color: var(--clr-text-main); font-size: 0.9rem; transition: all 0.3s ease; }
-        .search-hub-wrapper input:focus { background: rgba(255,255,255,0.08); border-color: var(--clr-primary); box-shadow: 0 0 15px rgba(59, 130, 246, 0.2); outline: none; }
+        .search-hub-wrapper input:focus { background: rgba(255,255,255,0.08); border-color: var(--clr-primary); box-shadow: 0 0 15px rgba(45,196,175, 0.2); outline: none; }
         .search-results-dropdown { position: absolute; top: 100%; left: 0; right: 0; background: var(--clr-bg-nav); border: var(--border-glass); border-radius: 12px; margin-top: 10px; z-index: 1000; max-height: 300px; overflow-y: auto; box-shadow: 0 15px 30px rgba(0,0,0,0.5); }
         .search-result-item { display: flex; align-items: center; gap: 12px; padding: 12px 15px; color: var(--clr-text-muted); text-decoration: none; transition: all 0.2s ease; border-bottom: 1px solid rgba(255,255,255,0.05); }
         .search-result-item:last-child { border-bottom: none; }
@@ -187,7 +187,7 @@
             background-color: var(--select-surface-hover) !important;
             border-color: var(--clr-primary) !important;
             color: var(--select-text) !important;
-            box-shadow: 0 0 0 0.2rem rgba(59, 130, 246, 0.18) !important;
+            box-shadow: 0 0 0 0.2rem rgba(45,196,175, 0.18) !important;
         }
         select.form-control:disabled {
             background-color: var(--select-surface-disabled) !important;
@@ -218,15 +218,15 @@
 
         /* High Contrast Support Global */
         body.high-contrast {
-            --clr-bg: #000;
-            --clr-bg-card: #111;
-            --clr-bg-nav: #111;
-            --border-glass: 1px solid #444;
+            --clr-bg: #0D1B34;
+            --clr-bg-card: #0D1B34;
+            --clr-bg-nav: #0D1B34;
+            --border-glass: 1px solid #202D44;
             --clr-text-main: #fff;
-            --clr-text-muted: #ccc;
+            --clr-text-muted: #C2C6CC;
             --clr-primary: #fff;
-            --clr-primary-hover: #eee;
-            background-color: #000 !important;
+            --clr-primary-hover: #F2FBFA;
+            background-color: #0D1B34 !important;
             color: #fff !important;
         }
         body.high-contrast .glass-card, 
@@ -235,8 +235,8 @@
         body.high-contrast .dropdown-menu,
         body.high-contrast .modal-content,
         body.high-contrast .panel-card {
-            background: #111 !important;
-            border: 1px solid #666 !important;
+            background: #0D1B34 !important;
+            border: 1px solid #4A5467 !important;
             backdrop-filter: none !important;
             box-shadow: none !important;
         }
@@ -250,7 +250,7 @@
         }
         body.high-contrast .btn-primary {
             background: #fff !important;
-            color: #000 !important;
+            color: #0D1B34 !important;
             border: 2px solid #fff !important;
         }
 
@@ -268,7 +268,7 @@
         .nexus-toast { background: var(--clr-bg-card); backdrop-filter: blur(15px); border: var(--border-glass); border-radius: 12px; padding: 12px 20px; min-width: 280px; display: flex; align-items: center; gap: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border-left: 4px solid var(--clr-primary); transform: translateX(120%); transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
         .nexus-toast.show { transform: translateX(0); }
         .nexus-toast.success { border-left-color: var(--clr-accent-1); }
-        .nexus-toast.error { border-left-color: #ef4444; }
+        .nexus-toast.error { border-left-color: #B42318; }
         .nexus-toast-icon { font-size: 1.2rem; }
         .nexus-toast-msg { flex: 1; font-size: 0.9rem; }
 
@@ -279,7 +279,7 @@
             border-radius: 12px;
             background: rgba(239, 68, 68, 0.1);
             border: 1px solid rgba(239, 68, 68, 0.2);
-            color: #f87171;
+            color: #B42318;
             display: inline-flex;
             align-items: center;
             justify-content: center;
@@ -290,9 +290,9 @@
             outline: none;
         }
         .logout-btn:hover {
-            background: #ef4444;
+            background: #B42318;
             color: #ffffff;
-            border-color: #ef4444;
+            border-color: #B42318;
             transform: scale(1.08);
             box-shadow: 0 4px 15px rgba(239, 68, 68, 0.35);
         }
@@ -308,7 +308,7 @@
             border-radius: 12px;
             background: rgba(239, 68, 68, 0.1);
             border: 1px solid rgba(239, 68, 68, 0.25);
-            color: #f87171;
+            color: #B42318;
             font-weight: 700;
             font-size: 0.9rem;
             cursor: pointer;
@@ -316,9 +316,9 @@
             width: 100%;
         }
         .logout-btn-pill:hover {
-            background: linear-gradient(135deg, #ef4444, #dc2626);
+            background: linear-gradient(135deg, #B42318, #B42318);
             color: #ffffff;
-            border-color: #ef4444;
+            border-color: #B42318;
             transform: translateY(-2px);
             box-shadow: 0 6px 20px rgba(239, 68, 68, 0.35);
         }
@@ -361,7 +361,7 @@
         @media (min-width: 992px) {
             .public-nav {
                 z-index: 1050 !important;
-                background: rgba(3, 7, 18, 0.95) !important; /* Slightly more opaque for better contrast */
+                background: rgba(13,27,52, 0.95) !important; /* Slightly more opaque for better contrast */
             }
             .public-nav .navbar-collapse {
                 background: transparent;
@@ -397,7 +397,7 @@
             min-width: 210px;
         }
         .public-nav .dropdown-item {
-            color: #cbd5e1;
+            color: #C2C6CC;
             border-radius: 8px;
             padding: 9px 14px;
             font-size: 0.85rem;
@@ -697,9 +697,9 @@
             @elseif($webUser)
             @if($webUser->enrollmentAgent)
             <div class="nav-section">Agency Operations</div>
-            <div class="nav-item {{ Request::routeIs('agent.*') ? 'active' : '' }}" style="background: rgba(59, 130, 246, 0.12); border: 1px solid rgba(59, 130, 246, 0.25); border-radius: 12px; margin: 4px 12px 10px;">
-                <a href="{{ route('agent.dashboard') }}" style="color: #60a5fa; font-weight: 600;">
-                    <i class="fa-solid fa-id-card-clip" style="color: #60a5fa;"></i> <span class="nav-text">Agent Dashboard</span>
+            <div class="nav-item {{ Request::routeIs('agent.*') ? 'active' : '' }}" style="background: rgba(45,196,175, 0.12); border: 1px solid rgba(45,196,175, 0.25); border-radius: 12px; margin: 4px 12px 10px;">
+                <a href="{{ route('agent.dashboard') }}" style="color: #0E7C66; font-weight: 600;">
+                    <i class="fa-solid fa-id-card-clip" style="color: #0E7C66;"></i> <span class="nav-text">Agent Dashboard</span>
                 </a>
             </div>
             @endif
@@ -916,7 +916,7 @@
     @endif
     @if(!$showDashboardChrome && !$hideNav)
         <!-- Public Top Navigation -->
-        <nav class="navbar navbar-expand-lg navbar-dark fixed-top public-nav py-3" style="background: rgba(3, 7, 18, 0.95); backdrop-filter: blur(15px); border-bottom: 1px solid rgba(255,255,255,0.05); z-index: 1050;">
+        <nav class="navbar navbar-expand-lg navbar-dark fixed-top public-nav py-3" style="background: rgba(13,27,52, 0.95); backdrop-filter: blur(15px); border-bottom: 1px solid rgba(255,255,255,0.05); z-index: 1050;">
             <div class="container">
                 <a class="navbar-brand fw-bold d-flex align-items-center" href="{{ url('/') }}">
                     @if($siteLogo)
@@ -1019,7 +1019,7 @@
                             <i class="fa-solid fa-user me-sm-1"></i> <span class="d-none d-sm-inline">User View</span>
                         </a>
                     @else
-                        <a href="{{ route('agent.switch_mode', ['mode' => 'agency']) }}" class="btn btn-sm btn-primary rounded-pill px-2 px-sm-3 py-1 fw-bold m-0 d-inline-flex align-items-center" style="font-size: 0.8rem; background: linear-gradient(135deg, #3b82f6, #1d4ed8); border: none;" title="Switch to Agent Dashboard">
+                        <a href="{{ route('agent.switch_mode', ['mode' => 'agency']) }}" class="btn btn-sm btn-primary rounded-pill px-2 px-sm-3 py-1 fw-bold m-0 d-inline-flex align-items-center" style="font-size: 0.8rem; background: linear-gradient(135deg, #0E7C66, #0E7C66); border: none;" title="Switch to Agent Dashboard">
                             <i class="fa-solid fa-id-card-clip me-sm-1"></i> <span class="d-none d-sm-inline">Agency Mode</span>
                         </a>
                     @endif
@@ -1049,17 +1049,17 @@
         @if($showDashboardChrome)
             <div class="dashboard-content fade-in">
                 @if(session('info'))
-                    <div class="alert alert-info" style="background: rgba(59, 130, 246, 0.12); border: 1px solid rgba(59, 130, 246, 0.25); color: #bfdbfe;">
+                    <div class="alert alert-info" style="background: rgba(45,196,175, 0.12); border: 1px solid rgba(45,196,175, 0.25); color: #E6F8F5;">
                         {!! session('info') !!}
                     </div>
                 @endif
                 @if(session('error'))
-                    <div class="alert alert-danger" style="background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.25); color: #fecaca;">
+                    <div class="alert alert-danger" style="background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.25); color: #F2FBFA;">
                         {!! session('error') !!}
                     </div>
                 @endif
                 @if(session('success'))
-                    <div class="alert alert-success" style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.25); color: #bbf7d0;">
+                    <div class="alert alert-success" style="background: rgba(45,196,175, 0.12); border: 1px solid rgba(45,196,175, 0.25); color: #E6F8F5;">
                         {!! session('success') !!}
                     </div>
                 @endif
@@ -1068,12 +1068,12 @@
         @else
             @if($publicWrapperClass === 'none')
                 @if(session('error'))
-                    <div class="alert alert-danger" style="background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.25); color: #fecaca;">
+                    <div class="alert alert-danger" style="background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.25); color: #F2FBFA;">
                         {!! session('error') !!}
                     </div>
                 @endif
                 @if(session('success'))
-                    <div class="alert alert-success" style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.25); color: #bbf7d0;">
+                    <div class="alert alert-success" style="background: rgba(45,196,175, 0.12); border: 1px solid rgba(45,196,175, 0.25); color: #E6F8F5;">
                         {!! session('success') !!}
                     </div>
                 @endif
@@ -1081,12 +1081,12 @@
             @else
                 <div class="{{ $publicWrapperClass ?: 'container py-5' }} fade-in">
                     @if(session('error'))
-                        <div class="alert alert-danger" style="background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.25); color: #fecaca;">
+                        <div class="alert alert-danger" style="background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.25); color: #F2FBFA;">
                             {!! session('error') !!}
                         </div>
                     @endif
                     @if(session('success'))
-                        <div class="alert alert-success" style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.25); color: #bbf7d0;">
+                        <div class="alert alert-success" style="background: rgba(45,196,175, 0.12); border: 1px solid rgba(45,196,175, 0.25); color: #E6F8F5;">
                             {!! session('success') !!}
                         </div>
                     @endif

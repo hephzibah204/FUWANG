@@ -13,29 +13,29 @@
 
     <style>
         :root {
-            --po-primary: #f59e0b; /* Tarmac Amber */
-            --po-primary-hover: #d97706;
-            --po-secondary: #131926;
-            --po-accent: #38bdf8;
-            --bg-dark: #090d16;
-            --surface-card: #0e1422;
-            --surface-card-hover: #131a2b;
-            --surface-raised: #182033;
+            --po-primary: #E8B74C; /* Tarmac Amber */
+            --po-primary-hover: #8A5A00;
+            --po-secondary: #0D1B34;
+            --po-accent: #0E7C66;
+            --bg-dark: #0D1B34;
+            --surface-card: #0D1B34;
+            --surface-card-hover: #0D1B34;
+            --surface-raised: #0D1B34;
             --border-glass: rgba(255, 255, 255, 0.08);
             --border-glass-subtle: rgba(255, 255, 255, 0.05);
-            --text-primary: #f8fafc;
-            --text-secondary: #94a3b8;
-            --text-muted: #64748b;
-            --po-select-surface: #111827;
-            --po-select-surface-hover: #141c2e;
-            --po-select-surface-disabled: #090d16;
+            --text-primary: #F2FBFA;
+            --text-secondary: #4A5467;
+            --text-muted: #4A5467;
+            --po-select-surface: #0D1B34;
+            --po-select-surface-hover: #0D1B34;
+            --po-select-surface-disabled: #0D1B34;
             --po-select-border: rgba(148, 163, 184, 0.25);
-            --po-select-text: #f8fafc;
-            --po-select-muted: #94a3b8;
+            --po-select-text: #F2FBFA;
+            --po-select-muted: #4A5467;
             --po-option-surface: #ffffff;
-            --po-option-surface-hover: #f8fafc;
-            --po-option-selected: #fde68a;
-            --po-option-text: #111827;
+            --po-option-surface-hover: #F2FBFA;
+            --po-option-selected: #E8B74C;
+            --po-option-text: #0D1B34;
         }
 
         body {
@@ -48,7 +48,7 @@
         }
 
         .navbar-po {
-            background: #090d16;
+            background: #0D1B34;
             border-bottom: 1px solid var(--border-glass);
             padding: 0.85rem 2rem;
             position: sticky;
@@ -71,7 +71,7 @@
         .po-sidebar {
             width: 280px;
             height: calc(100vh - 70px);
-            background: #090d16;
+            background: #0D1B34;
             border-right: 1px solid var(--border-glass);
             padding: 1.5rem;
             position: fixed;
@@ -106,7 +106,7 @@
 
         .btn-po-primary {
             background: var(--po-primary);
-            color: #0b0f19 !important;
+            color: #0D1B34 !important;
             font-weight: 600;
             border: 1px solid rgba(0, 0, 0, 0.1);
             border-radius: 10px;
@@ -120,7 +120,7 @@
 
         .btn-po-primary:hover {
             background: var(--po-primary-hover);
-            color: #000 !important;
+            color: #0D1B34 !important;
         }
 
         .po-menu-item {
@@ -222,12 +222,12 @@
         }
 
         .dropdown-menu {
-            background: #111827;
+            background: #0D1B34;
             border: 1px solid rgba(148, 163, 184, 0.2);
         }
 
         .dropdown-item {
-            color: #e2e8f0 !important;
+            color: #E2E4E7 !important;
         }
 
         .dropdown-item:hover,

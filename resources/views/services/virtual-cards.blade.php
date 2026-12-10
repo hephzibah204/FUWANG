@@ -6,7 +6,7 @@
 <div class="service-page fade-in">
     <!-- Service Header -->
     <div class="service-header-card mb-4" style="background: linear-gradient(135deg, rgba(99, 102, 241, 0.1), rgba(79, 70, 229, 0.05)); border: 1px solid rgba(99, 102, 241, 0.2);">
-        <div class="sh-icon" style="background: linear-gradient(135deg, #4f46e5, #6366f1); color: #fff;"><i class="fa-solid fa-credit-card"></i></div>
+        <div class="sh-icon" style="background: linear-gradient(135deg, #0E7C66, #0E7C66); color: #fff;"><i class="fa-solid fa-credit-card"></i></div>
         <div class="sh-text">
             <h1>Virtual Cards</h1>
             <p>USD and NGN cards for global payments. Cards are issued after a successful purchase and provider approval.</p>
@@ -68,7 +68,7 @@
                             <h6 class="text-white-50 mb-3 small uppercase fw-bold">Your Wallet ({{ $myCards->count() }})</h6>
                             @foreach($myCards as $card)
                             <div class="card-item-mini p-3 mb-2 d-flex align-items-center" onclick="updateMainCardVisual('{{ $card->card_number }}', '{{ $card->expiry_date }}', '{{ $card->cvv }}', '{{ strtolower($card->currency) }}', '{{ $card->status }}')">
-                                <div class="mini-icon me-3" style="color: {{ $card->currency == 'USD' ? '#6366f1' : '#10b981' }};">
+                                <div class="mini-icon me-3" style="color: {{ $card->currency == 'USD' ? '#0E7C66' : '#2DC4AF' }};">
                                     <i class="fa-solid fa-credit-card fa-lg"></i>
                                 </div>
                                 <div class="flex-grow-1">
@@ -113,7 +113,7 @@
                                 </div>
                             </div>
 
-                            <button type="submit" class="btn btn-primary btn-lg w-100" style="background: linear-gradient(135deg, #4f46e5, #6366f1);">
+                            <button type="submit" class="btn btn-primary btn-lg w-100" style="background: linear-gradient(135deg, #0E7C66, #0E7C66);">
                                 <i class="fa-solid fa-plus-circle me-2"></i> Create Card (Fee: ₦500)
                             </button>
                         </form>
@@ -143,8 +143,8 @@
                 </div>
             </div>
 
-            <div class="stat-card" style="background: rgba(16, 185, 129, 0.05); border: 1px solid rgba(16, 185, 129, 0.2);">
-                <div class="stat-icon" style="color: #10b981;"><i class="fa-solid fa-globe"></i></div>
+            <div class="stat-card" style="background: rgba(45,196,175, 0.05); border: 1px solid rgba(45,196,175, 0.2);">
+                <div class="stat-icon" style="color: #2DC4AF;"><i class="fa-solid fa-globe"></i></div>
                 <div class="stat-val">Global</div>
                 <div class="stat-label">Merchant Coverage</div>
             </div>
@@ -157,26 +157,26 @@
 <style>
     .tab-strip { display: flex; gap: 0; overflow-x: auto; border-bottom: 2px solid rgba(255, 255, 255, 0.05); }
     .s-tab { padding: 12px 20px; background: none; border: none; color: var(--clr-text-muted); cursor: pointer; font-size: 0.85rem; font-weight: 600; border-bottom: 2px solid transparent; transition: all 0.2s; white-space: nowrap; }
-    .s-tab.active { color: #6366f1; border-bottom-color: #6366f1; }
+    .s-tab.active { color: #0E7C66; border-bottom-color: #0E7C66; }
 
     .s-panel { display: none; }
     .s-panel.active { display: block; animation: fadeIn 0.4s ease; }
 
     /* VC Design */
     .vc-card-visual { width: 100%; max-width: 380px; height: 210px; border-radius: 22px; padding: 25px; position: relative; margin: 0 auto; overflow: hidden; box-shadow: 0 15px 35px rgba(0,0,0,0.3); }
-    .vc-card-visual.usd { background: linear-gradient(135deg, #312e81, #4f46e5); }
-    .vc-card-visual.ngn { background: linear-gradient(135deg, #064e3b, #059669); }
+    .vc-card-visual.usd { background: linear-gradient(135deg, #0E7C66, #0E7C66); }
+    .vc-card-visual.ngn { background: linear-gradient(135deg, #0E7C66, #0E7C66); }
     
     .vc-brand { position: absolute; top: 25px; right: 25px; font-weight: 800; font-style: italic; font-size: 1.2rem; opacity: 0.8; }
-    .vc-chip { width: 45px; height: 32px; background: linear-gradient(135deg, #d4d4d8, #a1a1aa); border-radius: 6px; margin-top: 5px; }
+    .vc-chip { width: 45px; height: 32px; background: linear-gradient(135deg, #E2E4E7, #C2C6CC); border-radius: 6px; margin-top: 5px; }
     .vc-number { font-family: 'Courier New', monospace; font-size: 1.2rem; letter-spacing: 3px; margin: 35px 0 20px; text-shadow: 0 2px 4px rgba(0,0,0,0.5); }
-    .vc-status-badge { position: absolute; bottom: 25px; right: 25px; font-size: 0.65rem; font-weight: 800; padding: 4px 10px; background: rgba(16, 185, 129, 0.2); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 50px; }
+    .vc-status-badge { position: absolute; bottom: 25px; right: 25px; font-size: 0.65rem; font-weight: 800; padding: 4px 10px; background: rgba(45,196,175, 0.2); color: #2DC4AF; border: 1px solid rgba(45,196,175, 0.3); border-radius: 50px; }
 
     .card-item-mini { border: var(--border-glass); background: rgba(255,255,255,0.02); border-radius: 14px; cursor: pointer; transition: 0.2s; }
-    .card-item-mini:hover { background: rgba(255,255,255,0.05); border-color: #6366f1; }
+    .card-item-mini:hover { background: rgba(255,255,255,0.05); border-color: #0E7C66; }
 
     .currency-option { border: 1px solid rgba(255,255,255,0.1); transition: 0.3s; }
-    .currency-option.active { border-color: #6366f1; background: rgba(99, 102, 241, 0.05); }
+    .currency-option.active { border-color: #0E7C66; background: rgba(99, 102, 241, 0.05); }
 
     .input-wrap { position: relative; display: flex; align-items: center; }
     .input-wrap i { position: absolute; left: 15px; color: var(--clr-text-muted); }
@@ -240,16 +240,16 @@
                 Swal.fire({
                     title: '🃏 Card Created!',
                     html: `
-                        <div style="font-family:monospace;background:#1e293b;padding:1.2rem;border-radius:12px;margin-bottom:1rem">
+                        <div style="font-family:monospace;background:#202D44;padding:1.2rem;border-radius:12px;margin-bottom:1rem">
                             <div style="font-size:1.15rem;letter-spacing:3px;margin-bottom:.5rem">${res.card.number}</div>
                             <div style="display:flex;justify-content:space-between;font-size:.85rem;opacity:.7">
                                 <span>Exp: ${res.card.expiry}</span><span>CVV: ${res.card.cvv}</span><span>${res.card.currency}</span>
                             </div>
                         </div>
-                        <p style="color:#4ade80">Balance: ${res.card.balance} ${res.card.currency}</p>
+                        <p style="color:#2DC4AF">Balance: ${res.card.balance} ${res.card.currency}</p>
                         <p style="font-size:.8rem;opacity:.6">Ref: ${res.ref} | Wallet: ₦${res.wallet_balance}</p>
                     `,
-                    confirmButtonColor: '#6366f1',
+                    confirmButtonColor: '#0E7C66',
                     icon: 'success',
                 });
             } else {

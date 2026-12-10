@@ -6,7 +6,7 @@
 <div class="service-page fade-in">
     <!-- Header -->
     <div class="service-header-card mb-4" style="background: linear-gradient(135deg, rgba(234, 179, 8, 0.1), rgba(202, 138, 4, 0.05)); border-color: rgba(234, 179, 8, 0.2);">
-        <div class="sh-icon" style="background: rgba(234, 179, 8, 0.15); color: #eab308;">
+        <div class="sh-icon" style="background: rgba(234, 179, 8, 0.15); color: #E8B74C;">
             <i class="fa-solid fa-house-circle-check"></i>
         </div>
         <div class="sh-text">
@@ -42,7 +42,7 @@
                 </div>
 
                 @if(isset($data['neighbor']))
-                <div class="p-3 rounded mb-4" style="background: rgba(255,255,255,0.02); border-left: 4px solid #4f46e5;">
+                <div class="p-3 rounded mb-4" style="background: rgba(255,255,255,0.02); border-left: 4px solid #0E7C66;">
                     <h6 class="x-small fw-bold text-primary mb-2 uppercase">Neighbor Confirmation</h6>
                     <p class="small text-white mb-1">"{{ $data['neighbor']['comment'] ?? 'Identity confirmed.' }}"</p>
                     <span class="x-small text-muted">- {{ $data['neighbor']['name'] }} ({{ $data['neighbor']['phone'] }})</span>
@@ -70,7 +70,7 @@
         <!-- Sidebar Info -->
         <div class="col-lg-4">
             <div class="panel-card p-4 mb-4 text-center">
-                <div class="mx-auto rounded overflow-hidden mb-3" style="width: 120px; height: 140px; border: 2px solid #eab308;">
+                <div class="mx-auto rounded overflow-hidden mb-3" style="width: 120px; height: 140px; border: 2px solid #E8B74C;">
                     <img alt="" src="{{ $data['applicant']['photo'] ?? 'https://ui-avatars.com/api/?name='.$data['applicant']['firstname'] }}" class="w-100 h-100" style="object-fit: cover;">
                 </div>
                 <h5 class="h6 fw-bold mb-1">{{ $data['applicant']['firstname'] }}</h5>
@@ -104,8 +104,8 @@
 @push('styles')
 <style>
     .panel-card { background: var(--clr-bg-card); backdrop-filter: blur(25px); border: var(--border-glass); border-radius: 20px; }
-    .badge-success-soft { background: rgba(16, 185, 129, 0.1); color: #10b981; }
-    .badge-warning-soft { background: rgba(234, 179, 8, 0.1); color: #eab308; }
+    .badge-success-soft { background: rgba(45,196,175, 0.1); color: #2DC4AF; }
+    .badge-warning-soft { background: rgba(234, 179, 8, 0.1); color: #E8B74C; }
     .uppercase { text-transform: uppercase; }
     .x-small { font-size: 0.75rem; }
     .border-white-5 { border-color: rgba(255,255,255,0.05) !important; }
@@ -115,8 +115,8 @@
     @media print {
         .sidebar, .navbar, .btn, .sh-badges { display: none !important; }
         .main-content { padding: 0 !important; margin: 0 !important; }
-        .panel-card { border: 1px solid #eee !important; background: #fff !important; color: #000 !important; box-shadow: none !important; }
-        .text-white, h1, h2, h3, h4, h5, h6, strong { color: #000 !important; }
+        .panel-card { border: 1px solid #F2FBFA !important; background: #fff !important; color: #0D1B34 !important; box-shadow: none !important; }
+        .text-white, h1, h2, h3, h4, h5, h6, strong { color: #0D1B34 !important; }
     }
 </style>
 @endpush
@@ -129,7 +129,7 @@
             imageAlt: 'Field Agent Capture',
             showCloseButton: true,
             showConfirmButton: false,
-            background: '#0a0a0f',
+            background: '#0D1B34',
             imageWidth: 'auto',
             imageHeight: 'auto',
             padding: '10px'

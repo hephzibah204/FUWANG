@@ -16,7 +16,7 @@
 
     <div class="row">
         <div class="col-md-5 mb-4">
-            <div class="card border-0 shadow-sm" style="background: #1e293b;">
+            <div class="card border-0 shadow-sm" style="background: #202D44;">
                 <div class="card-body p-4">
                     <x-nexus.flash-message />
                     <form id="rechargePrintForm">
@@ -38,7 +38,7 @@
                                     <input type="radio" name="network" value="01" class="d-none" required checked>
                                     <div class="network-card text-center p-2 rounded" style="border: 1px solid rgba(255,255,255,0.1); cursor: pointer; transition: 0.3s;">
                                         <div class="d-flex justify-content-center mb-1">
-                                            <span style="display:inline-block; width:28px; height:28px; line-height:28px; border-radius:8px; background:#ffcc00; color:#000; font-weight:800; font-size:12px;">M</span>
+                                            <span style="display:inline-block; width:28px; height:28px; line-height:28px; border-radius:8px; background:#E8B74C; color:#0D1B34; font-weight:800; font-size:12px;">M</span>
                                         </div>
                                         <div class="x-small text-white">MTN</div>
                                     </div>
@@ -47,7 +47,7 @@
                                     <input type="radio" name="network" value="04" class="d-none">
                                     <div class="network-card text-center p-2 rounded" style="border: 1px solid rgba(255,255,255,0.1); cursor: pointer; transition: 0.3s;">
                                         <div class="d-flex justify-content-center mb-1">
-                                            <span style="display:inline-block; width:28px; height:28px; line-height:28px; border-radius:8px; background:#ed1c24; color:#fff; font-weight:800; font-size:12px;">A</span>
+                                            <span style="display:inline-block; width:28px; height:28px; line-height:28px; border-radius:8px; background:#B42318; color:#fff; font-weight:800; font-size:12px;">A</span>
                                         </div>
                                         <div class="x-small text-white">Airtel</div>
                                     </div>
@@ -56,7 +56,7 @@
                                     <input type="radio" name="network" value="02" class="d-none">
                                     <div class="network-card text-center p-2 rounded" style="border: 1px solid rgba(255,255,255,0.1); cursor: pointer; transition: 0.3s;">
                                         <div class="d-flex justify-content-center mb-1">
-                                            <span style="display:inline-block; width:28px; height:28px; line-height:28px; border-radius:8px; background:#00a859; color:#fff; font-weight:800; font-size:12px;">G</span>
+                                            <span style="display:inline-block; width:28px; height:28px; line-height:28px; border-radius:8px; background:#0E7C66; color:#fff; font-weight:800; font-size:12px;">G</span>
                                         </div>
                                         <div class="x-small text-white">Glo</div>
                                     </div>
@@ -65,7 +65,7 @@
                                     <input type="radio" name="network" value="03" class="d-none">
                                     <div class="network-card text-center p-2 rounded" style="border: 1px solid rgba(255,255,255,0.1); cursor: pointer; transition: 0.3s;">
                                         <div class="d-flex justify-content-center mb-1">
-                                            <span style="display:inline-block; width:28px; height:28px; line-height:28px; border-radius:8px; background:#00573d; color:#99cc33; font-weight:800; font-size:12px;">9</span>
+                                            <span style="display:inline-block; width:28px; height:28px; line-height:28px; border-radius:8px; background:#0E7C66; color:#0E7C66; font-weight:800; font-size:12px;">9</span>
                                         </div>
                                         <div class="x-small text-white">9mobile</div>
                                     </div>
@@ -110,7 +110,7 @@
         </div>
 
         <div class="col-md-7">
-            <div class="card border-0 shadow-sm h-100" style="background: #1e293b;">
+            <div class="card border-0 shadow-sm h-100" style="background: #202D44;">
                 <div class="card-header border-0 bg-transparent pt-4 pb-0 d-flex justify-content-between align-items-center">
                     <h5 class="text-white m-0"><i class="fa-solid fa-ticket me-2 text-primary"></i> Generated PINs</h5>
                     <button class="btn btn-sm btn-outline-success d-none" id="printBtn" onclick="printPins()">
@@ -132,8 +132,8 @@
 
 <style>
     .network-label input:checked + .network-card {
-        border-color: #3b82f6 !important;
-        background: rgba(59, 130, 246, 0.2);
+        border-color: #0E7C66 !important;
+        background: rgba(45,196,175, 0.2);
     }
     
     @media print {
@@ -150,10 +150,10 @@
             width: 100%;
         }
         .pin-card {
-            border: 1px solid #000 !important;
+            border: 1px solid #0D1B34 !important;
             break-inside: avoid;
             page-break-inside: avoid;
-            color: #000 !important;
+            color: #0D1B34 !important;
             background: #fff !important;
         }
     }

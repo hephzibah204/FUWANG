@@ -83,7 +83,7 @@
                         </div>
 
                         <!-- Verified Customer Result Card -->
-                        <div id="meterResult" class="mt-3 p-3 rounded" style="display:none; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.3);">
+                        <div id="meterResult" class="mt-3 p-3 rounded" style="display:none; background: rgba(45,196,175, 0.08); border: 1px solid rgba(45,196,175, 0.3);">
                             <div class="d-flex align-items-start">
                                 <i class="fa-solid fa-circle-check text-success me-2 mt-1" style="font-size: 1.1rem;"></i>
                                 <div class="flex-grow-1">
@@ -201,7 +201,7 @@
                         <i class="fa-solid fa-layer-group me-2 text-primary"></i> Back to VTU Hub
                     </a>
                     <a href="{{ route('services.vtu.cable') }}" class="btn btn-outline w-100 text-start py-2 mb-2">
-                        <i class="fa-solid fa-tv me-2 text-purple" style="color: #c084fc;"></i> Cable TV Renewal
+                        <i class="fa-solid fa-tv me-2 text-purple" style="color: #0E7C66;"></i> Cable TV Renewal
                     </a>
                     <a href="{{ route('services.vtu.data') }}" class="btn btn-outline w-100 text-start py-2 mb-2">
                         <i class="fa-solid fa-wifi me-2 text-success"></i> Buy Data Bundles
@@ -225,7 +225,7 @@
 
 @push('styles')
 <style>
-    .elect-bg { background: rgba(234, 179, 8, 0.12); color: #facc15; border: 1px solid rgba(234, 179, 8, 0.25); }
+    .elect-bg { background: rgba(234, 179, 8, 0.12); color: #E8B74C; border: 1px solid rgba(234, 179, 8, 0.25); }
 
     .disco-logos-grid {
         display: grid;
@@ -246,8 +246,8 @@
     }
     .disco-logo-btn:hover, .disco-logo-btn.active {
         background: rgba(234, 179, 8, 0.12);
-        border-color: #eab308;
-        box-shadow: 0 0 0 1px #eab308;
+        border-color: #E8B74C;
+        box-shadow: 0 0 0 1px #E8B74C;
     }
     .disco-img-wrap {
         width: 42px;
@@ -301,9 +301,9 @@
         border-color: rgba(255, 255, 255, 0.18);
     }
     .meter-type-option input:checked + .meter-type-box {
-        border-color: #eab308;
+        border-color: #E8B74C;
         background: rgba(234, 179, 8, 0.10);
-        box-shadow: 0 0 0 1px #eab308;
+        box-shadow: 0 0 0 1px #E8B74C;
     }
     .meter-type-sub {
         font-size: 0.72rem;
@@ -322,7 +322,7 @@
     }
     .vtu-input:focus {
         background: rgba(255, 255, 255, 0.08) !important;
-        border-color: #eab308 !important;
+        border-color: #E8B74C !important;
         box-shadow: 0 0 0 3px rgba(234, 179, 8, 0.25) !important;
         color: #ffffff !important;
     }
@@ -334,7 +334,7 @@
         cursor: pointer;
     }
     .vtu-select option {
-        background-color: #111827;
+        background-color: #0D1B34;
         color: #ffffff;
         padding: 10px;
     }
@@ -381,8 +381,8 @@
     }
     .vtu-chip:hover {
         background: rgba(234, 179, 8, 0.15);
-        border-color: #eab308;
-        color: #facc15;
+        border-color: #E8B74C;
+        color: #E8B74C;
     }
 
     /* Summary Styling */
@@ -622,7 +622,7 @@
                         icon: type,
                         title: title || 'Notice',
                         text: msg,
-                        background: '#0a0a0f',
+                        background: '#0D1B34',
                         color: '#fff'
                     });
                 } else {
@@ -670,9 +670,9 @@
                         showCancelButton: true,
                         confirmButtonText: 'Pay ₦' + amt.toLocaleString('en-US', { minimumFractionDigits: 2 }),
                         cancelButtonText: 'Cancel',
-                        confirmButtonColor: '#eab308',
-                        cancelButtonColor: '#6b7280',
-                        background: '#0a0a0f',
+                        confirmButtonColor: '#E8B74C',
+                        cancelButtonColor: '#4A5467',
+                        background: '#0D1B34',
                         color: '#fff'
                     }).then((result) => {
                         if (result.isConfirmed) {

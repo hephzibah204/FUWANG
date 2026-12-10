@@ -6,7 +6,7 @@
 <div class="service-page fade-in">
     <!-- Service Header -->
     <div class="service-header-card mb-4" style="background: linear-gradient(135deg, rgba(99, 102, 241, 0.1), rgba(79, 70, 229, 0.05)); border-color: rgba(99, 102, 241, 0.2);">
-        <div class="sh-icon" style="background: rgba(99, 102, 241, 0.15); color: #6366f1; border: 1px solid rgba(99, 102, 241, 0.3);">
+        <div class="sh-icon" style="background: rgba(99, 102, 241, 0.15); color: #0E7C66; border: 1px solid rgba(99, 102, 241, 0.3);">
             <i class="fa-solid fa-chart-line"></i>
         </div>
         <div class="sh-text">
@@ -195,8 +195,8 @@
 <style>
     .panel-card { background: var(--clr-bg-card); backdrop-filter: blur(25px); border: var(--border-glass); border-radius: 20px; }
     .border-l-primary { border-left: 4px solid var(--clr-primary) !important; }
-    .border-l-success { border-left: 4px solid #10b981 !important; }
-    .border-l-danger { border-left: 4px solid #ef4444 !important; }
+    .border-l-success { border-left: 4px solid #2DC4AF !important; }
+    .border-l-danger { border-left: 4px solid #B42318 !important; }
     
     .input-wrap { position: relative; display: flex; align-items: center; }
     .input-wrap i { position: absolute; left: 16px; color: var(--clr-text-muted); }
@@ -211,13 +211,13 @@
     .circular-chart { display: block; margin: 0 auto; max-width: 100%; max-height: 100%; shadow: 0 0 15px rgba(0,0,0,0.5); }
     .circle-bg { fill: none; stroke: rgba(255,255,255,0.05); stroke-width: 3.8; }
     .circle { fill: none; stroke-width: 2.8; stroke-linecap: round; transition: stroke-dasharray 1.5s ease; }
-    .indigo .circle { stroke: #6366f1; filter: drop-shadow(0 0 5px #6366f1); }
+    .indigo .circle { stroke: #0E7C66; filter: drop-shadow(0 0 5px #0E7C66); }
     
     /* Agreement List */
     .agreement-item { padding: 15px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); border-radius: 15px; margin-bottom: 12px; }
     .status-badge { font-size: 0.65rem; padding: 2px 8px; border-radius: 4px; font-weight: bold; }
-    .status-performing { background: rgba(16, 185, 129, 0.1); color: #10b981; }
-    .status-non-performing { background: rgba(239, 68, 68, 0.1); color: #ef4444; }
+    .status-performing { background: rgba(45,196,175, 0.1); color: #2DC4AF; }
+    .status-non-performing { background: rgba(239, 68, 68, 0.1); color: #B42318; }
 </style>
 @endpush
 
@@ -248,8 +248,8 @@
                 text: "A premium fee of ₦1,000.00 will be charged for this detailed report. Continue?",
                 icon: 'question',
                 showCancelButton: true,
-                confirmButtonColor: '#6366f1',
-                background: '#0a0a0f',
+                confirmButtonColor: '#0E7C66',
+                background: '#0D1B34',
                 color: '#fff'
             }).then((result) => {
                 if (result.isConfirmed) {
@@ -341,14 +341,14 @@
                                 }
 
                                 $('#resultArea').fadeIn();
-                                Swal.fire({ title: 'Report Generated', text: 'Financial credit profile retrieved.', icon: 'success', background: '#0a0a0f', color: '#fff' });
+                                Swal.fire({ title: 'Report Generated', text: 'Financial credit profile retrieved.', icon: 'success', background: '#0D1B34', color: '#fff' });
                             } else {
-                                Swal.fire({ title: 'Search Failed', text: response.message, icon: 'error', background: '#0a0a0f', color: '#fff' });
+                                Swal.fire({ title: 'Search Failed', text: response.message, icon: 'error', background: '#0D1B34', color: '#fff' });
                                 btn.prop('disabled', false).html(originalHtml);
                             }
                         },
                         error: function() {
-                            Swal.fire({ title: 'Error', text: 'Bureau servers are currently unreachable.', icon: 'error', background: '#0a0a0f', color: '#fff' });
+                            Swal.fire({ title: 'Error', text: 'Bureau servers are currently unreachable.', icon: 'error', background: '#0D1B34', color: '#fff' });
                             btn.prop('disabled', false).html(originalHtml);
                         }
                     });

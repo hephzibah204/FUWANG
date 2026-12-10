@@ -6,7 +6,7 @@
 <div class="service-page fade-in">
     <!-- Service Header -->
     <div class="service-header-card mb-4" style="background: linear-gradient(135deg, rgba(79, 70, 229, 0.1), rgba(67, 56, 202, 0.05)); border-color: rgba(79, 70, 229, 0.2);">
-        <div class="sh-icon" style="background: rgba(79, 70, 229, 0.15); color: #4f46e5; border: 1px solid rgba(79, 70, 229, 0.3);">
+        <div class="sh-icon" style="background: rgba(79, 70, 229, 0.15); color: #0E7C66; border: 1px solid rgba(79, 70, 229, 0.3);">
             <i class="fa-solid fa-calculator"></i>
         </div>
         <div class="sh-text">
@@ -204,9 +204,9 @@
     .x-small { font-size: 0.7rem; }
     .icon-sq { width: 45px; height: 45px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .bg-indigo-soft { background: rgba(79, 70, 229, 0.1); }
-    .text-indigo { color: #4f46e5; }
+    .text-indigo { color: #0E7C66; }
     .icon-circle { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .bg-success-soft { background: rgba(16, 185, 129, 0.1); }
+    .bg-success-soft { background: rgba(45,196,175, 0.1); }
 </style>
 @endpush
 
@@ -214,7 +214,7 @@
 <style>
     .tab-strip { display: flex; gap: 0; border-bottom: 2px solid rgba(255, 255, 255, 0.05); }
     .s-tab { padding: 12px 25px; background: none; border: none; color: var(--clr-text-muted); font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent; transition: 0.2s; }
-    .s-tab.active { color: #4f46e5; border-bottom-color: #4f46e5; }
+    .s-tab.active { color: #0E7C66; border-bottom-color: #0E7C66; }
     .main-panel { display: none; }
     .main-panel.active { display: block; }
 </style>
@@ -240,8 +240,8 @@
                 text: "A fee of ₦200.00 will be charged for this TIN search. Continue?",
                 icon: 'question',
                 showCancelButton: true,
-                confirmButtonColor: '#4f46e5',
-                background: '#0a0a0f',
+                confirmButtonColor: '#0E7C66',
+                background: '#0D1B34',
                 color: '#fff'
             }).then((result) => {
                 if (result.isConfirmed) {
@@ -269,14 +269,14 @@
                                 }
 
                                 $('#resultArea').fadeIn();
-                                Swal.fire({ title: 'Success!', text: 'Taxpayer record found.', icon: 'success', background: '#0a0a0f', color: '#fff' });
+                                Swal.fire({ title: 'Success!', text: 'Taxpayer record found.', icon: 'success', background: '#0D1B34', color: '#fff' });
                             } else {
-                                Swal.fire({ title: 'Search Failed', text: response.message, icon: 'error', background: '#0a0a0f', color: '#fff' });
+                                Swal.fire({ title: 'Search Failed', text: response.message, icon: 'error', background: '#0D1B34', color: '#fff' });
                                 btn.prop('disabled', false).html(originalHtml);
                             }
                         },
                         error: function() {
-                            Swal.fire({ title: 'Error', text: 'IdentityPay TIN services are currently busy.', icon: 'error', background: '#0a0a0f', color: '#fff' });
+                            Swal.fire({ title: 'Error', text: 'IdentityPay TIN services are currently busy.', icon: 'error', background: '#0D1B34', color: '#fff' });
                             btn.prop('disabled', false).html(originalHtml);
                         }
                     });

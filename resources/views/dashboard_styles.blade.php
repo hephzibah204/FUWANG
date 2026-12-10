@@ -72,7 +72,7 @@
 
     /* Professional Financial Wallet Card */
     .hero-wallet-card {
-        background: linear-gradient(135deg, #0f274a 0%, #1e40af 100%);
+        background: linear-gradient(135deg, #0D1B34 0%, #0E7C66 100%);
         border-radius: 16px;
         padding: 1.5rem 1.75rem;
         position: relative;

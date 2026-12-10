@@ -5,8 +5,8 @@
 @section('content')
 <div class="service-page fade-in">
     <!-- Service Header -->
-    <div class="service-header-card mb-4" style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(5, 150, 105, 0.05)); border-color: rgba(16, 185, 129, 0.2);">
-        <div class="sh-icon" style="background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3);">
+    <div class="service-header-card mb-4" style="background: linear-gradient(135deg, rgba(45,196,175, 0.1), rgba(5, 150, 105, 0.05)); border-color: rgba(45,196,175, 0.2);">
+        <div class="sh-icon" style="background: rgba(45,196,175, 0.15); color: #2DC4AF; border: 1px solid rgba(45,196,175, 0.3);">
             <i class="fa-solid fa-car-rear"></i>
         </div>
         <div class="sh-text">
@@ -113,7 +113,7 @@
                 <div class="plate-sample mt-4">
                     <div class="p-3 rounded-xl text-center" style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);">
                         <p class="x-small text-muted mb-2">Sample Plate Format</p>
-                        <div class="d-inline-block px-4 py-2 bg-white text-dark fw-bold rounded" style="border: 2px solid #000; letter-spacing: 2px; font-family: 'Courier New', Courier, monospace;">
+                        <div class="d-inline-block px-4 py-2 bg-white text-dark fw-bold rounded" style="border: 2px solid #0D1B34; letter-spacing: 2px; font-family: 'Courier New', Courier, monospace;">
                             AAA-000-XX
                         </div>
                     </div>
@@ -135,9 +135,9 @@
     .badge-accent { background: rgba(255,255,255,0.05); border: var(--border-glass); padding: 6px 14px; border-radius: 50px; font-size: 0.75rem; font-weight: 600; color: var(--clr-text-muted); margin-left: 8px; }
     .x-small { font-size: 0.7rem; }
     .icon-circle { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .bg-success-soft { background: rgba(16, 185, 129, 0.1); }
-    .bg-info-soft { background: rgba(59, 130, 246, 0.1); }
-    .plate-badge { display: inline-block; padding: 10px 30px; background: #fff; color: #333; border: 3px solid #000; border-radius: 8px; font-weight: 900; font-size: 1.2rem; letter-spacing: 2px; font-family: 'Courier New', Courier, monospace; box-shadow: 0 4px 15px rgba(0,0,0,0.3); }
+    .bg-success-soft { background: rgba(45,196,175, 0.1); }
+    .bg-info-soft { background: rgba(45,196,175, 0.1); }
+    .plate-badge { display: inline-block; padding: 10px 30px; background: #fff; color: #202D44; border: 3px solid #0D1B34; border-radius: 8px; font-weight: 900; font-size: 1.2rem; letter-spacing: 2px; font-family: 'Courier New', Courier, monospace; box-shadow: 0 4px 15px rgba(0,0,0,0.3); }
 </style>
 @endpush
 
@@ -154,8 +154,8 @@
                 text: "Verify this vehicle plate for ₦200.00?",
                 icon: 'question',
                 showCancelButton: true,
-                confirmButtonColor: '#10b981',
-                background: '#0a0a0f',
+                confirmButtonColor: '#2DC4AF',
+                background: '#0D1B34',
                 color: '#fff'
             }).then((result) => {
                 if (result.isConfirmed) {
@@ -176,14 +176,14 @@
                                 $('#res-message').text(response.message);
 
                                 $('#resultArea').fadeIn();
-                                Swal.fire({ title: 'Success!', text: response.message, icon: 'success', background: '#0a0a0f', color: '#fff' });
+                                Swal.fire({ title: 'Success!', text: response.message, icon: 'success', background: '#0D1B34', color: '#fff' });
                             } else {
-                                Swal.fire({ title: 'Search Failed', text: response.message, icon: 'error', background: '#0a0a0f', color: '#fff' });
+                                Swal.fire({ title: 'Search Failed', text: response.message, icon: 'error', background: '#0D1B34', color: '#fff' });
                                 btn.prop('disabled', false).html(originalHtml);
                             }
                         },
                         error: function() {
-                            Swal.fire({ title: 'Error', text: 'IdentityPay server error.', icon: 'error', background: '#0a0a0f', color: '#fff' });
+                            Swal.fire({ title: 'Error', text: 'IdentityPay server error.', icon: 'error', background: '#0D1B34', color: '#fff' });
                             btn.prop('disabled', false).html(originalHtml);
                         }
                     });

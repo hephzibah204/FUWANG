@@ -349,7 +349,7 @@
                     @endif
                 </div>
 
-                <div class="p-3 rounded text-center" style="background: rgba(59, 130, 246, 0.05); border: 1px solid rgba(59, 130, 246, 0.15);">
+                <div class="p-3 rounded text-center" style="background: rgba(45,196,175, 0.05); border: 1px solid rgba(45,196,175, 0.15);">
                     <div class="small fw-bold text-white mb-1"><i class="fa-solid fa-headset me-1 text-primary"></i> Need Help with a Bill?</div>
                     <div class="text-muted x-small mb-2">Our support team is online 24/7 to resolve tokens and re-queries.</div>
                     <a href="{{ Route::has('tickets.create') ? route('tickets.create') : (Route::has('tickets.index') ? route('tickets.index') : '#') }}" class="btn btn-outline btn-sm w-100 py-1">
@@ -364,7 +364,7 @@
 
 @push('styles')
 <style>
-    .vtu-hub-bg { background: rgba(59, 130, 246, 0.12); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.22); }
+    .vtu-hub-bg { background: rgba(45,196,175, 0.12); color: #0E7C66; border: 1px solid rgba(45,196,175, 0.22); }
     
     /* Hero Card */
     .vtu-hero-card {
@@ -381,7 +381,7 @@
     }
     .vtu-live-badge {
         font-size: 0.75rem;
-        color: #34d399;
+        color: #2DC4AF;
         display: inline-flex;
         align-items: center;
         gap: 6px;
@@ -391,8 +391,8 @@
         width: 8px;
         height: 8px;
         border-radius: 50%;
-        background-color: #10b981;
-        box-shadow: 0 0 8px rgba(16, 185, 129, 0.8);
+        background-color: #2DC4AF;
+        box-shadow: 0 0 8px rgba(45,196,175, 0.8);
         display: inline-block;
     }
     
@@ -443,7 +443,7 @@
     }
     .vtu-service-item:hover {
         background: rgba(255, 255, 255, 0.06);
-        border-color: rgba(59, 130, 246, 0.4);
+        border-color: rgba(45,196,175, 0.4);
         transform: translateY(-2px);
     }
     .vtu-service-icon {
@@ -456,14 +456,14 @@
         font-size: 1.25rem;
         flex-shrink: 0;
     }
-    .icon-airtime { background: rgba(239, 68, 68, 0.12); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.2); }
-    .icon-data { background: rgba(245, 158, 11, 0.12); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.2); }
-    .icon-cable { background: rgba(168, 85, 247, 0.12); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.2); }
-    .icon-elec { background: rgba(16, 185, 129, 0.12); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.2); }
-    .icon-sms { background: rgba(59, 130, 246, 0.12); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.2); }
-    .icon-print { background: rgba(236, 72, 153, 0.12); color: #f472b6; border: 1px solid rgba(236, 72, 153, 0.2); }
-    .icon-cash { background: rgba(14, 165, 233, 0.12); color: #38bdf8; border: 1px solid rgba(14, 165, 233, 0.2); }
-    .icon-bet { background: rgba(132, 204, 22, 0.12); color: #a3e635; border: 1px solid rgba(132, 204, 22, 0.2); }
+    .icon-airtime { background: rgba(239, 68, 68, 0.12); color: #B42318; border: 1px solid rgba(239, 68, 68, 0.2); }
+    .icon-data { background: rgba(245, 158, 11, 0.12); color: #E8B74C; border: 1px solid rgba(245, 158, 11, 0.2); }
+    .icon-cable { background: rgba(168, 85, 247, 0.12); color: #0E7C66; border: 1px solid rgba(168, 85, 247, 0.2); }
+    .icon-elec { background: rgba(45,196,175, 0.12); color: #2DC4AF; border: 1px solid rgba(45,196,175, 0.2); }
+    .icon-sms { background: rgba(45,196,175, 0.12); color: #0E7C66; border: 1px solid rgba(45,196,175, 0.2); }
+    .icon-print { background: rgba(236, 72, 153, 0.12); color: #0E7C66; border: 1px solid rgba(236, 72, 153, 0.2); }
+    .icon-cash { background: rgba(14, 165, 233, 0.12); color: #0E7C66; border: 1px solid rgba(14, 165, 233, 0.2); }
+    .icon-bet { background: rgba(132, 204, 22, 0.12); color: #2DC4AF; border: 1px solid rgba(132, 204, 22, 0.2); }
 
     .vtu-service-content {
         flex-grow: 1;
@@ -513,7 +513,7 @@
     }
     .vtu-edu-card:hover {
         background: rgba(255, 255, 255, 0.05);
-        border-color: rgba(59, 130, 246, 0.3);
+        border-color: rgba(45,196,175, 0.3);
         transform: translateY(-2px);
     }
     .edu-img {

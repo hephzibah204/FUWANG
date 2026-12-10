@@ -74,7 +74,7 @@
                                                 @foreach($providerTypes as $t)
                                                     <tr>
                                                         <td class="align-middle fw-bold text-white">{{ $serviceNames[$type] ?? strtoupper(str_replace('_', ' ', $type)) }}</td>
-                                                        <td class="align-middle text-muted small"><span class="badge" style="background: rgba(59, 130, 246, 0.15); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.25); border-radius: 9999px; padding: 2px 8px; font-weight: 600;">{{ $bandLabel }}</span></td>
+                                                        <td class="align-middle text-muted small"><span class="badge" style="background: rgba(45,196,175, 0.15); color: #0E7C66; border: 1px solid rgba(45,196,175, 0.25); border-radius: 9999px; padding: 2px 8px; font-weight: 600;">{{ $bandLabel }}</span></td>
                                                         <td class="align-middle text-muted small">{{ $t->label }}</td>
                                                         <td class="align-middle text-end pe-4 fw-bold text-primary">
                                                             ₦{{ number_format((float) $t->price, 2) }}
@@ -84,7 +84,7 @@
                                             @else
                                                 <tr>
                                                     <td class="align-middle fw-bold text-white">{{ $serviceNames[$type] ?? strtoupper(str_replace('_', ' ', $type)) }}</td>
-                                                    <td class="align-middle text-muted small"><span class="badge" style="background: rgba(59, 130, 246, 0.15); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.25); border-radius: 9999px; padding: 2px 8px; font-weight: 600;">{{ $bandLabel }}</span></td>
+                                                    <td class="align-middle text-muted small"><span class="badge" style="background: rgba(45,196,175, 0.15); color: #0E7C66; border: 1px solid rgba(45,196,175, 0.25); border-radius: 9999px; padding: 2px 8px; font-weight: 600;">{{ $bandLabel }}</span></td>
                                                     <td class="align-middle text-muted small">Standard</td>
                                                     <td class="align-middle text-end pe-4 fw-bold text-primary">
                                                         ₦{{ number_format((float) $provider->price, 2) }}
@@ -113,14 +113,14 @@
                             @if(!$customPrices->has('nin') && isset($legacyPrices->nin_by_nin_price))
                                 <tr>
                                     <td class="align-middle fw-bold text-white">NIN Verification (Legacy)</td>
-                                    <td class="align-middle text-muted small"><span class="badge" style="background: rgba(59, 130, 246, 0.15); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.25); border-radius: 9999px; padding: 2px 8px; font-weight: 600;">Band 1</span></td>
+                                    <td class="align-middle text-muted small"><span class="badge" style="background: rgba(45,196,175, 0.15); color: #0E7C66; border: 1px solid rgba(45,196,175, 0.25); border-radius: 9999px; padding: 2px 8px; font-weight: 600;">Band 1</span></td>
                                     <td class="align-middle text-end pe-4 fw-bold">₦{{ number_format($legacyPrices->nin_by_nin_price, 2) }}</td>
                                 </tr>
                             @endif
                             @if(!$customPrices->has('bvn') && isset($legacyPrices->bvn_by_bvn))
                                 <tr>
                                     <td class="align-middle fw-bold text-white">BVN Verification (Legacy)</td>
-                                    <td class="align-middle text-muted small"><span class="badge" style="background: rgba(59, 130, 246, 0.15); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.25); border-radius: 9999px; padding: 2px 8px; font-weight: 600;">Band 1</span></td>
+                                    <td class="align-middle text-muted small"><span class="badge" style="background: rgba(45,196,175, 0.15); color: #0E7C66; border: 1px solid rgba(45,196,175, 0.25); border-radius: 9999px; padding: 2px 8px; font-weight: 600;">Band 1</span></td>
                                     <td class="align-middle text-end pe-4 fw-bold">₦{{ number_format($legacyPrices->bvn_by_bvn, 2) }}</td>
                                 </tr>
                             @endif
