@@ -13,6 +13,7 @@
         $assetPrefix = rtrim(preg_replace('#/index\.php$#', '', request()->getBaseUrl()), '/');
     @endphp
     <link rel="stylesheet" href="{{ $assetPrefix . '/assets/nexus/css/nexus.css' }}">
+    <link rel="stylesheet" href="{{ asset('assets/nexus/css/fuwa-desk.css?v=' . @filemtime(public_path('assets/nexus/css/fuwa-desk.css'))) }}">
     
     @vite(['resources/js/vendor.js', 'resources/js/layout.js'])
     

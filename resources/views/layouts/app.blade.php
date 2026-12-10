@@ -65,6 +65,7 @@
     <!-- Fuwa.NG Styles -->
     <link rel="stylesheet" href="{{ asset('assets/nexus/css/nexus.css?v=' . @filemtime(public_path('assets/nexus/css/nexus.css')) ) }}">
     <link rel="stylesheet" href="{{ asset('assets/nexus/css/payment-modal.css?v=' . @filemtime(public_path('assets/nexus/css/payment-modal.css')) ) }}">
+    <link rel="stylesheet" href="{{ asset('assets/nexus/css/fuwa-desk.css?v=' . @filemtime(public_path('assets/nexus/css/fuwa-desk.css'))) }}">
     <!-- Payment Gateway Scripts -->
     <script src="https://js.paystack.co/v1/inline.js" defer></script>
     <script src="https://checkout.flutterwave.com/v3.js" defer></script>
