@@ -135,7 +135,7 @@
                 <td class="body-cell">
                     <div class="photo-box">
                         @if($agent->picture_local_path)
-                            <img src="{{ $agent->picture_local_path }}" class="photo-img" alt="Photo">
+                            <img alt="" src="{{ $agent->picture_local_path }}" class="photo-img" alt="Photo">
                         @else
                             <div style="padding-top: 40px; color: #94a3b8; font-size: 10px;">PASSPORT</div>
                         @endif

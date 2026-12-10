@@ -314,9 +314,9 @@
                 $dob = date('d M Y', strtotime($dob));
             }
         } catch (\Exception $e) {}
-        $dobFormatted = strtoupper($dob ?: '—');
+        $dobFormatted = strtoupper($dob ?: ', ');
 
-        $gender = strtoupper(substr($result->response_data['gender'] ?? '—', 0, 1));
+        $gender = strtoupper(substr($result->response_data['gender'] ?? ', ', 0, 1));
 
         $issueDate = optional($result->created_at)->format('d M Y') ?? date('d M Y');
 

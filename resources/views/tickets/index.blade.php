@@ -6,12 +6,12 @@
 <div class="dashboard-wrapper fade-in">
     <div class="row mb-4 align-items-center">
         <div class="col-md-8">
-            <h1 class="h3 font-weight-bold mb-1">Support Center</h1>
+            <h1 class="h3 fw-bold mb-1">Support Center</h1>
             <p class="text-white-50">View and manage your support tickets.</p>
         </div>
         <div class="col-md-4 text-md-right mt-3 mt-md-0">
             <a href="{{ route('tickets.create') }}" class="btn btn-primary">
-                <i class="fa-solid fa-plus mr-2"></i> Open New Ticket
+                <i class="fa-solid fa-plus me-2"></i> Open New Ticket
             </a>
         </div>
     </div>
@@ -32,17 +32,17 @@
             <table class="table table-dark table-hover mb-0 nexus-table">
                 <thead>
                     <tr>
-                        <th class="border-top-0 border-bottom-0 text-white-50 font-weight-600 pl-4 py-3">Ticket ID</th>
+                        <th class="border-top-0 border-bottom-0 text-white-50 font-weight-600 ps-4 py-3">Ticket ID</th>
                         <th class="border-top-0 border-bottom-0 text-white-50 font-weight-600 py-3">Subject</th>
                         <th class="border-top-0 border-bottom-0 text-white-50 font-weight-600 py-3">Status</th>
                         <th class="border-top-0 border-bottom-0 text-white-50 font-weight-600 py-3">Last Updated</th>
-                        <th class="border-top-0 border-bottom-0 text-white-50 font-weight-600 pr-4 py-3 text-right">Action</th>
+                        <th class="border-top-0 border-bottom-0 text-white-50 font-weight-600 pe-4 py-3 text-end">Action</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse($tickets as $ticket)
                         <tr>
-                            <td class="pl-4 align-middle font-weight-bold text-white">#TKT-{{ str_pad($ticket->id, 5, '0', STR_PAD_LEFT) }}</td>
+                            <td class="ps-4 align-middle fw-bold text-white">#TKT-{{ str_pad($ticket->id, 5, '0', STR_PAD_LEFT) }}</td>
                             <td class="align-middle">{{ Str::limit($ticket->subject, 40) }}</td>
                             <td class="align-middle">
                                 @if($ticket->status == 'open')
@@ -54,7 +54,7 @@
                                 @endif
                             </td>
                             <td class="align-middle text-white-50 small">{{ $ticket->updated_at->diffForHumans() }}</td>
-                            <td class="pr-4 align-middle text-right">
+                            <td class="pe-4 align-middle text-end">
                                 <a href="{{ route('tickets.show', $ticket->id) }}" class="btn btn-sm btn-outline-light">View</a>
                             </td>
                         </tr>

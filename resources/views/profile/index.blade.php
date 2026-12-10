@@ -14,12 +14,12 @@
 
         @if(session('success'))
             <div class="alert alert-success rounded-4 mb-4">
-                <i class="fa fa-check-circle mr-2"></i>{{ session('success') }}
+                <i class="fa fa-check-circle me-2"></i>{{ session('success') }}
             </div>
         @endif
         @if(session('error'))
             <div class="alert alert-danger rounded-4 mb-4">
-                <i class="fa fa-circle-exclamation mr-2"></i>{{ session('error') }}
+                <i class="fa fa-circle-exclamation me-2"></i>{{ session('error') }}
             </div>
         @endif
 
@@ -33,13 +33,13 @@
                     <div class="position-relative d-inline-block mx-auto mb-3">
                         <div id="avatarContainer" class="avatar-frame shadow-lg rounded-circle overflow-hidden d-flex align-items-center justify-content-center" style="width: 110px; height: 110px; border: 3px solid var(--clr-primary); background: linear-gradient(135deg, var(--clr-primary), var(--clr-primary-hover));">
                             @if($user->avatar_url)
-                                <img src="{{ $user->avatar_url }}" alt="{{ $user->fullname ?? $user->username }}" id="avatarPreview" class="w-100 h-100 rounded-circle" style="object-fit: cover;">
-                                <div id="avatarFallback" class="text-white font-weight-bold d-none" style="font-size: 2.5rem;">
+                                <img alt="" src="{{ $user->avatar_url }}" alt="{{ $user->fullname ?? $user->username }}" id="avatarPreview" class="w-100 h-100 rounded-circle" style="object-fit: cover;">
+                                <div id="avatarFallback" class="text-white fw-bold d-none" style="font-size: 2.5rem;">
                                     {{ strtoupper(substr($user->fullname ?: ($user->username ?: 'U'), 0, 1)) }}
                                 </div>
                             @else
                                 <img src="" alt="Avatar Preview" id="avatarPreview" class="w-100 h-100 rounded-circle d-none" style="object-fit: cover;">
-                                <div id="avatarFallback" class="text-white font-weight-bold" style="font-size: 2.5rem;">
+                                <div id="avatarFallback" class="text-white fw-bold" style="font-size: 2.5rem;">
                                     {{ strtoupper(substr($user->fullname ?: ($user->username ?: 'U'), 0, 1)) }}
                                 </div>
                             @endif
@@ -55,11 +55,11 @@
                     <input type="file" id="avatarInput" name="avatar" accept="image/png,image/jpeg,image/jpg,image/webp" class="d-none">
 
                     <div class="d-flex align-items-center justify-content-center gap-2 mb-2" style="gap: 10px;">
-                        <button type="button" class="btn btn-xs btn-outline-light rounded-pill px-3 py-1 font-weight-bold" onclick="document.getElementById('avatarInput').click();">
-                            <i class="fa-solid fa-cloud-arrow-up mr-1"></i> Upload Photo
+                        <button type="button" class="btn btn-xs btn-outline-light rounded-pill px-3 py-1 fw-bold" onclick="document.getElementById('avatarInput').click();">
+                            <i class="fa-solid fa-cloud-arrow-up me-1"></i> Upload Photo
                         </button>
-                        <button type="button" id="removeAvatarBtn" class="btn btn-xs btn-outline-danger rounded-pill px-3 py-1 font-weight-bold {{ $user->avatar ? '' : 'd-none' }}" onclick="removeCustomAvatar();">
-                            <i class="fa-solid fa-trash-can mr-1"></i> Remove
+                        <button type="button" id="removeAvatarBtn" class="btn btn-xs btn-outline-danger rounded-pill px-3 py-1 fw-bold {{ $user->avatar ? '' : 'd-none' }}" onclick="removeCustomAvatar();">
+                            <i class="fa-solid fa-trash-can me-1"></i> Remove
                         </button>
                     </div>
                     <small class="text-muted d-block" style="font-size: 0.75rem;">JPG, PNG, or WEBP up to 2MB</small>
@@ -69,7 +69,7 @@
                 </div>
 
                 <div class="card-body p-4">
-                    <h5 class="fw-bold mb-3"><i class="fa-solid fa-user-pen mr-2 text-primary"></i>Personal Information</h5>
+                    <h5 class="fw-bold mb-3"><i class="fa-solid fa-user-pen me-2 text-primary"></i>Personal Information</h5>
 
                     <div class="row">
                         <div class="col-md-6 form-group mb-3">
@@ -100,7 +100,7 @@
                         <div class="col-md-6 form-group mb-3">
                             <label class="form-label text-muted small fw-bold mb-1">
                                 Email Address 
-                                <span class="badge badge-success ml-2 py-0.5 px-2" style="font-size: 0.65rem;"><i class="fa-solid fa-check-circle mr-1"></i>Verified</span>
+                                <span class="badge badge-success ms-2 py-0.5 px-2" style="font-size: 0.65rem;"><i class="fa-solid fa-check-circle me-1"></i>Verified</span>
                             </label>
                             <div class="input-group">
                                 <div class="input-group-prepend">
@@ -116,10 +116,10 @@
                                 <div class="input-group-prepend">
                                     <span class="input-group-text bg-transparent border-right-0 text-muted"><i class="fa-solid fa-hashtag"></i></span>
                                 </div>
-                                <input type="text" id="refCodeInput" class="form-control font-weight-bold border-left-0 border-right-0" value="{{ $user->referral_id ?? 'N/A' }}" readonly>
+                                <input type="text" id="refCodeInput" class="form-control fw-bold border-left-0 border-right-0" value="{{ $user->referral_id ?? 'N/A' }}" readonly>
                                 <div class="input-group-append">
                                     <button type="button" class="btn btn-outline-primary" onclick="copyReferralCode()" title="Copy referral code">
-                                        <i class="fa-regular fa-copy mr-1"></i> Copy Code
+                                        <i class="fa-regular fa-copy me-1"></i> Copy Code
                                     </button>
                                 </div>
                             </div>
@@ -127,8 +127,8 @@
                     </div>
 
                     <div class="d-flex justify-content-end">
-                        <button type="submit" id="saveProfileBtn" class="btn btn-primary rounded-pill px-4 font-weight-bold shadow-sm">
-                            <i class="fa-solid fa-floppy-disk mr-1"></i> Save Profile Changes
+                        <button type="submit" id="saveProfileBtn" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm">
+                            <i class="fa-solid fa-floppy-disk me-1"></i> Save Profile Changes
                         </button>
                     </div>
                 </div>
@@ -137,33 +137,33 @@
 
         <x-nexus.kyc-tier-callout :kyc="$kycSummary" />
 
-        <h5 class="mb-3 font-weight-bold"><i class="fa-solid fa-shield-halved mr-2 text-primary"></i>Security & Credentials</h5>
+        <h5 class="mb-3 fw-bold"><i class="fa-solid fa-shield-halved me-2 text-primary"></i>Security & Credentials</h5>
         <div class="list-group shadow-sm rounded-4 border-0 mb-4 overflow-hidden">
             <button type="button" onclick="changePassword()" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-3 px-4" style="background: var(--clr-bg-card); border-color: var(--border-glass); color: inherit;">
-                <span class="d-flex align-items-center"><i class="fa fa-lock mr-3 text-warning"></i> <span>Change Account Password</span></span>
+                <span class="d-flex align-items-center"><i class="fa fa-lock me-3 text-warning"></i> <span>Change Account Password</span></span>
                 <i class="fa fa-chevron-right text-muted small"></i>
             </button>
             <button type="button" onclick="changePin()" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-3 px-4" style="background: var(--clr-bg-card); border-color: var(--border-glass); color: inherit;">
-                <span class="d-flex align-items-center"><i class="fa fa-key mr-3 text-info"></i> <span>Change Transaction PIN</span></span>
+                <span class="d-flex align-items-center"><i class="fa fa-key me-3 text-info"></i> <span>Change Transaction PIN</span></span>
                 <i class="fa fa-chevron-right text-muted small"></i>
             </button>
             
             <div class="list-group-item py-3 px-4" style="background: var(--clr-bg-card); border-color: var(--border-glass); color: inherit;">
                 <div class="d-flex justify-content-between align-items-center mb-1">
-                    <span class="d-flex align-items-center font-weight-bold"><i class="fa fa-shield-halved mr-3 text-success"></i> Two-Factor Auth (2FA)</span>
+                    <span class="d-flex align-items-center fw-bold"><i class="fa fa-shield-halved me-3 text-success"></i> Two-Factor Auth (2FA)</span>
                     <div class="custom-control custom-switch">
                         <input type="checkbox" class="custom-control-input" id="2faToggle" {{ $user->google2fa_secret ? 'checked' : '' }}>
                         <label class="custom-control-label" for="2faToggle"></label>
                     </div>
                 </div>
-                <p class="small text-muted mb-0 ml-4">Use Google Authenticator or Authy to add an extra layer of biometric/time-based security.</p>
+                <p class="small text-muted mb-0 ms-4">Use Google Authenticator or Authy to add an extra layer of biometric/time-based security.</p>
             </div>
         </div>
 
         <form action="{{ route('logout') }}" method="POST" class="mt-4 mb-5">
             @csrf
             <button type="submit" class="logout-btn-pill">
-                <i class="fa-solid fa-arrow-right-from-bracket mr-2"></i> End Session & Log Out
+                <i class="fa-solid fa-arrow-right-from-bracket me-2"></i> End Session & Log Out
             </button>
         </form>
     </div>
@@ -255,7 +255,7 @@ if (profileForm) {
         const submitBtn = document.getElementById('saveProfileBtn');
         const origText = submitBtn.innerHTML;
         submitBtn.disabled = true;
-        submitBtn.innerHTML = '<i class="fa fa-spinner fa-spin mr-1"></i> Saving...';
+        submitBtn.innerHTML = '<i class="fa fa-spinner fa-spin me-1"></i> Saving...';
 
         const formData = new FormData(profileForm);
 
@@ -426,7 +426,7 @@ if (toggle2fa) {
                         <div class="p-2 rounded bg-dark border border-secondary mb-3">
                             <code class="text-warning" style="font-size: 1.1rem; letter-spacing: 2px;">{{ $google2fa_secret }}</code>
                         </div>
-                        <input type="text" id="otp_code" class="form-control text-center font-weight-bold" maxlength="6" placeholder="Enter 6-digit code" style="font-size: 1.25rem;">
+                        <input type="text" id="otp_code" class="form-control text-center fw-bold" maxlength="6" placeholder="Enter 6-digit code" style="font-size: 1.25rem;">
                         <input type="password" id="otp_password" class="form-control text-center mt-2" placeholder="Current password" autocomplete="current-password">
                     </div>
                 `,

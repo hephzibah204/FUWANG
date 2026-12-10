@@ -344,9 +344,9 @@
                             </td>
                             <td class="py-3" style="max-width: 280px;">
                                 @if($site)
-                                    <div><i class="fa fa-globe text-primary mr-1"></i> <a href="{{ str_starts_with($site, 'http') ? $site : 'https://' . $site }}" target="_blank" class="text-info font-weight-bold">{{ $site }}</a></div>
+                                    <div><i class="fa fa-globe text-primary mr-1"></i> <a href="{{ str_starts_with($site, 'http') ? $site : 'https://' . $site }}" target="_blank" rel="noopener" class="text-info font-weight-bold">{{ $site }}</a></div>
                                 @else
-                                    <span class="text-white-50">—</span>
+                                    <span class="text-white-50">, </span>
                                 @endif
 
                                 @if($purpose)
@@ -532,7 +532,7 @@
                                                     <span class="text-white-50">Registered Website / App:</span>
                                                     @if($site)
                                                         <div class="mt-1">
-                                                            <a href="{{ str_starts_with($site, 'http') ? $site : 'https://' . $site }}" target="_blank" class="text-info font-weight-bold">
+                                                            <a href="{{ str_starts_with($site, 'http') ? $site : 'https://' . $site }}" target="_blank" rel="noopener" class="text-info font-weight-bold">
                                                                 <i class="fa fa-globe mr-1"></i>{{ $site }} <i class="fa fa-external-link small ml-1"></i>
                                                             </a>
                                                         </div>
@@ -815,7 +815,7 @@
                             <td class="py-3 text-break">{{ $site->site ?: 'Unknown' }}</td>
                             <td class="py-3">{{ $site->total_users }}</td>
                             <td class="py-3">{{ number_format($site->total_requests) }}</td>
-                            <td class="py-3 text-white-50">{{ $site->last_seen ? \Illuminate\Support\Carbon::parse($site->last_seen)->diffForHumans() : '—' }}</td>
+                            <td class="py-3 text-white-50">{{ $site->last_seen ? \Illuminate\Support\Carbon::parse($site->last_seen)->diffForHumans() : ', ' }}</td>
                         </tr>
                     @empty
                         <tr><td colspan="4" class="text-center py-4 text-white-50">No API traffic logged yet.</td></tr>
@@ -845,7 +845,7 @@
             <tbody>
             @forelse($recentUsage as $log)
                 <tr class="border-bottom border-white-10">
-                    <td class="py-3 text-white-50">{{ optional($log->requested_at)->diffForHumans() ?: '—' }}</td>
+                    <td class="py-3 text-white-50">{{ optional($log->requested_at)->diffForHumans() ?: ', ' }}</td>
                     <td class="py-3">
                         <div>{{ optional($log->user)->email ?: 'Unknown' }}</div>
                         <div class="text-white-50">{{ optional($log->user)->fullname ?: '' }}</div>
@@ -854,9 +854,9 @@
                         <div class="fw-bold">{{ $log->endpoint_slug ?: 'unmatched' }}</div>
                         <div class="text-white-50">{{ $log->method }} {{ $log->path }}</div>
                     </td>
-                    <td class="py-3 text-white-50">{{ optional($log->token)->name ?: '—' }} @if(optional($log->token)->last_four) ••••{{ $log->token->last_four }} @endif</td>
-                    <td class="py-3"><span class="badge badge-{{ (int) $log->status_code < 400 ? 'success' : 'danger' }}">{{ $log->status_code ?: '—' }}</span></td>
-                    <td class="py-3 text-break text-white-50">{{ $log->origin_host ?: $log->referer_host ?: $log->declared_website ?: '—' }}</td>
+                    <td class="py-3 text-white-50">{{ optional($log->token)->name ?: ', ' }} @if(optional($log->token)->last_four) ••••{{ $log->token->last_four }} @endif</td>
+                    <td class="py-3"><span class="badge badge-{{ (int) $log->status_code < 400 ? 'success' : 'danger' }}">{{ $log->status_code ?: ', ' }}</span></td>
+                    <td class="py-3 text-break text-white-50">{{ $log->origin_host ?: $log->referer_host ?: $log->declared_website ?: ', ' }}</td>
                 </tr>
             @empty
                 <tr><td colspan="6" class="text-center py-4 text-white-50">No recent usage yet.</td></tr>

@@ -56,7 +56,7 @@
                             <span class="badge badge-pill {{ $badge }} uppercase">{{ strtoupper($lot->status) }}</span>
                         </td>
                         <td class="text-white-50 small">
-                            {{ $lot->end_at ? $lot->end_at->format('M d, H:i') : '—' }}
+                            {{ $lot->end_at ? $lot->end_at->format('M d, H:i') : ', ' }}
                         </td>
                         <td class="text-right">
                             @if(!$lot->trashed())

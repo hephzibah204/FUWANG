@@ -46,11 +46,11 @@
                                     $attachmentUrl = route('agent.media', ['path' => $reply->attachment_path]);
                                 @endphp
                                 @if(Str::endsWith(strtolower($reply->attachment_path), ['.png', '.jpg', '.jpeg', '.webp']))
-                                    <a href="{{ $attachmentUrl }}" target="_blank">
+                                    <a href="{{ $attachmentUrl }}" target="_blank" rel="noopener">
                                         <img src="{{ $attachmentUrl }}" alt="Screenshot Proof" class="img-thumbnail bg-dark border-secondary rounded-3" style="max-height: 180px;">
                                     </a>
                                 @else
-                                    <a href="{{ $attachmentUrl }}" target="_blank" class="btn btn-sm btn-outline-info rounded-pill">
+                                    <a href="{{ $attachmentUrl }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-info rounded-pill">
                                         <i class="fa-solid fa-file-download me-1"></i>View Attachment
                                     </a>
                                 @endif

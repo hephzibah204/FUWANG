@@ -175,7 +175,7 @@
                                         </div>
                                         <div class="hm-slip-details">
                                             <strong id="slipName">ADEBAYO OLUMIDE IBRAHIM</strong>
-                                            <div>National Identification: <span id="slipNin" class="font-weight-bold">5492 ••• ••47</span></div>
+                                            <div>National Identification: <span id="slipNin" class="fw-bold">5492 ••• ••47</span></div>
                                             <div class="text-muted" style="font-size: 0.625rem;">NIMC Gateway Validated • Digital Watermark Embedded</div>
                                         </div>
                                         <div class="hm-slip-qr" aria-hidden="true">
@@ -197,7 +197,7 @@
     <section class="hm-section" aria-labelledby="logisticsCalcTitle">
         <div class="container">
             <div class="hm-section-head">
-                <h2 class="hm-section-h2" id="logisticsCalcTitle">Calculate shipping rates instantly</h2>
+                <h2 class="hm-section-h2" id="logisticsCalcTitle">Calculate shipping rates</h2>
                 <p class="hm-section-p">Transparent door-to-door freight pricing with real-time waypoint tracking across Nigeria.</p>
             </div>
 

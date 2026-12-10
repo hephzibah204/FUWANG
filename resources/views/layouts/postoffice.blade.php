@@ -264,14 +264,14 @@
     @endphp
 
     <nav class="navbar navbar-expand-lg navbar-po">
-        <a class="navbar-brand font-weight-bold d-flex align-items-center" href="{{ route('logistics.home') }}">
-            <div class="rounded-lg d-flex align-items-center justify-content-center mr-2" style="width: 35px; height: 35px; background: var(--po-primary);">
+        <a class="navbar-brand fw-bold d-flex align-items-center" href="{{ route('logistics.home') }}">
+            <div class="rounded-lg d-flex align-items-center justify-content-center me-2" style="width: 35px; height: 35px; background: var(--po-primary);">
                 <i class="fa fa-box-open text-dark"></i>
             </div>
             <span class="text-white">Fuwa<span style="color:var(--po-primary)">Post</span></span>
         </a>
 
-        <button class="navbar-toggler text-white" type="button" data-toggle="collapse" data-target="#poNav" aria-controls="poNav" aria-expanded="false" aria-label="Toggle navigation">
+        <button class="navbar-toggler text-white" type="button" data-bs-toggle="collapse" data-bs-target="#poNav" aria-controls="poNav" aria-expanded="false" aria-label="Toggle navigation">
             <i class="fa fa-bars"></i>
         </button>
 
@@ -284,25 +284,25 @@
 
             <div class="d-flex align-items-center">
                 @guest
-                    <a href="{{ route('logistics.login') }}" class="text-white-50 mr-3 text-decoration-none small">Login</a>
+                    <a href="{{ route('logistics.login') }}" class="text-white-50 me-3 text-decoration-none small">Login</a>
                     <a href="{{ route('logistics.register') }}" class="btn btn-po-primary btn-sm px-4">Create Account</a>
                 @else
                     <div class="dropdown">
-                        <a href="#" class="d-flex align-items-center text-white text-decoration-none dropdown-toggle" data-toggle="dropdown">
-                            <div class="mr-2 text-right d-none d-md-block">
+                        <a href="#" class="d-flex align-items-center text-white text-decoration-none dropdown-toggle" data-bs-toggle="dropdown">
+                            <div class="me-2 text-end d-none d-md-block">
                                 <small class="d-block text-white-50">Wallet Balance</small>
-                                <span class="font-weight-bold" style="color:var(--po-primary)">₦{{ number_format((float) (auth()->user()->balance?->user_balance ?? 0), 2) }}</span>
+                                <span class="fw-bold" style="color:var(--po-primary)">₦{{ number_format((float) (auth()->user()->balance?->user_balance ?? 0), 2) }}</span>
                             </div>
                             <div class="rounded-circle bg-secondary d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
                                 <i class="fa fa-user"></i>
                             </div>
                         </a>
                         <div class="dropdown-menu dropdown-menu-right bg-dark border-glass shadow-lg">
-                            <a class="dropdown-item text-white" href="{{ $logisticsDashboardUrl }}"><i class="fa fa-th-large mr-2"></i> Dashboard</a>
+                            <a class="dropdown-item text-white" href="{{ $logisticsDashboardUrl }}"><i class="fa fa-th-large me-2"></i> Dashboard</a>
                             <div class="dropdown-divider border-white-10"></div>
                             <form action="{{ route('logout') }}" method="POST">
                                 @csrf
-                                <button class="dropdown-item text-danger"><i class="fa fa-power-off mr-2"></i> Logout</button>
+                                <button class="dropdown-item text-danger"><i class="fa fa-power-off me-2"></i> Logout</button>
                             </form>
                         </div>
                     </div>
@@ -314,7 +314,7 @@
     @auth
         <aside class="po-sidebar">
             <div class="mb-4">
-                <small class="text-white-50 text-uppercase tracking-wider font-weight-bold" style="font-size: 0.7rem;">Main Menu</small>
+                <small class="text-white-50 text-uppercase tracking-wider fw-bold" style="font-size: 0.7rem;">Main Menu</small>
             </div>
             <a href="{{ $logisticsDashboardUrl }}" class="po-menu-item {{ request()->routeIs('services.user.logistics.dashboard') || request()->routeIs('user.logistics.dashboard') ? 'active' : '' }}">
                 <i class="fa fa-th-large"></i> Overview
@@ -329,7 +329,7 @@
                 <i class="fa fa-address-book"></i> Address Book
             </a>
             <div class="mt-5 mb-4">
-                <small class="text-white-50 text-uppercase tracking-wider font-weight-bold" style="font-size: 0.7rem;">Support</small>
+                <small class="text-white-50 text-uppercase tracking-wider fw-bold" style="font-size: 0.7rem;">Support</small>
             </div>
             <a href="{{ $helpCenterUrl }}" class="po-menu-item">
                 <i class="fa fa-headset"></i> Help Center

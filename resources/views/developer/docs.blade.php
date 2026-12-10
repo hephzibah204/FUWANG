@@ -7,15 +7,15 @@
     <div class="col-12">
         <div class="d-flex align-items-center justify-content-between">
             <div>
-                <h3 class="text-white mb-1 font-weight-bold"><i class="fa-solid fa-book text-primary mr-2"></i> {{ $docs['title'] }}</h3>
+                <h3 class="text-white mb-1 fw-bold"><i class="fa-solid fa-book text-primary me-2"></i> {{ $docs['title'] }}</h3>
                 <p class="text-white-50 mb-0">Live documentation for the currently enabled developer API endpoints.</p>
             </div>
             <div class="d-flex align-items-center" style="gap: 8px;">
-                <a href="{{ route('developer.sandbox') }}" class="btn btn-warning text-dark font-weight-bold rounded-pill px-3">
-                    <i class="fa-solid fa-flask-vial mr-1.5"></i>API Sandbox
+                <a href="{{ route('developer.sandbox') }}" class="btn btn-warning text-dark fw-bold rounded-pill px-3">
+                    <i class="fa-solid fa-flask-vial me-1.5"></i>API Sandbox
                 </a>
                 <a href="{{ route('developer.portal') }}" class="btn btn-outline-light rounded-pill px-3">
-                    <i class="fa fa-arrow-left mr-1.5"></i>Portal
+                    <i class="fa fa-arrow-left me-1.5"></i>Portal
                 </a>
             </div>
         </div>
@@ -57,7 +57,7 @@
                     <div class="d-flex align-items-center justify-content-between border-bottom border-white-10 pb-2 mb-4">
                         <h4 class="fw-bold mb-0">2. Developer Pricing & Rates</h4>
                         @if($user && $user->hasCustomApiPricing())
-                            <span class="badge badge-warning text-dark font-weight-bold px-3 py-1 rounded-pill"><i class="fa fa-gem mr-1"></i>Custom VIP Rates</span>
+                            <span class="badge badge-warning text-dark fw-bold px-3 py-1 rounded-pill"><i class="fa fa-gem me-1"></i>Custom VIP Rates</span>
                         @endif
                     </div>
                     <div class="row">
@@ -66,13 +66,13 @@
                             <div class="table-responsive">
                                 <table class="table table-borderless table-sm small text-white-50 mb-0">
                                     <tbody>
-                                        <tr><td width="200" class="text-white">NIN Verification</td><td class="text-right text-white font-weight-bold">₦{{ number_format($developerPricing['developer_api_nin_price'], 2) }}</td></tr>
-                                        <tr><td class="text-white">NIN Validation</td><td class="text-right text-white font-weight-bold">₦{{ number_format($developerPricing['developer_api_nin_validation_price'], 2) }}</td></tr>
-                                        <tr><td class="text-white">IPE Clearance</td><td class="text-right text-white font-weight-bold">₦{{ number_format($developerPricing['developer_api_ipe_clearance_price'], 2) }}</td></tr>
-                                        <tr><td class="text-white">BVN Basic</td><td class="text-right text-white font-weight-bold">₦{{ number_format($developerPricing['developer_api_bvn_basic_price'], 2) }}</td></tr>
-                                        <tr><td class="text-white">BVN Premium</td><td class="text-right text-white font-weight-bold">₦{{ number_format($developerPricing['developer_api_bvn_premium_price'], 2) }}</td></tr>
-                                        <tr><td class="text-white">CAC Verification</td><td class="text-right text-white font-weight-bold">₦{{ number_format($developerPricing['developer_api_cac_price'], 2) }}</td></tr>
-                                        <tr><td class="text-white">Driver's License</td><td class="text-right text-white font-weight-bold">₦{{ number_format($developerPricing['developer_api_drivers_license_price'], 2) }}</td></tr>
+                                        <tr><td width="200" class="text-white">NIN Verification</td><td class="text-end text-white fw-bold">₦{{ number_format($developerPricing['developer_api_nin_price'], 2) }}</td></tr>
+                                        <tr><td class="text-white">NIN Validation</td><td class="text-end text-white fw-bold">₦{{ number_format($developerPricing['developer_api_nin_validation_price'], 2) }}</td></tr>
+                                        <tr><td class="text-white">IPE Clearance</td><td class="text-end text-white fw-bold">₦{{ number_format($developerPricing['developer_api_ipe_clearance_price'], 2) }}</td></tr>
+                                        <tr><td class="text-white">BVN Basic</td><td class="text-end text-white fw-bold">₦{{ number_format($developerPricing['developer_api_bvn_basic_price'], 2) }}</td></tr>
+                                        <tr><td class="text-white">BVN Premium</td><td class="text-end text-white fw-bold">₦{{ number_format($developerPricing['developer_api_bvn_premium_price'], 2) }}</td></tr>
+                                        <tr><td class="text-white">CAC Verification</td><td class="text-end text-white fw-bold">₦{{ number_format($developerPricing['developer_api_cac_price'], 2) }}</td></tr>
+                                        <tr><td class="text-white">Driver's License</td><td class="text-end text-white fw-bold">₦{{ number_format($developerPricing['developer_api_drivers_license_price'], 2) }}</td></tr>
                                     </tbody>
                                 </table>
                             </div>
@@ -82,10 +82,10 @@
                             <div class="table-responsive">
                                 <table class="table table-borderless table-sm small text-white-50 mb-0">
                                     <tbody>
-                                        <tr><td width="200" class="text-white">Airtime Purchase</td><td class="text-right text-success font-weight-bold">{{ number_format($developerPricing['developer_api_vtu_airtime_discount'], 1) }}% Discount</td></tr>
-                                        <tr><td class="text-white">Data Bundles</td><td class="text-right text-success font-weight-bold">{{ number_format($developerPricing['developer_api_vtu_data_discount'], 1) }}% Discount</td></tr>
-                                        <tr><td class="text-white">Cable TV</td><td class="text-right text-white font-weight-bold">₦{{ number_format($developerPricing['developer_api_vtu_cable_fee'], 2) }} fee</td></tr>
-                                        <tr><td class="text-white">Electricity Bill</td><td class="text-right text-white font-weight-bold">₦{{ number_format($developerPricing['developer_api_vtu_electricity_fee'], 2) }} fee</td></tr>
+                                        <tr><td width="200" class="text-white">Airtime Purchase</td><td class="text-end text-success fw-bold">{{ number_format($developerPricing['developer_api_vtu_airtime_discount'], 1) }}% Discount</td></tr>
+                                        <tr><td class="text-white">Data Bundles</td><td class="text-end text-success fw-bold">{{ number_format($developerPricing['developer_api_vtu_data_discount'], 1) }}% Discount</td></tr>
+                                        <tr><td class="text-white">Cable TV</td><td class="text-end text-white fw-bold">₦{{ number_format($developerPricing['developer_api_vtu_cable_fee'], 2) }} fee</td></tr>
+                                        <tr><td class="text-white">Electricity Bill</td><td class="text-end text-white fw-bold">₦{{ number_format($developerPricing['developer_api_vtu_electricity_fee'], 2) }} fee</td></tr>
                                     </tbody>
                                 </table>
                             </div>
@@ -122,14 +122,14 @@
                     <div class="alert mt-4" style="background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.2);">
                         <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center">
                             <div>
-                                <i class="fa fa-info-circle text-primary mr-2"></i> Access raw specification formats for testing.
+                                <i class="fa fa-info-circle text-primary me-2"></i> Access raw specification formats for testing.
                             </div>
                             <div class="mt-2 mt-sm-0">
-                                <a href="{{ route('developer.openapi.v1') }}" target="_blank" class="btn btn-sm btn-outline-info rounded-pill px-3 mr-2">
-                                    <i class="fa-solid fa-file-code mr-1"></i> OpenAPI Spec
+                                <a href="{{ route('developer.openapi.v1') }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-info rounded-pill px-3 me-2">
+                                    <i class="fa-solid fa-file-code me-1"></i> OpenAPI Spec
                                 </a>
-                                <a href="{{ route('developer.postman.v1') }}" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill px-3">
-                                    <i class="fa-solid fa-rocket mr-1"></i> Postman Collection
+                                <a href="{{ route('developer.postman.v1') }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                                    <i class="fa-solid fa-rocket me-1"></i> Postman Collection
                                 </a>
                             </div>
                         </div>

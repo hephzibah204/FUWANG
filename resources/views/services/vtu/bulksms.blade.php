@@ -32,7 +32,7 @@
                         <label for="sender" class="font-weight-600 mb-2 text-white">Sender ID (Max 11 alphanumeric characters)</label>
                         <div class="input-wrap">
                             <i class="fa-solid fa-signature input-icon"></i>
-                            <input type="text" name="sender" id="sender" class="form-control vtu-input font-weight-bold" placeholder="e.g. FUWA, MYSHOP" maxlength="11" required value="{{ strtoupper(substr(config('app.name', 'FUWA'), 0, 11)) }}">
+                            <input type="text" name="sender" id="sender" class="form-control vtu-input fw-bold" placeholder="e.g. FUWA, MYSHOP" maxlength="11" required value="{{ strtoupper(substr(config('app.name', 'FUWA'), 0, 11)) }}">
                         </div>
                         <small class="text-muted mt-1 d-block">Your registered business name or brand identifier (1 to 11 characters, letters and numbers only).</small>
                     </div>
@@ -52,15 +52,15 @@
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <label for="message" class="font-weight-600 m-0 text-white">Message Content</label>
                             <span class="text-muted small">
-                                <span id="charCount" class="text-white font-weight-bold">0</span> characters | 
-                                <span id="pageCount" class="text-primary font-weight-bold">1</span> page(s)
+                                <span id="charCount" class="text-white fw-bold">0</span> characters | 
+                                <span id="pageCount" class="text-primary fw-bold">1</span> page(s)
                             </span>
                         </div>
                         <textarea name="message" id="message" rows="5" class="form-control vtu-input" placeholder="Type your SMS message here..." required style="resize: vertical;"></textarea>
                     </div>
 
                     <button type="submit" class="btn btn-primary btn-lg w-100 vtu-submit-btn" id="sendBtn">
-                        <i class="fa-solid fa-paper-plane mr-2"></i> Send Bulk SMS Campaign
+                        <i class="fa-solid fa-paper-plane me-2"></i> Send Bulk SMS Campaign
                     </button>
                 </form>
 
@@ -76,8 +76,8 @@
             <!-- Order Summary Card -->
             <div class="panel-card p-4 mb-4">
                 <div class="d-flex align-items-center justify-content-between mb-3">
-                    <h3 class="h6 font-weight-bold mb-0 text-white">Campaign Summary</h3>
-                    <span class="badge badge-success px-2 py-1"><i class="fa-solid fa-shield mr-1"></i> Live</span>
+                    <h3 class="h6 fw-bold mb-0 text-white">Campaign Summary</h3>
+                    <span class="badge badge-success px-2 py-1"><i class="fa-solid fa-shield me-1"></i> Live</span>
                 </div>
 
                 <div class="vtu-summary-list mb-3">
@@ -99,7 +99,7 @@
                     </div>
                     <div class="summary-divider my-2"></div>
                     <div class="summary-row summary-total">
-                        <span class="font-weight-bold text-white">Estimated Cost</span>
+                        <span class="fw-bold text-white">Estimated Cost</span>
                         <span class="font-weight-800 text-primary h5 mb-0" id="summaryTotal">₦0.00</span>
                     </div>
                 </div>
@@ -108,20 +108,20 @@
                 <div class="vtu-wallet-box p-3 rounded mb-3">
                     <div class="d-flex align-items-center justify-content-between mb-1">
                         <span class="text-muted small">Your Wallet Balance</span>
-                        <span class="font-weight-bold text-white" id="walletBalanceVal">₦{{ number_format((float) ($walletBalance ?? 0), 2) }}</span>
+                        <span class="fw-bold text-white" id="walletBalanceVal">₦{{ number_format((float) ($walletBalance ?? 0), 2) }}</span>
                     </div>
                     <div id="walletAlert" class="small mt-2" style="display:none;"></div>
                 </div>
 
                 <a href="{{ route('wallet.fund') }}" class="btn btn-outline btn-sm w-100 mb-2">
-                    <i class="fa-solid fa-wallet mr-1"></i> Fund Wallet
+                    <i class="fa-solid fa-wallet me-1"></i> Fund Wallet
                 </a>
             </div>
 
             <!-- Guidelines Card -->
             <div class="panel-card p-4 mb-4">
-                <h3 class="h6 font-weight-bold mb-2 text-white">Bulk SMS Guidelines</h3>
-                <ul class="text-muted small pl-3 mb-0" style="line-height: 1.8;">
+                <h3 class="h6 fw-bold mb-2 text-white">Bulk SMS Guidelines</h3>
+                <ul class="text-muted small ps-3 mb-0" style="line-height: 1.8;">
                     <li>1 Page = up to 160 characters.</li>
                     <li>Subsequent pages = 153 characters each.</li>
                     <li>Recipients are charged per page per valid phone number.</li>
@@ -131,16 +131,16 @@
 
             <!-- Quick Navigation -->
             <div class="panel-card p-4 mb-4">
-                <h3 class="h6 font-weight-bold mb-3 text-white">Quick Navigation</h3>
+                <h3 class="h6 fw-bold mb-3 text-white">Quick Navigation</h3>
                 <div class="d-grid gap-2">
-                    <a href="{{ route('services.vtu.hub') }}" class="btn btn-outline w-100 text-left py-2 mb-2">
-                        <i class="fa-solid fa-layer-group mr-2 text-primary"></i> Back to VTU Hub
+                    <a href="{{ route('services.vtu.hub') }}" class="btn btn-outline w-100 text-start py-2 mb-2">
+                        <i class="fa-solid fa-layer-group me-2 text-primary"></i> Back to VTU Hub
                     </a>
-                    <a href="{{ route('services.vtu.airtime') }}" class="btn btn-outline w-100 text-left py-2 mb-2">
-                        <i class="fa-solid fa-phone mr-2 text-info"></i> Buy Airtime
+                    <a href="{{ route('services.vtu.airtime') }}" class="btn btn-outline w-100 text-start py-2 mb-2">
+                        <i class="fa-solid fa-phone me-2 text-info"></i> Buy Airtime
                     </a>
-                    <a href="{{ route('services.vtu.data') }}" class="btn btn-outline w-100 text-left py-2 mb-2">
-                        <i class="fa-solid fa-wifi mr-2 text-success"></i> Buy Data Bundles
+                    <a href="{{ route('services.vtu.data') }}" class="btn btn-outline w-100 text-start py-2 mb-2">
+                        <i class="fa-solid fa-wifi me-2 text-success"></i> Buy Data Bundles
                     </a>
                 </div>
             </div>
@@ -251,7 +251,7 @@
             function updateEstimates() {
                 // Sender
                 if (summarySender && senderInput) {
-                    summarySender.textContent = (senderInput.value || '').trim() || '—';
+                    summarySender.textContent = (senderInput.value || '').trim() || ', ';
                 }
 
                 // Recipients count
@@ -301,11 +301,11 @@
                         const diff = total - walletBalance;
                         walletAlert.style.display = 'block';
                         walletAlert.className = 'small mt-2 text-warning';
-                        walletAlert.innerHTML = '<i class="fa-solid fa-triangle-exclamation mr-1"></i> Balance insufficient. Need ₦' + diff.toLocaleString('en-US', { minimumFractionDigits: 2 }) + ' more.';
+                        walletAlert.innerHTML = '<i class="fa-solid fa-triangle-exclamation me-1"></i> Balance insufficient. Need ₦' + diff.toLocaleString('en-US', { minimumFractionDigits: 2 }) + ' more.';
                     } else if (total > 0) {
                         walletAlert.style.display = 'block';
                         walletAlert.className = 'small mt-2 text-success';
-                        walletAlert.innerHTML = '<i class="fa-solid fa-circle-check mr-1"></i> Balance sufficient. Ready to send.';
+                        walletAlert.innerHTML = '<i class="fa-solid fa-circle-check me-1"></i> Balance sufficient. Ready to send.';
                     } else {
                         walletAlert.style.display = 'none';
                     }
@@ -345,7 +345,7 @@
                     if (typeof Swal === 'undefined') {
                         if (sendBtn) {
                             sendBtn.disabled = true;
-                            sendBtn.innerHTML = '<i class="fa fa-spinner fa-spin mr-2"></i> Transmitting SMS...';
+                            sendBtn.innerHTML = '<i class="fa fa-spinner fa-spin me-2"></i> Transmitting SMS...';
                         }
                         if (loaderOverlay) loaderOverlay.style.display = 'block';
                         return true;
@@ -359,7 +359,7 @@
                     Swal.fire({
                         title: 'Confirm Bulk SMS Broadcast',
                         html: `
-                            <div class="text-left p-3 rounded" style="background: rgba(255,255,255,0.05); font-size: 0.95rem;">
+                            <div class="text-start p-3 rounded" style="background: rgba(255,255,255,0.05); font-size: 0.95rem;">
                                 <div class="mb-2"><strong>Sender ID:</strong> ${senderInput.value}</div>
                                 <div class="mb-2"><strong>Recipients:</strong> ${valid.length} unique numbers</div>
                                 <div class="mb-2"><strong>Pages:</strong> ${pages} page(s) (${msg.length} chars)</div>
@@ -378,7 +378,7 @@
                         if (result.isConfirmed) {
                             if (sendBtn) {
                                 sendBtn.disabled = true;
-                                sendBtn.innerHTML = '<i class="fa fa-spinner fa-spin mr-2"></i> Transmitting SMS...';
+                                sendBtn.innerHTML = '<i class="fa fa-spinner fa-spin me-2"></i> Transmitting SMS...';
                             }
                             if (loaderOverlay) loaderOverlay.style.display = 'block';
                             bulkSmsForm.submit();

@@ -10,10 +10,10 @@
             <i class="fa-solid fa-house-circle-check"></i>
         </div>
         <div class="sh-text">
-            <h1 class="h4 font-weight-bold mb-1">Observation Report</h1>
+            <h1 class="h4 fw-bold mb-1">Observation Report</h1>
             <p class="text-muted small">Reference: {{ $data['reference'] }} | ID: {{ $data['id'] }}</p>
         </div>
-        <div class="sh-badges ml-auto">
+        <div class="sh-badges ms-auto">
             <span class="badge badge-{{ strtolower($data['status']['status'] ?? '') === 'completed' ? 'success' : 'warning' }}-soft px-3 py-2">
                 {{ strtoupper($data['status']['status'] ?? 'PENDING') }}
             </span>
@@ -24,7 +24,7 @@
         <!-- Main Report -->
         <div class="col-lg-8">
             <div class="panel-card p-4 mb-4">
-                <h6 class="h6 font-weight-bold mb-4 border-bottom border-white-5 pb-2">Verification Summary</h6>
+                <h6 class="h6 fw-bold mb-4 border-bottom border-white-5 pb-2">Verification Summary</h6>
                 
                 <div class="row mb-4">
                     <div class="col-md-6 mb-3">
@@ -43,18 +43,18 @@
 
                 @if(isset($data['neighbor']))
                 <div class="p-3 rounded mb-4" style="background: rgba(255,255,255,0.02); border-left: 4px solid #4f46e5;">
-                    <h6 class="x-small font-weight-bold text-primary mb-2 uppercase">Neighbor Confirmation</h6>
+                    <h6 class="x-small fw-bold text-primary mb-2 uppercase">Neighbor Confirmation</h6>
                     <p class="small text-white mb-1">"{{ $data['neighbor']['comment'] ?? 'Identity confirmed.' }}"</p>
                     <span class="x-small text-muted">- {{ $data['neighbor']['name'] }} ({{ $data['neighbor']['phone'] }})</span>
                 </div>
                 @endif
 
-                <h6 class="h6 font-weight-bold mb-3 mt-5">Site Photography</h6>
+                <h6 class="h6 fw-bold mb-3 mt-5">Site Photography</h6>
                 <div class="row g-3">
                     @forelse($data['photos'] ?? [] as $photo)
                     <div class="col-md-4">
                         <div class="rounded overflow-hidden" style="height: 180px; border: 1px solid rgba(255,255,255,0.08);">
-                            <img src="{{ $photo }}" class="w-100 h-100" style="object-fit: cover; cursor: pointer;" onclick="viewImage('{{ $photo }}')">
+                            <img alt="" src="{{ $photo }}" class="w-100 h-100" style="object-fit: cover; cursor: pointer;" onclick="viewImage('{{ $photo }}')">
                         </div>
                     </div>
                     @empty
@@ -71,14 +71,14 @@
         <div class="col-lg-4">
             <div class="panel-card p-4 mb-4 text-center">
                 <div class="mx-auto rounded overflow-hidden mb-3" style="width: 120px; height: 140px; border: 2px solid #eab308;">
-                    <img src="{{ $data['applicant']['photo'] ?? 'https://ui-avatars.com/api/?name='.$data['applicant']['firstname'] }}" class="w-100 h-100" style="object-fit: cover;">
+                    <img alt="" src="{{ $data['applicant']['photo'] ?? 'https://ui-avatars.com/api/?name='.$data['applicant']['firstname'] }}" class="w-100 h-100" style="object-fit: cover;">
                 </div>
-                <h5 class="h6 font-weight-bold mb-1">{{ $data['applicant']['firstname'] }}</h5>
+                <h5 class="h6 fw-bold mb-1">{{ $data['applicant']['firstname'] }}</h5>
                 <span class="badge badge-dark-soft x-small text-muted mb-3">{{ $data['applicant']['gender'] ?? '' }} | {{ $data['applicant']['birthdate'] ?? '' }}</span>
             </div>
 
             <div class="panel-card p-4">
-                <h6 class="x-small font-weight-bold uppercase mb-3 text-muted">Field Metadata</h6>
+                <h6 class="x-small fw-bold uppercase mb-3 text-muted">Field Metadata</h6>
                 <div class="mb-3">
                     <label class="x-small text-muted d-block mb-1">Coordinates</label>
                     <code class="text-primary">{{ $data['lattitude'] ?? '0.00' }}, {{ $data['longitude'] ?? '0.00' }}</code>
@@ -94,7 +94,7 @@
             </div>
 
             <button class="btn btn-outline-light btn-block mt-4" onclick="window.print()">
-                <i class="fa-solid fa-print mr-2"></i> Print Official Report
+                <i class="fa-solid fa-print me-2"></i> Print Official Report
             </button>
         </div>
     </div>

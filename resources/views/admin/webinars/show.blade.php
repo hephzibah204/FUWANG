@@ -113,7 +113,7 @@
                                         <span class="text-muted text-xs">{{ $reg->email }}</span>
                                     </td>
                                     <td>
-                                        <span class="text-white-50 text-xs">{{ $reg->organization ?? '—' }}</span>
+                                        <span class="text-white-50 text-xs">{{ $reg->organization ?? ', ' }}</span>
                                     </td>
                                     <td>
                                         <span class="text-muted text-2xs">{{ $reg->created_at->format('M d, Y H:i') }}</span>

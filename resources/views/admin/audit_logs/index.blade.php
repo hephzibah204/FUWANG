@@ -75,7 +75,7 @@
                                     <div class="small">{{ optional($log->created_at)->format('Y-m-d H:i:s') }}</div>
                                 </td>
                                 <td class="border-0 p-3 align-middle">
-                                    <div class="font-weight-bold">{{ $log->admin?->username ?? '—' }}</div>
+                                    <div class="font-weight-bold">{{ $log->admin?->username ?? ', ' }}</div>
                                     <div class="small text-muted">{{ $log->admin?->email }}</div>
                                 </td>
                                 <td class="border-0 p-3 align-middle">
@@ -91,7 +91,7 @@
                                             <pre class="small text-white-50 mb-0" style="white-space: pre-wrap;">{{ json_encode($log->meta, JSON_PRETTY_PRINT) }}</pre>
                                         </details>
                                     @else
-                                        <span class="small text-muted">—</span>
+                                        <span class="small text-muted">, </span>
                                     @endif
                                 </td>
                             </tr>

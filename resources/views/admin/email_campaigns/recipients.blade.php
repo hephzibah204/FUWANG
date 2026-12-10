@@ -87,9 +87,9 @@
                                     @endif
                                 </td>
                                 <td class="border-0 p-3 text-white-50">{{ $r->attempts ?? 0 }}</td>
-                                <td class="border-0 p-3 text-white-50">{{ optional($r->sent_at)->format('Y-m-d H:i') ?: '—' }}</td>
+                                <td class="border-0 p-3 text-white-50">{{ optional($r->sent_at)->format('Y-m-d H:i') ?: ', ' }}</td>
                                 <td class="border-0 p-3 text-white-50">
-                                    {{ \Illuminate\Support\Str::limit((string) ($r->provider_response ?? ''), 120) ?: '—' }}
+                                    {{ \Illuminate\Support\Str::limit((string) ($r->provider_response ?? ''), 120) ?: ', ' }}
                                 </td>
                             </tr>
                         @empty

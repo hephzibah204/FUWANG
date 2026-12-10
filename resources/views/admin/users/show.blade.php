@@ -281,7 +281,7 @@
                             @if($appSite)
                                 <div class="col-md-6 mb-2">
                                     <span class="text-white-50">Website:</span>
-                                    <a href="{{ str_starts_with($appSite, 'http') ? $appSite : 'https://' . $appSite }}" target="_blank" class="text-info font-weight-bold ml-1">
+                                    <a href="{{ str_starts_with($appSite, 'http') ? $appSite : 'https://' . $appSite }}" target="_blank" rel="noopener" class="text-info font-weight-bold ml-1">
                                         {{ $appSite }} <i class="fa fa-external-link small ml-1"></i>
                                     </a>
                                 </div>
@@ -376,7 +376,7 @@ function refundWalletFlow(userId, email, name, currentBalance) {
             const optionsHtml = txs.map((t) => {
                 const amt = Number(t.amount).toLocaleString('en-NG', { minimumFractionDigits: 2 });
                 const label = (t.order_type || '').replace(/</g, '');
-                return `<option value="${String(t.transaction_id).replace(/"/g, '&quot;')}">₦${amt} — ${label} — ${String(t.transaction_id).replace(/</g, '')}</option>`;
+                return `<option value="${String(t.transaction_id).replace(/"/g, '&quot;')}">₦${amt}, ${label}, ${String(t.transaction_id).replace(/</g, '')}</option>`;
             }).join('');
             Swal.fire({
                 title: 'Refund Wallet',

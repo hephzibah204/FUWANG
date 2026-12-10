@@ -10,10 +10,10 @@
             <i class="fa-solid fa-calculator"></i>
         </div>
         <div class="sh-text">
-            <h1 class="h4 font-weight-bold mb-1">TIN Verification</h1>
+            <h1 class="h4 fw-bold mb-1">TIN Verification</h1>
             <p class="text-muted small">Verify Tax Identification Numbers via FIRS & JTB records.</p>
         </div>
-        <div class="sh-badges ml-auto d-none d-md-flex">
+        <div class="sh-badges ms-auto d-none d-md-flex">
             <span class="badge-accent"><i class="fa-solid fa-building-columns text-primary"></i> Tax Registry</span>
             <span class="badge-accent"><i class="fa-solid fa-check-to-slot text-success"></i> Real-time</span>
         </div>
@@ -31,8 +31,8 @@
                     <div class="col-lg-7">
                         <div class="panel-card p-4">
                 <div class="d-flex align-items-center mb-4 pb-3 border-bottom border-white-5">
-                    <h2 class="h6 font-weight-bold m-0"><i class="fa-solid fa-magnifying-glass mr-2 text-primary"></i> Taxpayer Search</h2>
-                    <span class="ml-auto badge badge-primary py-2 px-3">₦200.00</span>
+                    <h2 class="h6 fw-bold m-0"><i class="fa-solid fa-magnifying-glass me-2 text-primary"></i> Taxpayer Search</h2>
+                    <span class="ms-auto badge badge-primary py-2 px-3">₦200.00</span>
                 </div>
 
                 <form id="tinForm" action="{{ route('services.tin_verify.verify') }}" method="POST">
@@ -71,7 +71,7 @@
                     @endif
 
                     <button type="submit" class="btn btn-primary btn-lg w-100" id="submit-btn" style="height: 55px;">
-                        <i class="fa-solid fa-bolt mr-2"></i> Verify Tax Identity
+                        <i class="fa-solid fa-bolt me-2"></i> Verify Tax Identity
                     </button>
                 </form>
 
@@ -79,11 +79,11 @@
                 <div id="resultArea" class="mt-4" style="display: none;">
                     <div class="p-4 rounded-xl" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08);">
                         <div class="d-flex align-items-center mb-4">
-                            <div class="icon-sq bg-indigo-soft text-indigo mr-3">
+                            <div class="icon-sq bg-indigo-soft text-indigo me-3">
                                 <i class="fa-solid fa-user-check fa-lg"></i>
                             </div>
                             <div>
-                                <h4 class="h6 font-weight-bold text-white mb-0" id="res-name">Taxpayer Name</h4>
+                                <h4 class="h6 fw-bold text-white mb-0" id="res-name">Taxpayer Name</h4>
                                 <span class="x-small text-muted">Record Verified Successfully</span>
                             </div>
                         </div>
@@ -124,13 +124,13 @@
 
         <div class="col-lg-5">
             <div class="panel-card p-4">
-                <h3 class="h6 font-weight-bold mb-4 border-bottom border-white-5 pb-2">TIN Guidelines</h3>
+                <h3 class="h6 fw-bold mb-4 border-bottom border-white-5 pb-2">TIN Guidelines</h3>
                 <div class="info-item mb-4 d-flex align-items-start gap-3">
                     <div class="icon-circle bg-indigo-soft text-indigo">
                         <i class="fa-solid fa-info"></i>
                     </div>
                     <div>
-                        <h6 class="small font-weight-bold text-white mb-1">Multi-Channel Search</h6>
+                        <h6 class="small fw-bold text-white mb-1">Multi-Channel Search</h6>
                         <p class="x-small text-muted m-0">You can find a TIN using the company's registration number or the registered phone number.</p>
                     </div>
                 </div>
@@ -139,7 +139,7 @@
                         <i class="fa-solid fa-shield-check"></i>
                     </div>
                     <div>
-                        <h6 class="small font-weight-bold text-white mb-1">Verification Sources</h6>
+                        <h6 class="small fw-bold text-white mb-1">Verification Sources</h6>
                         <p class="x-small text-muted m-0">Queries are routed through FIRS (Federal Inland Revenue Service) and JTB (Joint Tax Board) repositories.</p>
                     </div>
                 </div>
@@ -155,7 +155,7 @@
 
             <div id="panel-vault" class="main-panel" style="display: none;">
                 <div class="panel-card p-4">
-                    <h3 class="h6 font-weight-bold mb-4">TIN Verification History</h3>
+                    <h3 class="h6 fw-bold mb-4">TIN Verification History</h3>
                     <div class="table-responsive">
                         <table class="table admin-table">
                             <thead>
@@ -164,7 +164,7 @@
                                     <th>Taxpayer Name</th>
                                     <th>TIN Number</th>
                                     <th>Date</th>
-                                    <th class="text-right">Action</th>
+                                    <th class="text-end">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -174,8 +174,8 @@
                                         <td>{{ $res->response_data['taxpayer_name'] ?? 'N/A' }}</td>
                                         <td>{{ $res->identifier }}</td>
                                         <td>{{ $res->created_at->format('M d, Y') }}</td>
-                                        <td class="text-right">
-                                            <a href="/services/identity/report/{{ $res->id }}" class="btn btn-sm btn-success"><i class="fa-solid fa-file-pdf mr-1"></i> Report</a>
+                                        <td class="text-end">
+                                            <a href="/services/identity/report/{{ $res->id }}" class="btn btn-sm btn-success"><i class="fa-solid fa-file-pdf me-1"></i> Report</a>
                                         </td>
                                     </tr>
                                 @empty
@@ -245,7 +245,7 @@
                 color: '#fff'
             }).then((result) => {
                 if (result.isConfirmed) {
-                    btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin mr-2"></i> Querying Tax Registry...');
+                    btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-2"></i> Querying Tax Registry...');
                     
                     $.ajax({
                         url: $(this).attr('action'),
@@ -265,7 +265,7 @@
                                 $('#res-phone').text(data.phone_number || 'N/A');
 
                                 if (response.result_id) {
-                                    $('#res-actions').html('<a href="/services/identity/report/' + response.result_id + '" class="btn btn-success btn-block mt-4"><i class="fa-solid fa-file-pdf mr-2"></i> Download Verification Report</a>');
+                                    $('#res-actions').html('<a href="/services/identity/report/' + response.result_id + '" class="btn btn-success btn-block mt-4"><i class="fa-solid fa-file-pdf me-2"></i> Download Verification Report</a>');
                                 }
 
                                 $('#resultArea').fadeIn();

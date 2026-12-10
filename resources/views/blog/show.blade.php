@@ -14,7 +14,7 @@
 @section('content')
 <div class="mb-4">
     <a href="{{ route('blog.index') }}" class="btn btn-outline-secondary mb-3">
-        <i class="fa-solid fa-arrow-left mr-2"></i> Back to Blog
+        <i class="fa-solid fa-arrow-left me-2"></i> Back to Blog
     </a>
     <h1 class="text-white mb-2">{{ $post->title }}</h1>
     <div class="text-white-50 small">
@@ -24,7 +24,7 @@
 
 @if($post->featured_image)
     <div class="mb-4">
-        <img src="{{ $post->featured_image }}" alt="{{ $post->title }}" class="img-fluid rounded" style="max-height: 420px; width: 100%; object-fit: cover;">
+        <img alt="" src="{{ $post->featured_image }}" alt="{{ $post->title }}" class="img-fluid rounded" style="max-height: 420px; width: 100%; object-fit: cover;">
     </div>
 @endif
 

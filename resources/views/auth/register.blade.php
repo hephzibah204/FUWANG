@@ -11,7 +11,7 @@
             <div class="col-lg-5 d-none d-lg-block">
                 <div class="auth-brand-card p-4 p-xl-5 rounded-4 position-relative overflow-hidden">
                     <div class="brand-badge mb-4">
-                        <span class="badge-pill-glow"><i class="fa-solid fa-bolt text-warning mr-1"></i> Unified Financial & Identity Platform</span>
+                        <span class="rounded-pill-glow"><i class="fa-solid fa-bolt text-warning me-1"></i> Unified Financial & Identity Platform</span>
                     </div>
 
                     <a href="/" class="auth-logo-text d-inline-flex align-items-center text-decoration-none mb-4">
@@ -20,27 +20,27 @@
                     </a>
 
                     <h1 class="brand-heading mb-3">Powering your daily digital transactions.</h1>
-                    <p class="brand-lead text-white-50 mb-4">Instant bill payments, identity verification, logistics, and agency services — all in one secure platform.</p>
+                    <p class="brand-lead text-white-50 mb-4">Instant bill payments, identity verification, logistics, and agency services, all in one secure platform.</p>
 
                     <div class="brand-perks d-flex flex-column gap-3 mb-4">
                         <div class="perk-item d-flex align-items-center gap-3">
                             <div class="perk-icon"><i class="fa-solid fa-lock text-success"></i></div>
                             <div>
-                                <h6 class="mb-0 text-white font-weight-bold">Bank-Grade Security</h6>
+                                <h6 class="mb-0 text-white fw-bold">Bank-Grade Security</h6>
                                 <small class="text-white-50">256-bit SSL encryption & 2FA protection</small>
                             </div>
                         </div>
                         <div class="perk-item d-flex align-items-center gap-3">
                             <div class="perk-icon"><i class="fa-solid fa-bolt text-warning"></i></div>
                             <div>
-                                <h6 class="mb-0 text-white font-weight-bold">Instant Automated Settlement</h6>
+                                <h6 class="mb-0 text-white fw-bold">Instant Automated Settlement</h6>
                                 <small class="text-white-50">Sub-second execution for all transactions</small>
                             </div>
                         </div>
                         <div class="perk-item d-flex align-items-center gap-3">
                             <div class="perk-icon"><i class="fa-solid fa-headset text-info"></i></div>
                             <div>
-                                <h6 class="mb-0 text-white font-weight-bold">24/7 Dedicated Support</h6>
+                                <h6 class="mb-0 text-white fw-bold">24/7 Dedicated Support</h6>
                                 <small class="text-white-50">Our team is available round-the-clock</small>
                             </div>
                         </div>
@@ -48,9 +48,9 @@
 
                     <div class="social-proof pt-3 border-top border-secondary-subtle d-flex align-items-center gap-3">
                         <div class="avatar-group d-flex">
-                            <span class="avatar-sm rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center font-weight-bold">F</span>
-                            <span class="avatar-sm rounded-circle bg-success text-white d-inline-flex align-items-center justify-content-center font-weight-bold ms-n2">U</span>
-                            <span class="avatar-sm rounded-circle bg-warning text-dark d-inline-flex align-items-center justify-content-center font-weight-bold ms-n2">W</span>
+                            <span class="avatar-sm rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center fw-bold">F</span>
+                            <span class="avatar-sm rounded-circle bg-success text-white d-inline-flex align-items-center justify-content-center fw-bold ms-n2">U</span>
+                            <span class="avatar-sm rounded-circle bg-warning text-dark d-inline-flex align-items-center justify-content-center fw-bold ms-n2">W</span>
                         </div>
                         <small class="text-white-50">Joined by <strong class="text-white">50,000+</strong> users across Nigeria</small>
                     </div>
@@ -67,7 +67,7 @@
                                 <span class="logo-title">Fuwa<span class="text-primary">.NG</span></span>
                             </a>
                         </div>
-                        <h2 class="auth-title text-white font-weight-bold mb-1">Create your Account</h2>
+                        <h2 class="auth-title text-white fw-bold mb-1">Create your Account</h2>
                         <p class="auth-subtitle text-white-50 mb-0">Fill in your information to get started in seconds</p>
                     </div>
 
@@ -75,12 +75,12 @@
                         @csrf
                         
                         <div class="alert alert-danger py-2.5 px-3 small rounded-3 mb-3 d-none" id="errorMsgContainer">
-                            <i class="fa-solid fa-circle-exclamation mr-2"></i><span id="errorMsg"></span>
+                            <i class="fa-solid fa-circle-exclamation me-2"></i><span id="errorMsg"></span>
                         </div>
 
                         @if ($errors->any())
                             <div class="alert alert-danger py-2.5 px-3 small rounded-3 mb-3">
-                                <i class="fa-solid fa-circle-exclamation mr-2"></i>{{ $errors->first() }}
+                                <i class="fa-solid fa-circle-exclamation me-2"></i>{{ $errors->first() }}
                             </div>
                         @endif
 
@@ -135,8 +135,8 @@
                                     <label for="password" class="form-label-custom">Password</label>
                                     <div class="input-wrap-modern">
                                         <i class="fa-solid fa-lock input-icon"></i>
-                                        <input type="password" id="password" name="password" class="form-control-modern pr-5" placeholder="Min. 8 chars (e.g. Pass123@#)" required autocomplete="new-password">
-                                        <button type="button" class="btn-input-action toggle-password" data-target="password" tabindex="-1" aria-label="Toggle password visibility">
+                                        <input type="password" id="password" name="password" class="form-control-modern pe-5" placeholder="Min. 8 chars (e.g. Pass123@#)" required autocomplete="new-password">
+                                        <button type="button" class="btn-input-action toggle-password" data-bs-target="password" tabindex="-1" aria-label="Toggle password visibility">
                                             <i class="fa-regular fa-eye"></i>
                                         </button>
                                     </div>
@@ -147,10 +147,10 @@
                                             <span id="passwordStrengthLabel" class="small" style="font-size: 0.68rem; font-weight: 700;"></span>
                                         </div>
                                         <div class="d-flex flex-wrap gap-2 text-white-50" style="font-size: 0.72rem;">
-                                            <span class="pwd-req d-inline-flex align-items-center" id="req-length"><i class="fa-regular fa-circle mr-1" style="font-size: 0.65rem;"></i>8+ chars</span>
-                                            <span class="pwd-req d-inline-flex align-items-center" id="req-case"><i class="fa-regular fa-circle mr-1" style="font-size: 0.65rem;"></i>Upper &amp; lower</span>
-                                            <span class="pwd-req d-inline-flex align-items-center" id="req-num"><i class="fa-regular fa-circle mr-1" style="font-size: 0.65rem;"></i>1+ number</span>
-                                            <span class="pwd-req d-inline-flex align-items-center" id="req-sym"><i class="fa-regular fa-circle mr-1" style="font-size: 0.65rem;"></i>1+ symbol (@$!%*#?&)</span>
+                                            <span class="pwd-req d-inline-flex align-items-center" id="req-length"><i class="fa-regular fa-circle me-1" style="font-size: 0.65rem;"></i>8+ chars</span>
+                                            <span class="pwd-req d-inline-flex align-items-center" id="req-case"><i class="fa-regular fa-circle me-1" style="font-size: 0.65rem;"></i>Upper &amp; lower</span>
+                                            <span class="pwd-req d-inline-flex align-items-center" id="req-num"><i class="fa-regular fa-circle me-1" style="font-size: 0.65rem;"></i>1+ number</span>
+                                            <span class="pwd-req d-inline-flex align-items-center" id="req-sym"><i class="fa-regular fa-circle me-1" style="font-size: 0.65rem;"></i>1+ symbol (@$!%*#?&)</span>
                                         </div>
                                     </div>
                                 </div>
@@ -166,7 +166,7 @@
                                     <div class="input-wrap-modern">
                                         <i class="fa-solid fa-key input-icon"></i>
                                         <input type="password" id="transaction_pin" name="transaction_pin" class="form-control-modern text-center font-monospace tracking-widest" placeholder="••••" value="{{ old('transaction_pin') }}" required maxlength="4" pattern="[0-9]{4}" inputmode="numeric">
-                                        <button type="button" class="btn-input-action toggle-password" data-target="transaction_pin" tabindex="-1" aria-label="Toggle PIN visibility">
+                                        <button type="button" class="btn-input-action toggle-password" data-bs-target="transaction_pin" tabindex="-1" aria-label="Toggle PIN visibility">
                                             <i class="fa-regular fa-eye"></i>
                                         </button>
                                     </div>
@@ -206,7 +206,7 @@
 
                     <div class="oauth-buttons-modern">
                         <a class="btn-google-sso w-100 text-decoration-none" href="{{ route('auth.google.redirect') }}">
-                            <svg class="google-icon mr-2" width="18" height="18" viewBox="0 0 24 24">
+                            <svg class="google-icon me-2" width="18" height="18" viewBox="0 0 24 24">
                                 <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
                                 <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
                                 <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
@@ -218,7 +218,7 @@
 
                     <!-- Footer Link -->
                     <p class="auth-switch-modern text-center mt-4 mb-0">
-                        Already have an account? <a href="{{ route('login') }}" class="text-primary font-weight-bold text-decoration-none hover-underline">Sign in instead</a>
+                        Already have an account? <a href="{{ route('login') }}" class="text-primary fw-bold text-decoration-none hover-underline">Sign in instead</a>
                     </p>
                 </div>
             </div>
@@ -264,13 +264,13 @@
                 el.classList.remove('text-white-50');
                 el.classList.add('text-success');
                 if (icon) {
-                    icon.className = 'fa-solid fa-circle-check mr-1 text-success';
+                    icon.className = 'fa-solid fa-circle-check me-1 text-success';
                 }
             } else {
                 el.classList.remove('text-success');
                 el.classList.add('text-white-50');
                 if (icon) {
-                    icon.className = 'fa-regular fa-circle mr-1';
+                    icon.className = 'fa-regular fa-circle me-1';
                 }
             }
         }
@@ -295,21 +295,21 @@
                         rulesBox.style.background = 'rgba(16, 185, 129, 0.08)';
                         if (strengthLabel) {
                             strengthLabel.textContent = 'Strong';
-                            strengthLabel.className = 'small text-success font-weight-bold';
+                            strengthLabel.className = 'small text-success fw-bold';
                         }
                     } else if (passCount >= 2) {
                         rulesBox.style.borderColor = 'rgba(245, 158, 11, 0.35)';
                         rulesBox.style.background = 'rgba(245, 158, 11, 0.05)';
                         if (strengthLabel) {
                             strengthLabel.textContent = 'Moderate';
-                            strengthLabel.className = 'small text-warning font-weight-bold';
+                            strengthLabel.className = 'small text-warning fw-bold';
                         }
                     } else if (val.length > 0) {
                         rulesBox.style.borderColor = 'rgba(239, 68, 68, 0.35)';
                         rulesBox.style.background = 'rgba(239, 68, 68, 0.05)';
                         if (strengthLabel) {
                             strengthLabel.textContent = 'Weak';
-                            strengthLabel.className = 'small text-danger font-weight-bold';
+                            strengthLabel.className = 'small text-danger fw-bold';
                         }
                     } else {
                         rulesBox.style.borderColor = 'rgba(255, 255, 255, 0.08)';
@@ -400,7 +400,7 @@
                 }
             }
 
-            btn.html('<i class="fa-solid fa-spinner fa-spin mr-2"></i> Creating Account...');
+            btn.html('<i class="fa-solid fa-spinner fa-spin me-2"></i> Creating Account...');
             btn.prop('disabled', true);
 
             var formEl = form[0];
@@ -510,7 +510,7 @@
         -webkit-backdrop-filter: blur(20px);
     }
 
-    .badge-pill-glow {
+    .rounded-pill-glow {
         display: inline-flex;
         align-items: center;
         padding: 6px 14px;

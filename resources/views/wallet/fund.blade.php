@@ -53,18 +53,18 @@
                 @endphp
                 @if (! $hasTier2Identity)
                     <div class="alert mb-3 py-2 px-3 small" role="note" style="background: rgba(234, 179, 8, 0.08); border: 1px solid rgba(234, 179, 8, 0.28); color: #fde68a;">
-                        <i class="fa-solid fa-id-card mr-1"></i>
+                        <i class="fa-solid fa-id-card me-1"></i>
                         Dedicated bank accounts require a <strong>successful account KYC BVN or NIN verification</strong> before bank numbers can be issued. Complete Tier 2 verification first, then use <strong>Load Accounts</strong>.
                         @if (\Illuminate\Support\Facades\Route::has('account.kyc.nin') || \Illuminate\Support\Facades\Route::has('account.kyc.bvn'))
                             <span class="d-block mt-2">
                                 @if (\Illuminate\Support\Facades\Route::has('account.kyc.nin'))
-                                    <a href="{{ route('account.kyc.nin') }}" class="text-white font-weight-bold" style="text-decoration: underline;">Account KYC NIN</a>
+                                    <a href="{{ route('account.kyc.nin') }}" class="text-white fw-bold" style="text-decoration: underline;">Account KYC NIN</a>
                                 @endif
                                 @if (\Illuminate\Support\Facades\Route::has('account.kyc.nin') && \Illuminate\Support\Facades\Route::has('account.kyc.bvn'))
                                     <span class="text-white-50 mx-2">·</span>
                                 @endif
                                 @if (\Illuminate\Support\Facades\Route::has('account.kyc.bvn'))
-                                    <a href="{{ route('account.kyc.bvn') }}" class="text-white font-weight-bold" style="text-decoration: underline;">Account KYC BVN</a>
+                                    <a href="{{ route('account.kyc.bvn') }}" class="text-white fw-bold" style="text-decoration: underline;">Account KYC BVN</a>
                                 @endif
                             </span>
                         @endif

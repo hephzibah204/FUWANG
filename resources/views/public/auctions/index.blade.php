@@ -14,7 +14,7 @@
             <div class="d-flex align-items-start" style="gap: 10px;">
                 <i class="fa-solid fa-triangle-exclamation" style="color: var(--auction-primary); margin-top: 3px;"></i>
                 <div>
-                    <div class="font-weight-bold" style="color: #d97706;">Auctions temporarily unavailable</div>
+                    <div class="fw-bold" style="color: #d97706;">Auctions temporarily unavailable</div>
                     <div class="small" style="color: var(--auction-text-muted);">{{ $dbError }}</div>
                 </div>
             </div>
@@ -26,10 +26,10 @@
         <div class="row align-items-center g-4">
             <div class="col-lg-7">
                 <div class="d-inline-flex align-items-center px-3 py-1.5 rounded-pill mb-3" style="background: rgba(217, 119, 6, 0.12); border: 1px solid rgba(217, 119, 6, 0.25); color: var(--auction-primary);">
-                    <i class="fa-solid fa-scale-balanced mr-2" style="font-size: 0.8125rem;"></i>
+                    <i class="fa-solid fa-scale-balanced me-2" style="font-size: 0.8125rem;"></i>
                     <span class="small font-weight-semibold">Institutional Asset Liquidation &amp; Bidding</span>
                 </div>
-                <h1 class="display-5 font-weight-bold mb-3" style="letter-spacing: -0.025em; color: var(--auction-text-main);">
+                <h1 class="display-5 fw-bold mb-3" style="letter-spacing: -0.025em; color: var(--auction-text-main);">
                     Verified Public Auctions
                 </h1>
                 <p class="lead mb-4" style="max-width: 600px; color: var(--auction-text-muted); font-size: 1.0625rem; line-height: 1.6;">
@@ -39,18 +39,18 @@
                 <div class="d-flex flex-wrap align-items-center mb-4" style="gap: 10px;">
                     @if($isAuthed)
                         <a href="{{ route('auction.dashboard') }}" class="btn btn-auction-primary">
-                            <i class="fa-solid fa-gauge-high mr-2"></i> Open Dashboard
+                            <i class="fa-solid fa-gauge-high me-2"></i> Open Dashboard
                         </a>
                     @else
                         <a href="{{ route('auction.login') }}" class="btn btn-auction-primary">
-                            <i class="fa-solid fa-arrow-right-to-bracket mr-2"></i> Sign In to Bid
+                            <i class="fa-solid fa-arrow-right-to-bracket me-2"></i> Sign In to Bid
                         </a>
                         <a href="{{ route('auction.register') }}" class="btn btn-outline-secondary" style="border-radius: 8px; border-color: var(--auction-border); color: var(--auction-text-main);">
-                            <i class="fa-solid fa-user-plus mr-2"></i> Create Account
+                            <i class="fa-solid fa-user-plus me-2"></i> Create Account
                         </a>
                     @endif
                     <a href="#liveLots" class="btn btn-link text-decoration-none font-weight-semibold" style="color: var(--auction-text-muted);">
-                        Browse Catalog <i class="fa-solid fa-arrow-down ml-1"></i>
+                        Browse Catalog <i class="fa-solid fa-arrow-down ms-1"></i>
                     </a>
                 </div>
 
@@ -74,14 +74,14 @@
             <div class="col-lg-5">
                 <!-- Search Console -->
                 <div class="auction-search-panel p-4">
-                    <div class="font-weight-bold mb-1" style="color: var(--auction-text-main); font-size: 1.05rem;">Search Auction Catalog</div>
+                    <div class="fw-bold mb-1" style="color: var(--auction-text-main); font-size: 1.05rem;">Search Auction Catalog</div>
                     <div class="small mb-3" style="color: var(--auction-text-muted);">Filter by lot code, title, category, or location.</div>
                     
                     <form action="{{ route('public.auctions.index') }}" method="GET">
                         <div class="form-group mb-3">
                             <div class="position-relative">
                                 <i class="fa-solid fa-magnifying-glass position-absolute" style="left: 14px; top: 13px; color: var(--auction-text-soft);"></i>
-                                <input class="form-control tracking-input pl-5" type="search" name="q" placeholder="e.g. MacBook, Toyota, LOT-104" value="{{ $filters['q'] }}">
+                                <input class="form-control tracking-input ps-5" type="search" name="q" placeholder="e.g. MacBook, Toyota, LOT-104" value="{{ $filters['q'] }}">
                             </div>
                         </div>
                         <div class="form-row">
@@ -120,13 +120,13 @@
                     <div class="d-flex flex-wrap align-items-center justify-content-between mt-3 pt-2 border-top" style="border-color: var(--auction-border) !important;">
                         @if(($filters['q'] ?? '') !== '' || ($filters['category'] ?? '') !== '' || ($filters['location'] ?? '') !== '' || ($filters['status'] ?? '') !== '')
                             <a href="{{ route('public.auctions.index') }}" class="small text-decoration-none font-weight-medium" style="color: var(--auction-primary);">
-                                <i class="fa-solid fa-rotate-left mr-1"></i> Reset filters
+                                <i class="fa-solid fa-rotate-left me-1"></i> Reset filters
                             </a>
                         @else
                             <span class="small" style="color: var(--auction-text-soft);">Live market updates active</span>
                         @endif
                         <a href="{{ route('auction.admin.dashboard') }}" class="small text-decoration-none" style="color: var(--auction-text-soft);">
-                            <i class="fa-solid fa-shield-halved mr-1"></i> Admin Console
+                            <i class="fa-solid fa-shield-halved me-1"></i> Admin Console
                         </a>
                     </div>
                 </div>
@@ -140,7 +140,7 @@
             <div class="col-md-4 mb-3 mb-md-0">
                 <div class="auction-standard-card p-3.5 h-100">
                     <div class="d-flex align-items-center mb-1.5">
-                        <i class="fa-solid fa-certificate mr-2" style="color: var(--auction-primary);"></i>
+                        <i class="fa-solid fa-certificate me-2" style="color: var(--auction-primary);"></i>
                         <div class="font-weight-semibold" style="color: var(--auction-text-main); font-size: 0.9375rem;">Verified Consignors</div>
                     </div>
                     <div class="small" style="color: var(--auction-text-muted); line-height: 1.5;">Physical assets, title checks, and condition disclosures are verified before listing.</div>
@@ -149,7 +149,7 @@
             <div class="col-md-4 mb-3 mb-md-0">
                 <div class="auction-standard-card p-3.5 h-100">
                     <div class="d-flex align-items-center mb-1.5">
-                        <i class="fa-solid fa-bolt mr-2" style="color: var(--auction-primary);"></i>
+                        <i class="fa-solid fa-bolt me-2" style="color: var(--auction-primary);"></i>
                         <div class="font-weight-semibold" style="color: var(--auction-text-main); font-size: 0.9375rem;">Real-Time Bid Stream</div>
                     </div>
                     <div class="small" style="color: var(--auction-text-muted); line-height: 1.5;">Bid increments update immediately across all participants with millisecond synchronization.</div>
@@ -158,7 +158,7 @@
             <div class="col-md-4">
                 <div class="auction-standard-card p-3.5 h-100">
                     <div class="d-flex align-items-center mb-1.5">
-                        <i class="fa-solid fa-shield-halved mr-2" style="color: var(--auction-primary);"></i>
+                        <i class="fa-solid fa-shield-halved me-2" style="color: var(--auction-primary);"></i>
                         <div class="font-weight-semibold" style="color: var(--auction-text-main); font-size: 0.9375rem;">Escrow Settlement</div>
                     </div>
                     <div class="small" style="color: var(--auction-text-muted); line-height: 1.5;">Winner balances are reserved in verified escrow until physical item verification and release.</div>
@@ -171,12 +171,12 @@
     <section id="liveLots" class="mb-4">
         <div class="d-flex flex-wrap justify-content-between align-items-end mb-3" style="gap: 12px;">
             <div>
-                <h2 class="h4 font-weight-bold mb-1" style="color: var(--auction-text-main); letter-spacing: -0.015em;">Live Auctions</h2>
+                <h2 class="h4 fw-bold mb-1" style="color: var(--auction-text-main); letter-spacing: -0.015em;">Live Auctions</h2>
                 <div class="small" style="color: var(--auction-text-muted);">Explore open bidding lots, inspect provenance, and place competitive offers.</div>
             </div>
             <div class="d-flex align-items-center" style="gap: 10px;">
                 <span class="badge px-3 py-1.5" style="background: var(--auction-surface-subtle); border: 1px solid var(--auction-border); color: var(--auction-text-muted); font-size: 0.8125rem;">
-                    <i class="fa-solid fa-arrow-down-wide-short mr-1.5"></i>
+                    <i class="fa-solid fa-arrow-down-wide-short me-1.5"></i>
                     Sort: {{ $filters['sort'] === 'price_low' ? 'Price: Low to High' : ($filters['sort'] === 'price_high' ? 'Price: High to Low' : ($filters['sort'] === 'newest' ? 'Newest' : 'Ending Soon')) }}
                 </span>
             </div>
@@ -210,26 +210,26 @@
                                 </div>
                             </div>
                             <div class="p-3.5">
-                                <h3 class="h6 font-weight-bold mb-1 auction-title-clamp" style="color: var(--auction-text-main);">
+                                <h3 class="h6 fw-bold mb-1 auction-title-clamp" style="color: var(--auction-text-main);">
                                     {{ $lot->title }}
                                 </h3>
                                 <div class="small mb-3 d-flex align-items-center" style="color: var(--auction-text-soft); gap: 6px;">
                                     <span>{{ $lot->category }}</span>
                                     <span>•</span>
-                                    <span><i class="fa-solid fa-location-dot mr-1"></i>{{ $lot->location ?? 'Nigeria' }}</span>
+                                    <span><i class="fa-solid fa-location-dot me-1"></i>{{ $lot->location ?? 'Nigeria' }}</span>
                                 </div>
 
                                 <div class="d-flex justify-content-between align-items-end pt-2.5 border-top" style="border-color: var(--auction-border) !important;">
                                     <div>
                                         <div class="small" style="color: var(--auction-text-soft); font-size: 0.75rem;">Current Bid</div>
-                                        <div class="font-weight-bold js-price" data-code="{{ $lot->lot_code }}" style="color: var(--auction-primary); font-size: 1.15rem; font-variant-numeric: tabular-nums;">
+                                        <div class="fw-bold js-price" data-code="{{ $lot->lot_code }}" style="color: var(--auction-primary); font-size: 1.15rem; font-variant-numeric: tabular-nums;">
                                             ₦{{ number_format((float) $lot->current_price, 2) }}
                                         </div>
                                     </div>
-                                    <div class="text-right">
+                                    <div class="text-end">
                                         <div class="small" style="color: var(--auction-text-soft); font-size: 0.75rem;">Time Remaining</div>
                                         <div class="font-weight-medium js-countdown" data-code="{{ $lot->lot_code }}" data-end="{{ $endAt }}" style="color: var(--auction-text-main); font-size: 0.875rem; font-variant-numeric: tabular-nums;">
-                                            {{ $lot->end_at ? $lot->end_at->diffForHumans() : '—' }}
+                                            {{ $lot->end_at ? $lot->end_at->diffForHumans() : ', ' }}
                                         </div>
                                     </div>
                                 </div>
@@ -241,7 +241,7 @@
                 <div class="col-12 text-center py-5">
                     <div class="p-4 mx-auto" style="max-width: 480px; background: var(--auction-surface); border: 1px solid var(--auction-border); border-radius: 12px;">
                         <i class="fa-solid fa-box-open fa-2x mb-3" style="color: var(--auction-text-soft);"></i>
-                        <h3 class="h5 font-weight-bold mb-1" style="color: var(--auction-text-main);">No matching auction lots</h3>
+                        <h3 class="h5 fw-bold mb-1" style="color: var(--auction-text-main);">No matching auction lots</h3>
                         <p class="small mb-3" style="color: var(--auction-text-muted);">There are currently no active lots matching your selected criteria.</p>
                         <a href="{{ route('public.auctions.index') }}" class="btn btn-sm btn-auction-primary">Clear Filters</a>
                     </div>

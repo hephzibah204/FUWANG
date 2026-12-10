@@ -6,11 +6,11 @@
 <div class="container-fluid py-4">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
-            <h1 class="h3 mb-0 text-white font-weight-bold">Recharge Card Printing</h1>
+            <h1 class="h3 mb-0 text-white fw-bold">Recharge Card Printing</h1>
             <p class="text-muted">Generate airtime PINs for physical resale.</p>
         </div>
         <a href="{{ route('services.vtu.hub') }}" class="btn btn-outline-secondary">
-            <i class="fa-solid fa-arrow-left mr-2"></i> Back to Hub
+            <i class="fa-solid fa-arrow-left me-2"></i> Back to Hub
         </a>
     </div>
 
@@ -93,16 +93,16 @@
 
                         <div class="form-group mb-4">
                             <label class="text-white-50 small mb-2">Quantity (1 - 100)</label>
-                            <input type="number" name="quantity" class="form-control text-white font-weight-bold" min="1" max="100" value="1" style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);" required>
+                            <input type="number" name="quantity" class="form-control text-white fw-bold" min="1" max="100" value="1" style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);" required>
                         </div>
 
                         <div class="d-flex justify-content-between align-items-center mb-4 p-3 rounded" style="background: rgba(0,0,0,0.2);">
                             <span class="text-white-50 small">Total Cost</span>
-                            <span class="text-white font-weight-bold h5 m-0" id="totalCostDisplay">₦0.00</span>
+                            <span class="text-white fw-bold h5 m-0" id="totalCostDisplay">₦0.00</span>
                         </div>
 
-                        <button type="submit" class="btn btn-primary btn-block py-3 font-weight-bold" id="generateBtn">
-                            <i class="fa-solid fa-print mr-2"></i> Generate PINs
+                        <button type="submit" class="btn btn-primary btn-block py-3 fw-bold" id="generateBtn">
+                            <i class="fa-solid fa-print me-2"></i> Generate PINs
                         </button>
                     </form>
                 </div>
@@ -112,9 +112,9 @@
         <div class="col-md-7">
             <div class="card border-0 shadow-sm h-100" style="background: #1e293b;">
                 <div class="card-header border-0 bg-transparent pt-4 pb-0 d-flex justify-content-between align-items-center">
-                    <h5 class="text-white m-0"><i class="fa-solid fa-ticket mr-2 text-primary"></i> Generated PINs</h5>
+                    <h5 class="text-white m-0"><i class="fa-solid fa-ticket me-2 text-primary"></i> Generated PINs</h5>
                     <button class="btn btn-sm btn-outline-success d-none" id="printBtn" onclick="printPins()">
-                        <i class="fa-solid fa-print mr-1"></i> Print
+                        <i class="fa-solid fa-print me-1"></i> Print
                     </button>
                 </div>
                 <div class="card-body">
@@ -255,7 +255,7 @@
             let btn = $('#generateBtn');
             let originalHtml = btn.html();
             
-            btn.prop('disabled', true).html('<i class="fa-solid fa-spinner fa-spin mr-2"></i> Generating...');
+            btn.prop('disabled', true).html('<i class="fa-solid fa-spinner fa-spin me-2"></i> Generating...');
 
             $.ajax({
                 url: '{{ route("services.vtu.recharge_printing.generate") }}',
@@ -265,7 +265,7 @@
                     if(res.status) {
                         toastr.success(res.message);
                         if(res.async) {
-                            btn.html('<i class="fa-solid fa-spinner fa-spin mr-2"></i> Processing Order...');
+                            btn.html('<i class="fa-solid fa-spinner fa-spin me-2"></i> Processing Order...');
                             pollOrder(res.order_id, btn, originalHtml);
                         } else {
                             btn.prop('disabled', false).html(originalHtml);
@@ -316,11 +316,11 @@
                     <div class="col-md-6 col-lg-4 mb-3">
                         <div class="pin-card p-3 rounded" style="background: rgba(255,255,255,0.05); border: 1px dashed rgba(255,255,255,0.2);">
                             <div class="d-flex justify-content-between align-items-center mb-2">
-                                <span class="font-weight-bold text-uppercase">${pin.mobilenetwork} ${displayAmount}</span>
+                                <span class="fw-bold text-uppercase">${pin.mobilenetwork} ${displayAmount}</span>
                                 <span class="x-small text-muted">S/N: ${pin.sno}</span>
                             </div>
                             <div class="text-center py-2 mb-2" style="background: rgba(0,0,0,0.3); border-radius: 4px;">
-                                <h5 class="m-0 font-monospace font-weight-bold text-primary" style="letter-spacing: 2px;">${pin.pin}</h5>
+                                <h5 class="m-0 font-monospace fw-bold text-primary" style="letter-spacing: 2px;">${pin.pin}</h5>
                             </div>
                             <div class="text-center x-small text-muted">
                                 *131*PIN# OR *311*PIN#

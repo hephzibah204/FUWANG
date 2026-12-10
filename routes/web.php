@@ -50,6 +50,8 @@ if (is_file($__staticLanding) && filter_var(env('TEMPORARY_STATIC_HOME', false),
 }
 unset($__staticLanding);
 
+Route::view('/privacy', 'pages.privacy')->name('privacy');
+
 Route::get('/services/price-list', [\App\Http\Controllers\PriceListController::class, 'index'])->name('services.price_list');
 
 Route::get('/blog', [BlogController::class, 'index'])->middleware('track.view:blog_index')->name('blog.index');

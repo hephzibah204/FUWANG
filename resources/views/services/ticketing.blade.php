@@ -11,7 +11,7 @@
             <h1>Fuwa.NG Tickets</h1>
             <p>Concerts, movies, and intercity transport. Global access, local pricing.</p>
         </div>
-        <div class="sh-badges ml-auto d-none d-md-flex">
+        <div class="sh-badges ms-auto d-none d-md-flex">
             <span class="badge-accent"><i class="fa-solid fa-qrcode"></i> Instant QR</span>
             <span class="badge-accent"><i class="fa-solid fa-plane"></i> Transport API</span>
         </div>
@@ -40,11 +40,11 @@
                                     <div class="ec-content p-3">
                                         <h5 class="mb-2">Afrobeats Night Live 2026</h5>
                                         <div class="d-flex gap-3 small text-muted mb-3">
-                                            <span><i class="fa-solid fa-calendar mr-1"></i> March 15</span>
-                                            <span><i class="fa-solid fa-location-dot mr-1"></i> Eko Hotel, Lagos</span>
+                                            <span><i class="fa-solid fa-calendar me-1"></i> March 15</span>
+                                            <span><i class="fa-solid fa-location-dot me-1"></i> Eko Hotel, Lagos</span>
                                         </div>
                                         <div class="d-flex justify-content-between align-items-center">
-                                            <span class="h6 m-0 font-weight-bold" style="color: #06b6d4;">From ₦{{ number_format($ticketPrices['regular'] ?? 2500, 0) }}</span>
+                                            <span class="h6 m-0 fw-bold" style="color: #06b6d4;">From ₦{{ number_format($ticketPrices['regular'] ?? 2500, 0) }}</span>
                                             <button class="btn btn-sm btn-primary px-4" onclick="buyTicket('Afrobeats Night')">Get Tickets</button>
                                         </div>
                                     </div>
@@ -88,17 +88,17 @@
                         <div class="ticket-vault">
                             @foreach($myTickets as $ticket)
                             <div class="inv-item-row p-3 mb-2 d-flex align-items-center rounded-xl border border-transparent hover-border-primary" style="background: rgba(255,255,255,0.02); transition: 0.2s;">
-                                <div class="mr-3 rounded-circle d-flex align-items-center justify-content-center" style="width: 40px; height: 40px; background: rgba(6, 182, 212, 0.1); color: #06b6d4;">
+                                <div class="me-3 rounded-circle d-flex align-items-center justify-content-center" style="width: 40px; height: 40px; background: rgba(6, 182, 212, 0.1); color: #06b6d4;">
                                     <i class="fa-solid fa-qrcode"></i>
                                 </div>
                                 <div class="flex-grow-1">
-                                    <div class="font-weight-bold">{{ $ticket->event_name }}</div>
+                                    <div class="fw-bold">{{ $ticket->event_name }}</div>
                                     <div class="small text-muted">{{ $ticket->reference }} • {{ ucfirst($ticket->ticket_type) }} ×{{ $ticket->quantity }}</div>
                                 </div>
-                                <div class="text-right">
+                                <div class="text-end">
                                     <div class="small text-muted mb-1">{{ \Carbon\Carbon::parse($ticket->event_date)->format('M d, Y') }}</div>
                                     @if($ticket->ticket_pdf_path)
-                                    <a href="{{ Storage::url($ticket->ticket_pdf_path) }}" target="_blank" class="badge badge-primary px-2 py-1"><i class="fa-solid fa-file-pdf mr-1"></i> Download</a>
+                                    <a href="{{ Storage::url($ticket->ticket_pdf_path) }}" target="_blank" class="badge badge-primary px-2 py-1"><i class="fa-solid fa-file-pdf me-1"></i> Download</a>
                                     @endif
                                 </div>
                             </div>
@@ -124,10 +124,10 @@
 
         <div class="col-lg-4">
             <div class="panel-card p-4 mb-4">
-                <h3 class="h6 font-weight-bold mb-3">Quick Links</h3>
+                <h3 class="h6 fw-bold mb-3">Quick Links</h3>
                 <ul class="list-unstyled small">
-                    <li class="mb-2"><span class="text-white-50"><i class="fa-solid fa-headset mr-2"></i> 24/7 Support Available</span></li>
-                    <li class="mb-2"><span class="text-white-50"><i class="fa-solid fa-user-shield mr-2"></i> Fuwa.NG Buyer Protection</span></li>
+                    <li class="mb-2"><span class="text-white-50"><i class="fa-solid fa-headset me-2"></i> 24/7 Support Available</span></li>
+                    <li class="mb-2"><span class="text-white-50"><i class="fa-solid fa-user-shield me-2"></i> Fuwa.NG Buyer Protection</span></li>
                 </ul>
             </div>
 
@@ -216,7 +216,7 @@
                                     <p class="text-muted small">Ref: <strong class="text-white">${res.ticket_ref}</strong> · Total: ₦${res.total}</p>
                                     <p class="small text-success mb-3">Wallet Balance: ₦${res.balance}</p>
                                     <div class="d-grid gap-2">
-                                        <a href="${res.pdf_url}" target="_blank" class="btn btn-primary w-100 mb-2"><i class="fa-solid fa-file-pdf mr-2"></i> Download E-Tickets</a>
+                                        <a href="${res.pdf_url}" target="_blank" rel="noopener" class="btn btn-primary w-100 mb-2"><i class="fa-solid fa-file-pdf me-2"></i> Download E-Tickets</a>
                                         <button class="btn btn-outline w-100" onclick="location.reload()">Back to Vault</button>
                                     </div>
                                 </div>

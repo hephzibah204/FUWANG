@@ -7,7 +7,7 @@
     <!-- Service Header -->
     <x-nexus.service-header
         title="NIN Modification"
-        title-class="h4 font-weight-bold mb-1"
+        title-class="h4 fw-bold mb-1"
         subtitle="Update your name, DOB, phone number, or other details on your NIN record."
         subtitle-class="text-muted small"
         icon="fa-solid fa-file-pen"
@@ -24,7 +24,7 @@
         <div class="col-lg-8">
             <div class="panel-card p-4">
                 <div class="alert alert-danger border-0 small mb-4" style="background: rgba(239, 68, 68, 0.1); color: #f87171;">
-                    <i class="fa-solid fa-triangle-exclamation mr-2"></i> 
+                    <i class="fa-solid fa-triangle-exclamation me-2"></i> 
                     <strong>Important:</strong> You cannot submit the same modification request to another platform while we process it. Violating this policy will result in no refund, as we incur costs for the modifications.
                 </div>
 
@@ -38,13 +38,13 @@
                                 <input type="radio" id="selfServiceYes" name="self_service" value="yes" class="custom-control-input">
                                 <label class="custom-control-label text-white-50" for="selfServiceYes">Yes</label>
                             </div>
-                            <div class="custom-control custom-radio ml-4">
+                            <div class="custom-control custom-radio ms-4">
                                 <input type="radio" id="selfServiceNo" name="self_service" value="no" class="custom-control-input" checked>
                                 <label class="custom-control-label text-white-50" for="selfServiceNo">No</label>
                             </div>
                         </div>
                         <div id="selfServiceWarning" class="alert alert-danger mt-3 small" style="display: none;">
-                            <i class="fa-solid fa-circle-xmark mr-2"></i> 
+                            <i class="fa-solid fa-circle-xmark me-2"></i> 
                             Users with existing Delinked Self-Service accounts cannot continue with this registration.
                         </div>
                     </div>
@@ -111,13 +111,13 @@
                             </div>
 
                             <div class="alert alert-warning border-0 small mb-4" style="background: rgba(245, 158, 11, 0.1); color: #fbbf24;">
-                                <i class="fa-solid fa-circle-info mr-2"></i> 
+                                <i class="fa-solid fa-circle-info me-2"></i> 
                                 Service Fee: <strong>₦{{ number_format($price, 2) }}</strong>. Billed upon submission. Ensure your wallet has sufficient balance.
                             </div>
 
                             <!-- ALWAYS VISIBLE SUBMIT BUTTON -->
-                            <button type="submit" class="btn btn-primary btn-lg w-100 font-weight-bold" id="submitBtn" style="padding: 14px 24px; font-size: 1.05rem; box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4);">
-                                <i class="fa-solid fa-paper-plane mr-2"></i> Submit Modification Request
+                            <button type="submit" class="btn btn-primary btn-lg w-100 fw-bold" id="submitBtn" style="padding: 14px 24px; font-size: 1.05rem; box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4);">
+                                <i class="fa-solid fa-paper-plane me-2"></i> Submit Modification Request
                             </button>
                         </div>
                     </div>
@@ -127,7 +127,7 @@
 
         <div class="col-lg-4">
             <div class="panel-card p-4 mb-4">
-                <h3 class="h6 font-weight-bold mb-3">How it works</h3>
+                <h3 class="h6 fw-bold mb-3">How it works</h3>
                 <ul class="process-list p-0 m-0">
                     <li>
                         <div class="p-icon">1</div>
@@ -153,7 +153,7 @@
         <div class="modal-content border-0" style="background: #141826; border-radius: 24px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);">
             <div class="modal-header border-0 p-4 pb-0">
                 <h5 class="modal-title text-white fw-bold d-flex align-items-center">
-                    <i class="fa-solid fa-shield-check text-primary mr-3" style="font-size: 1.5rem;"></i>
+                    <i class="fa-solid fa-shield-check text-primary me-3" style="font-size: 1.5rem;"></i>
                     NIN Modification Consent & Authorization
                 </h5>
             </div>
@@ -196,7 +196,7 @@
                         You agree not to submit the same modification request on any other platform while it is active on Fuwa.NG. Duplicate submissions result in a forfeiture of the service fee.
                     </div>
 
-                    <p class="mt-4 mb-0 text-center font-italic">By clicking "I Agree & Proceed," you confirm that you have read, understood, and voluntarily accepted these terms in their entirety.</p>
+                    <p class="mt-4 mb-0 text-center fst-italic">By clicking "I Agree & Proceed," you confirm that you have read, understood, and voluntarily accepted these terms in their entirety.</p>
                 </div>
             </div>
             <div class="modal-footer border-0 p-4 pt-0 d-flex gap-3 flex-column flex-sm-row">
@@ -280,7 +280,7 @@ document.addEventListener('DOMContentLoaded', function() {
     if (agreeBtn) {
         agreeBtn.addEventListener('click', function() {
             agreeBtn.disabled = true;
-            agreeBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i> Processing...';
+            agreeBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i> Processing...';
 
             fetch("{{ route('services.nin.modification.consent') }}", {
                 method: "POST",
@@ -433,7 +433,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
             const oldHtml = submitBtn.innerHTML;
             submitBtn.disabled = true;
-            submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i> Submitting Request...';
+            submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i> Submitting Request...';
 
             const formData = new FormData(form);
             formData.append('consent', '1');

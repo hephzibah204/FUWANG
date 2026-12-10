@@ -7,7 +7,7 @@
     <div class="col-lg-6 fade-up stagger-1">
         <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4">
             <h3 class="text-white mb-0 fw-bold">Account NIN verification</h3>
-            <a href="{{ route('account.kyc.index') }}" class="small text-primary font-weight-bold">Hub</a>
+            <a href="{{ route('account.kyc.index') }}" class="small text-primary fw-bold">Hub</a>
         </div>
 
         @if ($hasAccountNin)
@@ -22,7 +22,7 @@
             <p class="text-white-50 small mb-4">
                 This step is for <strong class="text-white">KYC tier upgrade</strong> only. We attempt virtual account generation using your NIN and upgrade you when banking partners confirm it.
                 @if (Route::has('services.nin'))
-                    For the full NIN suite (phone, tracking, selfie, etc.), use <a href="{{ route('services.nin') }}" class="text-primary font-weight-bold">Services → NIN</a>.
+                    For the full NIN suite (phone, tracking, selfie, etc.), use <a href="{{ route('services.nin') }}" class="text-primary fw-bold">Services → NIN</a>.
                 @endif
             </p>
             <p class="text-white-50 small mb-3">No wallet debit for this verification step.</p>
@@ -54,7 +54,7 @@
                         @enderror
                     </div>
 
-                    <button type="submit" class="btn btn-primary btn-block rounded-pill py-3 font-weight-bold">
+                    <button type="submit" class="btn btn-primary btn-block rounded-pill py-3 fw-bold">
                         Submit for account KYC
                     </button>
                 </form>

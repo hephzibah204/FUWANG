@@ -11,7 +11,7 @@
             <h1>Invoicing & Billing</h1>
             <p>Professional billing solutions for businesses. Automate subscriptions and payments.</p>
         </div>
-        <div class="sh-badges ml-auto d-none d-md-flex">
+        <div class="sh-badges ms-auto d-none d-md-flex">
             <span class="badge-accent"><i class="fa-solid fa-rotate"></i> Auto-billing</span>
             <span class="badge-accent"><i class="fa-solid fa-link"></i> Pay Links</span>
         </div>
@@ -30,8 +30,8 @@
                     <!-- INVOICES LIST -->
                     <div class="s-panel active" id="inv-list">
                         <div class="d-flex justify-content-between mb-3 align-items-center">
-                            <h6 class="m-0 font-weight-bold opacity-50 small uppercase">Transaction Vault</h6>
-                            <div class="badge-pill bg-dark border border-secondary py-1 px-3">
+                            <h6 class="m-0 fw-bold opacity-50 small uppercase">Transaction Vault</h6>
+                            <div class="rounded-pill bg-dark border border-secondary py-1 px-3">
                                 <span class="small">Total Invoiced: ₦{{ number_format($invoices->sum('total_amount'), 2) }}</span>
                             </div>
                         </div>
@@ -46,17 +46,17 @@
                             @else
                             @foreach($invoices as $inv)
                             <div class="inv-item-row p-3 mb-2 d-flex align-items-center rounded-xl border border-transparent hover-border-primary" style="background: rgba(255,255,255,0.02); transition: 0.2s;">
-                                <div class="inv-type-icon mr-3 rounded-circle d-flex align-items-center justify-content-center" style="width: 40px; height: 40px; background: rgba(245, 158, 11, 0.1); color: #f59e0b;">
+                                <div class="inv-type-icon me-3 rounded-circle d-flex align-items-center justify-content-center" style="width: 40px; height: 40px; background: rgba(245, 158, 11, 0.1); color: #f59e0b;">
                                     <i class="fa-solid fa-file-invoice"></i>
                                 </div>
                                 <div class="flex-grow-1">
-                                    <div class="font-weight-bold">{{ $inv->client_name }}</div>
+                                    <div class="fw-bold">{{ $inv->client_name }}</div>
                                     <div class="small text-muted">{{ $inv->invoice_number }} • ₦{{ number_format($inv->total_amount, 2) }} • {{ ucfirst($inv->status) }}</div>
                                 </div>
-                                <div class="text-right">
+                                <div class="text-end">
                                     <div class="small text-muted mb-1">{{ $inv->created_at->format('M d, Y') }}</div>
                                     @if($inv->pdf_path)
-                                    <a href="{{ Storage::url($inv->pdf_path) }}" target="_blank" class="badge badge-primary px-2 py-1"><i class="fa-solid fa-file-pdf mr-1"></i> PDF</a>
+                                    <a href="{{ Storage::url($inv->pdf_path) }}" target="_blank" class="badge badge-primary px-2 py-1"><i class="fa-solid fa-file-pdf me-1"></i> PDF</a>
                                     @endif
                                 </div>
                             </div>
@@ -120,7 +120,7 @@
                             </div>
 
                             <button type="submit" class="btn btn-primary btn-lg w-100" style="background: linear-gradient(135deg, #d97706, #f59e0b);">
-                                <i class="fa-solid fa-file-invoice mr-2"></i> Create Invoice
+                                <i class="fa-solid fa-file-invoice me-2"></i> Create Invoice
                             </button>
                         </form>
                     </div>
@@ -142,9 +142,9 @@
 
         <div class="col-lg-4">
             <div class="panel-card p-4 mb-4" style="border-right: 4px solid #f59e0b;">
-                <h3 class="h6 font-weight-bold mb-3">Quick Link</h3>
+                <h3 class="h6 fw-bold mb-3">Quick Link</h3>
                 <p class="small text-muted">Accept payments anywhere with a simple URL. No invoice needed.</p>
-                <button class="btn btn-secondary btn-block btn-sm" onclick="showPayLink()"><i class="fa-solid fa-link mr-2 text-warning"></i> Get Payment Link</button>
+                <button class="btn btn-secondary btn-block btn-sm" onclick="showPayLink()"><i class="fa-solid fa-link me-2 text-warning"></i> Get Payment Link</button>
             </div>
 
             <div class="stat-card" style="background: rgba(245, 158, 11, 0.05); border: 1px solid rgba(245, 158, 11, 0.2);">
@@ -187,7 +187,7 @@
     function generateInvoice(e) {
         e.preventDefault();
         const btn = $(e.target).find('button[type=submit]');
-        btn.prop('disabled', true).html('<i class="fa-solid fa-spinner fa-spin mr-2"></i> Generating...');
+        btn.prop('disabled', true).html('<i class="fa-solid fa-spinner fa-spin me-2"></i> Generating...');
 
         const formData = new FormData(e.target);
         
@@ -205,7 +205,7 @@
                         html: `
                             <p class="text-muted">Invoice <strong>${res.invoice_no}</strong> for <strong>${res.client}</strong> has been created. It has not been emailed to your client. Download the PDF and send it to them.</p>
                             <div class="mt-3">
-                                <a href="${res.pdf_url}" target="_blank" class="btn btn-primary btn-block mb-2"><i class="fa-solid fa-file-pdf mr-2"></i> Download Invoice PDF</a>
+                                <a href="${res.pdf_url}" target="_blank" rel="noopener" class="btn btn-primary btn-block mb-2"><i class="fa-solid fa-file-pdf me-2"></i> Download Invoice PDF</a>
                                 <button class="btn btn-outline-secondary btn-block" onclick="location.reload()">Back to List</button>
                             </div>
                         `,
@@ -214,12 +214,12 @@
                     });
                 } else {
                     Swal.fire('Error', res.message, 'error');
-                    btn.prop('disabled', false).html('<i class="fa-solid fa-paper-plane mr-2"></i> Create Invoice');
+                    btn.prop('disabled', false).html('<i class="fa-solid fa-paper-plane me-2"></i> Create Invoice');
                 }
             },
             error: function(xhr) {
                 Swal.fire('Error', xhr.responseJSON?.message || 'Network error', 'error');
-                btn.prop('disabled', false).html('<i class="fa-solid fa-paper-plane mr-2"></i> Create Invoice');
+                btn.prop('disabled', false).html('<i class="fa-solid fa-paper-plane me-2"></i> Create Invoice');
             }
         });
     }

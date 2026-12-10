@@ -8,37 +8,37 @@
     <section class="hero-section">
         <div class="container">
             <div class="row align-items-center min-vh-100">
-                <div class="col-lg-7 text-left fade-in-up">
+                <div class="col-lg-7 text-start fade-in-up">
                     <div class="hero-badge mb-4">
                         <span class="badge-dot"></span>
                         <span class="badge-text">Identity, legal and financial services</span>
                     </div>
-                    <h1 class="hero-title display-3 font-weight-bold mb-4">
+                    <h1 class="hero-title display-3 fw-bold mb-4">
                         Verify <span class="text-gradient">Identities</span>.<br>
                         Draft <span class="text-gradient">Legal Docs</span>.<br>
                         Scale <span class="text-gradient">Faster</span>.
                     </h1>
                     <p class="hero-subtitle lead mb-5">
-                        The all-in-one ecosystem for AI-powered legal drafting, instant identity verification, and seamless financial services. Built for the modern African enterprise.
+                        Identity verification, legal drafting and financial services for Nigerian businesses.
                     </p>
                     <div class="hero-actions d-flex flex-wrap gap-4">
                         @auth
                             <a href="{{ route('dashboard') }}" class="btn btn-primary btn-xl">
-                                <i class="fa-solid fa-gauge-high mr-2"></i> Enter Dashboard
+                                <i class="fa-solid fa-gauge-high me-2"></i> Enter Dashboard
                             </a>
                         @else
                             <a href="{{ route('register') }}" class="btn btn-primary btn-xl">
-                                <i class="fa-solid fa-rocket mr-2"></i> Get Started Free
+                                <i class="fa-solid fa-rocket me-2"></i> Get Started Free
                             </a>
                             <a href="{{ route('login') }}" class="btn btn-outline-glass btn-xl">
-                                <i class="fa-solid fa-right-to-bracket mr-2"></i> Member Login
+                                <i class="fa-solid fa-right-to-bracket me-2"></i> Member Login
                             </a>
                         @endauth
                     </div>
                 </div>
                 <div class="col-lg-5 d-none d-lg-block">
                     <div class="hero-visual">
-                        <img src="{{ request()->getBaseUrl() }}/images/hero_visual.png" class="img-fluid float-anim shadow-glow" alt="Fuwa.ng Ecosystem Features" decoding="async" fetchpriority="high" style="border-radius: 30px; border: 1px solid rgba(255,255,255,0.1);">
+                        <img alt="" src="{{ request()->getBaseUrl() }}/images/hero_visual.png" class="img-fluid float-anim shadow-glow" alt="Fuwa.ng Ecosystem Features" decoding="async" fetchpriority="high" style="border-radius: 30px; border: 1px solid rgba(255,255,255,0.1);">
                         <div class="hero-blob"></div>
                     </div>
                 </div>
@@ -57,7 +57,7 @@
                 <!-- Identity Verification -->
                 <div class="col-md-4">
                     <div class="service-card h-100">
-                        <img src="{{ request()->getBaseUrl() }}/images/identity_vault.png" class="img-fluid mb-4 rounded-lg" alt="Identity Vault" loading="lazy" decoding="async" style="max-height:180px; width:100%; object-fit:cover;">
+                        <img alt="" src="{{ request()->getBaseUrl() }}/images/identity_vault.png" class="img-fluid mb-4 rounded-lg" alt="Identity Vault" loading="lazy" decoding="async" style="max-height:180px; width:100%; object-fit:cover;">
                         <h3>Identity Vault</h3>
                         <p>Instant verification for NIN, BVN, CAC, Drivers License, and International Passports with downloadable PDF reports.</p>
                         <ul class="sc-list">
@@ -70,7 +70,7 @@
                 <!-- AI Legal Hub -->
                 <div class="col-md-4">
                     <div class="service-card h-100 active">
-                        <img src="{{ request()->getBaseUrl() }}/images/legal_hub.png" class="img-fluid mb-4 rounded-lg" alt="AI Legal Hub" loading="lazy" decoding="async" style="max-height:180px; width:100%; object-fit:cover;">
+                        <img alt="" src="{{ request()->getBaseUrl() }}/images/legal_hub.png" class="img-fluid mb-4 rounded-lg" alt="AI Legal Hub" loading="lazy" decoding="async" style="max-height:180px; width:100%; object-fit:cover;">
                         <h3>AI Legal Hub</h3>
                         <p>Generate professional legal documents in seconds. NDAs, Sales Agreements, and Employment Contracts at your fingertips.</p>
                         <ul class="sc-list">
@@ -83,9 +83,9 @@
                 <!-- Agency Banking -->
                 <div class="col-md-4">
                     <div class="service-card h-100">
-                        <img src="{{ request()->getBaseUrl() }}/images/finance_suite.png" class="img-fluid mb-4 rounded-lg" alt="Financial Suite" loading="lazy" decoding="async" style="max-height:180px; width:100%; object-fit:cover;">
+                        <img alt="" src="{{ request()->getBaseUrl() }}/images/finance_suite.png" class="img-fluid mb-4 rounded-lg" alt="Financial Suite" loading="lazy" decoding="async" style="max-height:180px; width:100%; object-fit:cover;">
                         <h3>Financial Suite</h3>
-                        <p>Seamless agency banking, FX exchange, virtual cards, and automated invoicing for your business operations.</p>
+                        <p>Agency banking, FX exchange, virtual cards and invoicing for your business.</p>
                         <ul class="sc-list">
                             <li><i class="fa-solid fa-check"></i> Virtual USD/NGN Cards</li>
                             <li><i class="fa-solid fa-check"></i> Real-time FX Rates</li>

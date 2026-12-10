@@ -16,7 +16,7 @@
                     <small class="text-white-50">You are logged into Agent <strong>{{ Auth::user()->enrollmentAgent->agent_code }}</strong>. Need your agency tools or enrollment terminals?</small>
                 </div>
             </div>
-            <a href="{{ route('agent.switch_mode', ['mode' => 'agency']) }}" class="btn btn-sm btn-primary rounded-pill px-4 py-2 font-weight-bold" style="background: linear-gradient(135deg, #2563eb, #1d4ed8); border: none; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.45);">
+            <a href="{{ route('agent.switch_mode', ['mode' => 'agency']) }}" class="btn btn-sm btn-primary rounded-pill px-4 py-2 fw-bold" style="background: linear-gradient(135deg, #2563eb, #1d4ed8); border: none; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.45);">
                 <i class="fa-solid fa-arrow-right-arrow-left me-1"></i> Switch to Agent Dashboard
             </a>
         </div>
@@ -29,7 +29,7 @@
                 <div class="hero-welcome-text">
                     <div class="d-flex align-items-center gap-2 mb-3">
                         <span class="badge px-3 py-1 font-weight-medium rounded-pill" style="background: rgba(59, 130, 246, 0.1); color: var(--clr-primary, #3b82f6); font-size: 0.78rem;">
-                            <i class="fa-solid fa-circle-user mr-1"></i> {{ (Auth::user()->role ?? 'user') === 'admin' ? 'Administrator' : 'Personal Account' }}
+                            <i class="fa-solid fa-circle-user me-1"></i> {{ (Auth::user()->role ?? 'user') === 'admin' ? 'Administrator' : 'Personal Account' }}
                         </span>
                         @if(!empty($hasTier2Kyc))
                             <span class="kyc-status-badge kyc-verified">
@@ -41,8 +41,8 @@
                             </a>
                         @endif
                         @if(Auth::user()->enrollmentAgent)
-                            <a href="{{ route('agent.switch_mode', ['mode' => 'agency']) }}" class="btn btn-sm btn-primary rounded-pill px-3 py-1 font-weight-bold ml-auto" style="border: 1px solid rgba(255,255,255,0.2);">
-                                <i class="fa-solid fa-id-card-clip mr-1"></i> Switch to Agent Dashboard
+                            <a href="{{ route('agent.switch_mode', ['mode' => 'agency']) }}" class="btn btn-sm btn-primary rounded-pill px-3 py-1 fw-bold ms-auto" style="border: 1px solid rgba(255,255,255,0.2);">
+                                <i class="fa-solid fa-id-card-clip me-1"></i> Switch to Agent Dashboard
                             </a>
                         @endif
                     </div>
@@ -62,7 +62,7 @@
                     <div class="hw-content">
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <div class="d-flex align-items-center">
-                                <span class="text-white-50 small font-weight-bold text-uppercase" style="letter-spacing: 0.5px;">Wallet Balance</span>
+                                <span class="text-white-50 small fw-bold text-uppercase" style="letter-spacing: 0.5px;">Wallet Balance</span>
                                 <button type="button" class="balance-toggle-btn" id="balanceToggleBtn" title="Toggle balance visibility" onclick="toggleBalanceVisibility()">
                                     <i class="fa-solid fa-eye" id="balanceToggleIcon"></i>
                                 </button>
@@ -73,12 +73,12 @@
                             ₦{{ number_format($balance, 2) }}
                         </div>
                         <div class="hw-actions d-flex gap-2">
-                            <button class="btn flex-grow-1 font-weight-bold py-2" data-toggle="modal" data-target="#fundWalletModal" style="border-radius: 10px; background: #ffffff; color: #1e3a8a; border: none; font-size: 0.9rem;">
-                                <i class="fa-solid fa-plus-circle mr-1"></i> Fund Wallet
+                            <button class="btn flex-grow-1 fw-bold py-2" data-bs-toggle="modal" data-bs-target="#fundWalletModal" style="border-radius: 10px; background: #ffffff; color: #1e3a8a; border: none; font-size: 0.9rem;">
+                                <i class="fa-solid fa-plus-circle me-1"></i> Fund Wallet
                             </button>
                             <a href="{{ route('wallet.fund') }}" class="btn btn-glass px-3 d-flex align-items-center justify-content-center" title="Virtual Accounts & Transfers">
-                                <i class="fa-solid fa-building-columns mr-1"></i>
-                                <span class="small font-weight-bold">Accounts</span>
+                                <i class="fa-solid fa-building-columns me-1"></i>
+                                <span class="small fw-bold">Accounts</span>
                             </a>
                             <a href="{{ route('history') }}" class="btn btn-glass px-3 d-flex align-items-center justify-content-center" title="History & Ledger">
                                 <i class="fa-solid fa-clock-rotate-left"></i>
@@ -95,19 +95,19 @@
         <div class="panel-card">
             <div class="panel-hdr mb-3">
                 <div class="d-flex align-items-center">
-                    <div class="mr-3" style="width: 36px; height: 36px; border-radius: 8px; background: rgba(59, 130, 246, 0.1); color: var(--clr-primary, #3b82f6); display: flex; align-items: center; justify-content: center; font-size: 1.05rem;">
+                    <div class="me-3" style="width: 36px; height: 36px; border-radius: 8px; background: rgba(59, 130, 246, 0.1); color: var(--clr-primary, #3b82f6); display: flex; align-items: center; justify-content: center; font-size: 1.05rem;">
                         <i class="fa-solid fa-building-columns"></i>
                     </div>
                     <div>
-                        <h2 class="h6 font-weight-bold m-0" style="color: var(--clr-text-main, #f8fafc);">Dedicated Virtual Accounts</h2>
+                        <h2 class="h6 fw-bold m-0" style="color: var(--clr-text-main, #f8fafc);">Dedicated Virtual Accounts</h2>
                         <p class="small text-muted m-0">Transfer funds to any assigned account below for instant wallet crediting</p>
                     </div>
                 </div>
                 <div class="d-flex align-items-center gap-2">
                     <button type="button" class="btn btn-sm btn-outline-light" onclick="refreshVirtualAccounts()" title="Refresh Accounts">
-                        <i class="fa-solid fa-rotate mr-1"></i> Refresh
+                        <i class="fa-solid fa-rotate me-1"></i> Refresh
                     </button>
-                    <a href="{{ route('wallet.fund') }}" class="small text-primary font-weight-bold ml-2">Manage All</a>
+                    <a href="{{ route('wallet.fund') }}" class="small text-primary fw-bold ms-2">Manage All</a>
                 </div>
             </div>
             
@@ -125,16 +125,16 @@
         </div>
         <div class="category-pills">
             <div class="cat-pill active" data-filter="all" onclick="selectServiceCategory('all', this)">
-                <i class="fa-solid fa-grid-2 mr-1"></i> All Services
+                <i class="fa-solid fa-grid-2 me-1"></i> All Services
             </div>
             <div class="cat-pill" data-filter="identity" onclick="selectServiceCategory('identity', this)">
-                <i class="fa-solid fa-id-card mr-1"></i> Identity & KYC
+                <i class="fa-solid fa-id-card me-1"></i> Identity & KYC
             </div>
             <div class="cat-pill" data-filter="verification" onclick="selectServiceCategory('verification', this)">
-                <i class="fa-solid fa-shield-halved mr-1"></i> Corporate & Verification
+                <i class="fa-solid fa-shield-halved me-1"></i> Corporate & Verification
             </div>
             <div class="cat-pill" data-filter="lifestyle" onclick="selectServiceCategory('lifestyle', this)">
-                <i class="fa-solid fa-bolt mr-1"></i> Ecosystem & Lifestyle
+                <i class="fa-solid fa-bolt me-1"></i> Ecosystem & Lifestyle
             </div>
         </div>
     </div>
@@ -143,11 +143,11 @@
     <div class="dashboard-section service-group mb-4" data-category="identity" data-step="4" data-intro="This section provides quick access to our identity verification services.">
         <div class="section-hdr mb-3">
             <div class="d-flex align-items-center">
-                <div class="mr-3" style="width: 32px; height: 32px; border-radius: 8px; background: rgba(59, 130, 246, 0.08); color: var(--clr-primary, #3b82f6); display: flex; align-items: center; justify-content: center; font-size: 0.95rem;">
+                <div class="me-3" style="width: 32px; height: 32px; border-radius: 8px; background: rgba(59, 130, 246, 0.08); color: var(--clr-primary, #3b82f6); display: flex; align-items: center; justify-content: center; font-size: 0.95rem;">
                     <i class="fa-solid fa-id-card"></i>
                 </div>
                 <div>
-                    <h2 class="h6 font-weight-bold m-0" style="color: var(--clr-text-main, #f8fafc);">Identity Proofing</h2>
+                    <h2 class="h6 fw-bold m-0" style="color: var(--clr-text-main, #f8fafc);">Identity Proofing</h2>
                     <p class="small text-muted m-0">Government & national ID verification suites</p>
                 </div>
             </div>
@@ -172,11 +172,11 @@
     <div class="dashboard-section service-group mb-4" data-category="verification">
         <div class="section-hdr mb-3">
             <div class="d-flex align-items-center">
-                <div class="mr-3" style="width: 32px; height: 32px; border-radius: 8px; background: rgba(59, 130, 246, 0.08); color: var(--clr-primary, #3b82f6); display: flex; align-items: center; justify-content: center; font-size: 0.95rem;">
+                <div class="me-3" style="width: 32px; height: 32px; border-radius: 8px; background: rgba(59, 130, 246, 0.08); color: var(--clr-primary, #3b82f6); display: flex; align-items: center; justify-content: center; font-size: 0.95rem;">
                     <i class="fa-solid fa-shield-halved"></i>
                 </div>
                 <div>
-                    <h2 class="h6 font-weight-bold m-0" style="color: var(--clr-text-main, #f8fafc);">Corporate & Verification</h2>
+                    <h2 class="h6 fw-bold m-0" style="color: var(--clr-text-main, #f8fafc);">Corporate & Verification</h2>
                     <p class="small text-muted m-0">Enterprise validation, biometrics and registry authentication</p>
                 </div>
             </div>
@@ -194,15 +194,15 @@
     <div class="dashboard-section service-group mb-4" data-category="lifestyle">
         <div class="section-hdr mb-3">
             <div class="d-flex align-items-center">
-                <div class="mr-3" style="width: 32px; height: 32px; border-radius: 8px; background: rgba(59, 130, 246, 0.08); color: var(--clr-primary, #3b82f6); display: flex; align-items: center; justify-content: center; font-size: 0.95rem;">
+                <div class="me-3" style="width: 32px; height: 32px; border-radius: 8px; background: rgba(59, 130, 246, 0.08); color: var(--clr-primary, #3b82f6); display: flex; align-items: center; justify-content: center; font-size: 0.95rem;">
                     <i class="fa-solid fa-bolt"></i>
                 </div>
                 <div>
-                    <h2 class="h6 font-weight-bold m-0" style="color: var(--clr-text-main, #f8fafc);">Utilities & Value Added</h2>
+                    <h2 class="h6 fw-bold m-0" style="color: var(--clr-text-main, #f8fafc);">Utilities & Value Added</h2>
                     <p class="small text-muted m-0">Airtime, utilities, legal tools and lifestyle services</p>
                 </div>
             </div>
-            <a href="{{ route('services.price_list') }}" class="small text-primary font-weight-bold">View Prices</a>
+            <a href="{{ route('services.price_list') }}" class="small text-primary fw-bold">View Prices</a>
         </div>
         <div class="quick-grid">
             @if(\App\Models\SystemSetting::get('airtime_data_enabled', 'true') === 'true')
@@ -245,10 +245,10 @@
             <div class="panel-card h-100" data-step="5" data-intro="Track your recent operations and transactions here.">
                 <div class="panel-hdr">
                     <div>
-                        <h3 class="h6 font-weight-bold m-0 text-white"><i class="fa-solid fa-receipt mr-2 text-primary"></i> Recent Operations</h3>
+                        <h3 class="h6 fw-bold m-0 text-white"><i class="fa-solid fa-receipt me-2 text-primary"></i> Recent Operations</h3>
                         <p class="small text-muted m-0">Live log of your recent transactions and service orders</p>
                     </div>
-                    <a href="{{ route('history') }}" class="small text-primary font-weight-bold">View Ledger <i class="fa-solid fa-arrow-right ml-1"></i></a>
+                    <a href="{{ route('history') }}" class="small text-primary fw-bold">View Ledger <i class="fa-solid fa-arrow-right ms-1"></i></a>
                 </div>
                 <div id="recentActivity" style="min-height: 280px;">
                     <!-- Transactions loaded via AJAX -->
@@ -264,38 +264,38 @@
             <div class="d-flex flex-column gap-3 h-100">
                 <div class="panel-card p-3">
                     <div class="panel-hdr mb-3">
-                        <h3 class="h6 font-weight-bold m-0 text-white"><i class="fa-solid fa-chart-pie mr-2 text-warning"></i> Engagement</h3>
+                        <h3 class="h6 fw-bold m-0 text-white"><i class="fa-solid fa-chart-pie me-2 text-warning"></i> Engagement</h3>
                     </div>
                     <div class="d-flex flex-column gap-2">
                         <div class="mini-stat-item">
                             <i class="fa-solid fa-coins text-warning"></i>
                             <div class="flex-grow-1">
                                 <div class="small text-muted" style="font-size: 0.75rem;">Referral Earnings</div>
-                                <div class="font-weight-bold" style="color: #f8fafc;">₦{{ number_format($referralStats['earnings'] ?? 0, 2) }}</div>
+                                <div class="fw-bold" style="color: #f8fafc;">₦{{ number_format($referralStats['earnings'] ?? 0, 2) }}</div>
                             </div>
-                            <div class="small text-success font-weight-bold">Paid</div>
+                            <div class="small text-success fw-bold">Paid</div>
                         </div>
                         <div class="mini-stat-item">
                             <i class="fa-solid fa-users text-primary"></i>
                             <div class="flex-grow-1">
                                 <div class="small text-muted" style="font-size: 0.75rem;">Active Referrals</div>
-                                <div class="font-weight-bold" style="color: #f8fafc;">{{ number_format($referralStats['funded'] ?? 0) }} Users</div>
+                                <div class="fw-bold" style="color: #f8fafc;">{{ number_format($referralStats['funded'] ?? 0) }} Users</div>
                             </div>
-                            <div class="small"><a href="{{ route('referrals.index') }}" class="text-primary font-weight-bold">View</a></div>
+                            <div class="small"><a href="{{ route('referrals.index') }}" class="text-primary fw-bold">View</a></div>
                         </div>
                     </div>
                 </div>
 
                 <div class="panel-card p-3 flex-grow-1 d-flex flex-column">
                     <div class="panel-hdr mb-2">
-                        <h3 class="h6 font-weight-bold m-0 text-white"><i class="fa-solid fa-bullhorn mr-2 text-info"></i> Notice Board</h3>
+                        <h3 class="h6 fw-bold m-0 text-white"><i class="fa-solid fa-bullhorn me-2 text-info"></i> Notice Board</h3>
                     </div>
                     @if($notification)
                         <div class="broadcast-banner p-3 rounded-lg mb-3" style="background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.2); border-radius: 12px;">
                             <div class="d-flex gap-2">
                                 <i class="fa-solid fa-circle-info text-primary mt-1"></i>
                                 <div>
-                                    <div class="small font-weight-bold text-white mb-1">Platform Notice</div>
+                                    <div class="small fw-bold text-white mb-1">Platform Notice</div>
                                     <p class="small text-white-50 mb-0" style="line-height: 1.4;">{{ $notification }}</p>
                                 </div>
                             </div>
@@ -309,18 +309,18 @@
                     
                     <div class="p-3 rounded-3 mt-auto" style="background: rgba(255, 255, 255, 0.02); border: 1px solid var(--dash-card-border); border-radius: 12px;">
                         <div class="d-flex justify-content-between align-items-center mb-1">
-                            <span class="small font-weight-bold" style="color: var(--clr-text-main, #f8fafc);">Referral Program</span>
+                            <span class="small fw-bold" style="color: var(--clr-text-main, #f8fafc);">Referral Program</span>
                             <span class="small text-muted">10% commission</span>
                         </div>
                         <p class="small text-muted mb-2" style="font-size: 0.75rem;">Earn commission on every verification funded by your invited referrals.</p>
                         <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
-                            <code class="text-primary font-weight-bold px-2 py-1 rounded" style="font-size: 0.85rem; background: rgba(59, 130, 246, 0.08);">{{ Auth::user()->referral_id }}</code>
+                            <code class="text-primary fw-bold px-2 py-1 rounded" style="font-size: 0.85rem; background: rgba(59, 130, 246, 0.08);">{{ Auth::user()->referral_id }}</code>
                             <button class="btn btn-sm btn-primary py-1 px-3 ref-copy" data-referral-url="{{ url('/register?ref=' . urlencode((string) Auth::user()->referral_id)) }}" style="border-radius: 6px; font-weight: 600; font-size: 0.78rem;">
-                                <i class="fa-solid fa-copy mr-1"></i> Copy
+                                <i class="fa-solid fa-copy me-1"></i> Copy
                             </button>
                         </div>
                         <a href="{{ route('referrals.index') }}" class="btn btn-sm btn-block btn-glass py-2" style="border-radius: 8px; font-size: 0.75rem;">
-                            View detailed analytics <i class="fa-solid fa-arrow-right ml-1"></i>
+                            View detailed analytics <i class="fa-solid fa-arrow-right ms-1"></i>
                         </a>
                     </div>
                 </div>
@@ -335,15 +335,15 @@
         <div class="modal-content border-0" style="background: rgba(15, 23, 42, 0.98); border: 1px solid rgba(255,255,255,0.12) !important; border-radius: 20px;">
             <div class="modal-header border-0 pb-0 pt-4 px-4">
                 <div class="d-flex align-items-center">
-                    <div class="section-icon mr-3" style="width: 36px; height: 36px; border-radius: 10px; background: rgba(59, 130, 246, 0.2); color: #60a5fa; display: flex; align-items: center; justify-content: center;">
+                    <div class="section-icon me-3" style="width: 36px; height: 36px; border-radius: 10px; background: rgba(59, 130, 246, 0.2); color: #60a5fa; display: flex; align-items: center; justify-content: center;">
                         <i class="fa-solid fa-wallet"></i>
                     </div>
                     <div>
-                        <h5 class="modal-title font-weight-bold text-white mb-0">Fund Your Wallet</h5>
+                        <h5 class="modal-title fw-bold text-white mb-0">Fund Your Wallet</h5>
                         <p class="small text-muted m-0">Instant & secure account crediting</p>
                     </div>
                 </div>
-                <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+                <button type="button" class="close text-white" data-bs-dismiss="modal"><span>&times;</span></button>
             </div>
             <div class="modal-body p-4">
                 
@@ -351,12 +351,12 @@
                 <div id="fundingStepDirect">
                     <p class="text-white-50 small mb-3">Enter the amount you wish to add to your wallet balance (Minimum ₦100).</p>
                     <div class="form-group mb-3">
-                        <label class="small font-weight-bold text-white-50">Amount (₦)</label>
+                        <label class="small fw-bold text-white-50">Amount (₦)</label>
                         <div class="input-group">
                             <div class="input-group-prepend">
-                                <span class="input-group-text bg-dark border-0 text-white font-weight-bold">₦</span>
+                                <span class="input-group-text bg-dark border-0 text-white fw-bold">₦</span>
                             </div>
-                            <input type="number" id="dc-amount" class="form-control text-white font-weight-bold" placeholder="1000" min="100" value="1000" style="font-size: 1.15rem; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);">
+                            <input type="number" id="dc-amount" class="form-control text-white fw-bold" placeholder="1000" min="100" value="1000" style="font-size: 1.15rem; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);">
                         </div>
                     </div>
                     
@@ -368,13 +368,13 @@
                         <button type="button" class="btn btn-sm btn-glass py-1 px-3" onclick="$('#dc-amount').val(10000)">₦10,000</button>
                     </div>
 
-                    <button type="button" class="btn btn-primary w-100 py-3 mb-3 font-weight-bold" onclick="initiateDirectCheckout()" style="border-radius: 12px; font-size: 1rem;">
-                        <i class="fa-solid fa-lock mr-2"></i> Pay with Card / USSD / Transfer
+                    <button type="button" class="btn btn-primary w-100 py-3 mb-3 fw-bold" onclick="initiateDirectCheckout()" style="border-radius: 12px; font-size: 1rem;">
+                        <i class="fa-solid fa-lock me-2"></i> Pay with Card / USSD / Transfer
                     </button>
                     
                     <div class="text-center">
                         <button class="btn btn-link text-white-50 p-0 small" onclick="showOtherFundingOptions()" style="text-decoration: underline;">
-                            <i class="fa-solid fa-building-columns mr-1"></i> Use Dedicated Virtual Accounts or Manual Bank Transfer
+                            <i class="fa-solid fa-building-columns me-1"></i> Use Dedicated Virtual Accounts or Manual Bank Transfer
                         </button>
                     </div>
                 </div>
@@ -382,21 +382,21 @@
                 <!-- Step 2: Alternative Options Selection -->
                 <div id="fundingStep1" style="display: none;">
                     <button class="btn btn-sm btn-link text-white-50 p-0 mb-3" onclick="backToAmountEntry()">
-                        <i class="fa-solid fa-arrow-left mr-1"></i> Back to Card / Direct Pay
+                        <i class="fa-solid fa-arrow-left me-1"></i> Back to Card / Direct Pay
                     </button>
                     <p class="text-muted small mb-3">Choose an alternative funding method below:</p>
                     <div class="d-grid gap-3">
-                        <button class="btn btn-outline-primary w-100 py-3 mb-2 text-left d-flex align-items-center" onclick="showAutoFundingAccounts()" style="border-radius: 12px; background: rgba(59, 130, 246, 0.05);">
-                            <i class="fa-solid fa-building-columns mr-3 text-primary" style="font-size: 1.25rem;"></i>
+                        <button class="btn btn-outline-primary w-100 py-3 mb-2 text-start d-flex align-items-center" onclick="showAutoFundingAccounts()" style="border-radius: 12px; background: rgba(59, 130, 246, 0.05);">
+                            <i class="fa-solid fa-building-columns me-3 text-primary" style="font-size: 1.25rem;"></i>
                             <div>
-                                <div class="font-weight-bold text-white">Instant Dedicated Bank Accounts</div>
+                                <div class="fw-bold text-white">Instant Dedicated Bank Accounts</div>
                                 <div class="small text-muted">Wema, PalmPay, Sterling bank transfers</div>
                             </div>
                         </button>
-                        <button class="btn btn-outline-light w-100 py-3 text-left d-flex align-items-center" onclick="showBankDetails()" style="border-radius: 12px; background: rgba(255, 255, 255, 0.03);">
-                            <i class="fa-solid fa-university mr-3 text-white-50" style="font-size: 1.4rem;"></i>
+                        <button class="btn btn-outline-light w-100 py-3 text-start d-flex align-items-center" onclick="showBankDetails()" style="border-radius: 12px; background: rgba(255, 255, 255, 0.03);">
+                            <i class="fa-solid fa-university me-3 text-white-50" style="font-size: 1.4rem;"></i>
                             <div>
-                                <div class="font-weight-bold text-white">Manual Bank Transfer</div>
+                                <div class="fw-bold text-white">Manual Bank Transfer</div>
                                 <div class="small text-muted">Upload proof of payment for manual approval</div>
                             </div>
                         </button>
@@ -406,11 +406,11 @@
                 <!-- Step 3: Instant Dedicated Accounts -->
                 <div id="fundingStepAuto" style="display: none;">
                     <button class="btn btn-sm btn-link text-white-50 p-0 mb-3" onclick="backToFundingStep1()">
-                        <i class="fa-solid fa-arrow-left mr-1"></i> Back
+                        <i class="fa-solid fa-arrow-left me-1"></i> Back
                     </button>
 
                     <div class="alert alert-info py-2 px-3 mb-3" style="background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.2); color: #93c5fd; border-radius: 10px;">
-                        <div class="small"><i class="fa-solid fa-circle-info mr-1"></i> Transfer funds to any of the accounts below. Your wallet is credited after the payment is confirmed. If it has not reflected after confirmation, contact support with your payment reference.</div>
+                        <div class="small"><i class="fa-solid fa-circle-info me-1"></i> Transfer funds to any of the accounts below. Your wallet is credited after the payment is confirmed. If it has not reflected after confirmation, contact support with your payment reference.</div>
                     </div>
 
                     @php
@@ -418,11 +418,11 @@
                     @endphp
                     @if (! $hasTier2IdentityForFunding)
                         <div class="alert py-2 px-3 small mb-3" role="note" style="background: rgba(234, 179, 8, 0.08); border: 1px solid rgba(234, 179, 8, 0.28); color: #fde68a; border-radius: 10px;">
-                            <i class="fa-solid fa-id-card mr-1"></i>
+                            <i class="fa-solid fa-id-card me-1"></i>
                             <strong>Regulatory Notice:</strong> Dedicated virtual accounts require a <strong>verified account KYC BVN or NIN</strong>.
                             <div class="mt-2">
-                                <a href="{{ route('account.kyc.nin') }}" class="btn btn-sm btn-warning text-dark font-weight-bold py-1 px-2" style="font-size: 0.75rem;">Verify KYC NIN</a>
-                                <a href="{{ route('account.kyc.bvn') }}" class="btn btn-sm btn-outline-warning font-weight-bold py-1 px-2 ml-1" style="font-size: 0.75rem;">Verify BVN</a>
+                                <a href="{{ route('account.kyc.nin') }}" class="btn btn-sm btn-warning text-dark fw-bold py-1 px-2" style="font-size: 0.75rem;">Verify KYC NIN</a>
+                                <a href="{{ route('account.kyc.bvn') }}" class="btn btn-sm btn-outline-warning fw-bold py-1 px-2 ms-1" style="font-size: 0.75rem;">Verify BVN</a>
                             </div>
                         </div>
                     @endif
@@ -430,7 +430,7 @@
                     @php $canRegen = (Auth::user()->role ?? 'user') === 'admin'; @endphp
                     @if($canRegen)
                         <button type="button" class="btn btn-outline-light btn-sm w-100 py-2 mb-3" onclick="regenerateAutoFundingAccounts()">
-                            <i class="fa-solid fa-rotate mr-2"></i> Regenerate Accounts (Admin)
+                            <i class="fa-solid fa-rotate me-2"></i> Regenerate Accounts (Admin)
                         </button>
                     @endif
 
@@ -444,27 +444,27 @@
                 <!-- Step 4: Manual Bank Transfer Form -->
                 <div id="fundingStep2" style="display: none;">
                     <button class="btn btn-sm btn-link text-white-50 p-0 mb-3" onclick="backToFundingStep1()">
-                        <i class="fa-solid fa-arrow-left mr-1"></i> Back
+                        <i class="fa-solid fa-arrow-left me-1"></i> Back
                     </button>
                     
                     <div class="alert alert-info p-3 mb-3" style="background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.2); color: #93c5fd; border-radius: 12px;">
                         <span class="small d-block text-white-50 mb-1">Company Bank Details:</span>
-                        <h5 id="mf-bank" class="mb-1 text-white font-weight-bold"><i class="fa fa-spinner fa-spin"></i></h5>
-                        <h3 id="mf-acc" class="font-weight-bold text-white mb-1" style="letter-spacing: 1px;"><i class="fa fa-spinner fa-spin"></i></h3>
+                        <h5 id="mf-bank" class="mb-1 text-white fw-bold"><i class="fa fa-spinner fa-spin"></i></h5>
+                        <h3 id="mf-acc" class="fw-bold text-white mb-1" style="letter-spacing: 1px;"><i class="fa fa-spinner fa-spin"></i></h3>
                         <div id="mf-name" class="small text-uppercase mt-2 text-white-50"><i class="fa fa-spinner fa-spin"></i></div>
                     </div>
 
                     <form id="mfForm" onsubmit="submitManualFunding(event)">
                         @csrf
                         <div class="form-group mb-3">
-                            <label class="small text-muted font-weight-bold">Amount Sent (₦)</label>
+                            <label class="small text-muted fw-bold">Amount Sent (₦)</label>
                             <input type="number" name="amount" id="mf-amount" class="form-control text-white" required min="100" placeholder="e.g. 5000">
                         </div>
                         <div class="form-group mb-4">
-                            <label class="small text-muted font-weight-bold">Sender Name or Transaction Reference</label>
+                            <label class="small text-muted fw-bold">Sender Name or Transaction Reference</label>
                             <input type="text" name="reference" id="mf-ref" class="form-control text-white" required placeholder="e.g. John Doe / Bank Ref">
                         </div>
-                        <button type="submit" class="btn btn-primary w-100 py-3 font-weight-bold" id="mf-submit-btn" style="border-radius: 12px;">I Have Sent The Money</button>
+                        <button type="submit" class="btn btn-primary w-100 py-3 fw-bold" id="mf-submit-btn" style="border-radius: 12px;">I Have Sent The Money</button>
                     </form>
                 </div>
             </div>
@@ -623,11 +623,11 @@
                                     <i class="fa-solid ${iconClass}"></i>
                                 </div>
                                 <div class="flex-grow-1 min-w-0">
-                                    <div class="small font-weight-bold text-truncate" style="color: #f8fafc; font-size: 0.875rem;">${t.order_type}</div>
+                                    <div class="small fw-bold text-truncate" style="color: #f8fafc; font-size: 0.875rem;">${t.order_type}</div>
                                     <div class="x-small text-muted" style="letter-spacing: 0.3px;">${t.created_at || 'Recently'}</div>
                                 </div>
-                                <div class="text-right small flex-shrink-0">
-                                    <div class="font-weight-bold" style="color: #f8fafc; font-size: 0.9rem;">₦${t.balance_after}</div>
+                                <div class="text-end small flex-shrink-0">
+                                    <div class="fw-bold" style="color: #f8fafc; font-size: 0.9rem;">₦${t.balance_after}</div>
                                     <span class="badge ${statusBadgeClass} px-2 py-0.5 mt-1" style="border-radius: 6px; font-size: 0.65rem;">${t.status}</span>
                                 </div>
                             </a>`;
@@ -637,7 +637,7 @@
                     $('#recentActivity').html(`
                         <div class="p-5 text-center opacity-60">
                             <i class="fa-solid fa-receipt mb-2 text-white-50" style="font-size: 2rem;"></i>
-                            <div class="text-white font-weight-bold small">No Recent Operations</div>
+                            <div class="text-white fw-bold small">No Recent Operations</div>
                             <div class="text-muted small">Your recent orders and verifications will appear here.</div>
                         </div>`);
                 }
@@ -652,7 +652,7 @@
                 copyToClipboard(url);
                 const btn = $(this);
                 const orig = btn.html();
-                btn.html('<i class="fa-solid fa-check mr-1"></i> Copied!');
+                btn.html('<i class="fa-solid fa-check me-1"></i> Copied!');
                 setTimeout(() => btn.html(orig), 2000);
             });
 
@@ -673,10 +673,10 @@
                     $('#dashboardVirtualAccounts').html(`
                         <div class="text-center p-4 rounded-lg" style="background: rgba(255,255,255,0.02); border: 1px dashed rgba(255,255,255,0.08);">
                             <i class="fa-solid fa-building-columns text-white-50 mb-2" style="font-size: 1.5rem;"></i>
-                            <div class="text-white font-weight-bold small mb-1">No Dedicated Accounts Active Yet</div>
+                            <div class="text-white fw-bold small mb-1">No Dedicated Accounts Active Yet</div>
                             <p class="small text-muted mb-3">Generate bank transfer accounts for instant 24/7 wallet funding.</p>
                             <button type="button" class="btn btn-sm btn-primary" onclick="showAutoFundingAccountsModal()">
-                                <i class="fa-solid fa-plus-circle mr-1"></i> Generate Dedicated Account
+                                <i class="fa-solid fa-plus-circle me-1"></i> Generate Dedicated Account
                             </button>
                         </div>`);
                 }
@@ -687,7 +687,7 @@
     }
 
     function refreshVirtualAccounts() {
-        $('#dashboardVirtualAccounts').html('<div class="text-center p-4 opacity-75"><i class="fa fa-spinner fa-spin mr-2"></i> Refreshing accounts...</div>');
+        $('#dashboardVirtualAccounts').html('<div class="text-center p-4 opacity-75"><i class="fa fa-spinner fa-spin me-2"></i> Refreshing accounts...</div>');
         loadVirtualAccounts();
     }
 
@@ -822,13 +822,13 @@
                                 <div class="d-flex align-items-center justify-content-between">
                                     <div class="va-num-display">${acct}</div>
                                     <button type="button" class="va-copy-btn" onclick="copyToClipboard('${acct.replace(/'/g, "\\'")}', this)">
-                                        <i class="fa-solid fa-copy mr-1"></i> Copy
+                                        <i class="fa-solid fa-copy me-1"></i> Copy
                                     </button>
                                 </div>
-                                ${name ? `<div class="small text-white-50 text-uppercase font-weight-bold mt-1" style="font-size: 0.75rem;">${name}</div>` : ``}
+                                ${name ? `<div class="small text-white-50 text-uppercase fw-bold mt-1" style="font-size: 0.75rem;">${name}</div>` : ``}
                             </div>
                             <div class="x-small text-muted border-top border-secondary pt-2" style="font-size: 0.7rem;">
-                                <i class="fa-solid fa-bolt mr-1 text-warning"></i> Credit after payment confirmation
+                                <i class="fa-solid fa-bolt me-1 text-warning"></i> Credit after payment confirmation
                             </div>
                         </div>
                     </div>

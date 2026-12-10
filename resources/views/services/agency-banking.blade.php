@@ -7,7 +7,7 @@
     <div class="service-header-card mb-4" style="background: linear-gradient(135deg, rgba(5, 150, 105, 0.1), rgba(16, 185, 129, 0.05)); border: 1px solid rgba(16, 185, 129, 0.2);">
         <div class="sh-icon" style="background: linear-gradient(135deg, #059669, #10b981); color: #fff;"><i class="fa-solid fa-building-columns"></i></div>
         <div class="sh-text">
-            <h1 class="h3 font-weight-bold mb-1">Agency Banking</h1>
+            <h1 class="h3 fw-bold mb-1">Agency Banking</h1>
             <p class="text-white-50 small mb-0">Agency banking services are not available yet.</p>
         </div>
     </div>
@@ -24,17 +24,17 @@
                     @if(!empty(Auth::user()->account_number))
                         <div class="mt-4">
                             <div class="small text-white-50 uppercase tracking-widest" style="font-size: 0.6rem;">Virtual Account Number</div>
-                            <div class="font-weight-bold text-white h6 mb-0">{{ Auth::user()->account_number }}</div>
+                            <div class="fw-bold text-white h6 mb-0">{{ Auth::user()->account_number }}</div>
                         </div>
                     @endif
                 </div>
 
                 <div class="alert alert-info border-0" style="background: rgba(59, 130, 246, 0.1); border-radius: 12px;">
-                    <i class="fa-solid fa-circle-info mr-2"></i>
+                    <i class="fa-solid fa-circle-info me-2"></i>
                     Transfers, cash deposits, cash withdrawals and account opening are not available yet. No charge will be made for these services.
                 </div>
 
-                <h2 class="h6 font-weight-bold text-white mt-4 mb-3">History</h2>
+                <h2 class="h6 fw-bold text-white mt-4 mb-3">History</h2>
                 @if(($agencyHistory ?? collect())->isEmpty())
                     <div class="text-center py-5">
                         <i class="fa-solid fa-folder-open fa-3x text-muted mb-3"></i>
@@ -48,7 +48,7 @@
                                     <th>Reference</th>
                                     <th>Type</th>
                                     <th>Date</th>
-                                    <th class="text-right">Amount</th>
+                                    <th class="text-end">Amount</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -57,7 +57,7 @@
                                         <td><code class="text-primary">{{ $tx->transaction_id }}</code></td>
                                         <td>{{ $tx->order_type }}</td>
                                         <td>{{ $tx->created_at->format('M d, Y H:i') }}</td>
-                                        <td class="text-right">₦{{ number_format(($tx->balance_before ?? 0) - ($tx->balance_after ?? 0), 2) }}</td>
+                                        <td class="text-end">₦{{ number_format(($tx->balance_before ?? 0) - ($tx->balance_after ?? 0), 2) }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>

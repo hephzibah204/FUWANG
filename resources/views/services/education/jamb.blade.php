@@ -10,10 +10,10 @@
             <i class="fa-solid fa-graduation-cap"></i>
         </div>
         <div class="sh-text">
-            <h1 class="h4 font-weight-bold mb-1">JAMB UTME / DE e-PIN</h1>
+            <h1 class="h4 fw-bold mb-1">JAMB UTME / DE e-PIN</h1>
             <p class="text-muted small">Purchase official JAMB candidate registration e-PINs. The PIN is shown after a successful purchase.</p>
         </div>
-        <div class="sh-badges ml-auto d-none d-md-flex">
+        <div class="sh-badges ms-auto d-none d-md-flex">
             <span class="badge-accent"><i class="fa-solid fa-check-double text-success"></i> PIN After Purchase</span>
             <span class="badge-accent"><i class="fa-solid fa-shield-halved text-primary"></i> Official e-PIN</span>
         </div>
@@ -24,8 +24,8 @@
         <div class="col-lg-7">
             <div class="panel-card p-4">
                 <div class="d-flex align-items-center mb-4 pb-3 border-bottom border-white-5">
-                    <h2 class="h6 font-weight-bold m-0"><i class="fa-solid fa-cart-shopping mr-2 text-primary"></i> Order JAMB e-PIN</h2>
-                    <span class="ml-auto badge badge-primary py-2 px-3">₦{{ number_format($price ?? \App\Models\SystemSetting::get('vtu_jamb_price', 4700), 2) }}</span>
+                    <h2 class="h6 fw-bold m-0"><i class="fa-solid fa-cart-shopping me-2 text-primary"></i> Order JAMB e-PIN</h2>
+                    <span class="ms-auto badge badge-primary py-2 px-3">₦{{ number_format($price ?? \App\Models\SystemSetting::get('vtu_jamb_price', 4700), 2) }}</span>
                 </div>
 
                 <x-nexus.flash-message />
@@ -50,7 +50,7 @@
                             <i class="fa-solid fa-phone"></i>
                             <input type="text" id="phone" name="phone" class="form-control" placeholder="08012345678" maxlength="11" required>
                         </div>
-                        <small class="text-muted mt-2 d-block"><i class="fa-solid fa-circle-info mr-1"></i> The e-PIN will be sent to the registered phone number linked to the candidate profile.</small>
+                        <small class="text-muted mt-2 d-block"><i class="fa-solid fa-circle-info me-1"></i> The e-PIN will be sent to the registered phone number linked to the candidate profile.</small>
                     </div>
 
                     @if(isset($providers) && $providers->count() > 1)
@@ -75,13 +75,13 @@
                             <span class="small">₦0.00</span>
                         </div>
                         <div class="d-flex justify-content-between">
-                            <span class="font-weight-bold">Total Amount</span>
-                            <span class="font-weight-bold text-primary">₦{{ number_format($price ?? \App\Models\SystemSetting::get('vtu_jamb_price', 4700), 2) }}</span>
+                            <span class="fw-bold">Total Amount</span>
+                            <span class="fw-bold text-primary">₦{{ number_format($price ?? \App\Models\SystemSetting::get('vtu_jamb_price', 4700), 2) }}</span>
                         </div>
                     </div>
 
                     <button type="submit" class="btn btn-primary btn-lg w-100" id="submit-btn" style="height: 55px;">
-                        <i class="fa-solid fa-bolt mr-2"></i> Purchase JAMB e-PIN Now
+                        <i class="fa-solid fa-bolt me-2"></i> Purchase JAMB e-PIN Now
                     </button>
                 </form>
 
@@ -91,7 +91,7 @@
                         <div class="mb-3">
                             <i class="fa-solid fa-circle-check text-success fa-3x"></i>
                         </div>
-                        <h4 class="h5 font-weight-bold text-white mb-1">Purchase Successful</h4>
+                        <h4 class="h5 fw-bold text-white mb-1">Purchase Successful</h4>
                         <p class="text-muted small mb-4">Your JAMB Registration e-PIN is ready.</p>
                         
                         <div class="pin-display-card p-3 mb-4" style="background: rgba(0,0,0,0.2); border-radius: 12px; border: 1px solid rgba(255,255,255,0.05);">
@@ -108,7 +108,7 @@
                         </div>
 
                         <button class="btn btn-sm btn-outline-light w-100" onclick="copyPin()">
-                            <i class="fa-solid fa-copy mr-2"></i> Copy e-PIN
+                            <i class="fa-solid fa-copy me-2"></i> Copy e-PIN
                         </button>
                     </div>
                 </div>
@@ -118,7 +118,7 @@
         <!-- Sidebar / Instructions -->
         <div class="col-lg-5">
             <div class="panel-card p-4 h-100">
-                <h3 class="h6 font-weight-bold mb-4 border-bottom border-white-5 pb-2">How It Works</h3>
+                <h3 class="h6 fw-bold mb-4 border-bottom border-white-5 pb-2">How It Works</h3>
                 <ul class="list-unstyled">
                     <li class="d-flex gap-3 mb-4">
                         <div class="rounded-circle bg-primary-soft d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; min-width: 32px; font-size: 12px; font-weight: 800; color: var(--clr-primary);">1</div>
@@ -138,7 +138,7 @@
 
                 <div class="kyc-banner p-4">
                     <i class="fa-solid fa-shield-halved fa-2x mb-3 text-primary opacity-50"></i>
-                    <h4 class="h6 font-weight-bold mb-2">Official JAMB e-PINs</h4>
+                    <h4 class="h6 fw-bold mb-2">Official JAMB e-PINs</h4>
                     <p class="small text-muted m-0">Directly authorized for UTME and Direct Entry candidate registration nationwide.</p>
                 </div>
             </div>
@@ -181,7 +181,7 @@
                 color: '#fff'
             }).then((result) => {
                 if (result.isConfirmed) {
-                    btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin mr-2"></i> Generating e-PIN...');
+                    btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-2"></i> Generating e-PIN...');
                     $.ajax({
                         url: $(this).attr('action'),
                         method: 'POST',

@@ -63,7 +63,7 @@
     </div>
 
     @if(file_exists($stamp_url))
-        <img src="{{ $stamp_url }}" class="stamp">
+        <img alt="" src="{{ $stamp_url }}" class="stamp">
     @endif
 </body>
 </html>

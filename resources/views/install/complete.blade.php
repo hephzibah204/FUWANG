@@ -31,7 +31,7 @@
         </p>
     </div>
 
-    <table class="w-full text-left mt-6 mb-8 border-collapse">
+    <table class="w-full text-start mt-6 mb-8 border-collapse">
         <tbody>
             <tr class="border-b border-gray-100">
                 <th class="font-medium text-gray-900 py-3 w-1/3">Username</th>

@@ -19,7 +19,7 @@
     </select>
 @elseif($providersCount === 1)
     <input type="hidden" id="{{ $selectId }}" name="{{ $name }}" value="{{ $providers->first()->id }}">
-    <div class="text-white font-weight-bold">{{ $providers->first()->display_band }}</div>
+    <div class="text-white fw-bold">{{ $providers->first()->display_band }}</div>
 @else
     <div class="text-warning small"><i class="fa-solid fa-triangle-exclamation"></i> Legacy Gateway Active</div>
 @endif

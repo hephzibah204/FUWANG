@@ -24,7 +24,7 @@
                 <div class="d-flex align-items-center mb-4 pb-4" style="border-bottom: 1px solid rgba(255,255,255,0.05);">
                     <div class="position-relative mr-4">
                         @if($admin->avatar)
-                            <img src="{{ Storage::url($admin->avatar) }}" alt="Avatar" class="rounded-circle shadow-sm" style="width: 80px; height: 80px; object-fit: cover; border: 2px solid rgba(255,255,255,0.1);">
+                            <img alt="" src="{{ Storage::url($admin->avatar) }}" alt="Avatar" class="rounded-circle shadow-sm" style="width: 80px; height: 80px; object-fit: cover; border: 2px solid rgba(255,255,255,0.1);">
                         @else
                             <div class="rounded-circle d-flex align-items-center justify-content-center shadow-sm text-white font-weight-bold" style="width: 80px; height: 80px; background: linear-gradient(135deg, var(--clr-primary), var(--clr-primary-hover)); border: 2px solid rgba(255,255,255,0.1); font-size: 1.5rem;">
                                 {{ strtoupper(substr($admin->fullname ?? $admin->username, 0, 1)) }}

@@ -19,7 +19,7 @@
                     </div>
                     <div>
                         @if($agent->isOnboardingSubmitted() && $agent->isPending())
-                            <span class="badge px-3 py-2 rounded-pill fs-6" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3);"><i class="fa-solid fa-clock me-1"></i>Submitted — Awaiting Admin Review</span>
+                            <span class="badge px-3 py-2 rounded-pill fs-6" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3);"><i class="fa-solid fa-clock me-1"></i>Submitted, Awaiting Admin Review</span>
                         @endif
                     </div>
                 </div>
@@ -104,7 +104,7 @@
                             <input type="file" name="picture" accept="image/png,image/jpeg,image/webp" class="form-control mb-2">
                             @if($agent->picture_path)
                                 <div class="d-flex align-items-center gap-2">
-                                    <img src="{{ $agent->picture_url }}" alt="Passport Photo" class="rounded border border-success" style="width: 44px; height: 44px; object-fit: cover;">
+                                    <img alt="" src="{{ $agent->picture_url }}" alt="Passport Photo" class="rounded border border-success" style="width: 44px; height: 44px; object-fit: cover;">
                                     <div class="badge bg-success"><i class="fa-solid fa-check me-1"></i>Passport Picture Uploaded</div>
                                     <a href="{{ $agent->picture_url }}" target="_blank" class="btn btn-xs btn-outline-info rounded-pill px-2.5 py-1 text-2xs"><i class="fa-solid fa-eye me-1"></i>View</a>
                                 </div>
@@ -140,7 +140,7 @@
                             @if(!empty($agent->shop_picture_paths))
                                 <div class="d-flex align-items-center gap-2 flex-wrap">
                                     @foreach($agent->shop_picture_urls as $shopUrl)
-                                        <a href="{{ $shopUrl }}" target="_blank"><img src="{{ $shopUrl }}" alt="Shop or Office" class="rounded border border-success" style="width: 44px; height: 44px; object-fit: cover;"></a>
+                                        <a href="{{ $shopUrl }}" target="_blank" rel="noopener"><img src="{{ $shopUrl }}" alt="Shop or Office" class="rounded border border-success" style="width: 44px; height: 44px; object-fit: cover;"></a>
                                     @endforeach
                                     <span class="badge bg-success">{{ count($agent->shop_picture_paths) }} uploaded</span>
                                 </div>
@@ -291,7 +291,7 @@
                 @elseif($agent->isLicensePendingReview())
                     <div class="alert alert-warning border-0 rounded-3 p-4 mb-0" style="background: rgba(234, 179, 8, 0.15); color: #fef08a;">
                         <h6 class="fw-bold mb-2"><i class="fa-solid fa-clock me-2"></i>Payment Verification In Progress</h6>
-                        <p class="mb-2 small">Your payment proof / pre-launch claim has been submitted to the operations desk. An administrator will verify your transaction within 24 hours.</p>
+                        <p class="mb-2 small">Your payment proof / pre-launch claim has been submitted to the operations desk. An administrator will verify your transaction and update your status here.</p>
                         @if($agent->license_payment_reference)
                             <div class="small">Submitted Reference: <code class="text-white font-monospace">{{ $agent->license_payment_reference }}</code></div>
                         @endif
@@ -304,22 +304,22 @@
                     <!-- Tabs for 4 Payment Methods -->
                     <ul class="nav nav-pills mb-3 gap-2" id="licensePaymentTabs" role="tablist">
                         <li class="nav-item" role="presentation">
-                            <button class="nav-link active rounded-pill px-3 py-2 fw-bold text-xs" id="tab-paystack-btn" data-bs-toggle="pill" data-bs-target="#tab-paystack" data-toggle="pill" data-target="#tab-paystack" type="button" role="tab">
+                            <button class="nav-link active rounded-pill px-3 py-2 fw-bold text-xs" id="tab-paystack-btn" data-bs-toggle="pill" data-bs-target="#tab-paystack" data-bs-toggle="pill" data-bs-target="#tab-paystack" type="button" role="tab">
                                 <i class="fa-solid fa-credit-card me-1 text-primary"></i>1. Pay Online (Paystack)
                             </button>
                         </li>
                         <li class="nav-item" role="presentation">
-                            <button class="nav-link rounded-pill px-3 py-2 fw-bold text-xs" id="tab-wallet-btn" data-bs-toggle="pill" data-bs-target="#tab-wallet" data-toggle="pill" data-target="#tab-wallet" type="button" role="tab">
+                            <button class="nav-link rounded-pill px-3 py-2 fw-bold text-xs" id="tab-wallet-btn" data-bs-toggle="pill" data-bs-target="#tab-wallet" data-bs-toggle="pill" data-bs-target="#tab-wallet" type="button" role="tab">
                                 <i class="fa-solid fa-wallet me-1 text-info"></i>2. Pay via Wallet Balance
                             </button>
                         </li>
                         <li class="nav-item" role="presentation">
-                            <button class="nav-link rounded-pill px-3 py-2 fw-bold text-xs" id="tab-offline-btn" data-bs-toggle="pill" data-bs-target="#tab-offline" data-toggle="pill" data-target="#tab-offline" type="button" role="tab">
+                            <button class="nav-link rounded-pill px-3 py-2 fw-bold text-xs" id="tab-offline-btn" data-bs-toggle="pill" data-bs-target="#tab-offline" data-bs-toggle="pill" data-bs-target="#tab-offline" type="button" role="tab">
                                 <i class="fa-solid fa-receipt me-1 text-warning"></i>3. Paid Offline (Upload Proof)
                             </button>
                         </li>
                         <li class="nav-item" role="presentation">
-                            <button class="nav-link rounded-pill px-3 py-2 fw-bold text-xs" id="tab-legacy-btn" data-bs-toggle="pill" data-bs-target="#tab-legacy" data-toggle="pill" data-target="#tab-legacy" type="button" role="tab">
+                            <button class="nav-link rounded-pill px-3 py-2 fw-bold text-xs" id="tab-legacy-btn" data-bs-toggle="pill" data-bs-target="#tab-legacy" data-bs-toggle="pill" data-bs-target="#tab-legacy" type="button" role="tab">
                                 <i class="fa-solid fa-clock-rotate-left me-1 text-success"></i>4. Paid Before Website Launch
                             </button>
                         </li>
@@ -455,7 +455,7 @@
                         <div class="form-check p-3 rounded-3 mb-3" style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.2);">
                             <input type="checkbox" name="agree_no_non_appearance" value="1" id="c1" class="form-check-input" required>
                             <label for="c1" class="form-check-label text-white fw-bold ms-2">
-                                🚫 Strict Physical Presence — NO NON-APPEARANCE ENROLLMENT
+                                🚫 Strict Physical Presence, NO NON-APPEARANCE ENROLLMENT
                             </label>
                             <p class="text-white-50 mb-0 ms-4 mt-1">I solemnly agree that every applicant undergoing NIN enrollment must be physically present at the station. Proxy, remote, or non-appearance enrollment is strictly prohibited and constitutes a criminal offense.</p>
                         </div>
@@ -463,7 +463,7 @@
                         <div class="form-check p-3 rounded-3 mb-3" style="background: rgba(234, 179, 8, 0.1); border: 1px solid rgba(234, 179, 8, 0.2);">
                             <input type="checkbox" name="agree_no_illegal_enrollment" value="1" id="c2" class="form-check-input" required>
                             <label for="c2" class="form-check-label text-white fw-bold ms-2">
-                                🚫 Anti-Fraud — NO ILLEGAL OR UNAUTHORIZED ENROLLMENT
+                                🚫 Anti-Fraud, NO ILLEGAL OR UNAUTHORIZED ENROLLMENT
                             </label>
                             <p class="text-white-50 mb-0 ms-4 mt-1">I agree not to capture fake biometric data, manipulate demographic information, or extort unauthorized charges beyond official NIMC fee structures.</p>
                         </div>

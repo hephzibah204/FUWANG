@@ -11,7 +11,7 @@
             <h1>Notary & Legal Hub</h1>
             <p>Draft professional agreements and access online notarization powered by AI.</p>
         </div>
-        <div class="sh-badges ml-auto d-none d-md-flex">
+        <div class="sh-badges ms-auto d-none d-md-flex">
             <span class="badge-accent"><i class="fa-solid fa-stamp"></i> AI Assisted</span>
             <span class="badge-accent"><i class="fa-solid fa-shield-halved"></i> Verified</span>
         </div>
@@ -67,8 +67,8 @@
                                 <div class="sh-icon mx-auto mb-3" style="background: rgba(139, 92, 246, 0.1); color: #8b5cf6;"><i class="fa-solid fa-pen-nib"></i></div>
                                 <h5>Other Legal Documents</h5>
                                 <p class="text-muted small mb-4">Need something specific not listed above? We can draft custom agreements for you.</p>
-                                <div class="form-group mb-4 text-left">
-                                    <label class="small font-weight-bold mb-2">What document do you need?</label>
+                                <div class="form-group mb-4 text-start">
+                                    <label class="small fw-bold mb-2">What document do you need?</label>
                                     <div class="input-wrap">
                                         <i class="fa-solid fa-file-pen"></i>
                                         <input type="text" id="custom_doc_name" class="form-control" placeholder="e.g. Intellectual Property Waiver">
@@ -84,7 +84,7 @@
                     <!-- DYNAMIC FORM (Initially Hidden) -->
                     <div id="dynamic-form-container" style="display: none;">
                         <button class="btn btn-link text-muted p-0 mb-3" onclick="backToSelection()">
-                            <i class="fa-solid fa-arrow-left mr-1"></i> Back to selection
+                            <i class="fa-solid fa-arrow-left me-1"></i> Back to selection
                         </button>
                         <h4 id="selected-doc-title" class="mb-4"></h4>
                         
@@ -114,7 +114,7 @@
                             <input type="hidden" id="selected_doc_category">
 
                             <button type="submit" id="draftBtn" class="btn btn-primary btn-lg w-100" style="background: linear-gradient(135deg, #7c3aed, #8b5cf6);">
-                                <i class="fa-solid fa-wand-magic-sparkles mr-2"></i> Generate Draft with AI
+                                <i class="fa-solid fa-wand-magic-sparkles me-2"></i> Generate Draft with AI
                             </button>
                         </form>
                     </div>
@@ -124,7 +124,7 @@
                         <div class="preview-header d-flex justify-content-between align-items-center mb-3">
                             <h4 class="mb-0">Document Draft</h4>
                             <div class="d-flex gap-2">
-                                <a href="#" id="draft-download-link" target="_blank" class="btn btn-sm btn-outline-light"><i class="fa-solid fa-download mr-1"></i> PDF Draft</a>
+                                <a href="#" id="draft-download-link" target="_blank" rel="noopener" class="btn btn-sm btn-outline-light"><i class="fa-solid fa-download me-1"></i> PDF Draft</a>
                                 <span class="badge badge-warning">Preview</span>
                             </div>
                         </div>
@@ -137,12 +137,12 @@
                         <div class="preview-actions mt-4">
                             <div class="p-3 bg-soft-info rounded mb-4">
                                 <p class="small m-0 text-muted">
-                                    <i class="fa-solid fa-circle-info mr-1"></i> 
+                                    <i class="fa-solid fa-circle-info me-1"></i> 
                                     Review your draft. If everything looks good, proceed to payment. Once paid, the watermark will be removed and you can download the official PDF.
                                 </p>
                             </div>
                             <button class="btn btn-success btn-lg w-100" onclick="payAndFinalize()" id="payBtn">
-                                <i class="fa-solid fa-credit-card mr-2"></i> Pay & Finalize (₦<span id="final-price"></span>)
+                                <i class="fa-solid fa-credit-card me-2"></i> Pay & Finalize (₦<span id="final-price"></span>)
                             </button>
                             <button class="btn btn-outline w-100 mt-2" onclick="backToFields()">Edit Details</button>
                         </div>
@@ -162,7 +162,7 @@
                                 <div class="mt-2">
                                     @if($req->status === 'draft')
                                         <span class="badge badge-warning">Draft</span>
-                                        <button class="btn btn-xs btn-primary ml-2" onclick="resumeDraft('{{ $req->id }}', '{{ $req->amount_paid }}', '{{ $req->generated_content }}', '{{ Storage::url($req->draft_pdf_path) }}')">
+                                        <button class="btn btn-xs btn-primary ms-2" onclick="resumeDraft('{{ $req->id }}', '{{ $req->amount_paid }}', '{{ $req->generated_content }}', '{{ Storage::url($req->draft_pdf_path) }}')">
                                             Pay & Finalize
                                         </button>
                                     @elseif($req->status === 'pending_stamp')
@@ -193,7 +193,7 @@
 
         <div class="col-lg-4">
             <div class="panel-card p-4 mb-4">
-                <h3 class="h6 font-weight-bold mb-3">Service Guarantees</h3>
+                <h3 class="h6 fw-bold mb-3">Service Guarantees</h3>
                 <ul class="process-list p-0 m-0">
                     <li>
                         <div class="p-icon"><i class="fa-solid fa-check"></i></div>
@@ -211,7 +211,7 @@
             </div>
 
             <div class="alert alert-info py-3 border-0 small">
-                <i class="fa-solid fa-circle-info mr-2"></i> 
+                <i class="fa-solid fa-circle-info me-2"></i> 
                 <strong>Note:</strong> Internal agreements are e-stamped immediately. Affidavits are sent to court and processed within 24-48 business hours.
             </div>
         </div>
@@ -322,7 +322,7 @@
             form_data: formData
         };
 
-        btn.prop('disabled', true).html('<i class="fa-solid fa-spinner fa-spin mr-2"></i> AI is drafting your document...');
+        btn.prop('disabled', true).html('<i class="fa-solid fa-spinner fa-spin me-2"></i> AI is drafting your document...');
 
         $.post('{{ route("services.notary.submit") }}', payload).done(res => {
             if (res.status) {
@@ -339,7 +339,7 @@
         }).fail(xhr => {
             Swal.fire('Error', xhr.responseJSON?.message || 'Drafting failed', 'error');
         }).always(() => {
-            btn.prop('disabled', false).html('<i class="fa-solid fa-wand-magic-sparkles mr-2"></i> Generate Draft with AI');
+            btn.prop('disabled', false).html('<i class="fa-solid fa-wand-magic-sparkles me-2"></i> Generate Draft with AI');
         });
     }
 
@@ -347,7 +347,7 @@
         const requestId = $('#current_request_id').val();
         const btn = $('#payBtn');
 
-        btn.prop('disabled', true).html('<i class="fa-solid fa-spinner fa-spin mr-2"></i> Processing Payment...');
+        btn.prop('disabled', true).html('<i class="fa-solid fa-spinner fa-spin me-2"></i> Processing Payment...');
 
         $.post('{{ route("services.notary.pay") }}', {
             _token: '{{ csrf_token() }}',
@@ -368,7 +368,7 @@
         }).fail(xhr => {
             Swal.fire('Error', xhr.responseJSON?.message || 'Payment failed', 'error');
         }).always(() => {
-            btn.prop('disabled', false).html('<i class="fa-solid fa-credit-card mr-2"></i> Pay & Finalize');
+            btn.prop('disabled', false).html('<i class="fa-solid fa-credit-card me-2"></i> Pay & Finalize');
         });
     }
 

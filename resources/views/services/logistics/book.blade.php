@@ -5,7 +5,7 @@
 @section('content')
 <div class="row mb-4">
     <div class="col-12">
-        <h3 class="font-weight-bold mb-1">Book New <span style="color:var(--po-primary)">Shipment</span></h3>
+        <h3 class="fw-bold mb-1">Book New <span style="color:var(--po-primary)">Shipment</span></h3>
         <p class="text-white-50 small">Enter package details and recipient information to get started.</p>
     </div>
 </div>
@@ -16,8 +16,8 @@
             @csrf
             <!-- Sender & Recipient -->
             <div class="glass-card p-4 mb-4">
-                <h5 class="font-weight-bold mb-4 d-flex align-items-center">
-                    <span class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center mr-2" style="width:24px; height:24px; font-size:12px;">1</span>
+                <h5 class="fw-bold mb-4 d-flex align-items-center">
+                    <span class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center me-2" style="width:24px; height:24px; font-size:12px;">1</span>
                     Contact Information
                 </h5>
                 <div class="row">
@@ -103,8 +103,8 @@
 
             <!-- Package Details -->
             <div class="glass-card p-4 mb-4">
-                <h5 class="font-weight-bold mb-4 d-flex align-items-center">
-                    <span class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center mr-2" style="width:24px; height:24px; font-size:12px;">2</span>
+                <h5 class="fw-bold mb-4 d-flex align-items-center">
+                    <span class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center me-2" style="width:24px; height:24px; font-size:12px;">2</span>
                     Package & Delivery
                 </h5>
                 <div class="row">
@@ -123,28 +123,28 @@
                         <div class="row">
                             <div class="col-md-4 mb-2">
                                 <div class="delivery-option p-3 rounded-lg border border-glass cursor-pointer text-center speed-card active" data-speed="standard">
-                                    <div class="font-weight-bold">Standard</div>
+                                    <div class="fw-bold">Standard</div>
                                     <small class="d-block text-white-50">3-5 Days</small>
                                     <input type="radio" name="delivery_type" value="standard" class="d-none" checked>
                                 </div>
                             </div>
                             <div class="col-md-4 mb-2">
                                 <div class="delivery-option p-3 rounded-lg border border-glass cursor-pointer text-center speed-card" data-speed="express">
-                                    <div class="font-weight-bold text-info">Express</div>
+                                    <div class="fw-bold text-info">Express</div>
                                     <small class="d-block text-white-50">1-2 Days</small>
                                     <input type="radio" name="delivery_type" value="express" class="d-none">
                                 </div>
                             </div>
                             <div class="col-md-4 mb-2">
                                 <div class="delivery-option p-3 rounded-lg border border-glass cursor-pointer text-center speed-card" data-speed="overnight">
-                                    <div class="font-weight-bold text-warning">Overnight</div>
+                                    <div class="fw-bold text-warning">Overnight</div>
                                     <small class="d-block text-white-50">Next Day</small>
                                     <input type="radio" name="delivery_type" value="overnight" class="d-none">
                                 </div>
                             </div>
                             <div class="col-md-4 mb-2">
                                 <div class="delivery-option p-3 rounded-lg border border-glass cursor-pointer text-center speed-card" data-speed="same_day">
-                                    <div class="font-weight-bold" style="color: var(--po-primary);">Same-day</div>
+                                    <div class="fw-bold" style="color: var(--po-primary);">Same-day</div>
                                     <small class="d-block text-white-50">Today</small>
                                     <input type="radio" name="delivery_type" value="same_day" class="d-none">
                                 </div>
@@ -157,11 +157,11 @@
             <!-- Summary & Submit -->
             <div class="d-flex align-items-center justify-content-between mb-5">
                 <div>
-                    <span class="text-white-50 mr-2">Total Cost:</span>
-                    <h3 class="d-inline font-weight-bold mb-0" style="color:var(--po-primary)">₦<span id="displayTotal">0.00</span></h3>
+                    <span class="text-white-50 me-2">Total Cost:</span>
+                    <h3 class="d-inline fw-bold mb-0" style="color:var(--po-primary)">₦<span id="displayTotal">0.00</span></h3>
                 </div>
                 <button type="submit" class="btn btn-po-primary btn-lg px-5 shadow-lg" id="submitBtn">
-                    Confirm & Book <i class="fa fa-arrow-right ml-2"></i>
+                    Confirm & Book <i class="fa fa-arrow-right ms-2"></i>
                 </button>
             </div>
         </form>
@@ -169,7 +169,7 @@
 
     <div class="col-lg-4">
         <div class="glass-card p-4 sticky-top" style="top: 100px;">
-            <h5 class="font-weight-bold mb-3">Cost Breakdown</h5>
+            <h5 class="fw-bold mb-3">Cost Breakdown</h5>
             <div class="d-flex justify-content-between mb-2">
                 <span class="text-white-50">Base Fare</span>
                 <span>₦{{ number_format($logisticsPricing['base'], 2) }}</span>
@@ -184,12 +184,12 @@
             </div>
             <hr class="border-white-10">
             <div class="d-flex justify-content-between">
-                <span class="font-weight-bold">Grand Total</span>
-                <h5 class="font-weight-bold mb-0 text-primary">₦<span id="breakdownTotal">0.00</span></h5>
+                <span class="fw-bold">Grand Total</span>
+                <h5 class="fw-bold mb-0 text-primary">₦<span id="breakdownTotal">0.00</span></h5>
             </div>
             
             <div class="mt-4 p-3 rounded bg-black-20 small text-white-50">
-                <i class="fa fa-info-circle mr-2"></i> Payment will be deducted from your wallet balance instantly.
+                <i class="fa fa-info-circle me-2"></i> Payment will be deducted from your wallet balance instantly.
             </div>
         </div>
     </div>
@@ -381,7 +381,7 @@
                 btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> Processing...');
                 
                 $.post(logisticsStoreUrl, $(this).serialize(), function(res) {
-                    btn.prop('disabled', false).html('Confirm & Book <i class="fa fa-arrow-right ml-2"></i>');
+                    btn.prop('disabled', false).html('Confirm & Book <i class="fa fa-arrow-right ms-2"></i>');
                     if (res.status) {
                         Swal.fire({
                             title: 'Success!',
@@ -395,7 +395,7 @@
                         Swal.fire('Error', res.message, 'error');
                     }
                 }).fail(() => {
-                    btn.prop('disabled', false).html('Confirm & Book <i class="fa fa-arrow-right ml-2"></i>');
+                    btn.prop('disabled', false).html('Confirm & Book <i class="fa fa-arrow-right ms-2"></i>');
                     Swal.fire('Error', 'Something went wrong', 'error');
                 });
             }

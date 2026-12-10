@@ -11,7 +11,7 @@
                     <a href="{{ route('tickets.index') }}" class="btn btn-sm btn-link text-white-50 p-0 mb-2">
                         <i class="fa-solid fa-arrow-left"></i> Back to Tickets
                     </a>
-                    <h1 class="h4 font-weight-bold mb-1">{{ $ticket->subject }}</h1>
+                    <h1 class="h4 fw-bold mb-1">{{ $ticket->subject }}</h1>
                     <div class="text-white-50 small">
                         Ticket #TKT-{{ str_pad($ticket->id, 5, '0', STR_PAD_LEFT) }} • 
                         @if($ticket->status == 'open')
@@ -41,11 +41,11 @@
                 @foreach($ticket->replies as $reply)
                     <div class="panel-card p-4 mb-3 {{ $reply->sender_type == 'admin' ? 'border-primary' : '' }}" style="{{ $reply->sender_type == 'admin' ? 'border: 1px solid rgba(59, 130, 246, 0.3) !important; background: rgba(59, 130, 246, 0.05);' : '' }}">
                         <div class="d-flex justify-content-between mb-3 border-bottom pb-2" style="border-color: rgba(255,255,255,0.05) !important;">
-                            <div class="font-weight-bold">
+                            <div class="fw-bold">
                                 @if($reply->sender_type == 'admin')
-                                    <i class="fa-solid fa-headset text-primary mr-2"></i> <span class="text-primary">Support Staff</span>
+                                    <i class="fa-solid fa-headset text-primary me-2"></i> <span class="text-primary">Support Staff</span>
                                 @else
-                                    <i class="fa-solid fa-user text-white-50 mr-2"></i> You
+                                    <i class="fa-solid fa-user text-white-50 me-2"></i> You
                                 @endif
                             </div>
                             <div class="text-white-50 small">
@@ -59,13 +59,13 @@
 
             @if($ticket->status != 'closed')
                 <div class="panel-card p-4 mb-4" id="replyFormBox">
-                    <h5 class="mb-3 font-weight-bold"><i class="fa-solid fa-reply mr-2 text-white-50"></i>Leave a Reply</h5>
+                    <h5 class="mb-3 fw-bold"><i class="fa-solid fa-reply me-2 text-white-50"></i>Leave a Reply</h5>
                     <form action="{{ route('tickets.reply', $ticket->id) }}" method="POST">
                         @csrf
                         <div class="form-group mb-3">
                             <textarea name="message" class="form-control" rows="4" placeholder="Type your reply here..." required></textarea>
                         </div>
-                        <div class="text-right">
+                        <div class="text-end">
                             <button type="submit" class="btn btn-primary">Submit Reply</button>
                         </div>
                     </form>

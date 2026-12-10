@@ -34,10 +34,10 @@
                 <div class="vtu-balance-display mb-3">₦{{ number_format((float) ($walletBalance ?? 0), 2) }}</div>
                 <div class="d-flex flex-wrap" style="gap: 10px;">
                     <a href="{{ route('wallet.fund') }}" class="btn btn-primary btn-sm px-3" data-cta="vtu_hub_fund">
-                        <i class="fa-solid fa-plus-circle mr-1"></i> Fund Wallet
+                        <i class="fa-solid fa-plus-circle me-1"></i> Fund Wallet
                     </a>
                     <a href="{{ route('history') }}" class="btn btn-outline btn-sm px-3">
-                        <i class="fa-solid fa-receipt mr-1"></i> Full History
+                        <i class="fa-solid fa-receipt me-1"></i> Full History
                     </a>
                 </div>
             </div>
@@ -68,10 +68,10 @@
     <div class="mb-4">
         <div class="d-flex align-items-center justify-content-between mb-3">
             <div>
-                <h2 class="h5 font-weight-bold mb-0 text-white">VTU Services</h2>
+                <h2 class="h5 fw-bold mb-0 text-white">VTU Services</h2>
                 <div class="text-muted small">Choose a service to purchase. Orders are processed promptly; delivery depends on the network or provider.</div>
             </div>
-            <span class="badge badge-secondary px-2 py-1"><i class="fa-solid fa-bolt mr-1 text-warning"></i> Automated 24/7</span>
+            <span class="badge badge-secondary px-2 py-1"><i class="fa-solid fa-bolt me-1 text-warning"></i> Automated 24/7</span>
         </div>
 
         <div class="vtu-services-grid">
@@ -177,7 +177,7 @@
     <div class="panel-card p-4 mb-4">
         <div class="d-flex align-items-center justify-content-between mb-3">
             <div>
-                <h3 class="h6 font-weight-bold mb-0 text-white"><i class="fa-solid fa-graduation-cap mr-2 text-primary"></i> Education PINs & Exam Tokens</h3>
+                <h3 class="h6 fw-bold mb-0 text-white"><i class="fa-solid fa-graduation-cap me-2 text-primary"></i> Education PINs & Exam Tokens</h3>
                 <div class="text-muted small">Purchase official result checker PINs and registration cards.</div>
             </div>
             <a href="#vtuHistory" class="small text-muted text-decoration-none">PIN Delivery</a>
@@ -233,7 +233,7 @@
             <div class="panel-card p-4 h-100" id="vtuHistory">
                 <div class="d-flex align-items-center justify-content-between mb-3">
                     <div>
-                        <h3 class="h6 font-weight-bold mb-0 text-white">Recent Transactions</h3>
+                        <h3 class="h6 fw-bold mb-0 text-white">Recent Transactions</h3>
                         <div class="text-muted small">Your latest airtime, data, and bill orders.</div>
                     </div>
                     <a href="{{ route('history') }}" class="btn btn-outline btn-sm">View All History</a>
@@ -254,10 +254,10 @@
                         </p>
                         <div class="d-flex justify-content-center" style="gap: 10px;">
                             <a href="{{ route('services.vtu.airtime') }}" class="btn btn-primary btn-sm px-3">
-                                <i class="fa-solid fa-mobile-screen-button mr-1"></i> Buy Airtime
+                                <i class="fa-solid fa-mobile-screen-button me-1"></i> Buy Airtime
                             </a>
                             <a href="{{ route('services.vtu.data') }}" class="btn btn-outline btn-sm px-3">
-                                <i class="fa-solid fa-wifi mr-1"></i> Buy Data
+                                <i class="fa-solid fa-wifi me-1"></i> Buy Data
                             </a>
                         </div>
                     </div>
@@ -268,9 +268,9 @@
                                 <tr class="text-muted small text-uppercase">
                                     <th>Service</th>
                                     <th>Order Ref</th>
-                                    <th class="text-right">Amount</th>
+                                    <th class="text-end">Amount</th>
                                     <th>Status</th>
-                                    <th class="text-right">Time</th>
+                                    <th class="text-end">Time</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -282,9 +282,9 @@
                                             </div>
                                         </td>
                                         <td class="text-muted small font-mono">
-                                            {{ substr((string) ($t->transaction_id ?? $t->reference ?? '—'), 0, 16) }}
+                                            {{ substr((string) ($t->transaction_id ?? $t->reference ?? ', '), 0, 16) }}
                                         </td>
-                                        <td class="text-right font-weight-600 text-white">
+                                        <td class="text-end font-weight-600 text-white">
                                             ₦{{ number_format((float) ($t->total ?? 0), 2) }}
                                         </td>
                                         <td>
@@ -293,7 +293,7 @@
                                                 {{ ucfirst($st) }}
                                             </span>
                                         </td>
-                                        <td class="text-right text-muted small">
+                                        <td class="text-end text-muted small">
                                             {{ optional($t->created_at)->diffForHumans() }}
                                         </td>
                                     </tr>
@@ -310,18 +310,18 @@
             <div class="panel-card p-4 h-100 d-flex flex-column justify-content-between">
                 <div>
                     <div class="d-flex align-items-center justify-content-between mb-3">
-                        <span class="text-muted small font-weight-bold text-uppercase">Gateway Health</span>
-                        <span class="badge badge-success px-2 py-1"><i class="fa-solid fa-circle-check mr-1"></i> Online</span>
+                        <span class="text-muted small fw-bold text-uppercase">Gateway Health</span>
+                        <span class="badge badge-success px-2 py-1"><i class="fa-solid fa-circle-check me-1"></i> Online</span>
                     </div>
 
                     <div class="p-3 rounded mb-3" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.08);">
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <span class="text-muted small">Provider</span>
-                            <span class="font-weight-bold text-white small">Network Band</span>
+                            <span class="fw-bold text-white small">Network Band</span>
                         </div>
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <span class="text-muted small">Average Delivery</span>
-                            <span class="text-success small font-weight-600"><i class="fa-solid fa-bolt mr-1"></i> ~2.4 seconds</span>
+                            <span class="text-success small font-weight-600"><i class="fa-solid fa-bolt me-1"></i> ~2.4 seconds</span>
                         </div>
                         <div class="d-flex justify-content-between align-items-center">
                             <span class="text-muted small">Uptime (30d)</span>
@@ -339,7 +339,7 @@
                                 @php $lst = (string) ($last->status ?? 'pending'); @endphp
                                 <span class="badge {{ $lst === 'success' ? 'badge-success' : ($lst === 'failed' ? 'badge-danger' : 'badge-warning') }} x-small">{{ ucfirst($lst) }}</span>
                             </div>
-                            <div class="font-weight-bold text-white small mb-1">
+                            <div class="fw-bold text-white small mb-1">
                                 ₦{{ number_format((float) ($last->total ?? 0), 2) }} • {{ ucfirst(str_replace('vtu_', '', (string) ($last->service_type ?? 'VTU'))) }}
                             </div>
                             <div class="text-muted x-small">
@@ -350,7 +350,7 @@
                 </div>
 
                 <div class="p-3 rounded text-center" style="background: rgba(59, 130, 246, 0.05); border: 1px solid rgba(59, 130, 246, 0.15);">
-                    <div class="small font-weight-bold text-white mb-1"><i class="fa-solid fa-headset mr-1 text-primary"></i> Need Help with a Bill?</div>
+                    <div class="small fw-bold text-white mb-1"><i class="fa-solid fa-headset me-1 text-primary"></i> Need Help with a Bill?</div>
                     <div class="text-muted x-small mb-2">Our support team is online 24/7 to resolve tokens and re-queries.</div>
                     <a href="{{ Route::has('tickets.create') ? route('tickets.create') : (Route::has('tickets.index') ? route('tickets.index') : '#') }}" class="btn btn-outline btn-sm w-100 py-1">
                         Open Support Ticket

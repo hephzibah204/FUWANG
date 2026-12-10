@@ -110,7 +110,7 @@
                 @foreach($lot->images as $img)
                     <div class="col-6 px-1 mb-2">
                         <div class="rounded overflow-hidden shadow-sm" style="height: 80px; background: rgba(0,0,0,0.2); position: relative;">
-                            <img src="{{ $img->url }}" style="width: 100%; height: 100%; object-fit: cover;">
+                            <img alt="" src="{{ $img->url }}" style="width: 100%; height: 100%; object-fit: cover;">
                             <div class="position-absolute" style="left: 8px; top: 8px;">
                                 <div class="custom-control custom-checkbox">
                                     <input type="checkbox" name="remove_image_ids[]" value="{{ $img->id }}" class="custom-control-input" id="rmImg{{ $img->id }}">

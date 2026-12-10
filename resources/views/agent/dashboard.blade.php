@@ -13,15 +13,15 @@
             <div class="d-flex align-items-center gap-3 agent-hero-main">
                 <div class="position-relative agent-avatar-wrap">
                     @if($agent->picture_path)
-                        <img src="{{ $agent->picture_url }}" alt="{{ $agent->full_name }}" class="rounded-circle border border-primary border-3" style="width: 70px; height: 70px; object-fit: cover;">
-                        <button type="button" class="btn btn-sm btn-primary rounded-circle position-absolute bottom-0 end-0 p-1" style="width: 26px; height: 26px; line-height: 1;" data-toggle="modal" data-bs-toggle="modal" data-target="#uploadPhotoModal" data-bs-target="#uploadPhotoModal" title="Update Profile Picture">
+                        <img alt="" src="{{ $agent->picture_url }}" alt="{{ $agent->full_name }}" class="rounded-circle border border-primary border-3" style="width: 70px; height: 70px; object-fit: cover;">
+                        <button type="button" class="btn btn-sm btn-primary rounded-circle position-absolute bottom-0 end-0 p-1" style="width: 26px; height: 26px; line-height: 1;" data-bs-toggle="modal" data-bs-toggle="modal" data-bs-target="#uploadPhotoModal" data-bs-target="#uploadPhotoModal" title="Update Profile Picture">
                             <i class="fa-solid fa-camera fa-xs"></i>
                         </button>
                     @else
                         <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold fs-4 border border-warning border-3" style="width: 70px; height: 70px; background: rgba(245, 158, 11, 0.2); color: #fbbf24;">
                             <i class="fa-solid fa-user-xmark"></i>
                         </div>
-                        <button type="button" class="btn btn-sm btn-danger rounded-circle position-absolute bottom-0 end-0 p-1" style="width: 26px; height: 26px; line-height: 1;" data-toggle="modal" data-bs-toggle="modal" data-target="#uploadPhotoModal" data-bs-target="#uploadPhotoModal" title="Upload Profile Picture Required">
+                        <button type="button" class="btn btn-sm btn-danger rounded-circle position-absolute bottom-0 end-0 p-1" style="width: 26px; height: 26px; line-height: 1;" data-bs-toggle="modal" data-bs-toggle="modal" data-bs-target="#uploadPhotoModal" data-bs-target="#uploadPhotoModal" title="Upload Profile Picture Required">
                             <i class="fa-solid fa-upload fa-xs"></i>
                         </button>
                     @endif
@@ -45,7 +45,7 @@
                 </div>
             </div>
             <div class="agent-hero-switch">
-                <a href="{{ route('agent.switch_mode', ['mode' => 'user']) }}" class="btn btn-outline-light rounded-pill px-4 py-2 font-weight-bold">
+                <a href="{{ route('agent.switch_mode', ['mode' => 'user']) }}" class="btn btn-outline-light rounded-pill px-4 py-2 fw-bold">
                     <i class="fa-solid fa-user me-2"></i>Switch to Ordinary User View
                 </a>
             </div>
@@ -63,7 +63,7 @@
                     @if($agent->isLicensePendingReview())
                         <span class="badge bg-warning text-dark font-monospace fw-bold mb-1">PAYMENT PROOF SUBMITTED</span>
                         <h5 class="text-white fw-bold mb-1">License Accreditation Verification In Progress</h5>
-                        <p class="text-white-50 mb-0">Your offline transfer / pre-launch payment claim is being verified by the operations desk within 24 hours.</p>
+                        <p class="text-white-50 mb-0">Your offline transfer / pre-launch payment claim is being verified by the operations desk.</p>
                     @else
                         <div class="d-flex align-items-center gap-2 mb-1">
                             @if(!$licenseFeeAvailable)
@@ -95,11 +95,11 @@
                         <i class="fa-solid fa-upload me-2"></i>Upload Required Documents
                     </a>
                 @elseif(!$agent->isLicensePendingReview() && $licenseFeeAvailable)
-                    <button type="button" class="btn btn-warning text-dark rounded-pill px-4 py-2 fw-bold" data-toggle="modal" data-bs-toggle="modal" data-target="#accreditLicenseModal" data-bs-target="#accreditLicenseModal">
+                    <button type="button" class="btn btn-warning text-dark rounded-pill px-4 py-2 fw-bold" data-bs-toggle="modal" data-bs-toggle="modal" data-bs-target="#accreditLicenseModal" data-bs-target="#accreditLicenseModal">
                         <i class="fa-solid fa-shield-check me-2"></i>Pay for License Now
                     </button>
                 @elseif($licenseFeeAvailable)
-                    <button type="button" class="btn btn-outline-warning rounded-pill px-4 py-2" data-toggle="modal" data-bs-toggle="modal" data-target="#accreditLicenseModal" data-bs-target="#accreditLicenseModal">
+                    <button type="button" class="btn btn-outline-warning rounded-pill px-4 py-2" data-bs-toggle="modal" data-bs-toggle="modal" data-bs-target="#accreditLicenseModal" data-bs-target="#accreditLicenseModal">
                         <i class="fa-solid fa-eye me-2"></i>View / Update Claim
                     </button>
                 @endif
@@ -131,7 +131,7 @@
                         <i class="fa-solid fa-upload me-2"></i>Upload Required Documents
                     </a>
                 @elseif($licenseFeeAvailable)
-                    <button type="button" class="btn btn-success rounded-pill px-4 py-2 fw-bold" data-toggle="modal" data-bs-toggle="modal" data-target="#accreditLicenseModal" data-bs-target="#accreditLicenseModal">
+                    <button type="button" class="btn btn-success rounded-pill px-4 py-2 fw-bold" data-bs-toggle="modal" data-bs-toggle="modal" data-bs-target="#accreditLicenseModal" data-bs-target="#accreditLicenseModal">
                         <i class="fa-solid fa-plus me-2"></i>Pay for Another License
                     </button>
                 @endif
@@ -148,7 +148,7 @@
                     <p class="text-white-50 mb-0">NIMC regulations require all active enrollment agents to maintain a clear profile picture on their agency account.</p>
                 </div>
             </div>
-            <button type="button" class="btn btn-danger rounded-pill px-4 py-2 fw-bold" data-toggle="modal" data-bs-toggle="modal" data-target="#uploadPhotoModal" data-bs-target="#uploadPhotoModal">
+            <button type="button" class="btn btn-danger rounded-pill px-4 py-2 fw-bold" data-bs-toggle="modal" data-bs-toggle="modal" data-bs-target="#uploadPhotoModal" data-bs-target="#uploadPhotoModal">
                 <i class="fa-solid fa-upload me-2"></i>Upload Profile Picture Now
             </button>
         </div>
@@ -160,7 +160,7 @@
             <div class="modal-content bg-dark text-white rounded-4 border border-secondary">
                 <div class="modal-header border-secondary">
                     <h5 class="modal-header-title fw-bold text-white mb-0" id="uploadPhotoModalLabel"><i class="fa-solid fa-id-badge text-primary me-2"></i>Upload Agent Profile Photo</h5>
-                    <button type="button" class="close text-white" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close" style="background: transparent; border: 0; font-size: 1.5rem; opacity: 0.8;"><span aria-hidden="true">&times;</span></button>
+                    <button type="button" class="close text-white" data-bs-dismiss="modal" data-bs-dismiss="modal" aria-label="Close" style="background: transparent; border: 0; font-size: 1.5rem; opacity: 0.8;"><span aria-hidden="true">&times;</span></button>
                 </div>
                 <form action="{{ route('agent.onboarding.upload_docs') }}" method="POST" enctype="multipart/form-data">
                     @csrf
@@ -172,7 +172,7 @@
                         </div>
                     </div>
                     <div class="modal-footer border-secondary">
-                        <button type="button" class="btn btn-outline-light rounded-pill px-4" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" class="btn btn-outline-light rounded-pill px-4" data-bs-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
                         <button type="submit" class="btn btn-primary rounded-pill px-4"><i class="fa-solid fa-cloud-arrow-up me-2"></i>Save & Activate Photo</button>
                     </div>
                 </form>
@@ -424,7 +424,7 @@
                         </div>
                     </div>
                     <div class="d-flex align-items-center flex-wrap gap-2">
-                        <a href="{{ $whatsappUrl }}" target="_blank" class="btn btn-success rounded-pill px-4 py-2 fw-bold">
+                        <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener" class="btn btn-success rounded-pill px-4 py-2 fw-bold">
                             <i class="fa-brands fa-whatsapp me-2"></i>WhatsApp Desk
                         </a>
                         <a href="tel:{{ preg_replace('/[^0-9+]/', '', $supportPhone) }}" class="btn btn-outline-light rounded-pill px-3 py-2">
@@ -501,7 +501,7 @@
                 <h5 class="modal-title text-white fw-bold" id="accreditLicenseModalLabel">
                     <i class="fa-solid fa-certificate text-warning me-2"></i>Accredit NIN License
                 </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" data-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body p-4">
                 <!-- Promo rate header -->
@@ -537,22 +537,22 @@
                 <!-- 4 Tabs -->
                 <ul class="nav nav-pills mb-3 gap-2" id="dashLicensePaymentTabs" role="tablist">
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link active rounded-pill px-3 py-2 fw-bold text-xs" id="dtab-paystack-btn" data-bs-toggle="pill" data-bs-target="#dtab-paystack" data-toggle="pill" data-target="#dtab-paystack" type="button" role="tab">
+                        <button class="nav-link active rounded-pill px-3 py-2 fw-bold text-xs" id="dtab-paystack-btn" data-bs-toggle="pill" data-bs-target="#dtab-paystack" data-bs-toggle="pill" data-bs-target="#dtab-paystack" type="button" role="tab">
                             <i class="fa-solid fa-credit-card me-1 text-primary"></i>1. Pay Online (Paystack)
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link rounded-pill px-3 py-2 fw-bold text-xs" id="dtab-wallet-btn" data-bs-toggle="pill" data-bs-target="#dtab-wallet" data-toggle="pill" data-target="#dtab-wallet" type="button" role="tab">
+                        <button class="nav-link rounded-pill px-3 py-2 fw-bold text-xs" id="dtab-wallet-btn" data-bs-toggle="pill" data-bs-target="#dtab-wallet" data-bs-toggle="pill" data-bs-target="#dtab-wallet" type="button" role="tab">
                             <i class="fa-solid fa-wallet me-1 text-info"></i>2. Pay via Wallet
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link rounded-pill px-3 py-2 fw-bold text-xs" id="dtab-offline-btn" data-bs-toggle="pill" data-bs-target="#dtab-offline" data-toggle="pill" data-target="#dtab-offline" type="button" role="tab">
+                        <button class="nav-link rounded-pill px-3 py-2 fw-bold text-xs" id="dtab-offline-btn" data-bs-toggle="pill" data-bs-target="#dtab-offline" data-bs-toggle="pill" data-bs-target="#dtab-offline" type="button" role="tab">
                             <i class="fa-solid fa-receipt me-1 text-warning"></i>3. Paid Offline (Proof)
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link rounded-pill px-3 py-2 fw-bold text-xs" id="dtab-legacy-btn" data-bs-toggle="pill" data-bs-target="#dtab-legacy" data-toggle="pill" data-target="#dtab-legacy" type="button" role="tab">
+                        <button class="nav-link rounded-pill px-3 py-2 fw-bold text-xs" id="dtab-legacy-btn" data-bs-toggle="pill" data-bs-target="#dtab-legacy" data-bs-toggle="pill" data-bs-target="#dtab-legacy" type="button" role="tab">
                             <i class="fa-solid fa-clock-rotate-left me-1 text-success"></i>4. Pre-Launch Paid
                         </button>
                     </li>
@@ -751,19 +751,19 @@ document.addEventListener('DOMContentLoaded', function () {
             document.body.style.overflow = '';
             if (backdrop) { backdrop.remove(); backdrop = null; }
         }
-        document.querySelectorAll('[data-bs-target="#accreditLicenseModal"], [data-target="#accreditLicenseModal"]').forEach(function (btn) {
+        document.querySelectorAll('[data-bs-target="#accreditLicenseModal"], [data-bs-target="#accreditLicenseModal"]').forEach(function (btn) {
             btn.addEventListener('click', function (e) { e.preventDefault(); openModal(); });
         });
-        modal.querySelectorAll('[data-bs-dismiss="modal"], [data-dismiss="modal"]').forEach(function (btn) {
+        modal.querySelectorAll('[data-bs-dismiss="modal"], [data-bs-dismiss="modal"]').forEach(function (btn) {
             btn.addEventListener('click', closeModal);
         });
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape' && modal.classList.contains('show')) closeModal();
         });
-        modal.querySelectorAll('[data-bs-toggle="pill"], [data-toggle="pill"]').forEach(function (btn) {
+        modal.querySelectorAll('[data-bs-toggle="pill"], [data-bs-toggle="pill"]').forEach(function (btn) {
             btn.addEventListener('click', function () {
                 const target = btn.getAttribute('data-bs-target') || btn.getAttribute('data-target');
-                modal.querySelectorAll('[data-bs-toggle="pill"], [data-toggle="pill"]').forEach(function (b) { b.classList.remove('active'); });
+                modal.querySelectorAll('[data-bs-toggle="pill"], [data-bs-toggle="pill"]').forEach(function (b) { b.classList.remove('active'); });
                 btn.classList.add('active');
                 modal.querySelectorAll('.tab-pane').forEach(function (p) { p.classList.remove('show', 'active'); });
                 const pane = target ? modal.querySelector(target) : null;

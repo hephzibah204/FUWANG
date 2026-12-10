@@ -17,7 +17,7 @@
         <p class="text-white-50 mb-0">News, updates, and helpful guides.</p>
     </div>
     <a href="{{ url('/') }}" class="btn btn-outline-secondary">
-        <i class="fa-solid fa-house mr-2"></i> Home
+        <i class="fa-solid fa-house me-2"></i> Home
     </a>
 </div>
 
@@ -26,7 +26,7 @@
         <div class="col-md-6 col-lg-4 mb-4">
             <div class="card border-0 h-100" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.07) !important;">
                 @if($post->featured_image)
-                    <img src="{{ $post->featured_image }}" class="card-img-top" alt="{{ $post->title }}" style="max-height: 180px; object-fit: cover;">
+                    <img alt="" src="{{ $post->featured_image }}" class="card-img-top" alt="{{ $post->title }}" style="max-height: 180px; object-fit: cover;">
                 @endif
                 <div class="card-body">
                     <h5 class="text-white">{{ $post->title }}</h5>

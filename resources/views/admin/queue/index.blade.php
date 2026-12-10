@@ -33,9 +33,7 @@
                                         <td class="border-0 p-3 text-white-50">
                                             @if($q->oldest_created_at)
                                                 {{ \Carbon\Carbon::createFromTimestamp($q->oldest_created_at)->diffForHumans() }}
-                                            @else
-                                                —
-                                            @endif
+                                            @else, @endif
                                         </td>
                                     </tr>
                                 @empty
@@ -69,9 +67,7 @@
                                         <td class="border-0 p-3 text-white-50">
                                             @if($q->last_failed_at)
                                                 {{ \Carbon\Carbon::parse($q->last_failed_at)->diffForHumans() }}
-                                            @else
-                                                —
-                                            @endif
+                                            @else, @endif
                                         </td>
                                     </tr>
                                 @empty
@@ -136,9 +132,7 @@
                                         <td class="border-0 p-3 text-white-50">
                                             @if($b->finished_at)
                                                 {{ \Carbon\Carbon::createFromTimestamp($b->finished_at)->format('Y-m-d H:i') }}
-                                            @else
-                                                —
-                                            @endif
+                                            @else, @endif
                                         </td>
                                     </tr>
                                 @empty

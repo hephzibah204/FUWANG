@@ -725,7 +725,7 @@
                         The verification gateway has accepted your ticket and is generating your verified identity record and printable NIN slip. This page is live-polling and will automatically show your NIN slip as soon as completed.
                     </p>
                     <button type="button" class="btn btn-warning" onclick="checkLiveStatus()">
-                        <i class="fa-solid fa-rotate mr-1"></i> Refresh Status Now
+                        <i class="fa-solid fa-rotate me-1"></i> Refresh Status Now
                     </button>
                 </div>
             @endif
@@ -754,19 +754,19 @@
                         <div class="slip-fields">
                             <div class="slip-field-item">
                                 <label>Surname / Nom</label>
-                                <span>{{ strtoupper($lastname ?: ($result->user?->fullname ? explode(' ', $result->user->fullname)[0] : '—')) }}</span>
+                                <span>{{ strtoupper($lastname ?: ($result->user?->fullname ? explode(' ', $result->user->fullname)[0] : ', ')) }}</span>
                             </div>
                             <div class="slip-field-item">
                                 <label>Given Names / Prénoms</label>
-                                <span>{{ strtoupper(trim(($firstname ?: '') . ' ' . ($middlename ?: '')) ?: '—') }}</span>
+                                <span>{{ strtoupper(trim(($firstname ?: '') . ' ' . ($middlename ?: '')) ?: ', ') }}</span>
                             </div>
                             <div class="slip-field-item">
                                 <label>Date of Birth</label>
-                                <span>{{ strtoupper($dob ?: '—') }}</span>
+                                <span>{{ strtoupper($dob ?: ', ') }}</span>
                             </div>
                             <div class="slip-field-item">
                                 <label>Sex / Sexe</label>
-                                <span>{{ $gender && $gender !== '—' ? strtoupper(substr($gender, 0, 1)) : '—' }}</span>
+                                <span>{{ $gender && $gender !== ', ' ? strtoupper(substr($gender, 0, 1)) : ', ' }}</span>
                             </div>
                             <div class="slip-field-item">
                                 <label>Tracking ID</label>
@@ -778,7 +778,7 @@
                             </div>
 
                             <div class="slip-nin-highlight">
-                                <span class="nin-label"><i class="fa-solid fa-fingerprint mr-1"></i> National Identification Number (NIN)</span>
+                                <span class="nin-label"><i class="fa-solid fa-fingerprint me-1"></i> National Identification Number (NIN)</span>
                                 <span class="nin-digits">{{ $formattedNin }}</span>
                             </div>
                         </div>
@@ -850,11 +850,11 @@
                         <th>Status</th>
                         <td>
                             @if($isSuccess)
-                                <span style="color: #059669; font-weight: 700;"><i class="fa-solid fa-circle-check mr-1"></i> Active / Completed</span>
+                                <span style="color: #059669; font-weight: 700;"><i class="fa-solid fa-circle-check me-1"></i> Active / Completed</span>
                             @elseif($isPending)
-                                <span style="color: #d97706; font-weight: 700;"><i class="fa-solid fa-spinner fa-spin mr-1"></i> Processing via NIMC Gateway</span>
+                                <span style="color: #d97706; font-weight: 700;"><i class="fa-solid fa-spinner fa-spin me-1"></i> Processing via NIMC Gateway</span>
                             @else
-                                <span style="color: #dc2626; font-weight: 700;"><i class="fa-solid fa-circle-xmark mr-1"></i> Failed</span>
+                                <span style="color: #dc2626; font-weight: 700;"><i class="fa-solid fa-circle-xmark me-1"></i> Failed</span>
                             @endif
                         </td>
                     </tr>
@@ -955,7 +955,7 @@
                     } else {
                         const pText = document.getElementById('pendingText');
                         if (pText) {
-                            pText.innerText = 'Checked at ' + new Date().toLocaleTimeString() + ' — Request is still processing on NIMC gateway...';
+                            pText.innerText = 'Checked at ' + new Date().toLocaleTimeString() + ', Request is still processing on NIMC gateway...';
                         }
                     }
                 })

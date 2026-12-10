@@ -10,10 +10,10 @@
             <i class="fa-solid fa-house-chimney-user"></i>
         </div>
         <div class="sh-text">
-            <h1 class="h4 font-weight-bold mb-1">Address Verification</h1>
+            <h1 class="h4 fw-bold mb-1">Address Verification</h1>
             <p class="text-muted small">Field agent physical address verification for trust and compliance.</p>
         </div>
-        <div class="sh-badges ml-auto d-none d-md-flex">
+        <div class="sh-badges ms-auto d-none d-md-flex">
             <span class="badge-accent"><i class="fa-solid fa-map-location text-warning"></i> Georeferenced</span>
             <span class="badge-accent"><i class="fa-solid fa-clock text-info"></i> Async Status</span>
         </div>
@@ -24,13 +24,13 @@
                 <div class="d-flex align-items-center mb-4 pb-3 border-bottom border-white-5">
                     <ul class="nav nav-pills" id="addressTabs" role="tablist">
                         <li class="nav-item">
-                            <a class="nav-link active" id="verify-tab" data-toggle="pill" href="#verify-panel" role="tab"><i class="fa-solid fa-file-signature mr-2"></i> New Request</a>
+                            <a class="nav-link active" id="verify-tab" data-bs-toggle="pill" href="#verify-panel" role="tab"><i class="fa-solid fa-file-signature me-2"></i> New Request</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" id="marketplace-tab" data-toggle="pill" href="#marketplace-panel" role="tab"><i class="fa-solid fa-shop mr-2"></i> Marketplace Search</a>
+                            <a class="nav-link" id="marketplace-tab" data-bs-toggle="pill" href="#marketplace-panel" role="tab"><i class="fa-solid fa-shop me-2"></i> Marketplace Search</a>
                         </li>
                     </ul>
-                    <span class="ml-auto badge badge-warning-soft text-warning py-2 px-3">₦1,000.00</span>
+                    <span class="ms-auto badge badge-warning-soft text-warning py-2 px-3">₦1,000.00</span>
                 </div>
 
                 <div class="tab-content" id="addressTabsContent">
@@ -39,7 +39,7 @@
                         <form id="addressForm" action="{{ route('services.address_verify.submit') }}" method="POST">
                             @csrf
                             
-                            <h6 class="x-small text-muted uppercase font-weight-bold mb-3 tracking-wider">Property Details</h6>
+                            <h6 class="x-small text-muted uppercase fw-bold mb-3 tracking-wider">Property Details</h6>
                             <div class="row">
                                 <div class="col-md-12 mb-4">
                                     <label class="font-weight-600 mb-2 small text-muted">Street Address</label>
@@ -78,7 +78,7 @@
                                 </div>
                             </div>
 
-                            <h6 class="x-small text-muted uppercase font-weight-bold mt-2 mb-3 tracking-wider">Applicant Info</h6>
+                            <h6 class="x-small text-muted uppercase fw-bold mt-2 mb-3 tracking-wider">Applicant Info</h6>
                             <div class="row">
                                 <div class="col-md-6 mb-4">
                                     <label class="font-weight-600 mb-2 small text-muted">First Name</label>
@@ -110,9 +110,9 @@
                                 </div>
                             </div>
 
-                            <div class="text-right">
+                            <div class="text-end">
                                 <button type="submit" class="btn btn-primary btn-lg px-5" id="submit-btn" style="height: 50px;">
-                                    <i class="fa-solid fa-paper-plane mr-2"></i> Submit for Field Agent
+                                    <i class="fa-solid fa-paper-plane me-2"></i> Submit for Field Agent
                                 </button>
                             </div>
                         </form>
@@ -122,7 +122,7 @@
                     <div class="tab-pane fade" id="marketplace-panel" role="tabpanel">
                         <form id="marketplaceForm" action="{{ route('services.address_verify.marketplace') }}" method="POST">
                             @csrf
-                            <h6 class="x-small text-muted uppercase font-weight-bold mb-3 tracking-wider">Marketplace Address Search</h6>
+                            <h6 class="x-small text-muted uppercase fw-bold mb-3 tracking-wider">Marketplace Address Search</h6>
                             <p class="small text-muted mb-4">Fetch already verified addresses from the national compliance database.</p>
                             
                             <div class="row">
@@ -156,15 +156,15 @@
                                 </div>
                             </div>
 
-                            <div class="text-right">
+                            <div class="text-end">
                                 <button type="submit" class="btn btn-warning btn-lg px-5" id="market-btn" style="height: 50px; color: #000;">
-                                    <i class="fa-solid fa-magnifying-glass mr-2"></i> Search Marketplace
+                                    <i class="fa-solid fa-magnifying-glass me-2"></i> Search Marketplace
                                 </button>
                             </div>
                         </form>
 
                         <div id="marketplaceResult" class="mt-4 d-none">
-                            <h6 class="h6 font-weight-bold mb-3 border-bottom border-white-5 pb-2">Search Result</h6>
+                            <h6 class="h6 fw-bold mb-3 border-bottom border-white-5 pb-2">Search Result</h6>
                             <div class="p-3 rounded" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05);">
                                 <div id="resultContent"></div>
                             </div>
@@ -175,7 +175,7 @@
 
         <div class="col-lg-4">
             <div class="panel-card p-4">
-                <h6 class="h6 font-weight-bold mb-4 border-bottom border-white-5 pb-2">Recent Requests</h6>
+                <h6 class="h6 fw-bold mb-4 border-bottom border-white-5 pb-2">Recent Requests</h6>
                 <div class="request-list">
                     @forelse($recentRequests as $req)
                     <div class="request-item d-block mb-3 p-3 rounded" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); transition: all 0.3s ease;">
@@ -190,7 +190,7 @@
                                 @if($req->status === 'pending')
                                 <button onclick="cancelVerification('{{ $req->transaction_id }}')" class="btn btn-link p-0 x-small text-danger text-decoration-none">Cancel</button>
                                 @endif
-                                <a href="{{ route('services.address_verify.details', $req->transaction_id) }}" class="x-small text-primary text-decoration-none">View Report <i class="fa-solid fa-chevron-right ml-1"></i></a>
+                                <a href="{{ route('services.address_verify.details', $req->transaction_id) }}" class="x-small text-primary text-decoration-none">View Report <i class="fa-solid fa-chevron-right ms-1"></i></a>
                             </div>
                         </div>
                     </div>
@@ -204,7 +204,7 @@
             </div>
             
             <div class="alert alert-info mt-4" style="background: rgba(14, 165, 233, 0.1); border: 1px solid rgba(14, 165, 233, 0.2); color: #7dd3fc; border-radius: 12px;">
-                <i class="fa-solid fa-info-circle mr-2"></i>
+                <i class="fa-solid fa-info-circle me-2"></i>
                 <span class="small">Address verifications can take 24-72 hours to complete once a field agent is assigned.</span>
             </div>
         </div>
@@ -253,7 +253,7 @@
                 color: '#fff'
             }).then((result) => {
                 if (result.isConfirmed) {
-                    btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin mr-2"></i> Submitting...');
+                    btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-2"></i> Submitting...');
                     
                     $.ajax({
                         url: $(this).attr('action'),
@@ -265,12 +265,12 @@
                                 .then(() => window.location.reload());
                             } else {
                                 Swal.fire({ title: 'Error', text: response.message, icon: 'error', background: '#0a0a0f', color: '#fff' });
-                                btn.prop('disabled', false).html('<i class="fa-solid fa-paper-plane mr-2"></i> Submit for Field Agent');
+                                btn.prop('disabled', false).html('<i class="fa-solid fa-paper-plane me-2"></i> Submit for Field Agent');
                             }
                         },
                         error: function() {
                             Swal.fire({ title: 'Error', text: 'Gateway timeout.', icon: 'error', background: '#0a0a0f', color: '#fff' });
-                            btn.prop('disabled', false).html('<i class="fa-solid fa-paper-plane mr-2"></i> Submit for Field Agent');
+                            btn.prop('disabled', false).html('<i class="fa-solid fa-paper-plane me-2"></i> Submit for Field Agent');
                         }
                     });
                 }
@@ -284,7 +284,7 @@
             let resultDiv = $('#marketplaceResult');
             let resultContent = $('#resultContent');
             
-            btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin mr-2"></i> Searching...');
+            btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-2"></i> Searching...');
             resultDiv.addClass('d-none');
 
             $.ajax({
@@ -292,7 +292,7 @@
                 method: 'POST',
                 data: $(this).serialize(),
                 success: function(response) {
-                    btn.prop('disabled', false).html('<i class="fa-solid fa-magnifying-glass mr-2"></i> Search Marketplace');
+                    btn.prop('disabled', false).html('<i class="fa-solid fa-magnifying-glass me-2"></i> Search Marketplace');
                     if (response.status === 'success') {
                         let d = response.data;
                         let html = `
@@ -302,9 +302,9 @@
                                     <p class="x-small text-muted mb-2">${d.lga}, ${d.state}</p>
                                     <span class="badge badge-success-soft x-small">Verified</span>
                                 </div>
-                                <div class="col-4 text-right">
-                                    <div class="rounded overflow-hidden ml-auto" style="width: 50px; height: 50px; border: 1px solid #eab308;">
-                                        <img src="${d.applicant.photo}" class="w-100 h-100" style="object-fit: cover;">
+                                <div class="col-4 text-end">
+                                    <div class="rounded overflow-hidden ms-auto" style="width: 50px; height: 50px; border: 1px solid #eab308;">
+                                        <img alt="" src="${d.applicant.photo}" class="w-100 h-100" style="object-fit: cover;">
                                     </div>
                                 </div>
                             </div>
@@ -316,7 +316,7 @@
                     }
                 },
                 error: function(xhr) {
-                    btn.prop('disabled', false).html('<i class="fa-solid fa-magnifying-glass mr-2"></i> Search Marketplace');
+                    btn.prop('disabled', false).html('<i class="fa-solid fa-magnifying-glass me-2"></i> Search Marketplace');
                     Swal.fire({ title: 'Error', text: xhr.responseJSON?.message || 'Search failed.', icon: 'error', background: '#0a0a0f', color: '#fff' });
                 }
             });

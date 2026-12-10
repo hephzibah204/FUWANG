@@ -131,10 +131,10 @@
                 <h2 class="h5">Purchase summary</h2>
                 <p data-selection class="text-muted">Choose a service to get started.</p>
                 <dl class="row mb-0">
-                    <dt class="col-7">Amount</dt><dd class="col-5 text-right" data-summary-amount>—</dd>
-                    <dt class="col-7">Discount</dt><dd class="col-5 text-right" data-summary-discount>—</dd>
-                    <dt class="col-7">Service fee</dt><dd class="col-5 text-right" data-summary-fee>—</dd>
-                    <dt class="col-7">{{ $type === 'vtu_airtime_to_cash' ? 'Expected credit' : 'Total debit' }}</dt><dd class="col-5 text-right font-weight-bold" data-summary-total>—</dd>
+                    <dt class="col-7">Amount</dt><dd class="col-5 text-end" data-summary-amount>, </dd>
+                    <dt class="col-7">Discount</dt><dd class="col-5 text-end" data-summary-discount>, </dd>
+                    <dt class="col-7">Service fee</dt><dd class="col-5 text-end" data-summary-fee>, </dd>
+                    <dt class="col-7">{{ $type === 'vtu_airtime_to_cash' ? 'Expected credit' : 'Total debit' }}</dt><dd class="col-5 text-end fw-bold" data-summary-total>, </dd>
                 </dl>
                 <small class="text-muted" data-quote-note>Complete the form to receive an exact quote.</small>
             </div>

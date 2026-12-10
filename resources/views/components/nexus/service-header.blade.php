@@ -17,7 +17,7 @@
         @endif
     </div>
     @isset($badges)
-        <div class="sh-badges ml-auto d-none d-md-flex">
+        <div class="sh-badges ms-auto d-none d-md-flex">
             {{ $badges }}
         </div>
     @endisset

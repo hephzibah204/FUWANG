@@ -10,7 +10,7 @@
             <p class="text-white-50 mb-0">Create and manage Logistics Managers and Logistics Officers</p>
         </div>
         <div class="mt-3 mt-md-0 d-flex flex-wrap">
-            <a href="{{ route('logistics.ops.login') }}" target="_blank" class="btn btn-outline-secondary shadow-sm rounded-pill px-4 py-2 font-weight-bold d-flex align-items-center mr-2 mb-2">
+            <a href="{{ route('logistics.ops.login') }}" target="_blank" rel="noopener" class="btn btn-outline-secondary shadow-sm rounded-pill px-4 py-2 font-weight-bold d-flex align-items-center mr-2 mb-2">
                 <i class="fa fa-arrow-up-right-from-square mr-2"></i> Open Ops Login
             </a>
             <a href="{{ route('admin.logistics-staff.create') }}" class="btn btn-primary shadow-sm rounded-pill px-4 py-2 font-weight-bold d-flex align-items-center">
@@ -65,7 +65,7 @@
                                 {{ strtoupper(substr(($person->fullname ?: $person->email), 0, 1)) }}
                             </div>
                             <div>
-                                <h6 class="mb-0 font-weight-bold text-white">{{ $person->fullname ?: '—' }}</h6>
+                                <h6 class="mb-0 font-weight-bold text-white">{{ $person->fullname ?: ', ' }}</h6>
                                 <small class="text-white-50">{{ $person->email }}</small>
                             </div>
                         </div>

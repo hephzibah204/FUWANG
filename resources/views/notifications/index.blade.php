@@ -13,7 +13,7 @@
             <form action="{{ route('notifications.mark_all_read') }}" method="POST">
                 @csrf
                 <button type="submit" class="btn btn-sm btn-outline-light rounded-pill px-4">
-                    <i class="fa-solid fa-check-double mr-2"></i> Mark all as Read
+                    <i class="fa-solid fa-check-double me-2"></i> Mark all as Read
                 </button>
             </form>
         @endif
@@ -26,14 +26,14 @@
                     @php($data = $n->data)
                     <div class="list-group-item bg-transparent py-4 px-4 border-bottom" style="border-color: rgba(255,255,255,0.05) !important; transition: all 0.3s ease; @if(!$n->read_at) background: rgba(59, 130, 246, 0.05) !important; @endif" onmouseover="this.style.background='rgba(255,255,255,0.03)'" onmouseout="this.style.background='@if(!$n->read_at) rgba(59, 130, 246, 0.05) @else transparent @endif'">
                         <div class="d-flex align-items-start">
-                            <div class="mr-4 mt-1">
+                            <div class="me-4 mt-1">
                                 <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 48px; height: 48px; background: rgba(59,130,246,0.15); color: #3b82f6; border: 1px solid rgba(59,130,246,0.3);">
                                     <i class="fa-solid {{ str_contains($n->type, 'DirectMessage') ? 'fa-comment-dots' : 'fa-bell' }}" style="font-size: 1.2rem;"></i>
                                 </div>
                             </div>
                             <div class="flex-grow-1">
                                 <div class="d-flex justify-content-between align-items-center mb-1">
-                                    <h5 class="h6 mb-0 font-weight-bold @if(!$n->read_at) text-primary @else text-white @endif">
+                                    <h5 class="h6 mb-0 fw-bold @if(!$n->read_at) text-primary @else text-white @endif">
                                         {{ $data['title'] ?? 'System Alert' }}
                                     </h5>
                                     <span class="small text-white-50">{{ $n->created_at->diffForHumans() }}</span>

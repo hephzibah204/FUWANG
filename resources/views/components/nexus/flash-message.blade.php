@@ -9,7 +9,7 @@
                 <small class="text-white-50 font-mono">Order Reference: {{ session('vtu_result.reference') }}</small>
             @endif
             @if(session('vtu_result.pin') || session('vtu_result.token'))
-                <div class="mt-2 p-2 rounded bg-dark border border-white-10 font-mono text-warning font-weight-bold">
+                <div class="mt-2 p-2 rounded bg-dark border border-white-10 font-mono text-warning fw-bold">
                     PIN / Token: {{ session('vtu_result.pin') ?: session('vtu_result.token') }}
                     @if(session('vtu_result.serial'))
                         | Serial: {{ session('vtu_result.serial') }}
@@ -41,7 +41,7 @@
         </div>
         <div>
             <div class="fw-bold text-white mb-1">Please review the details below:</div>
-            <ul class="mb-0 pl-3 small">
+            <ul class="mb-0 ps-3 small">
                 @foreach($errors->all() as $error)
                     <li>{{ $error }}</li>
                 @endforeach

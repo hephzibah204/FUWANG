@@ -21,7 +21,7 @@
             <button type="button" class="btn btn-primary" data-toggle="modal" data-target="#addBundleModal" data-bs-toggle="modal" data-bs-target="#addBundleModal">
                 <i class="fa-solid fa-plus-circle mr-1"></i> Add Data Bundle
             </button>
-            <a href="{{ route('services.vtu.hub') }}" target="_blank" class="btn btn-outline-light ml-2">
+            <a href="{{ route('services.vtu.hub') }}" target="_blank" rel="noopener" class="btn btn-outline-light ml-2">
                 <i class="fa-solid fa-eye mr-1"></i> View Hub &nearr;
             </a>
         </div>

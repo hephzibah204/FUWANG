@@ -82,17 +82,17 @@
                             <i class="fa-solid fa-id-card input-icon"></i>
                             <input type="text" name="smart_card_number" id="smart_card_number" class="form-control vtu-input font-mono" placeholder="Enter 10 or 11 digit Smart Card / IUC number" required autocomplete="off">
                             <button type="button" class="btn btn-primary btn-sm verify-btn" id="verify-iuc">
-                                <i class="fa-solid fa-magnifying-glass mr-1"></i> Verify Name
+                                <i class="fa-solid fa-magnifying-glass me-1"></i> Verify Name
                             </button>
                         </div>
                         <div id="verify-loading" class="mt-2 text-muted small" style="display:none;">
-                            <i class="fa-solid fa-spinner fa-spin mr-1 text-primary"></i> Querying card holder from provider...
+                            <i class="fa-solid fa-spinner fa-spin me-1 text-primary"></i> Querying card holder from provider...
                         </div>
                         <div id="customer-info" class="mt-2 p-3 rounded" style="display:none; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.3);">
                             <div class="d-flex align-items-center">
-                                <i class="fa-solid fa-circle-check text-success mr-2" style="font-size: 1.1rem;"></i>
+                                <i class="fa-solid fa-circle-check text-success me-2" style="font-size: 1.1rem;"></i>
                                 <div>
-                                    <div class="small text-success font-weight-bold" id="customer-name">Verified Card Holder</div>
+                                    <div class="small text-success fw-bold" id="customer-name">Verified Card Holder</div>
                                     <div class="text-muted x-small" id="customer-meta">Details confirmed. Ready to subscribe.</div>
                                 </div>
                             </div>
@@ -114,7 +114,7 @@
                         <label for="amount" class="font-weight-600 mb-2 text-white">Subscription Amount (₦)</label>
                         <div class="input-wrap">
                             <i class="fa-solid fa-naira-sign input-icon"></i>
-                            <input type="number" name="amount" id="amount" class="form-control vtu-input font-weight-bold" placeholder="0.00" readonly required>
+                            <input type="number" name="amount" id="amount" class="form-control vtu-input fw-bold" placeholder="0.00" readonly required>
                         </div>
                         <small class="text-muted mt-1 d-block">Price is standardized directly from the provider's active tariff.</small>
                     </div>
@@ -125,7 +125,7 @@
                             <label for="phone" class="font-weight-600 m-0 text-white">Recipient Phone Number</label>
                             @if(auth()->check() && auth()->user()->phone)
                                 <button type="button" class="btn btn-link btn-sm p-0 text-primary text-decoration-none" id="useMyPhoneBtn" data-phone="{{ auth()->user()->phone }}">
-                                    <i class="fa-solid fa-circle-user mr-1"></i> Use My Phone
+                                    <i class="fa-solid fa-circle-user me-1"></i> Use My Phone
                                 </button>
                             @endif
                         </div>
@@ -137,7 +137,7 @@
                     </div>
 
                     <button type="submit" class="btn btn-primary btn-lg w-100 vtu-submit-btn" id="buy-btn">
-                        <i class="fa-solid fa-bolt mr-2"></i> Pay Cable TV Subscription
+                        <i class="fa-solid fa-bolt me-2"></i> Pay Cable TV Subscription
                     </button>
                 </form>
 
@@ -153,8 +153,8 @@
             <!-- Order Summary Card -->
             <div class="panel-card p-4 mb-4">
                 <div class="d-flex align-items-center justify-content-between mb-3">
-                    <h3 class="h6 font-weight-bold mb-0 text-white">Order Summary</h3>
-                    <span class="badge badge-success px-2 py-1"><i class="fa-solid fa-shield mr-1"></i> Secure</span>
+                    <h3 class="h6 fw-bold mb-0 text-white">Order Summary</h3>
+                    <span class="badge badge-success px-2 py-1"><i class="fa-solid fa-shield me-1"></i> Secure</span>
                 </div>
 
                 <div class="vtu-summary-list mb-3">
@@ -164,11 +164,11 @@
                     </div>
                     <div class="summary-row">
                         <span class="text-muted">Package</span>
-                        <span class="font-weight-600 text-white text-right" id="summaryPackage" style="max-width: 170px;">None</span>
+                        <span class="font-weight-600 text-white text-end" id="summaryPackage" style="max-width: 170px;">None</span>
                     </div>
                     <div class="summary-row">
                         <span class="text-muted">Smart Card</span>
-                        <span class="font-mono text-muted" id="summaryIuc">—</span>
+                        <span class="font-mono text-muted" id="summaryIuc">, </span>
                     </div>
                     <div class="summary-row">
                         <span class="text-muted">Gateway Fee</span>
@@ -176,7 +176,7 @@
                     </div>
                     <div class="summary-divider my-2"></div>
                     <div class="summary-row summary-total">
-                        <span class="font-weight-bold text-white">Total Amount</span>
+                        <span class="fw-bold text-white">Total Amount</span>
                         <span class="font-weight-800 text-primary h5 mb-0" id="summaryTotal">₦0.00</span>
                     </div>
                 </div>
@@ -185,31 +185,31 @@
                 <div class="vtu-wallet-box p-3 rounded mb-3">
                     <div class="d-flex align-items-center justify-content-between mb-1">
                         <span class="text-muted small">Your Wallet Balance</span>
-                        <span class="font-weight-bold text-white" id="walletBalanceVal">₦{{ number_format((float) ($walletBalance ?? 0), 2) }}</span>
+                        <span class="fw-bold text-white" id="walletBalanceVal">₦{{ number_format((float) ($walletBalance ?? 0), 2) }}</span>
                     </div>
                     <div id="walletAlert" class="small mt-2" style="display:none;"></div>
                 </div>
 
                 <a href="{{ route('wallet.fund') }}" class="btn btn-outline btn-sm w-100 mb-2">
-                    <i class="fa-solid fa-wallet mr-1"></i> Fund Wallet
+                    <i class="fa-solid fa-wallet me-1"></i> Fund Wallet
                 </a>
             </div>
 
             <!-- Quick Navigation -->
             <div class="panel-card p-4 mb-4">
-                <h3 class="h6 font-weight-bold mb-3 text-white">Quick Navigation</h3>
+                <h3 class="h6 fw-bold mb-3 text-white">Quick Navigation</h3>
                 <div class="d-grid gap-2">
-                    <a href="{{ route('services.vtu.hub') }}" class="btn btn-outline w-100 text-left py-2 mb-2">
-                        <i class="fa-solid fa-layer-group mr-2 text-primary"></i> Back to VTU Hub
+                    <a href="{{ route('services.vtu.hub') }}" class="btn btn-outline w-100 text-start py-2 mb-2">
+                        <i class="fa-solid fa-layer-group me-2 text-primary"></i> Back to VTU Hub
                     </a>
-                    <a href="{{ route('services.vtu.data') }}" class="btn btn-outline w-100 text-left py-2 mb-2">
-                        <i class="fa-solid fa-wifi mr-2 text-success"></i> Buy Data Bundles
+                    <a href="{{ route('services.vtu.data') }}" class="btn btn-outline w-100 text-start py-2 mb-2">
+                        <i class="fa-solid fa-wifi me-2 text-success"></i> Buy Data Bundles
                     </a>
-                    <a href="{{ route('services.vtu.airtime') }}" class="btn btn-outline w-100 text-left py-2 mb-2">
-                        <i class="fa-solid fa-phone mr-2 text-info"></i> Buy Airtime
+                    <a href="{{ route('services.vtu.airtime') }}" class="btn btn-outline w-100 text-start py-2 mb-2">
+                        <i class="fa-solid fa-phone me-2 text-info"></i> Buy Airtime
                     </a>
-                    <a href="{{ route('services.vtu.electricity') }}" class="btn btn-outline w-100 text-left py-2 mb-2">
-                        <i class="fa-solid fa-lightbulb mr-2 text-warning"></i> Electricity Tokens
+                    <a href="{{ route('services.vtu.electricity') }}" class="btn btn-outline w-100 text-start py-2 mb-2">
+                        <i class="fa-solid fa-lightbulb me-2 text-warning"></i> Electricity Tokens
                     </a>
                 </div>
             </div>
@@ -217,7 +217,7 @@
             <!-- Trust Badge -->
             <div class="panel-card p-3 text-center" style="background: rgba(255,255,255,0.02);">
                 <i class="fa-solid fa-tv text-primary mb-2" style="font-size: 1.8rem;"></i>
-                <div class="font-weight-bold text-white small">Direct Satellite Renewal</div>
+                <div class="fw-bold text-white small">Direct Satellite Renewal</div>
                 <div class="text-muted x-small mt-1">Subscriptions are credited directly to Multichoice & StarTimes systems.</div>
             </div>
         </div>
@@ -506,7 +506,7 @@
                 if (summaryProvider) summaryProvider.textContent = getProviderLabel(prov);
 
                 const iuc = (iucInput.value || '').trim();
-                if (summaryIuc) summaryIuc.textContent = iuc ? iuc : '—';
+                if (summaryIuc) summaryIuc.textContent = iuc ? iuc : ', ';
 
                 const selectedOption = selectPackage.options[selectPackage.selectedIndex];
                 const amt = selectedOption && selectedOption.dataset.amount ? parseFloat(selectedOption.dataset.amount) : 0;
@@ -520,11 +520,11 @@
                         const diff = amt - walletBalance;
                         walletAlert.style.display = 'block';
                         walletAlert.className = 'small mt-2 text-warning';
-                        walletAlert.innerHTML = '<i class="fa-solid fa-triangle-exclamation mr-1"></i> Balance insufficient. Need ₦' + diff.toLocaleString('en-US', { minimumFractionDigits: 2 }) + ' more.';
+                        walletAlert.innerHTML = '<i class="fa-solid fa-triangle-exclamation me-1"></i> Balance insufficient. Need ₦' + diff.toLocaleString('en-US', { minimumFractionDigits: 2 }) + ' more.';
                     } else if (amt > 0) {
                         walletAlert.style.display = 'block';
                         walletAlert.className = 'small mt-2 text-success';
-                        walletAlert.innerHTML = '<i class="fa-solid fa-circle-check mr-1"></i> Balance sufficient. Ready to proceed.';
+                        walletAlert.innerHTML = '<i class="fa-solid fa-circle-check me-1"></i> Balance sufficient. Ready to proceed.';
                     } else {
                         walletAlert.style.display = 'none';
                     }
@@ -652,7 +652,7 @@
                         // Native submission fallback
                         if (buyBtn) {
                             buyBtn.disabled = true;
-                            buyBtn.innerHTML = '<i class="fa fa-spinner fa-spin mr-2"></i> Transmitting...';
+                            buyBtn.innerHTML = '<i class="fa fa-spinner fa-spin me-2"></i> Transmitting...';
                         }
                         if (loaderOverlay) loaderOverlay.style.display = 'block';
                         return true;
@@ -668,7 +668,7 @@
                     Swal.fire({
                         title: 'Confirm Cable TV Payment',
                         html: `
-                            <div class="text-left p-3 rounded" style="background: rgba(255,255,255,0.05); font-size: 0.95rem;">
+                            <div class="text-start p-3 rounded" style="background: rgba(255,255,255,0.05); font-size: 0.95rem;">
                                 <div class="mb-2"><strong>Provider:</strong> ${getProviderLabel(prov)}</div>
                                 <div class="mb-2"><strong>Package:</strong> ${pkgName}</div>
                                 <div class="mb-2"><strong>Smart Card:</strong> ${iucInput.value}</div>
@@ -687,7 +687,7 @@
                         if (result.isConfirmed) {
                             if (buyBtn) {
                                 buyBtn.disabled = true;
-                                buyBtn.innerHTML = '<i class="fa fa-spinner fa-spin mr-2"></i> Transmitting...';
+                                buyBtn.innerHTML = '<i class="fa fa-spinner fa-spin me-2"></i> Transmitting...';
                             }
                             if (loaderOverlay) loaderOverlay.style.display = 'block';
                             cableForm.submit();

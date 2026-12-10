@@ -52,8 +52,8 @@
                         <tr>
                             <td class="align-middle"><code class="text-primary">{{ $nr->reference }}</code></td>
                             <td class="align-middle">
-                                <div class="text-white">{{ $nr->user?->fullname ?? '—' }}</div>
-                                <div class="small text-muted">{{ $nr->user?->email ?? '—' }}</div>
+                                <div class="text-white">{{ $nr->user?->fullname ?? ', ' }}</div>
+                                <div class="small text-muted">{{ $nr->user?->email ?? ', ' }}</div>
                             </td>
                             <td class="align-middle text-white">{{ $nr->document_type }}</td>
                             <td class="align-middle">

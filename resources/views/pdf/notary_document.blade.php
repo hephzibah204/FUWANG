@@ -55,7 +55,7 @@
         @php($isCertified = !$isDraft && !empty($stamp_path) && file_exists($stamp_path))
         @if($isCertified)
             <div class="stamp-container">
-                <img src="{{ $stamp_path }}" class="org-stamp">
+                <img alt="" src="{{ $stamp_path }}" class="org-stamp">
                 <p style="font-size: 10px; color: #333; margin-top: 5px;">
                     Digitally Signed & Sealed<br>
                     {{ $date }}
@@ -63,7 +63,7 @@
             </div>
             
             @if($signature_path)
-                <img src="{{ public_path($signature_path) }}" class="org-signature" style="left: 40px;">
+                <img alt="" src="{{ public_path($signature_path) }}" class="org-signature" style="left: 40px;">
             @elseif(!empty($signature_text))
                 <div class="org-signature" style="left: 40px; width: 180px; bottom: 90px; text-align: left; font-style: italic; color: #111;">
                     {{ $signature_text }}

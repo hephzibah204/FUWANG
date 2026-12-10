@@ -369,8 +369,8 @@
                         <div class="input-wrap">
                             <i class="fa-solid fa-laptop input-icon"></i>
                             <select name="has_machine" id="hasMachineSelect" class="form-input text-white" onchange="toggleMachineIMEI(this.value)" style="background: transparent;">
-                                <option value="1" {{ old('has_machine', '1') === '1' ? 'selected' : '' }} class="text-dark">Yes — I have physical enrollment hardware/terminal</option>
-                                <option value="0" {{ old('has_machine') === '0' ? 'selected' : '' }} class="text-dark">No — I do not have an enrollment device</option>
+                                <option value="1" {{ old('has_machine', '1') === '1' ? 'selected' : '' }} class="text-dark">Yes, I have physical enrollment hardware/terminal</option>
+                                <option value="0" {{ old('has_machine') === '0' ? 'selected' : '' }} class="text-dark">No, I do not have an enrollment device</option>
                             </select>
                         </div>
                     </div>
@@ -381,7 +381,7 @@
                             <i class="fa-solid fa-barcode input-icon"></i>
                             <input type="text" id="machineImeiInput" name="machine_imei" class="form-input @error('machine_imei') is-invalid @enderror" value="{{ old('machine_imei') }}" required placeholder="Enter machine IMEI (e.g. 864201041234567)">
                         </div>
-                        <small class="text-muted" style="font-size: 0.75rem;">Enter your enrollment terminal IMEI / Serial. <span class="text-white">Dial <strong>*#06#</strong> on the device to see its IMEI</span> — it will show on the screen.</small>
+                        <small class="text-muted" style="font-size: 0.75rem;">Enter your enrollment terminal IMEI / Serial. <span class="text-white">Dial <strong>*#06#</strong> on the device to see its IMEI</span>, it will show on the screen.</small>
                         @error('machine_imei') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
                     </div>
 

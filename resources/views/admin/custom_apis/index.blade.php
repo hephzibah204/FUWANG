@@ -135,7 +135,7 @@ Smile ID:
                                 <span class="badge badge-secondary">{{ strtoupper(str_replace('_', ' ', $api->service_type)) }}</span>
                             </td>
                             <td class="align-middle">
-                                <span class="badge badge-dark">{{ $api->provider_identifier ?: '—' }}</span>
+                                <span class="badge badge-dark">{{ $api->provider_identifier ?: ', ' }}</span>
                             </td>
                              <td class="align-middle">
                                 @if($api->status)

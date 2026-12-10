@@ -181,8 +181,8 @@
     <!-- Top Navbar -->
     <nav class="navbar navbar-expand-lg navbar-dark fixed-top auction-navbar py-2.5">
         <div class="container-fluid px-lg-5">
-            <a class="navbar-brand font-weight-bold d-flex align-items-center" href="{{ route('public.auctions.index') }}" style="color: var(--auction-text-main);">
-                <div class="mr-2" style="background: var(--auction-primary); width: 30px; height: 30px; border-radius: 6px; display: flex; align-items: center; justify-content: center;">
+            <a class="navbar-brand fw-bold d-flex align-items-center" href="{{ route('public.auctions.index') }}" style="color: var(--auction-text-main);">
+                <div class="me-2" style="background: var(--auction-primary); width: 30px; height: 30px; border-radius: 6px; display: flex; align-items: center; justify-content: center;">
                     <i class="fa-solid fa-gavel text-white" style="font-size: 13px;"></i>
                 </div>
                 <span>Auction Hub</span>
@@ -196,7 +196,7 @@
                 <form class="mx-auto my-2 my-lg-0" action="{{ route('public.auctions.index') }}" method="GET" style="max-width: 440px; width: 100%;">
                     <div class="position-relative">
                         <i class="fa-solid fa-magnifying-glass position-absolute" style="left: 14px; top: 11px; color: var(--auction-text-soft);"></i>
-                        <input class="form-control pl-5" type="search" name="q" placeholder="Search lots by title or code..." style="border-radius: 8px; background: var(--auction-surface-subtle); border: 1px solid var(--auction-border); color: var(--auction-text-main); font-size: 0.875rem;" value="{{ request('q') }}">
+                        <input class="form-control ps-5" type="search" name="q" placeholder="Search lots by title or code..." style="border-radius: 8px; background: var(--auction-surface-subtle); border: 1px solid var(--auction-border); color: var(--auction-text-main); font-size: 0.875rem;" value="{{ request('q') }}">
                     </div>
                 </form>
 
@@ -207,9 +207,9 @@
                     </button>
 
                     @if($isAuthed)
-                        <div class="text-right d-none d-md-block mr-2">
+                        <div class="text-end d-none d-md-block me-2">
                             <div class="small" style="color: var(--auction-text-soft); font-size: 0.75rem;">Wallet Balance</div>
-                            <div class="font-weight-bold text-success" style="font-variant-numeric: tabular-nums; font-size: 0.9375rem;">₦{{ number_format($user->balance?->user_balance ?? 0, 2) }}</div>
+                            <div class="fw-bold text-success" style="font-variant-numeric: tabular-nums; font-size: 0.9375rem;">₦{{ number_format($user->balance?->user_balance ?? 0, 2) }}</div>
                         </div>
                         <a href="{{ route('dashboard') }}" class="btn btn-outline-secondary btn-sm px-3" style="border-radius: 8px; border-color: var(--auction-border); color: var(--auction-text-main);" title="Back to Fuwa.NG">Main Dashboard</a>
                         <form action="{{ route('auction.logout') }}" method="POST" class="mb-0">
@@ -256,7 +256,7 @@
                 </a>
 
                 <div class="px-3 pt-3 pb-1.5 small font-weight-semibold" style="color: var(--auction-text-soft); font-size: 0.75rem;">Support</div>
-                <a href="{{ url('/help/auctions') }}" class="nav-item">
+                <a href="{{ url('/explore/auctions') }}" class="nav-item">
                     <i class="fa-solid fa-circle-question"></i> Auction Rules &amp; FAQ
                 </a>
             </nav>

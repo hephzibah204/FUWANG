@@ -152,7 +152,7 @@
                                             {{ $req->admin_note }}
                                         </span>
                                     @else
-                                        <span class="text-white-50">—</span>
+                                        <span class="text-white-50">, </span>
                                     @endif
                                 </td>
                                 <td><small class="text-white-50">{{ $req->created_at->format('M d, Y H:i') }}</small></td>

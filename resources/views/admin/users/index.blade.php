@@ -176,7 +176,7 @@ function refundWalletFlow(userId, email, name, currentBalance) {
             const optionsHtml = txs.map((t) => {
                 const amt = Number(t.amount).toLocaleString('en-NG', { minimumFractionDigits: 2 });
                 const label = (t.order_type || '').replace(/</g, '');
-                return `<option value="${String(t.transaction_id).replace(/"/g, '&quot;')}">₦${amt} — ${label} — ${String(t.transaction_id).replace(/</g, '')}</option>`;
+                return `<option value="${String(t.transaction_id).replace(/"/g, '&quot;')}">₦${amt}, ${label}, ${String(t.transaction_id).replace(/</g, '')}</option>`;
             }).join('');
             Swal.fire({
                 title: 'Refund Wallet',

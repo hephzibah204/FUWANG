@@ -153,7 +153,7 @@
             <div class="photo-container">
                 @php $photo = $result->response_data['photo'] ?? $result->response_data['image'] ?? null; @endphp
                 @if($photo)
-                    <img src="{{ str_starts_with($photo, 'http') || str_starts_with($photo, 'data:') ? $photo : 'data:image/jpeg;base64,' . $photo }}">
+                    <img alt="" src="{{ str_starts_with($photo, 'http') || str_starts_with($photo, 'data:') ? $photo : 'data:image/jpeg;base64,' . $photo }}">
                 @endif
             </div>
 
@@ -178,13 +178,13 @@
                                     }
                                 } catch (\Exception $e) {}
                             @endphp
-                            <div class="value">{{ strtoupper($dob ?: '—') }}</div>
+                            <div class="value">{{ strtoupper($dob ?: ', ') }}</div>
                         </div>
                     </div>
                     <div style="display: table-cell; width: 50%;">
                         <div class="field">
                             <div class="label">Sex/Sexe</div>
-                            <div class="value">{{ strtoupper(substr($result->response_data['gender'] ?? '—', 0, 1)) }}</div>
+                            <div class="value">{{ strtoupper(substr($result->response_data['gender'] ?? ', ', 0, 1)) }}</div>
                         </div>
                     </div>
                 </div>
@@ -199,7 +199,7 @@
                     $qrCode = \App\Support\QrCodeDataUri::make($qrData, 60);
                 @endphp
                 @if($qrCode)
-                    <img src="{{ $qrCode }}" style="width: 100%; height: 100%;">
+                    <img alt="" src="{{ $qrCode }}" style="width: 100%; height: 100%;">
                 @endif
             </div>
             <div class="issue-date">ISSUE DATE<br><strong>{{ strtoupper(optional($result->created_at)->format('d M Y') ?? date('d M Y')) }}</strong></div>

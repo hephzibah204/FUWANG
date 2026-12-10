@@ -28,13 +28,13 @@
                 @if($airtimeDiscount > 0)
                     <div class="p-3 mb-4 rounded-3 d-flex align-items-center justify-content-between" style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25);">
                         <div class="d-flex align-items-center">
-                            <i class="fa-solid fa-tags text-success fa-lg mr-3"></i>
+                            <i class="fa-solid fa-tags text-success fa-lg me-3"></i>
                             <div>
-                                <span class="font-weight-bold text-white small d-block">Special Airtime Discount Active</span>
+                                <span class="fw-bold text-white small d-block">Special Airtime Discount Active</span>
                                 <span class="text-muted small">Enjoy {{ $airtimeDiscount }}% instant discount deducted automatically at checkout.</span>
                             </div>
                         </div>
-                        <span class="badge badge-success px-2 py-1 font-weight-bold">{{ $airtimeDiscount }}% OFF</span>
+                        <span class="badge badge-success px-2 py-1 fw-bold">{{ $airtimeDiscount }}% OFF</span>
                     </div>
                 @endif
 
@@ -108,7 +108,7 @@
                             <label for="phone" class="font-weight-600 text-white m-0">2. Recipient Phone Number</label>
                             @if(auth()->check() && auth()->user()->phone)
                                 <button type="button" class="btn btn-xs btn-outline-info py-0 px-2" id="btnUseMyPhone" data-phone="{{ auth()->user()->phone }}">
-                                    <i class="fa-solid fa-user mr-1"></i> Use My Phone
+                                    <i class="fa-solid fa-user me-1"></i> Use My Phone
                                 </button>
                             @endif
                         </div>
@@ -140,7 +140,7 @@
                     <div class="p-3 mb-4 rounded-3 vtu-summary-card" id="summaryCard">
                         <div class="d-flex align-items-center justify-content-between mb-2 pb-2 border-bottom border-white-10">
                             <span class="text-muted small">Airtime Summary</span>
-                            <span class="badge badge-success px-2 py-1 font-weight-bold" id="sumNetworkBadge">MTN TOP-UP</span>
+                            <span class="badge badge-success px-2 py-1 fw-bold" id="sumNetworkBadge">MTN TOP-UP</span>
                         </div>
                         <div class="d-flex align-items-center justify-content-between mb-1">
                             <span class="text-white-50 small">Top-up Value:</span>
@@ -149,27 +149,27 @@
                         @if($airtimeDiscount > 0)
                         <div class="d-flex align-items-center justify-content-between mb-1">
                             <span class="text-success small">Instant Discount ({{ $airtimeDiscount }}%):</span>
-                            <span class="text-success font-weight-bold small" id="sumDiscount">-₦10.00</span>
+                            <span class="text-success fw-bold small" id="sumDiscount">-₦10.00</span>
                         </div>
                         @endif
                         <div class="d-flex align-items-center justify-content-between mb-2">
                             <span class="text-white-50 small">Amount to Pay:</span>
-                            <span class="text-warning font-weight-bold h5 mb-0" id="sumChargedDisplay">₦490.00</span>
+                            <span class="text-warning fw-bold h5 mb-0" id="sumChargedDisplay">₦490.00</span>
                         </div>
                         <div class="d-flex align-items-center justify-content-between pt-2 border-top border-white-10">
                             <span class="text-muted small">Wallet Balance:</span>
                             <span class="text-white small font-weight-600">
                                 ₦{{ number_format((float) ($walletBalance ?? 0), 2) }}
                                 @if(($walletBalance ?? 0) < 100)
-                                    <a href="{{ route('wallet.fund') }}" class="ml-2 text-primary font-weight-bold" style="text-decoration: underline;">Fund</a>
+                                    <a href="{{ route('wallet.fund') }}" class="ms-2 text-primary fw-bold" style="text-decoration: underline;">Fund</a>
                                 @endif
                             </span>
                         </div>
                     </div>
 
                     <!-- Submit Button -->
-                    <button type="submit" class="btn btn-primary btn-lg w-100 font-weight-bold" id="buy-btn">
-                        <i class="fa-solid fa-bolt mr-2"></i> Purchase Top-up
+                    <button type="submit" class="btn btn-primary btn-lg w-100 fw-bold" id="buy-btn">
+                        <i class="fa-solid fa-bolt me-2"></i> Purchase Top-up
                     </button>
                 </form>
 
@@ -182,22 +182,22 @@
 
         <div class="col-lg-4">
             <div class="panel-card p-4 mb-4">
-                <h3 class="h6 font-weight-bold mb-3 text-white">Quick Actions</h3>
+                <h3 class="h6 fw-bold mb-3 text-white">Quick Actions</h3>
                 <div class="d-grid gap-2">
-                    <a href="{{ route('services.vtu.hub') }}" class="btn btn-outline w-100 text-left py-3">
-                        <i class="fa-solid fa-layer-group mr-2 text-primary"></i> Back to VTU Hub
+                    <a href="{{ route('services.vtu.hub') }}" class="btn btn-outline w-100 text-start py-3">
+                        <i class="fa-solid fa-layer-group me-2 text-primary"></i> Back to VTU Hub
                     </a>
-                    <a href="{{ route('services.vtu.data') }}" class="btn btn-outline w-100 text-left py-3">
-                        <i class="fa-solid fa-wifi mr-2 text-info"></i> Switch to Data
+                    <a href="{{ route('services.vtu.data') }}" class="btn btn-outline w-100 text-start py-3">
+                        <i class="fa-solid fa-wifi me-2 text-info"></i> Switch to Data
                     </a>
-                    <a href="{{ route('services.vtu.cable') }}" class="btn btn-outline w-100 text-left py-3">
-                        <i class="fa-solid fa-tv mr-2 text-warning"></i> Cable TV Hub
+                    <a href="{{ route('services.vtu.cable') }}" class="btn btn-outline w-100 text-start py-3">
+                        <i class="fa-solid fa-tv me-2 text-warning"></i> Cable TV Hub
                     </a>
-                    <a href="{{ route('services.vtu.electricity') }}" class="btn btn-outline w-100 text-left py-3">
-                        <i class="fa-solid fa-lightbulb mr-2 text-danger"></i> Electricity Bills
+                    <a href="{{ route('services.vtu.electricity') }}" class="btn btn-outline w-100 text-start py-3">
+                        <i class="fa-solid fa-lightbulb me-2 text-danger"></i> Electricity Bills
                     </a>
-                    <a href="{{ route('services.vtu.bulksms') }}" class="btn btn-outline w-100 text-left py-3">
-                        <i class="fa-solid fa-comments mr-2 text-success"></i> Bulk SMS
+                    <a href="{{ route('services.vtu.bulksms') }}" class="btn btn-outline w-100 text-start py-3">
+                        <i class="fa-solid fa-comments me-2 text-success"></i> Bulk SMS
                     </a>
                 </div>
             </div>
@@ -482,7 +482,7 @@
                 if (loaderOverlay) loaderOverlay.style.display = 'block';
                 if (buyBtn) {
                     buyBtn.disabled = true;
-                    buyBtn.innerHTML = '<i class="fa fa-spinner fa-spin mr-2"></i> Transmitting Airtime...';
+                    buyBtn.innerHTML = '<i class="fa fa-spinner fa-spin me-2"></i> Transmitting Airtime...';
                 }
 
                 const formData = $(airtimeForm).serialize();
@@ -521,7 +521,7 @@
                         }
                         if (buyBtn) {
                             buyBtn.disabled = false;
-                            buyBtn.innerHTML = '<i class="fa-solid fa-bolt mr-2"></i> Purchase Top-up';
+                            buyBtn.innerHTML = '<i class="fa-solid fa-bolt me-2"></i> Purchase Top-up';
                         }
                     },
                     error: function(xhr) {
@@ -540,7 +540,7 @@
                         }
                         if (buyBtn) {
                             buyBtn.disabled = false;
-                            buyBtn.innerHTML = '<i class="fa-solid fa-bolt mr-2"></i> Purchase Top-up';
+                            buyBtn.innerHTML = '<i class="fa-solid fa-bolt me-2"></i> Purchase Top-up';
                         }
                     }
                 });

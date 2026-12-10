@@ -25,9 +25,9 @@
             <i class="fa-solid fa-file-shield"></i>
         </div>
         <div class="sh-text">
-            <h1 class="h4 font-weight-bold mb-1">Document &amp; NIN Validation</h1>
+            <h1 class="h4 fw-bold mb-1">Document &amp; NIN Validation</h1>
             <p class="text-muted small mb-0">
-                Verify and validate official identity documents. You will get results in <strong class="text-success font-weight-bold">{{ ($validationMode ?? 'manual') !== 'manual' ? 'a few minutes' : 'less than 24 hours' }}</strong>.
+                Verify and validate official identity documents. You will get results in <strong class="text-success fw-bold">{{ ($validationMode ?? 'manual') !== 'manual' ? 'as soon as the record responds' : 'after manual review' }}</strong>.
             </p>
         </div>
     </div>
@@ -44,8 +44,8 @@
             <div id="panel-verify" class="main-panel active">
                 <div class="panel-card p-4 mb-4" id="searchPanel">
                     <div class="d-flex align-items-center mb-4 pb-3 border-bottom border-white-5">
-                        <h2 class="h6 font-weight-bold m-0"><i class="fa-solid fa-magnifying-glass mr-2 text-primary"></i> Validation Submission</h2>
-                        <span class="ml-auto badge badge-primary py-2 px-3 mr-2">₦{{ number_format($price ?? 700, 2) }}</span>
+                        <h2 class="h6 fw-bold m-0"><i class="fa-solid fa-magnifying-glass me-2 text-primary"></i> Validation Submission</h2>
+                        <span class="ms-auto badge badge-primary py-2 px-3 me-2">₦{{ number_format($price ?? 700, 2) }}</span>
                         <span class="badge badge-outline-light py-2 px-3">Processing: {{ $providerLabel ?? 'Manual Reporting' }}</span>
                     </div>
 
@@ -79,7 +79,7 @@
                             </div>
                             <div class="col-12 mt-2 d-flex justify-content-end">
                                 <button type="submit" class="btn btn-primary btn-lg px-5 w-100 w-sm-auto" id="submit-btn" style="height: 50px;">
-                                    <i class="fa-solid fa-bolt mr-2"></i> Submit for Validation (₦{{ number_format($price ?? 700, 2) }})
+                                    <i class="fa-solid fa-bolt me-2"></i> Submit for Validation (₦{{ number_format($price ?? 700, 2) }})
                                 </button>
                             </div>
                         </div>
@@ -90,7 +90,7 @@
             <!-- Check Status Panel -->
             <div id="panel-status" class="main-panel" style="display: none;">
                 <div class="panel-card p-4 mb-4">
-                    <h2 class="h6 font-weight-bold mb-3 pb-2 border-bottom border-white-5"><i class="fa-solid fa-magnifying-glass-chart mr-2 text-info"></i> Query Live Validation Status</h2>
+                    <h2 class="h6 fw-bold mb-3 pb-2 border-bottom border-white-5"><i class="fa-solid fa-magnifying-glass-chart me-2 text-info"></i> Query Live Validation Status</h2>
                     <p class="text-muted small mb-4">Check status for a submitted request using your NIN number or system Reference ID. Check the latest status of your request.</p>
 
                     <form id="statusForm" action="{{ route('services.validation.verify') }}" method="POST">
@@ -105,15 +105,15 @@
                                 </div>
                             </div>
                             <div class="col-md-4 mb-3">
-                                <button type="submit" class="btn btn-info btn-lg w-100 font-weight-bold" id="status-btn" style="height: 50px;">
-                                    <i class="fa-solid fa-rotate mr-2"></i> Check Status
+                                <button type="submit" class="btn btn-info btn-lg w-100 fw-bold" id="status-btn" style="height: 50px;">
+                                    <i class="fa-solid fa-rotate me-2"></i> Check Status
                                 </button>
                             </div>
                         </div>
                     </form>
 
                     <div id="statusResultCard" class="mt-4 p-4 rounded-3 border border-secondary" style="display: none; background: rgba(255,255,255,0.02);">
-                        <h5 class="text-white font-weight-bold mb-3 d-flex justify-content-between align-items-center">
+                        <h5 class="text-white fw-bold mb-3 d-flex justify-content-between align-items-center">
                             <span>Status Result</span>
                             <span id="statusBadge" class="badge"></span>
                         </h5>
@@ -134,11 +134,11 @@
                                 <div class="p-3 rounded-3" style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3);">
                                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
                                         <div>
-                                            <strong class="text-success d-block"><i class="fa-solid fa-circle-check mr-1"></i> NIN Successfully Validated on NIMC!</strong>
+                                            <strong class="text-success d-block"><i class="fa-solid fa-circle-check me-1"></i> NIN Successfully Validated on NIMC!</strong>
                                             <small class="text-muted">Your NIN record is now active and ready for live verification &amp; slip printing.</small>
                                         </div>
-                                        <a href="#" id="statusSlipBtn" class="btn btn-success btn-sm font-weight-bold px-3">
-                                            <i class="fa-solid fa-print mr-1"></i> Retrieve &amp; Print Slip
+                                        <a href="#" id="statusSlipBtn" class="btn btn-success btn-sm fw-bold px-3">
+                                            <i class="fa-solid fa-print me-1"></i> Retrieve &amp; Print Slip
                                         </a>
                                     </div>
                                 </div>
@@ -152,7 +152,7 @@
             <div id="panel-vault" class="main-panel col-lg-12" style="display: none;">
                 <div class="panel-card p-4">
                     <div class="d-flex justify-content-between align-items-center mb-4">
-                        <h3 class="h6 font-weight-bold m-0"><i class="fa-solid fa-vault mr-2 text-warning"></i> Validation History Vault</h3>
+                        <h3 class="h6 fw-bold m-0"><i class="fa-solid fa-vault me-2 text-warning"></i> Validation History Vault</h3>
                         <span class="small text-muted">Click <strong>Live Sync</strong> on any pending record to check its status</span>
                     </div>
                     <div class="table-responsive">
@@ -165,7 +165,7 @@
                                     <th>Status</th>
                                     <th>Remarks / Note</th>
                                     <th>Date</th>
-                                    <th class="text-right">Action</th>
+                                    <th class="text-end">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -178,15 +178,15 @@
                                     @endphp
                                     <tr id="row-{{ $res->id }}">
                                         <td><code class="text-primary">{{ $res->reference_id ?? ('VAL-' . $res->id) }}</code></td>
-                                        <td><span class="font-monospace text-warning font-weight-bold">{{ $res->identifier }}</span></td>
+                                        <td><span class="font-monospace text-warning fw-bold">{{ $res->identifier }}</span></td>
                                         <td><span class="badge badge-secondary small">{{ $cat }}</span></td>
                                         <td class="status-cell">
                                             @if($rowStatus === 'successful')
-                                                <span class="badge badge-success py-1 px-2.5"><i class="fa-solid fa-check mr-1"></i> Validated</span>
+                                                <span class="badge badge-success py-1 px-2.5"><i class="fa-solid fa-check me-1"></i> Validated</span>
                                             @elseif($rowStatus === 'failed')
-                                                <span class="badge badge-danger py-1 px-2.5"><i class="fa-solid fa-xmark mr-1"></i> Failed (Refunded)</span>
+                                                <span class="badge badge-danger py-1 px-2.5"><i class="fa-solid fa-xmark me-1"></i> Failed (Refunded)</span>
                                             @else
-                                                <span class="badge badge-warning text-dark py-1 px-2.5"><i class="fa-solid fa-clock mr-1"></i> Under Review</span>
+                                                <span class="badge badge-warning text-dark py-1 px-2.5"><i class="fa-solid fa-clock me-1"></i> Under Review</span>
                                             @endif
                                         </td>
                                         <td class="note-cell">
@@ -195,14 +195,14 @@
                                             </span>
                                         </td>
                                         <td><small class="text-muted">{{ $res->created_at->format('M d, Y H:i') }}</small></td>
-                                        <td class="text-right">
+                                        <td class="text-end">
                                             <div class="d-flex justify-content-end gap-1">
                                                 @if($rowStatus === 'successful')
-                                                    <a href="{{ route('services.nin', ['nin' => $res->identifier]) }}" class="btn btn-xs btn-outline-success font-weight-bold" title="Print Slip">
+                                                    <a href="{{ route('services.nin', ['nin' => $res->identifier]) }}" class="btn btn-xs btn-outline-success fw-bold" title="Print Slip">
                                                         <i class="fa-solid fa-print"></i> Slip
                                                     </a>
                                                 @elseif($rowStatus !== 'failed')
-                                                    <button class="btn btn-xs btn-outline-info font-weight-bold" onclick="syncRowStatus('{{ $res->identifier }}', {{ $res->id }}, this)" title="Check Live Status">
+                                                    <button class="btn btn-xs btn-outline-info fw-bold" onclick="syncRowStatus('{{ $res->identifier }}', {{ $res->id }}, this)" title="Check Live Status">
                                                         <i class="fa-solid fa-rotate"></i> Sync
                                                     </button>
                                                 @endif
@@ -228,8 +228,8 @@
                 <div class="modal-dialog modal-dialog-centered" role="document">
                     <div class="modal-content bg-dark text-white border-secondary" style="border-radius: 16px;">
                         <div class="modal-header border-secondary">
-                            <h5 class="modal-title font-weight-bold" id="modalTitle"><i class="fa-solid fa-file-shield text-success mr-2"></i>Validation Report</h5>
-                            <button type="button" class="close text-white" data-dismiss="modal" onclick="$('#reportModal').modal('hide')" aria-label="Close">
+                            <h5 class="modal-title fw-bold" id="modalTitle"><i class="fa-solid fa-file-shield text-success me-2"></i>Validation Report</h5>
+                            <button type="button" class="close text-white" data-bs-dismiss="modal" onclick="$('#reportModal').modal('hide')" aria-label="Close">
                                 <span aria-hidden="true">&times;</span>
                             </button>
                         </div>
@@ -265,8 +265,8 @@
                                         <strong class="text-success small d-block">Validation Cleared on NIMC!</strong>
                                         <small class="text-muted">You can now verify this NIN or print slips directly.</small>
                                     </div>
-                                    <a href="#" id="modalSlipLink" class="btn btn-success btn-sm font-weight-bold">
-                                        <i class="fa-solid fa-print mr-1"></i> Get Slip
+                                    <a href="#" id="modalSlipLink" class="btn btn-success btn-sm fw-bold">
+                                        <i class="fa-solid fa-print me-1"></i> Get Slip
                                     </a>
                                 </div>
                             </div>
@@ -377,14 +377,14 @@
         let slipLink = $('#modalSlipLink');
 
         if (record.status === 'successful') {
-            badge.attr('class', 'badge badge-success px-2.5 py-1').html('<i class="fa-solid fa-check mr-1"></i> Validated');
+            badge.attr('class', 'badge badge-success px-2.5 py-1').html('<i class="fa-solid fa-check me-1"></i> Validated');
             slipLink.attr('href', '{{ route("services.nin") }}?nin=' + encodeURIComponent(record.identifier));
             slipAction.show();
         } else if (record.status === 'failed') {
-            badge.attr('class', 'badge badge-danger px-2.5 py-1').html('<i class="fa-solid fa-xmark mr-1"></i> Failed (Refunded)');
+            badge.attr('class', 'badge badge-danger px-2.5 py-1').html('<i class="fa-solid fa-xmark me-1"></i> Failed (Refunded)');
             slipAction.hide();
         } else {
-            badge.attr('class', 'badge badge-warning text-dark px-2.5 py-1').html('<i class="fa-solid fa-clock mr-1"></i> Under Review');
+            badge.attr('class', 'badge badge-warning text-dark px-2.5 py-1').html('<i class="fa-solid fa-clock me-1"></i> Under Review');
             slipAction.hide();
         }
 
@@ -416,9 +416,9 @@
                     let noteCell = row.find('.note-cell');
 
                     if (res.data.status === 'successful') {
-                        statusCell.html('<span class="badge badge-success py-1 px-2.5"><i class="fa-solid fa-check mr-1"></i> Validated</span>');
+                        statusCell.html('<span class="badge badge-success py-1 px-2.5"><i class="fa-solid fa-check me-1"></i> Validated</span>');
                         noteCell.html('<span class="text-truncate d-inline-block small text-muted" style="max-width: 200px;" title="' + (res.data.note || '') + '">' + (res.data.note || 'Validated') + '</span>');
-                        $btn.replaceWith('<a href="{{ route("services.nin") }}?nin=' + encodeURIComponent(nin) + '" class="btn btn-xs btn-outline-success font-weight-bold" title="Print Slip"><i class="fa-solid fa-print"></i> Slip</a>');
+                        $btn.replaceWith('<a href="{{ route("services.nin") }}?nin=' + encodeURIComponent(nin) + '" class="btn btn-xs btn-outline-success fw-bold" title="Print Slip"><i class="fa-solid fa-print"></i> Slip</a>');
                         
                         Swal.fire({
                             toast: true,
@@ -431,7 +431,7 @@
                             color: '#fff'
                         });
                     } else if (res.data.status === 'failed') {
-                        statusCell.html('<span class="badge badge-danger py-1 px-2.5"><i class="fa-solid fa-xmark mr-1"></i> Failed (Refunded)</span>');
+                        statusCell.html('<span class="badge badge-danger py-1 px-2.5"><i class="fa-solid fa-xmark me-1"></i> Failed (Refunded)</span>');
                         noteCell.html('<span class="text-truncate d-inline-block small text-muted" style="max-width: 200px;" title="' + (res.data.note || '') + '">' + (res.data.note || 'Failed') + '</span>');
                         $btn.remove();
                         Swal.fire({
@@ -502,7 +502,7 @@
                 color: '#fff'
             }).then((result) => {
                 if (result.isConfirmed) {
-                    btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin mr-2"></i> Submitting...');
+                    btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-2"></i> Submitting...');
                     
                     $.ajax({
                         url: $(this).attr('action'),
@@ -552,7 +552,7 @@
             e.preventDefault();
             let btn = $('#status-btn');
             let orig = btn.html();
-            btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin mr-1"></i> Checking...');
+            btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-1"></i> Checking...');
 
             $.ajax({
                 url: $(this).attr('action'),
@@ -574,14 +574,14 @@
                         let slipBtn = $('#statusSlipBtn');
 
                         if (res.data.status === 'successful') {
-                            badge.attr('class', 'badge badge-success px-2.5 py-1').html('<i class="fa-solid fa-check mr-1"></i> Validated');
+                            badge.attr('class', 'badge badge-success px-2.5 py-1').html('<i class="fa-solid fa-check me-1"></i> Validated');
                             slipBtn.attr('href', '{{ route("services.nin") }}?nin=' + encodeURIComponent(res.data.nin));
                             slipAction.fadeIn();
                         } else if (res.data.status === 'failed') {
-                            badge.attr('class', 'badge badge-danger px-2.5 py-1').html('<i class="fa-solid fa-xmark mr-1"></i> Failed / Refunded');
+                            badge.attr('class', 'badge badge-danger px-2.5 py-1').html('<i class="fa-solid fa-xmark me-1"></i> Failed / Refunded');
                             slipAction.hide();
                         } else {
-                            badge.attr('class', 'badge badge-warning text-dark px-2.5 py-1').html('<i class="fa-solid fa-clock mr-1"></i> Under Review');
+                            badge.attr('class', 'badge badge-warning text-dark px-2.5 py-1').html('<i class="fa-solid fa-clock me-1"></i> Under Review');
                             slipAction.hide();
                         }
 

@@ -14,7 +14,7 @@
                 <span class="text-white-50 text-xs">/</span>
                 <span class="text-info text-xs font-semibold">API Sandbox</span>
             </div>
-            <h1 class="h3 text-white font-weight-bold mb-1">
+            <h1 class="h3 text-white fw-bold mb-1">
                 <i class="fa-solid fa-flask-vial text-info me-2"></i>API Sandbox & Key Tester
             </h1>
             <p class="text-muted small mb-0">Test your API tokens, simulate identity verifications, inspect live HTTP responses, and debug integration payloads in real-time.</p>
@@ -81,7 +81,7 @@
         <div class="col-xl-6 col-lg-6 col-12">
             <div class="glass-card rounded-20 border border-white-10 p-4 h-100" style="background: rgba(15, 23, 42, 0.65);">
                 <div class="d-flex align-items-center justify-content-between pb-3 mb-3 border-bottom border-white-10">
-                    <h5 class="text-white font-weight-bold mb-0">
+                    <h5 class="text-white fw-bold mb-0">
                         <i class="fa-solid fa-sliders text-primary me-2"></i>Request Builder
                     </h5>
                     <div class="d-flex align-items-center gap-2">
@@ -158,7 +158,7 @@
 
                         <!-- Method & Path Inputs -->
                         <div class="input-group">
-                            <select id="httpMethod" class="form-select text-white bg-dark border-white-10 font-weight-bold" style="max-width: 110px;">
+                            <select id="httpMethod" class="form-select text-white bg-dark border-white-10 fw-bold" style="max-width: 110px;">
                                 <option value="GET">GET</option>
                                 <option value="POST" selected>POST</option>
                                 <option value="PUT">PUT</option>
@@ -216,7 +216,7 @@
                     </div>
 
                     <div class="d-flex gap-2">
-                        <button type="submit" id="sendRequestBtn" class="btn btn-primary rounded-pill px-4 py-2 font-weight-bold flex-grow-1">
+                        <button type="submit" id="sendRequestBtn" class="btn btn-primary rounded-pill px-4 py-2 fw-bold flex-grow-1">
                             <i class="fa-solid fa-paper-plane me-1.5"></i> Send Request
                         </button>
                         <button type="button" class="btn btn-outline-light rounded-pill px-3 py-2 text-xs" onclick="validateCurrentKey()" title="Run Quick Key Diagnostic Only">
@@ -233,7 +233,7 @@
                 <!-- Response Header Toolbar -->
                 <div class="d-flex align-items-center justify-content-between pb-3 mb-3 border-bottom border-white-10 flex-wrap gap-2">
                     <div class="d-flex align-items-center gap-2">
-                        <h5 class="text-white font-weight-bold mb-0">
+                        <h5 class="text-white fw-bold mb-0">
                             <i class="fa-solid fa-terminal text-info me-2"></i>Response Inspector
                         </h5>
                     </div>
@@ -545,7 +545,7 @@ async function validateCurrentKey() {
         // Switch to diagnostics tab to show report
         const triggerEl = document.getElementById('tab-diag');
         if (triggerEl) {
-            bootstrap.Tab.getOrCreateInstance(triggerEl).show();
+            if (window.bootstrap && bootstrap.Tab) { bootstrap.Tab.getOrCreateInstance(triggerEl).show(); } else { triggerEl.click(); }
         }
     } catch (e) {
         keyBadge.textContent = 'Error';
@@ -646,7 +646,7 @@ async function runSandboxTest() {
         // Switch to Body Tab
         const triggerEl = document.getElementById('tab-body');
         if (triggerEl) {
-            bootstrap.Tab.getOrCreateInstance(triggerEl).show();
+            if (window.bootstrap && bootstrap.Tab) { bootstrap.Tab.getOrCreateInstance(triggerEl).show(); } else { triggerEl.click(); }
         }
 
         updateSnippet();

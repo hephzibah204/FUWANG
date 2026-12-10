@@ -6,7 +6,7 @@
 <div class="container py-5">
     <!-- Hero Header -->
     <div class="text-center mb-5 fade-in">
-        <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-2 text-uppercase font-weight-bold mb-3">
+        <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-2 text-uppercase fw-bold mb-3">
             <i class="fa-solid fa-video me-2"></i> Knowledge & Live Masterclasses
         </span>
         <h1 class="display-4 font-weight-extrabold text-white mb-3">
@@ -33,7 +33,7 @@
 
     <!-- Upcoming Webinars Section -->
     <div class="mb-5">
-        <h3 class="h4 text-white font-weight-bold mb-4 d-flex align-items-center gap-2">
+        <h3 class="h4 text-white fw-bold mb-4 d-flex align-items-center gap-2">
             <i class="fa-solid fa-calendar-star text-warning"></i> Upcoming Live Sessions
         </h3>
 
@@ -50,13 +50,13 @@
                         <div class="glass-card h-100 d-flex flex-column rounded-20 overflow-hidden border border-white-10 shadow-sm position-relative hover-lift">
                             <div class="position-relative bg-dark" style="height: 180px;">
                                 @if($webinar->banner_image)
-                                    <img src="{{ $webinar->banner_image }}" alt="{{ $webinar->title }}" class="w-100 h-100 object-fit-cover">
+                                    <img alt="" src="{{ $webinar->banner_image }}" alt="{{ $webinar->title }}" class="w-100 h-100 object-fit-cover">
                                 @else
                                     <div class="w-100 h-100 d-flex align-items-center justify-content-center bg-gradient-primary">
                                         <i class="fa-solid fa-laptop-code text-white-50 fa-4x"></i>
                                     </div>
                                 @endif
-                                <span class="position-absolute top-3 right-3 badge {{ $webinar->isLive() ? 'bg-danger animate-pulse' : 'bg-primary' }} rounded-pill px-3 py-1 text-uppercase font-weight-bold">
+                                <span class="position-absolute top-3 right-3 badge {{ $webinar->isLive() ? 'bg-danger animate-pulse' : 'bg-primary' }} rounded-pill px-3 py-1 text-uppercase fw-bold">
                                     {{ $webinar->isLive() ? 'LIVE NOW' : 'UPCOMING' }}
                                 </span>
                             </div>
@@ -68,7 +68,7 @@
                                     <span><i class="fa-regular fa-clock me-1"></i> {{ $webinar->duration_minutes }} mins</span>
                                 </div>
 
-                                <h4 class="h5 text-white font-weight-bold mb-2 text-truncate-2">
+                                <h4 class="h5 text-white fw-bold mb-2 text-truncate-2">
                                     <a href="{{ route('webinars.show', $webinar->slug) }}" class="text-white text-decoration-none">
                                         {{ $webinar->title }}
                                     </a>
@@ -82,9 +82,9 @@
                                     <div class="d-flex align-items-center justify-content-between mb-3">
                                         <div class="d-flex align-items-center gap-2">
                                             @if($webinar->speaker_avatar || $webinar->presenter_avatar)
-                                                <img src="{{ $webinar->speaker_avatar ?? $webinar->presenter_avatar }}" class="rounded-circle" width="32" height="32" alt="{{ $webinar->speaker_name ?? $webinar->presenter_name }}">
+                                                <img alt="" src="{{ $webinar->speaker_avatar ?? $webinar->presenter_avatar }}" class="rounded-circle" width="32" height="32" alt="{{ $webinar->speaker_name ?? $webinar->presenter_name }}">
                                             @else
-                                                <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center font-weight-bold text-xs" style="width: 32px; height: 32px;">
+                                                <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold text-xs" style="width: 32px; height: 32px;">
                                                     {{ substr($webinar->speaker_name ?? $webinar->presenter_name, 0, 1) }}
                                                 </div>
                                             @endif
@@ -94,7 +94,7 @@
                                             </div>
                                         </div>
                                         <div class="text-end">
-                                            <span class="d-block text-warning font-weight-bold text-xs">
+                                            <span class="d-block text-warning fw-bold text-xs">
                                                 <i class="fa-regular fa-calendar me-1"></i> {{ $webinar->scheduled_at->format('M d, Y') }}
                                             </span>
                                             <span class="d-block text-muted text-2xs">{{ $webinar->scheduled_at->format('h:i A T') }}</span>
@@ -116,7 +116,7 @@
     <!-- Past Webinars Section -->
     @if(!$past->isEmpty())
     <div class="mt-5 pt-4 border-top border-white-10">
-        <h3 class="h4 text-white font-weight-bold mb-4 d-flex align-items-center gap-2">
+        <h3 class="h4 text-white fw-bold mb-4 d-flex align-items-center gap-2">
             <i class="fa-solid fa-circle-play text-info"></i> Past Webinars & On-Demand Replays
         </h3>
 
@@ -126,13 +126,13 @@
                     <div class="glass-card h-100 d-flex flex-column rounded-20 overflow-hidden border border-white-10 opacity-90">
                         <div class="position-relative bg-dark" style="height: 160px;">
                             @if($webinar->banner_image)
-                                <img src="{{ $webinar->banner_image }}" alt="{{ $webinar->title }}" class="w-100 h-100 object-fit-cover filter-grayscale">
+                                <img alt="" src="{{ $webinar->banner_image }}" alt="{{ $webinar->title }}" class="w-100 h-100 object-fit-cover filter-grayscale">
                             @else
                                 <div class="w-100 h-100 d-flex align-items-center justify-content-center bg-secondary">
                                     <i class="fa-solid fa-video-slash text-white-50 fa-3x"></i>
                                 </div>
                             @endif
-                            <span class="position-absolute top-3 right-3 badge bg-secondary rounded-pill px-3 py-1 text-uppercase font-weight-bold">
+                            <span class="position-absolute top-3 right-3 badge bg-secondary rounded-pill px-3 py-1 text-uppercase fw-bold">
                                 CONCLUDED
                             </span>
                         </div>

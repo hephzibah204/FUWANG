@@ -49,7 +49,7 @@
                 <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 border-bottom border-secondary pb-3 mb-3">
                     <div class="d-flex align-items-center gap-3">
                         @if($agent->picture_path)
-                            <img src="{{ $agent->picture_url }}" alt="Agent Photo" class="rounded-circle border border-primary" style="width: 64px; height: 64px; object-fit: cover;">
+                            <img alt="" src="{{ $agent->picture_url }}" alt="Agent Photo" class="rounded-circle border border-primary" style="width: 64px; height: 64px; object-fit: cover;">
                         @else
                             <div class="rounded-circle bg-secondary d-flex align-items-center justify-content-center text-white fw-bold fs-3" style="width: 64px; height: 64px;">
                                 {{ substr($agent->full_name, 0, 1) }}
@@ -212,7 +212,7 @@
                                              <i class="fa-solid fa-eye me-1"></i>Preview
                                          </button>
                                      @endif
-                                     <a href="{{ $docUrl }}" target="_blank" class="btn btn-xs btn-outline-light rounded-pill px-2.5 py-1 text-2xs">
+                                     <a href="{{ $docUrl }}" target="_blank" rel="noopener" class="btn btn-xs btn-outline-light rounded-pill px-2.5 py-1 text-2xs">
                                          <i class="fa-solid fa-external-link me-1"></i>Open
                                      </a>
                                  </div>
@@ -240,7 +240,7 @@
                                      <button type="button" class="btn btn-xs btn-outline-info rounded-pill px-2.5 py-1 text-2xs" onclick="openLightbox('{{ $docUrl }}', 'Passport Photo')">
                                          <i class="fa-solid fa-eye me-1"></i>Preview
                                      </button>
-                                     <a href="{{ $docUrl }}" target="_blank" class="btn btn-xs btn-outline-light rounded-pill px-2.5 py-1 text-2xs">
+                                     <a href="{{ $docUrl }}" target="_blank" rel="noopener" class="btn btn-xs btn-outline-light rounded-pill px-2.5 py-1 text-2xs">
                                          <i class="fa-solid fa-external-link me-1"></i>Open
                                      </a>
                                  </div>
@@ -277,7 +277,7 @@
                                             <i class="fa-solid fa-eye me-1"></i>Preview
                                         </button>
                                     @endif
-                                    <a href="{{ $docUrl }}" target="_blank" class="btn btn-xs btn-outline-light rounded-pill px-2.5 py-1 text-2xs">
+                                    <a href="{{ $docUrl }}" target="_blank" rel="noopener" class="btn btn-xs btn-outline-light rounded-pill px-2.5 py-1 text-2xs">
                                         <i class="fa-solid fa-external-link me-1"></i>Open
                                     </a>
                                 </div>
@@ -461,7 +461,7 @@
                     @if(data_get($agent->meta, 'vpn_requested_at'))
                         <div>
                             <span class="text-white-50">VPN:</span>
-                            <span class="text-warning ms-1">Requested {{ \Carbon\Carbon::parse(data_get($agent->meta, 'vpn_requested_at'))->format('d M Y, h:i A') }} — send the agent their VPN details</span>
+                            <span class="text-warning ms-1">Requested {{ \Carbon\Carbon::parse(data_get($agent->meta, 'vpn_requested_at'))->format('d M Y, h:i A') }}, send the agent their VPN details</span>
                         </div>
                     @endif
                     @if(data_get($agent->meta, 'onboarding_read_at'))
@@ -816,7 +816,7 @@
                     <img src="" id="docLightboxImg" class="img-fluid rounded" style="max-height: 70vh; object-fit: contain;" alt="Document">
                 </div>
                 <div class="modal-footer border-secondary">
-                    <a href="" id="docLightboxDownload" target="_blank" class="btn btn-sm btn-primary rounded-pill px-3">
+                    <a href="" id="docLightboxDownload" target="_blank" rel="noopener" class="btn btn-sm btn-primary rounded-pill px-3">
                         <i class="fa-solid fa-arrow-down me-1"></i>Open Full Size
                     </a>
                     <button type="button" class="btn btn-sm btn-outline-light rounded-pill" data-dismiss="modal" data-bs-dismiss="modal">Close</button>

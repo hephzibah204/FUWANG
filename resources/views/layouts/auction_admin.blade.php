@@ -103,19 +103,19 @@
     @endphp
 
     <nav class="navbar navbar-expand-lg navbar-dark fixed-top auction-navbar px-4">
-        <a class="navbar-brand font-weight-bold" href="{{ route('auction.admin.dashboard') }}" style="color: #fff;">
-            <i class="fa-solid fa-gavel mr-2" style="color: var(--auction-primary);"></i> Auction Admin
+        <a class="navbar-brand fw-bold" href="{{ route('auction.admin.dashboard') }}" style="color: #fff;">
+            <i class="fa-solid fa-gavel me-2" style="color: var(--auction-primary);"></i> Auction Admin
         </a>
 
         <button class="navbar-toggler" type="button" onclick="document.getElementById('auctionAdminSidebar').classList.toggle('open')">
             <span class="navbar-toggler-icon"></span>
         </button>
 
-        <div class="ml-auto d-flex align-items-center" style="gap: 12px;">
+        <div class="ms-auto d-flex align-items-center" style="gap: 12px;">
             <a href="{{ route('public.auctions.index') }}" class="btn btn-outline-light btn-sm">View Auction Hub</a>
-            <div class="text-right d-none d-md-block">
+            <div class="text-end d-none d-md-block">
                 <div class="small text-white-50">Signed in as</div>
-                <div class="font-weight-bold">{{ $auctionAdmin?->fullname ?? $auctionAdmin?->email }}</div>
+                <div class="fw-bold">{{ $auctionAdmin?->fullname ?? $auctionAdmin?->email }}</div>
             </div>
             <form action="{{ route('auction.admin.logout') }}" method="POST" class="mb-0">
                 @csrf

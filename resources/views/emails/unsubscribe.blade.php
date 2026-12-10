@@ -29,7 +29,7 @@
 
                     <div class="mt-4">
                         <a href="{{ url('/') }}" class="btn btn-primary">Back to homepage</a>
-                        <a href="{{ url('/dashboard') }}" class="btn btn-outline-light ml-2">Go to dashboard</a>
+                        <a href="{{ url('/dashboard') }}" class="btn btn-outline-light ms-2">Go to dashboard</a>
                     </div>
                 </div>
             </div>

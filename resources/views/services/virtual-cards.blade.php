@@ -11,7 +11,7 @@
             <h1>Virtual Cards</h1>
             <p>USD and NGN cards for global payments. Cards are issued after a successful purchase and provider approval.</p>
         </div>
-        <div class="sh-badges ml-auto d-none d-md-flex">
+        <div class="sh-badges ms-auto d-none d-md-flex">
             <span class="badge-accent"><i class="fa-solid fa-shield-halved"></i> 3D Secure</span>
             <span class="badge-accent"><i class="fa-solid fa-bolt"></i> Issued After Purchase</span>
         </div>
@@ -59,20 +59,20 @@
                         </div>
 
                         <div class="d-flex gap-2 justify-content-center mb-4">
-                            <button class="btn btn-secondary btn-sm px-3" onclick="toggleDetails()"><i class="fa-solid fa-eye mr-1"></i> Reveal</button>
-                            <button class="btn btn-secondary btn-sm px-3" onclick="copyCard()"><i class="fa-solid fa-copy mr-1"></i> Copy</button>
-                            <button class="btn btn-danger btn-sm px-3" onclick="freezeCard()"><i class="fa-solid fa-snowflake mr-1"></i> Freeze</button>
+                            <button class="btn btn-secondary btn-sm px-3" onclick="toggleDetails()"><i class="fa-solid fa-eye me-1"></i> Reveal</button>
+                            <button class="btn btn-secondary btn-sm px-3" onclick="copyCard()"><i class="fa-solid fa-copy me-1"></i> Copy</button>
+                            <button class="btn btn-danger btn-sm px-3" onclick="freezeCard()"><i class="fa-solid fa-snowflake me-1"></i> Freeze</button>
                         </div>
 
                         <div class="card-list mt-3">
-                            <h6 class="text-white-50 mb-3 small uppercase font-weight-bold">Your Wallet ({{ $myCards->count() }})</h6>
+                            <h6 class="text-white-50 mb-3 small uppercase fw-bold">Your Wallet ({{ $myCards->count() }})</h6>
                             @foreach($myCards as $card)
                             <div class="card-item-mini p-3 mb-2 d-flex align-items-center" onclick="updateMainCardVisual('{{ $card->card_number }}', '{{ $card->expiry_date }}', '{{ $card->cvv }}', '{{ strtolower($card->currency) }}', '{{ $card->status }}')">
-                                <div class="mini-icon mr-3" style="color: {{ $card->currency == 'USD' ? '#6366f1' : '#10b981' }};">
+                                <div class="mini-icon me-3" style="color: {{ $card->currency == 'USD' ? '#6366f1' : '#10b981' }};">
                                     <i class="fa-solid fa-credit-card fa-lg"></i>
                                 </div>
                                 <div class="flex-grow-1">
-                                    <div class="font-weight-bold">{{ $card->card_name }} (•••• {{ substr($card->card_number, -4) }})</div>
+                                    <div class="fw-bold">{{ $card->card_name }} (•••• {{ substr($card->card_number, -4) }})</div>
                                     <div class="small text-muted">Balance: {{ $card->currency }} {{ number_format($card->balance, 2) }}</div>
                                 </div>
                                 <i class="fa-solid fa-chevron-right text-muted small"></i>
@@ -91,14 +91,14 @@
                                     <div class="col-6">
                                         <div class="currency-option active p-3 text-center border rounded cursor-pointer" onclick="selCurr(this, 'USD')">
                                             <div class="h4 mb-1">🇺🇸</div>
-                                            <div class="font-weight-bold">Dollar (USD)</div>
+                                            <div class="fw-bold">Dollar (USD)</div>
                                             <div class="small text-muted">$1 = ₦1,710</div>
                                         </div>
                                     </div>
                                     <div class="col-6">
                                         <div class="currency-option p-3 text-center border rounded cursor-pointer" onclick="selCurr(this, 'NGN')">
                                             <div class="h4 mb-1">🇳🇬</div>
-                                            <div class="font-weight-bold">Naira (NGN)</div>
+                                            <div class="fw-bold">Naira (NGN)</div>
                                             <div class="small text-muted">Local Spend</div>
                                         </div>
                                     </div>
@@ -114,7 +114,7 @@
                             </div>
 
                             <button type="submit" class="btn btn-primary btn-lg w-100" style="background: linear-gradient(135deg, #4f46e5, #6366f1);">
-                                <i class="fa-solid fa-plus-circle mr-2"></i> Create Card (Fee: ₦500)
+                                <i class="fa-solid fa-plus-circle me-2"></i> Create Card (Fee: ₦500)
                             </button>
                         </form>
                     </div>
@@ -132,8 +132,8 @@
 
         <div class="col-lg-4">
             <div class="panel-card p-4 mb-4">
-                <h3 class="h6 font-weight-bold mb-3 d-flex align-items-center">
-                    <i class="fa-solid fa-shield-heart text-primary mr-2"></i> card Security
+                <h3 class="h6 fw-bold mb-3 d-flex align-items-center">
+                    <i class="fa-solid fa-shield-heart text-primary me-2"></i> card Security
                 </h3>
                 <p class="small text-muted">Block a card from your dashboard if it is lost. Use dynamic CVV for added protection on untrusted sites.</p>
                 <hr class="border-secondary opacity-10">
@@ -228,7 +228,7 @@
         const amount = $(e.target).find('input[type=number]').val();
         if (!amount || amount < 10) { Swal.fire('Error', 'Enter initial balance (min 10).', 'error'); return; }
         const btn = $(e.target).find('button[type=submit]');
-        btn.prop('disabled', true).html('<i class="fa-solid fa-spinner fa-spin mr-2"></i> Creating…');
+        btn.prop('disabled', true).html('<i class="fa-solid fa-spinner fa-spin me-2"></i> Creating…');
 
         $.post('{{ route("services.virtual_card.create") }}', {
             _token: '{{ csrf_token() }}',
@@ -255,11 +255,11 @@
             } else {
                 Swal.fire('Error', res.message, 'error');
             }
-            btn.prop('disabled', false).html('<i class="fa-solid fa-plus-circle mr-2"></i> Create Card (Fee: ₦500)');
+            btn.prop('disabled', false).html('<i class="fa-solid fa-plus-circle me-2"></i> Create Card (Fee: ₦500)');
         })
         .fail(xhr => {
             Swal.fire('Error', xhr.responseJSON?.message || 'Network error', 'error');
-            btn.prop('disabled', false).html('<i class="fa-solid fa-plus-circle mr-2"></i> Create Card (Fee: ₦500)');
+            btn.prop('disabled', false).html('<i class="fa-solid fa-plus-circle me-2"></i> Create Card (Fee: ₦500)');
         });
     }
 </script>

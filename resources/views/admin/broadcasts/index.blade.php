@@ -58,9 +58,7 @@
                                         <i class="fa-solid fa-check-circle text-success mr-1"></i> {{ $broadcast->sent_at->format('M d, Y H:i') }}
                                     @elseif($broadcast->scheduled_at)
                                         <i class="fa-solid fa-clock text-warning mr-1"></i> {{ $broadcast->scheduled_at->format('M d, Y H:i') }}
-                                    @else
-                                        —
-                                    @endif
+                                    @else, @endif
                                 </div>
                             </td>
                             <td class="border-0 p-3 align-middle text-right">

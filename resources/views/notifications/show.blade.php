@@ -7,7 +7,7 @@
     <div class="col-lg-8">
         <div class="d-flex justify-content-between align-items-center mb-4">
             <a href="{{ route('notifications.index') }}" class="btn btn-outline-secondary rounded-pill px-4" style="background: rgba(255,255,255,0.05);">
-                <i class="fa-solid fa-arrow-left mr-2"></i> Back to Notifications
+                <i class="fa-solid fa-arrow-left me-2"></i> Back to Notifications
             </a>
             <span class="text-white-50 small">{{ $notification->created_at->format('M d, Y H:i') }}</span>
         </div>
@@ -18,7 +18,7 @@
                     <div class="rounded-circle d-flex align-items-center justify-content-center mx-auto mb-4" style="width: 64px; height: 64px; background: rgba(59,130,246,0.1); color: #3b82f6; border: 1px solid rgba(59,130,246,0.2);">
                         <i class="fa-solid {{ str_contains($notification->type, 'DirectMessage') ? 'fa-comment-dots' : 'fa-bell' }}" style="font-size: 1.5rem;"></i>
                     </div>
-                    <h2 class="h4 text-white font-weight-bold mb-1">{{ $notification->data['title'] ?? 'System Announcement' }}</h2>
+                    <h2 class="h4 text-white fw-bold mb-1">{{ $notification->data['title'] ?? 'System Announcement' }}</h2>
                     <p class="text-white-50"><span class="badge badge-dark">Sender: System Admin</span></p>
                 </div>
 

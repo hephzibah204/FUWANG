@@ -10,10 +10,10 @@
             <i class="fa-solid fa-building-shield"></i>
         </div>
         <div class="sh-text">
-            <h1 class="h4 font-weight-bold mb-1">CAC Business Verification</h1>
+            <h1 class="h4 fw-bold mb-1">CAC Business Verification</h1>
             <p class="text-muted small">Verify Corporate Affairs Commission (CAC) registration details for businesses.</p>
         </div>
-        <div class="sh-badges ml-auto d-none d-md-flex">
+        <div class="sh-badges ms-auto d-none d-md-flex">
             <span class="badge-accent"><i class="fa-solid fa-briefcase text-primary"></i> Entity Search</span>
             <span class="badge-accent"><i class="fa-solid fa-users-gear text-info"></i> Director Mapping</span>
         </div>
@@ -29,8 +29,8 @@
             <div id="panel-verify" class="main-panel active">
                 <div class="panel-card p-4 mb-4">
                 <div class="d-flex align-items-center mb-4 pb-3 border-bottom border-white-5">
-                    <h2 class="h6 font-weight-bold m-0"><i class="fa-solid fa-magnifying-glass mr-2 text-primary"></i> Corporate Lookup</h2>
-                    <span class="ml-auto badge badge-primary py-2 px-3" id="price-tag" data-price="{{ (float) ($price ?? 500) }}">₦{{ number_format((float) ($price ?? 500), 2) }}</span>
+                    <h2 class="h6 fw-bold m-0"><i class="fa-solid fa-magnifying-glass me-2 text-primary"></i> Corporate Lookup</h2>
+                    <span class="ms-auto badge badge-primary py-2 px-3" id="price-tag" data-price="{{ (float) ($price ?? 500) }}">₦{{ number_format((float) ($price ?? 500), 2) }}</span>
                 </div>
 
                 <form id="cacForm" action="{{ route('services.cac_verify.verify') }}" method="POST">
@@ -60,7 +60,7 @@
                         <div class="col-md-3 mb-4">
                             <label class="d-none d-md-block">&nbsp;</label>
                             <button type="submit" class="btn btn-primary btn-lg w-100" id="submit-btn" style="height: 50px;">
-                                <i class="fa-solid fa-search mr-2"></i> Verify Business
+                                <i class="fa-solid fa-search me-2"></i> Verify Business
                             </button>
                         </div>
                     </div>
@@ -77,7 +77,7 @@
                                     </select>
                                 @else
                                     <input type="hidden" id="api_provider_id" name="api_provider_id" value="{{ $cacProviders->first()->id }}">
-                                    <div class="text-white font-weight-bold">Band 1</div>
+                                    <div class="text-white fw-bold">Band 1</div>
                                     <div class="text-muted small">Band 1 routing active.</div>
                                 @endif
                             </div>
@@ -96,7 +96,7 @@
 
         <div id="panel-vault" class="main-panel col-lg-12" style="display: none;">
             <div class="panel-card p-4">
-                <h3 class="h6 font-weight-bold mb-4">CAC Verification History</h3>
+                <h3 class="h6 fw-bold mb-4">CAC Verification History</h3>
                 <div class="table-responsive">
                     <table class="table admin-table">
                         <thead>
@@ -105,7 +105,7 @@
                                 <th>Business Name</th>
                                 <th>RC Number</th>
                                 <th>Date</th>
-                                <th class="text-right">Action</th>
+                                <th class="text-end">Action</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -115,7 +115,7 @@
                                     <td>{{ $res->response_data['company_name'] ?? 'N/A' }}</td>
                                     <td>{{ $res->identifier }}</td>
                                     <td>{{ $res->created_at->format('M d, Y') }}</td>
-                                    <td class="text-right">
+                                    <td class="text-end">
                                         <button class="btn btn-sm btn-outline-primary" onclick="viewResult('{{ $res->id }}')">View</button>
                                         <a href="#" class="btn btn-sm btn-success"><i class="fa-solid fa-file-pdf"></i></a>
                                     </td>
@@ -137,14 +137,14 @@
                 <div class="col-lg-7">
                     <div class="panel-card p-4 mb-4 h-100">
                         <div class="d-flex align-items-center mb-4">
-                            <div class="icon-sq bg-primary-soft text-primary mr-3">
+                            <div class="icon-sq bg-primary-soft text-primary me-3">
                                 <i class="fa-solid fa-building fa-lg"></i>
                             </div>
                             <div>
-                                <h3 class="h5 font-weight-bold text-white mb-0" id="res-company-name">Business Name</h3>
+                                <h3 class="h5 fw-bold text-white mb-0" id="res-company-name">Business Name</h3>
                                 <p class="x-small text-muted mb-0" id="res-rc">RC Number: -</p>
                             </div>
-                            <span id="res-status" class="ml-auto badge badge-warning py-2 px-3">UNKNOWN</span>
+                            <span id="res-status" class="ms-auto badge badge-warning py-2 px-3">UNKNOWN</span>
                         </div>
 
                         <div class="row mt-4 g-4">
@@ -177,7 +177,7 @@
 
                 <div class="col-lg-5">
                     <div class="panel-card p-4 h-100">
-                        <h4 class="h6 font-weight-bold mb-4 border-bottom border-white-5 pb-2"><i class="fa-solid fa-users mr-2 text-primary"></i> Directors & Personnel</h4>
+                        <h4 class="h6 fw-bold mb-4 border-bottom border-white-5 pb-2"><i class="fa-solid fa-users me-2 text-primary"></i> Directors & Personnel</h4>
                         <div id="directors-list" style="max-height: 400px; overflow-y: auto;">
                             <!-- Directors will be injected here -->
                         </div>
@@ -321,8 +321,8 @@
                                         dirList.append(`
                                             <div class="director-item animate-in">
                                                 <div class="dir-avatar">${initials}</div>
-                                                <div class="ml-3">
-                                                    <h6 class="small font-weight-bold text-white mb-0">${dir.name}</h6>
+                                                <div class="ms-3">
+                                                    <h6 class="small fw-bold text-white mb-0">${dir.name}</h6>
                                                     <p class="x-small text-muted mb-0">${dir.designation}</p>
                                                 </div>
                                             </div>
@@ -336,7 +336,7 @@
 
                                 // Add PDF report button if result_id is present
                                 if (response.result_id) {
-                                    $('#res-actions').html('<a href="/services/identity/report/' + response.result_id + '" class="btn btn-success btn-block mt-4"><i class="fa-solid fa-file-pdf mr-2"></i> Download Verification Report</a>');
+                                    $('#res-actions').html('<a href="/services/identity/report/' + response.result_id + '" class="btn btn-success btn-block mt-4"><i class="fa-solid fa-file-pdf me-2"></i> Download Verification Report</a>');
                                 }
 
                                 Swal.fire({ title: 'Success!', text: 'Business details retrieved.', icon: 'success', background: '#0a0a0f', color: '#fff' });

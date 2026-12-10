@@ -5,7 +5,7 @@
 @section('content')
 <div class="container py-4 py-lg-5">
     <div class="text-center max-w-2xl mx-auto mb-5">
-        <h2 class="font-weight-bold text-white mb-2">Identity Verification <span class="text-primary">Hub</span></h2>
+        <h2 class="fw-bold text-white mb-2">Identity Verification <span class="text-primary">Hub</span></h2>
         <p class="text-white-50">Instant, verified identity lookups and official document validation.</p>
     </div>
 
@@ -22,8 +22,8 @@
                         <small class="text-white-50">National Identity Number</small>
                     </div>
                 </div>
-                <p class="text-white-50 small mb-4">Verify NIN numbers and download official NIMC slips instantly.</p>
-                <a href="{{ route('services.nin') }}" class="btn btn-primary w-100 mt-auto font-weight-bold">
+                <p class="text-white-50 small mb-4">Verify NIN numbers and download official NIMC slips.</p>
+                <a href="{{ route('services.nin') }}" class="btn btn-primary w-100 mt-auto fw-bold">
                     Verify NIN <i class="fa-solid fa-arrow-right ms-1"></i>
                 </a>
             </div>
@@ -42,7 +42,7 @@
                     </div>
                 </div>
                 <p class="text-white-50 small mb-4">Validate BVN details and account ownership in real-time.</p>
-                <a href="{{ route('services.bvn') }}" class="btn btn-outline-light w-100 mt-auto font-weight-bold">
+                <a href="{{ route('services.bvn') }}" class="btn btn-outline-light w-100 mt-auto fw-bold">
                     Verify BVN <i class="fa-solid fa-arrow-right ms-1"></i>
                 </a>
             </div>
@@ -61,7 +61,7 @@
                     </div>
                 </div>
                 <p class="text-white-50 small mb-4">Verify Nigerian driver's license status and records.</p>
-                <a href="{{ route('services.drivers_license') }}" class="btn btn-outline-light w-100 mt-auto font-weight-bold">
+                <a href="{{ route('services.drivers_license') }}" class="btn btn-outline-light w-100 mt-auto fw-bold">
                     Verify License <i class="fa-solid fa-arrow-right ms-1"></i>
                 </a>
             </div>

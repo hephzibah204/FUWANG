@@ -10,10 +10,10 @@
             <i class="fa-solid fa-face-viewfinder"></i>
         </div>
         <div class="sh-text">
-            <h1 class="h4 font-weight-bold mb-1">Biometric Verification</h1>
+            <h1 class="h4 fw-bold mb-1">Biometric Verification</h1>
             <p class="text-muted small">Verify identity matches via AI facial recognition technology.</p>
         </div>
-        <div class="sh-badges ml-auto d-none d-md-flex">
+        <div class="sh-badges ms-auto d-none d-md-flex">
             <span class="badge-accent"><i class="fa-solid fa-microchip text-primary"></i> Neural Matching</span>
             <span class="badge-accent"><i class="fa-solid fa-eye text-info"></i> Anti-Spoofing</span>
         </div>
@@ -23,8 +23,8 @@
         <div class="col-lg-7">
             <div class="panel-card p-4">
                 <div class="d-flex align-items-center mb-4 pb-3 border-bottom border-white-5">
-                    <h2 class="h6 font-weight-bold m-0"><i class="fa-solid fa-camera mr-2 text-primary"></i> Biometric Auth</h2>
-                    <span class="ml-auto badge badge-primary py-2 px-3">₦1,000.00</span>
+                    <h2 class="h6 fw-bold m-0"><i class="fa-solid fa-camera me-2 text-primary"></i> Biometric Auth</h2>
+                    <span class="ms-auto badge badge-primary py-2 px-3">₦1,000.00</span>
                 </div>
 
                 <form id="bioForm" action="{{ route('services.biometric_verify.verify') }}" method="POST" enctype="multipart/form-data">
@@ -61,7 +61,7 @@
                                 <p class="small text-muted m-0">Drag and drop or click to browse (Max 1MB)</p>
                             </div>
                             <div id="image-preview" class="d-none text-center">
-                                <img id="preview-img" src="" style="max-height: 200px; border-radius: 15px; border: 2px solid var(--clr-primary);">
+                                <img alt="" id="preview-img" src="" style="max-height: 200px; border-radius: 15px; border: 2px solid var(--clr-primary);">
                                 <p class="small text-primary mt-2 mb-0" id="filename-label"></p>
                             </div>
                         </div>
@@ -79,7 +79,7 @@
                     @endif
 
                     <button type="submit" class="btn btn-primary btn-lg w-100" id="submit-btn" style="height: 55px;">
-                        <i class="fa-solid fa-bolt mr-2"></i> Run Biometric Check
+                        <i class="fa-solid fa-bolt me-2"></i> Run Biometric Check
                     </button>
                 </form>
 
@@ -88,10 +88,10 @@
                     <div class="p-4 rounded-xl" style="background: rgba(139, 92, 246, 0.05); border: 1px solid rgba(139, 92, 246, 0.15);">
                         <div class="d-flex align-items-center mb-4">
                            <div id="res-photo" style="width: 80px; height: 80px; border-radius: 50%; border: 3px solid var(--clr-primary); overflow: hidden;">
-                                <img src="" style="width: 100%; height: 100%; object-fit: cover;">
+                                <img alt="" src="" style="width: 100%; height: 100%; object-fit: cover;">
                            </div>
-                           <div class="ml-3">
-                                <h4 id="res-name" class="h6 font-weight-bold text-white mb-0">-</h4>
+                           <div class="ms-3">
+                                <h4 id="res-name" class="h6 fw-bold text-white mb-0">-</h4>
                                 <div id="res-score-badge" class="badge badge-success mt-2">Match: unknown</div>
                            </div>
                         </div>
@@ -104,7 +104,7 @@
                         </div>
 
                         <div class="mt-4 p-3 rounded" style="background: rgba(255,255,255,0.03);">
-                             <h6 class="small font-weight-bold text-primary mb-2">Bio-Match Score</h6>
+                             <h6 class="small fw-bold text-primary mb-2">Bio-Match Score</h6>
                              <div class="progress" style="height: 8px; background: rgba(255,255,255,0.05);">
                                 <div id="res-progress" class="progress-bar bg-primary" role="progressbar" style="width: 0%;"></div>
                              </div>
@@ -122,18 +122,18 @@
 
         <div class="col-lg-5">
             <div class="panel-card p-4">
-                <h3 class="h6 font-weight-bold mb-4 border-bottom border-white-5 pb-2">Why Biometrics?</h3>
+                <h3 class="h6 fw-bold mb-4 border-bottom border-white-5 pb-2">Why Biometrics?</h3>
                 <div class="mb-4 d-flex align-items-start gap-3">
                     <div class="badge-icon-bg" style="background: rgba(34, 197, 94, 0.1); color: #22c55e;"><i class="fa-solid fa-shield-halved"></i></div>
                     <div>
-                        <h6 class="small font-weight-bold">Zero Fraud Tolerance</h6>
+                        <h6 class="small fw-bold">Zero Fraud Tolerance</h6>
                         <p class="x-small text-muted mb-0">Biometric matching ensures that the person performing the action is the actual owner of the ID.</p>
                     </div>
                 </div>
                 <div class="mb-4 d-flex align-items-start gap-3">
                     <div class="badge-icon-bg" style="background: rgba(59, 130, 246, 0.1); color: #3b82f6;"><i class="fa-solid fa-robot"></i></div>
                     <div>
-                        <h6 class="small font-weight-bold">AI Driven Logic</h6>
+                        <h6 class="small fw-bold">AI Driven Logic</h6>
                         <p class="x-small text-muted mb-0">Uses advanced neural networks to compare your snapshot with official government records.</p>
                     </div>
                 </div>
@@ -201,7 +201,7 @@
                 color: '#fff'
             }).then((result) => {
                 if (result.isConfirmed) {
-                    btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin mr-2"></i> Analyzing Biometrics...');
+                    btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-2"></i> Analyzing Biometrics...');
                     
                     $.ajax({
                         url: $(this).attr('action'),
@@ -235,12 +235,12 @@
                                 Swal.fire({ title: 'Matched!', text: 'Identity verified with biometrics.', icon: 'success', background: '#0a0a0f', color: '#fff' });
                             } else {
                                 Swal.fire({ title: 'Verification Failed', text: response.message, icon: 'error', background: '#0a0a0f', color: '#fff' });
-                                btn.prop('disabled', false).html('<i class="fa-solid fa-bolt mr-2"></i> Run Biometric Check');
+                                btn.prop('disabled', false).html('<i class="fa-solid fa-bolt me-2"></i> Run Biometric Check');
                             }
                         },
                         error: function() {
                             Swal.fire({ title: 'System Error', text: 'Cloud AI services are currently busy.', icon: 'error', background: '#0a0a0f', color: '#fff' });
-                            btn.prop('disabled', false).html('<i class="fa-solid fa-bolt mr-2"></i> Run Biometric Check');
+                            btn.prop('disabled', false).html('<i class="fa-solid fa-bolt me-2"></i> Run Biometric Check');
                         }
                     });
                 }

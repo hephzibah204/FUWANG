@@ -7,8 +7,8 @@
     <!-- Service Header -->
     <x-nexus.service-header
         title="BVN Intelligence Suite"
-        title-class="h4 font-weight-bold mb-1"
-        subtitle="Verify, Match, and Cross-Reference Bank Verification Number profiles instantly."
+        title-class="h4 fw-bold mb-1"
+        subtitle="Verify, Match, and Cross-Reference Bank Verification Number profiles."
         subtitle-class="text-muted small"
         icon="fa-solid fa-university"
         icon-style="background: rgba(79, 70, 229, 0.15); color: #4f46e5; border: 1px solid rgba(79, 70, 229, 0.3);"
@@ -22,11 +22,11 @@
 
     <!-- Tab Navigation -->
     <div class="tab-strip mb-4">
-        <button class="s-tab active" onclick="switchMainPanel('verify', this)"><i class="fa-solid fa-search mr-1"></i> BVN Lookup</button>
-        <button class="s-tab" onclick="switchMainPanel('retrieve', this)"><i class="fa-solid fa-clock-rotate-left mr-1 text-primary"></i> BVN Retrieval <span class="badge badge-primary py-0 px-1 ml-1" style="font-size: 10px; letter-spacing: 0.5px;">NEW</span></button>
-        <button class="s-tab" onclick="switchMainPanel('match', this)"><i class="fa-solid fa-equals mr-1"></i> Identity Match</button>
-        <button class="s-tab" onclick="switchMainPanel('combi', this)"><i class="fa-solid fa-layer-group mr-1"></i> Combined Search</button>
-        <button class="s-tab ml-auto border-left border-white-5" onclick="switchMainPanel('vault', this)"><i class="fa-solid fa-vault text-warning mr-1"></i> Vault ({{ $myResults->count() }})</button>
+        <button class="s-tab active" onclick="switchMainPanel('verify', this)"><i class="fa-solid fa-search me-1"></i> BVN Lookup</button>
+        <button class="s-tab" onclick="switchMainPanel('retrieve', this)"><i class="fa-solid fa-clock-rotate-left me-1 text-primary"></i> BVN Retrieval <span class="badge badge-primary py-0 px-1 ms-1" style="font-size: 10px; letter-spacing: 0.5px;">NEW</span></button>
+        <button class="s-tab" onclick="switchMainPanel('match', this)"><i class="fa-solid fa-equals me-1"></i> Identity Match</button>
+        <button class="s-tab" onclick="switchMainPanel('combi', this)"><i class="fa-solid fa-layer-group me-1"></i> Combined Search</button>
+        <button class="s-tab ms-auto border-left border-white-5" onclick="switchMainPanel('vault', this)"><i class="fa-solid fa-vault text-warning me-1"></i> Vault ({{ $myResults->count() }})</button>
     </div>
 
 
@@ -36,8 +36,8 @@
             <div class="col-lg-12">
                 <div class="panel-card p-4 mb-4" id="view-search-panel">
                     <div class="d-flex align-items-center mb-4 pb-3 border-bottom border-white-5">
-                        <h2 class="h6 font-weight-bold m-0"><i class="fa-solid fa-id-card-clip mr-2 text-primary"></i> Standard BVN Verify</h2>
-                        <div class="ml-auto d-flex gap-2">
+                        <h2 class="h6 fw-bold m-0"><i class="fa-solid fa-id-card-clip me-2 text-primary"></i> Standard BVN Verify</h2>
+                        <div class="ms-auto d-flex gap-2">
                             <span class="badge badge-info-soft text-info py-2 px-3" id="verify-price-tag" data-price="{{ $prices['basic'] ?? 100 }}">₦{{ number_format($prices['basic'] ?? 100, 2) }}</span>
                         </div>
                     </div>
@@ -88,7 +88,7 @@
                                     </select>
                                 @elseif($bvnProviders->count() == 1)
                                     <input type="hidden" id="verify_provider" name="api_provider_id" value="{{ $bvnProviders->first()->id }}">
-                                    <div class="text-white font-weight-bold">Band 1</div>
+                                    <div class="text-white fw-bold">Band 1</div>
                                 @else
                                     <div class="text-warning small"><i class="fa-solid fa-triangle-exclamation"></i> Band 1 Active</div>
                                 @endif
@@ -102,7 +102,7 @@
                             </div>
                             <div class="col-md-4 mb-3">
                                 <button type="submit" class="btn btn-primary btn-lg w-100" id="verify-btn-standard">
-                                    <i class="fa-solid fa-magnifying-glass mr-2"></i> Run BVN Check
+                                    <i class="fa-solid fa-magnifying-glass me-2"></i> Run BVN Check
                                 </button>
                             </div>
                         </div>
@@ -120,20 +120,20 @@
                 <div class="panel-card p-4 mb-4" style="background: linear-gradient(135deg, rgba(79, 70, 229, 0.12), rgba(16, 185, 129, 0.08)); border: 1px solid rgba(79, 70, 229, 0.25);">
                     <div class="d-flex flex-wrap align-items-center justify-content-between">
                         <div class="d-flex align-items-center mb-2 mb-md-0">
-                            <div class="rounded-circle p-3 mr-3 text-center" style="background: rgba(79, 70, 229, 0.2); width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;">
+                            <div class="rounded-circle p-3 me-3 text-center" style="background: rgba(79, 70, 229, 0.2); width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;">
                                 <i class="fa-solid fa-wand-magic-sparkles text-primary font-size-lg"></i>
                             </div>
                             <div>
-                                <h5 class="h6 font-weight-bold text-white mb-1">Lost or Forgotten BVN Retrieval</h5>
-                                <p class="text-white-50 small mb-0">Send a phone number with the account owner's full name to retrieve the linked BVN. Most requests resolve within 24 hours.</p>
+                                <h5 class="h6 fw-bold text-white mb-1">Lost or Forgotten BVN Retrieval</h5>
+                                <p class="text-white-50 small mb-0">Send a phone number with the account owner's full name to retrieve the linked BVN. Timing depends on the record.</p>
                             </div>
                         </div>
                         <div class="d-flex align-items-center gap-3">
-                            <div class="text-right mr-3">
-                                <span class="badge badge-success-soft text-success px-2 py-1 small"><i class="fa-solid fa-shield-check mr-1"></i> 100% Refund Guarantee</span>
+                            <div class="text-end me-3">
+                                <span class="badge badge-success-soft text-success px-2 py-1 small"><i class="fa-solid fa-shield-check me-1"></i> 100% Refund Guarantee</span>
                                 <div class="text-muted small mt-1">Automatic wallet refund if not found</div>
                             </div>
-                            <span class="badge badge-info-soft text-info py-2 px-3 font-weight-bold" style="font-size: 15px;">₦{{ number_format($prices['retrieval'] ?? 800, 2) }}</span>
+                            <span class="badge badge-info-soft text-info py-2 px-3 fw-bold" style="font-size: 15px;">₦{{ number_format($prices['retrieval'] ?? 800, 2) }}</span>
                         </div>
                     </div>
                 </div>
@@ -141,7 +141,7 @@
                 <!-- Form Card -->
                 <div class="panel-card p-4 mb-4">
                     <div class="d-flex align-items-center mb-4 pb-3 border-bottom border-white-5">
-                        <h2 class="h6 font-weight-bold m-0"><i class="fa-solid fa-paper-plane mr-2 text-primary"></i> Submit BVN Retrieval Request</h2>
+                        <h2 class="h6 fw-bold m-0"><i class="fa-solid fa-paper-plane me-2 text-primary"></i> Submit BVN Retrieval Request</h2>
                     </div>
 
                     <form id="retrievalForm" action="{{ route('services.bvn.retrieve') }}" method="POST">
@@ -175,10 +175,10 @@
 
                         <div class="d-flex flex-wrap justify-content-between align-items-center pt-3 border-top border-white-5 gap-2">
                             <div class="text-white-50 small">
-                                <i class="fa-solid fa-clock mr-1 text-warning"></i> Turnaround: <strong>Within 24 Hours</strong> (Available daily including weekends)
+                                <i class="fa-solid fa-clock me-1 text-warning"></i> Turnaround depends on the record
                             </div>
                             <button type="submit" class="btn btn-primary btn-lg px-4" id="btn-submit-retrieval">
-                                <i class="fa-solid fa-paper-plane mr-2"></i> Submit Request (₦{{ number_format($prices['retrieval'] ?? 800) }})
+                                <i class="fa-solid fa-paper-plane me-2"></i> Submit Request (₦{{ number_format($prices['retrieval'] ?? 800) }})
                             </button>
                         </div>
                     </form>
@@ -187,7 +187,7 @@
                 <!-- Retrieval Requests Tracker -->
                 <div class="panel-card p-4">
                     <div class="d-flex align-items-center justify-content-between mb-4">
-                        <h3 class="h6 font-weight-bold m-0"><i class="fa-solid fa-list-check mr-2 text-warning"></i> My Retrieval Requests</h3>
+                        <h3 class="h6 fw-bold m-0"><i class="fa-solid fa-list-check me-2 text-warning"></i> My Retrieval Requests</h3>
                         <span class="badge badge-outline-secondary">{{ $retrievalRequests->count() }} Total</span>
                     </div>
 
@@ -201,38 +201,38 @@
                                     <th>Status</th>
                                     <th>Result / BVN</th>
                                     <th>Date</th>
-                                    <th class="text-right">Action</th>
+                                    <th class="text-end">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @forelse($retrievalRequests as $req)
                                     <tr>
                                         <td>
-                                            <code class="text-primary font-weight-bold">{{ $req->transaction_id }}</code>
+                                            <code class="text-primary fw-bold">{{ $req->transaction_id }}</code>
                                             @if($req->provider_transaction_id)
                                                 <div class="text-muted" style="font-size: 11px;">Ext: {{ $req->provider_transaction_id }}</div>
                                             @endif
                                         </td>
                                         <td>
                                             <div class="font-weight-600 text-white">{{ $req->full_name }}</div>
-                                            <div class="small text-muted"><i class="fa-solid fa-phone mr-1"></i>{{ $req->phone_number }}</div>
+                                            <div class="small text-muted"><i class="fa-solid fa-phone me-1"></i>{{ $req->phone_number }}</div>
                                         </td>
                                         <td>₦{{ number_format($req->amount, 2) }}</td>
                                         <td>
                                             @if($req->isCompleted())
-                                                <span class="badge badge-success px-2 py-1"><i class="fa-solid fa-circle-check mr-1"></i> Completed</span>
+                                                <span class="badge badge-success px-2 py-1"><i class="fa-solid fa-circle-check me-1"></i> Completed</span>
                                             @elseif($req->isRefunded())
-                                                <span class="badge badge-info px-2 py-1" title="{{ $req->failure_reason }}"><i class="fa-solid fa-arrow-rotate-left mr-1"></i> Refunded</span>
+                                                <span class="badge badge-info px-2 py-1" title="{{ $req->failure_reason }}"><i class="fa-solid fa-arrow-rotate-left me-1"></i> Refunded</span>
                                             @elseif($req->isFailed())
-                                                <span class="badge badge-danger px-2 py-1"><i class="fa-solid fa-circle-xmark mr-1"></i> Failed</span>
+                                                <span class="badge badge-danger px-2 py-1"><i class="fa-solid fa-circle-xmark me-1"></i> Failed</span>
                                             @else
-                                                <span class="badge badge-warning px-2 py-1"><i class="fa-solid fa-spinner fa-spin mr-1"></i> Processing</span>
+                                                <span class="badge badge-warning px-2 py-1"><i class="fa-solid fa-spinner fa-spin me-1"></i> Processing</span>
                                             @endif
                                         </td>
                                         <td>
                                             @if($req->isCompleted() && $req->retrieved_bvn)
                                                 <div class="d-flex align-items-center">
-                                                    <span class="font-weight-bold text-success mr-2 font-monospace" style="letter-spacing: 1px; font-size: 14px;">{{ $req->retrieved_bvn }}</span>
+                                                    <span class="fw-bold text-success me-2 font-monospace" style="letter-spacing: 1px; font-size: 14px;">{{ $req->retrieved_bvn }}</span>
                                                     <button type="button" class="btn btn-xs btn-outline-success" onclick="navigator.clipboard.writeText('{{ $req->retrieved_bvn }}'); alert('BVN copied to clipboard!');" title="Copy BVN">
                                                         <i class="fa-solid fa-copy"></i>
                                                     </button>
@@ -240,20 +240,20 @@
                                             @elseif($req->isRefunded())
                                                 <span class="small text-muted">Not Found (Refunded)</span>
                                             @else
-                                                <span class="small text-white-50"><i class="fa-regular fa-clock mr-1"></i> Processing request...</span>
+                                                <span class="small text-white-50"><i class="fa-regular fa-clock me-1"></i> Processing request...</span>
                                             @endif
                                         </td>
                                         <td>{{ $req->created_at->format('M d, Y h:i A') }}</td>
-                                        <td class="text-right">
+                                        <td class="text-end">
                                             @if($req->isPending())
                                                 <form action="{{ route('services.bvn.retrieve.check', $req->id) }}" method="POST" class="d-inline">
                                                     @csrf
                                                     <button type="submit" class="btn btn-xs btn-outline-warning">
-                                                        <i class="fa-solid fa-arrows-rotate mr-1"></i> Check Status
+                                                        <i class="fa-solid fa-arrows-rotate me-1"></i> Check Status
                                                     </button>
                                                 </form>
                                             @elseif($req->isCompleted())
-                                                <span class="badge badge-outline-success"><i class="fa-solid fa-check mr-1"></i> Saved to Vault</span>
+                                                <span class="badge badge-outline-success"><i class="fa-solid fa-check me-1"></i> Saved to Vault</span>
                                             @else
                                                 <span class="text-muted small">-</span>
                                             @endif
@@ -275,7 +275,7 @@
     <!-- Additional panels (match, combi, vault) would go here, simplified for this migration -->
     <div id="panel-vault" class="main-panel">
         <div class="panel-card p-4">
-            <h3 class="h6 font-weight-bold mb-4">BVN Verification History</h3>
+            <h3 class="h6 fw-bold mb-4">BVN Verification History</h3>
             <div class="table-responsive">
                 <table class="table admin-table">
                     <thead>
@@ -283,7 +283,7 @@
                             <th>Reference</th>
                             <th>Identifier</th>
                             <th>Date</th>
-                            <th class="text-right">Action</th>
+                            <th class="text-end">Action</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -292,8 +292,8 @@
                                 <td><code class="text-primary">{{ $res->reference_id }}</code></td>
                                 <td>{{ $res->identifier }}</td>
                                 <td>{{ $res->created_at->format('M d, Y') }}</td>
-                                <td class="text-right">
-                                    <a href="{{ route('services.verification.report', $res->id) }}" class="btn btn-xs btn-outline-light ml-1">
+                                <td class="text-end">
+                                    <a href="{{ route('services.verification.report', $res->id) }}" class="btn btn-xs btn-outline-light ms-1">
                                         <i class="fa fa-file-pdf"></i> PDF
                                     </a>
                                 </td>

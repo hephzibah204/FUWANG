@@ -1,5 +1,5 @@
 @extends('emails.layouts.base', [
-    'title' => 'Agent Profile Claim Verification — Fuwa.NG',
+    'title' => 'Agent Profile Claim Verification, Fuwa.NG',
     'preheader' => 'Your 6-digit OTP code to claim your pre-approved agent profile is ' . $otp
 ])
 

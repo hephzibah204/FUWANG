@@ -664,7 +664,7 @@
                             @elseif($status === 'failed')
                                 <span style="color: #dc2626;">Unresolved / Refunded</span>
                             @else
-                                <span style="color: #d97706;">Vetting in progress (&lt; 24h)</span>
+                                <span style="color: #d97706;">Vetting in progress</span>
                             @endif
                         </td>
                     </tr>
@@ -680,7 +680,7 @@
                             @elseif($status === 'failed')
                                 <span style="color: #dc2626; font-weight: 700;"><i class="fa-solid fa-times-circle"></i> Rejected / Refunded</span>
                             @else
-                                <span style="color: #d97706; font-weight: 700;"><i class="fa-solid fa-clock"></i> In Progress (&lt; 24h)</span>
+                                <span style="color: #d97706; font-weight: 700;"><i class="fa-solid fa-clock"></i> In Progress</span>
                             @endif
                         </td>
                     </tr>
@@ -699,7 +699,7 @@
             <div class="note-box">
                 <span class="note-label"><i class="fa-solid fa-circle-info"></i> Clearance Desk Notes:</span>
                 <p class="note-content">
-                    {{ $adminNote ?: ($status === 'successful' ? 'Clearance processed successfully. Your updated record is active on NIMC database.' : 'Awaiting verification desk review. Processing is typically completed in less than 24 hours.') }}
+                    {{ $adminNote ?: ($status === 'successful' ? 'Clearance processed successfully. Your updated record is active on NIMC database.' : 'Awaiting verification desk review. We will update this record when the review finishes.') }}
                 </p>
             </div>
 

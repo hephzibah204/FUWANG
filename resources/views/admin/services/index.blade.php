@@ -69,7 +69,7 @@
                                         <div class="text-muted small mt-1">{{ Str::limit($offlineMessage, 60) }}</div>
                                     @endif
                                 @else
-                                    <span class="text-muted">—</span>
+                                    <span class="text-muted">, </span>
                                 @endif
                             </td>
                             <td class="align-middle">
@@ -88,7 +88,7 @@
                                     </div>
                                     <a href="{{ route('admin.custom_apis.index', ['service_type' => $serviceType]) }}" class="small text-primary text-decoration-none">Manage</a>
                                 @else
-                                    <span class="text-muted">—</span>
+                                    <span class="text-muted">, </span>
                                 @endif
                             </td>
                             <td class="align-middle text-right pr-4">

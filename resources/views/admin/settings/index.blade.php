@@ -642,7 +642,7 @@
                 <div class="col-md-12 mb-4">
                     <label class="text-white-50 small mb-2">Active Mailer Configuration (Resend &amp; Mailtrap Only)</label>
                     <select name="active_mailer" class="form-control text-white rounded-3" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);">
-                        <option value="resend" {{ ($ac->active_mailer ?? 'resend') == 'resend' ? 'selected' : '' }}>Resend (Live Sending — Primary)</option>
+                        <option value="resend" {{ ($ac->active_mailer ?? 'resend') == 'resend' ? 'selected' : '' }}>Resend (Live Sending, Primary)</option>
                         <option value="mailtrap" {{ ($ac->active_mailer ?? '') == 'mailtrap' ? 'selected' : '' }}>Mailtrap (Live / Delivery)</option>
                         <option value="failover" {{ ($ac->active_mailer ?? '') == 'failover' ? 'selected' : '' }}>Smart Failover (Try Resend &rarr; Mailtrap)</option>
                         <option value="roundrobin" {{ ($ac->active_mailer ?? '') == 'roundrobin' ? 'selected' : '' }}>Smart Load Balancer (Alternate Resend &amp; Mailtrap)</option>
@@ -827,7 +827,7 @@
                             <div class="custom-file-upload p-3 rounded-3 text-center" style="border: 2px dashed rgba(255,255,255,0.1); background: rgba(255,255,255,0.02);">
                                 @php $logoUrl = \App\Models\SystemSetting::get('site_logo_url'); @endphp
                                 @if($logoUrl)
-                                    <img src="{{ $logoUrl }}" class="mb-2 d-block mx-auto" style="max-height: 40px;">
+                                    <img alt="" src="{{ $logoUrl }}" class="mb-2 d-block mx-auto" style="max-height: 40px;">
                                 @endif
                                 <input type="file" name="site_logo" accept="image/*" class="form-control-file text-white-50 small mt-2">
                             </div>
@@ -837,7 +837,7 @@
                             <div class="custom-file-upload p-3 rounded-3 text-center" style="border: 2px dashed rgba(255,255,255,0.1); background: rgba(255,255,255,0.02);">
                                 @php $favUrl = \App\Models\SystemSetting::get('site_favicon_url'); @endphp
                                 @if($favUrl)
-                                    <img src="{{ $favUrl }}" class="mb-2 d-block mx-auto" style="max-height: 40px; border-radius: 8px;">
+                                    <img alt="" src="{{ $favUrl }}" class="mb-2 d-block mx-auto" style="max-height: 40px; border-radius: 8px;">
                                 @endif
                                 <input type="file" name="site_favicon" accept="image/*" class="form-control-file text-white-50 small mt-2">
                             </div>
@@ -873,7 +873,7 @@
                                 $sigPrefix = \App\Models\SystemSetting::get('default_signature_prefix', 'Fuwa.NG Legal');
                             @endphp
                             @if($stampUrl)
-                                <img src="{{ $stampUrl }}" class="mb-2 d-block mx-auto" style="max-height: 80px;">
+                                <img alt="" src="{{ $stampUrl }}" class="mb-2 d-block mx-auto" style="max-height: 80px;">
                             @endif
                             <input type="file" name="stamp" accept="image/png" class="form-control-file text-white-50 small">
                         </div>
@@ -1028,9 +1028,9 @@
                             @forelse(($securityAuditLogs ?? []) as $log)
                                 <tr class="border-bottom border-white-10">
                                     <td class="py-3 text-white-50">{{ $log->created_at->format('Y-m-d H:i:s') }}</td>
-                                    <td class="py-3">{{ $log->admin?->email ?? $log->admin?->username ?? '—' }}</td>
+                                    <td class="py-3">{{ $log->admin?->email ?? $log->admin?->username ?? ', ' }}</td>
                                     <td class="py-3 font-monospace text-primary">{{ $log->action }}</td>
-                                    <td class="py-3 text-white-50">{{ $log->meta ? json_encode($log->meta) : '—' }}</td>
+                                    <td class="py-3 text-white-50">{{ $log->meta ? json_encode($log->meta) : ', ' }}</td>
                                 </tr>
                             @empty
                                 <tr><td colspan="4" class="text-center py-4 text-white-50">No security events yet.</td></tr>

@@ -27,7 +27,7 @@
                 </div>
 
                 <button type="submit" class="btn btn-primary btn-full">
-                    <i class="fa-solid fa-check mr-2"></i> Verify & Continue
+                    <i class="fa-solid fa-check me-2"></i> Verify & Continue
                 </button>
             </form>
 

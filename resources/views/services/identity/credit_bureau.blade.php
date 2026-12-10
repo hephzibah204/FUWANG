@@ -10,10 +10,10 @@
             <i class="fa-solid fa-chart-line"></i>
         </div>
         <div class="sh-text">
-            <h1 class="h4 font-weight-bold mb-1">Credit Bureau Advance</h1>
+            <h1 class="h4 fw-bold mb-1">Credit Bureau Advance</h1>
             <p class="text-muted small">Comprehensive financial insight and credit worthiness report.</p>
         </div>
-        <div class="sh-badges ml-auto d-none d-md-flex">
+        <div class="sh-badges ms-auto d-none d-md-flex">
             <span class="badge-accent"><i class="fa-solid fa-ranking-star text-warning"></i> Scoring</span>
             <span class="badge-accent"><i class="fa-solid fa-file-invoice-dollar text-success"></i> Account History</span>
         </div>
@@ -23,8 +23,8 @@
         <div class="col-lg-12">
             <div class="panel-card p-4 mb-4" id="formPanel">
                 <div class="d-flex align-items-center mb-4 pb-3 border-bottom border-white-5">
-                    <h2 class="h6 font-weight-bold m-0"><i class="fa-solid fa-magnifying-glass mr-2 text-primary"></i> Credit Lookup</h2>
-                    <span class="ml-auto badge badge-primary py-2 px-3">₦1,000.00</span>
+                    <h2 class="h6 fw-bold m-0"><i class="fa-solid fa-magnifying-glass me-2 text-primary"></i> Credit Lookup</h2>
+                    <span class="ms-auto badge badge-primary py-2 px-3">₦1,000.00</span>
                 </div>
 
                 <form id="creditForm" action="{{ route('services.credit_bureau.verify') }}" method="POST">
@@ -65,7 +65,7 @@
                         <div class="col-md-3 mb-4">
                             <label class="d-none d-md-block">&nbsp;</label>
                             <button type="submit" class="btn btn-primary btn-lg w-100" id="submit-btn" style="height: 50px;">
-                                <i class="fa-solid fa-search mr-2"></i> Generate Report
+                                <i class="fa-solid fa-search me-2"></i> Generate Report
                             </button>
                         </div>
                     </div>
@@ -91,14 +91,14 @@
                 <div class="col-lg-4">
                     <!-- Scoring Card -->
                     <div class="panel-card p-4 mb-4 text-center">
-                        <h4 class="h6 font-weight-bold mb-3 uppercase tracking-wider text-muted">Credit Score</h4>
+                        <h4 class="h6 fw-bold mb-3 uppercase tracking-wider text-muted">Credit Score</h4>
                         <div class="mx-auto my-4 position-relative d-flex align-items-center justify-content-center" style="width: 150px; height: 150px;">
                             <svg viewBox="0 0 36 36" class="circular-chart indigo">
                                 <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
                                 <path id="score-circle" class="circle" stroke-dasharray="0, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
                             </svg>
                             <div class="position-absolute text-center">
-                                <h2 class="h3 font-weight-bold text-white m-0" id="res-score">0</h2>
+                                <h2 class="h3 fw-bold text-white m-0" id="res-score">0</h2>
                                 <p class="x-small text-muted m-0">Rating</p>
                             </div>
                         </div>
@@ -117,7 +117,7 @@
 
                     <!-- Personal Summary -->
                     <div class="panel-card p-4 mb-4">
-                        <h4 class="h6 font-weight-bold mb-4 border-bottom border-white-5 pb-2">Consumer Profile</h4>
+                        <h4 class="h6 fw-bold mb-4 border-bottom border-white-5 pb-2">Consumer Profile</h4>
                         <div class="row g-3">
                             <div class="col-12 mb-2">
                                 <label class="x-small text-muted d-block mb-0">Full Name</label>
@@ -154,26 +154,26 @@
                         <div class="col-md-4 mb-3">
                             <div class="panel-card p-3 text-center border-l-primary">
                                 <p class="x-small text-muted mb-1">Total Accounts</p>
-                                <h3 class="h5 font-weight-bold text-white mb-0" id="res-total-acct">0</h3>
+                                <h3 class="h5 fw-bold text-white mb-0" id="res-total-acct">0</h3>
                             </div>
                         </div>
                         <div class="col-md-4 mb-3">
                             <div class="panel-card p-3 text-center border-l-success">
                                 <p class="x-small text-muted mb-1">Good Condition</p>
-                                <h3 class="h5 font-weight-bold text-success mb-0" id="res-good-acct">0</h3>
+                                <h3 class="h5 fw-bold text-success mb-0" id="res-good-acct">0</h3>
                             </div>
                         </div>
                         <div class="col-md-4 mb-3">
                             <div class="panel-card p-3 text-center border-l-danger">
                                 <p class="x-small text-muted mb-1">Arrears</p>
-                                <h3 class="h5 font-weight-bold text-danger mb-0" id="res-arrears">₦0.00</h3>
+                                <h3 class="h5 fw-bold text-danger mb-0" id="res-arrears">₦0.00</h3>
                             </div>
                         </div>
                     </div>
 
                     <!-- Detailed Agreements -->
                     <div class="panel-card p-4">
-                        <h4 class="h6 font-weight-bold mb-4 border-bottom border-white-5 pb-2">Credit Agreements</h4>
+                        <h4 class="h6 fw-bold mb-4 border-bottom border-white-5 pb-2">Credit Agreements</h4>
                         <div id="agreements-list" style="max-height: 500px; overflow-y: auto;">
                             <!-- Agreements dynamic here -->
                         </div>
@@ -253,7 +253,7 @@
                 color: '#fff'
             }).then((result) => {
                 if (result.isConfirmed) {
-                    btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin mr-2"></i> Fetching Credit Data...');
+                    btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-2"></i> Fetching Credit Data...');
                     
                     $.ajax({
                         url: $(this).attr('action'),
@@ -314,7 +314,7 @@
                                             <div class="agreement-item animate-in">
                                                 <div class="d-flex justify-content-between align-items-start mb-2">
                                                     <div>
-                                                        <h6 class="small font-weight-bold text-white mb-0">${a.SubscriberName}</h6>
+                                                        <h6 class="small fw-bold text-white mb-0">${a.SubscriberName}</h6>
                                                         <span class="x-small text-muted">${a.IndicatorDescription}</span>
                                                     </div>
                                                     <span class="status-badge ${statusClass}">${a.PerformanceStatus}</span>

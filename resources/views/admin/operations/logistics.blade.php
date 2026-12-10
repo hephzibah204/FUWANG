@@ -52,8 +52,8 @@
                         <tr>
                             <td class="align-middle"><code class="text-primary">{{ $sh->tracking_id }}</code></td>
                             <td class="align-middle">
-                                <div class="text-white">{{ $sh->user?->fullname ?? '—' }}</div>
-                                <div class="small text-muted">{{ $sh->user?->email ?? '—' }}</div>
+                                <div class="text-white">{{ $sh->user?->fullname ?? ', ' }}</div>
+                                <div class="small text-muted">{{ $sh->user?->email ?? ', ' }}</div>
                             </td>
                             <td class="align-middle">
                                 <div class="text-white">{{ $sh->sender_name }} → {{ $sh->recipient_name }}</div>

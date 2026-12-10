@@ -63,7 +63,7 @@
                     </div>
 
                     <button type="submit" class="btn btn-primary btn-lg w-100" id="submitBtn">
-                        <i class="fa-solid fa-globe mr-2"></i> Pay Internet
+                        <i class="fa-solid fa-globe me-2"></i> Pay Internet
                     </button>
                 </form>
 
@@ -76,10 +76,10 @@
 
         <div class="col-lg-4">
             <div class="panel-card p-4 mb-4">
-                <h3 class="h6 font-weight-bold mb-3">Quick Actions</h3>
+                <h3 class="h6 fw-bold mb-3">Quick Actions</h3>
                 <div class="d-grid gap-2">
-                    <a href="{{ route('services.vtu.hub') }}" class="btn btn-outline w-100 text-left py-3">
-                        <i class="fa-solid fa-layer-group mr-2"></i> Back to VTU Hub
+                    <a href="{{ route('services.vtu.hub') }}" class="btn btn-outline w-100 text-start py-3">
+                        <i class="fa-solid fa-layer-group me-2"></i> Back to VTU Hub
                     </a>
                 </div>
             </div>
@@ -178,7 +178,7 @@ $(document).ready(function() {
 
       $('#loaderOverlay').show();
       const btn = $('#submitBtn');
-      btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin mr-2"></i> Processing...');
+      btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-2"></i> Processing...');
 
       $.ajax({
         url: $('#internetForm').attr('action'),
@@ -192,14 +192,14 @@ $(document).ready(function() {
           } else {
             Swal.fire({ title: 'Failed', text: (resp && resp.message) ? resp.message : 'Payment failed.', icon: 'error', background: '#0a0a0f', color: '#fff' });
           }
-          btn.prop('disabled', false).html('<i class="fa-solid fa-globe mr-2"></i> Pay Internet');
+          btn.prop('disabled', false).html('<i class="fa-solid fa-globe me-2"></i> Pay Internet');
           renderMeta();
         },
         error: function(xhr) {
           $('#loaderOverlay').hide();
           const msg = xhr?.responseJSON?.message || 'An unexpected error occurred.';
           Swal.fire({ title: 'Error', text: msg, icon: 'error', background: '#0a0a0f', color: '#fff' });
-          $('#submitBtn').prop('disabled', false).html('<i class="fa-solid fa-globe mr-2"></i> Pay Internet');
+          $('#submitBtn').prop('disabled', false).html('<i class="fa-solid fa-globe me-2"></i> Pay Internet');
           renderMeta();
         }
       });

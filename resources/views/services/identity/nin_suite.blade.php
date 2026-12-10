@@ -8,26 +8,26 @@
     <div class="d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-3 mb-4">
         <div>
             <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
-                <span class="badge-accent"><i class="fa-solid fa-id-card mr-1 text-primary"></i> NIMC Suite</span>
-                <span class="badge-accent text-success"><i class="fa-solid fa-circle-check mr-1"></i> Live Gateway</span>
+                <span class="badge-accent"><i class="fa-solid fa-id-card me-1 text-primary"></i> NIMC Suite</span>
+                <span class="badge-accent text-success"><i class="fa-solid fa-circle-check me-1"></i> Live Gateway</span>
                 @if(!empty($isAgent))
-                    <span class="badge-accent text-warning border-warning"><i class="fa-solid fa-tag mr-1"></i> Enrollment Agent Wholesale (15% Off)</span>
+                    <span class="badge-accent text-warning border-warning"><i class="fa-solid fa-tag me-1"></i> Enrollment Agent Wholesale (15% Off)</span>
                 @endif
             </div>
-            <h1 class="h3 font-weight-bold mb-1 text-white">NIN Verification Suite</h1>
+            <h1 class="h3 fw-bold mb-1 text-white">NIN Verification Suite</h1>
             <p class="text-muted small mb-0">Official NIMC identity verification, slip printing, validation, and biometric services.</p>
         </div>
         <div class="d-flex align-items-center gap-2 flex-wrap">
             @if(!empty($isAgent))
                 <a href="{{ route('agent.dashboard') }}" class="btn btn-primary btn-sm">
-                    <i class="fa-solid fa-gauge mr-1"></i> Agency Terminal
+                    <i class="fa-solid fa-gauge me-1"></i> Agency Terminal
                 </a>
                 <a href="{{ route('agent.switch_mode', ['mode' => 'user']) }}" class="btn btn-outline-info btn-sm">
-                    <i class="fa-solid fa-arrow-right-arrow-left mr-1"></i> User Dashboard
+                    <i class="fa-solid fa-arrow-right-arrow-left me-1"></i> User Dashboard
                 </a>
             @else
                 <a href="{{ route('dashboard') }}" class="btn btn-outline-secondary btn-sm w-100 w-sm-auto text-center">
-                    <i class="fa-solid fa-arrow-left mr-2"></i> Back to Dashboard
+                    <i class="fa-solid fa-arrow-left me-2"></i> Back to Dashboard
                 </a>
             @endif
         </div>
@@ -65,13 +65,13 @@
                     <div class="suite-price mb-2">
                         @if(!empty($suitePrices['nin']['is_discounted']))
                             <del class="text-muted small me-1">₦{{ number_format($suitePrices['nin']['standard'], 2) }}</del>
-                            <span class="text-success font-weight-bold">₦{{ number_format($suitePrices['nin']['effective'], 2) }}</span>
+                            <span class="text-success fw-bold">₦{{ number_format($suitePrices['nin']['effective'], 2) }}</span>
                         @else
-                            <span class="text-white font-weight-bold">₦{{ number_format($suitePrices['nin']['effective'] ?? 200, 2) }}</span>
+                            <span class="text-white fw-bold">₦{{ number_format($suitePrices['nin']['effective'] ?? 200, 2) }}</span>
                         @endif
                     </div>
                     <span class="suite-action text-primary">
-                        Launch <i class="fa-solid fa-arrow-right ml-1"></i>
+                        Launch <i class="fa-solid fa-arrow-right ms-1"></i>
                     </span>
                 </div>
             </a>
@@ -89,13 +89,13 @@
                     <div class="suite-price mb-2">
                         @if(!empty($suitePrices['nin']['is_discounted']))
                             <del class="text-muted small me-1">₦{{ number_format($suitePrices['nin']['standard'], 2) }}</del>
-                            <span class="text-success font-weight-bold">₦{{ number_format($suitePrices['nin']['effective'], 2) }}</span>
+                            <span class="text-success fw-bold">₦{{ number_format($suitePrices['nin']['effective'], 2) }}</span>
                         @else
-                            <span class="text-white font-weight-bold">₦{{ number_format($suitePrices['nin']['effective'] ?? 200, 2) }}</span>
+                            <span class="text-white fw-bold">₦{{ number_format($suitePrices['nin']['effective'] ?? 200, 2) }}</span>
                         @endif
                     </div>
                     <span class="suite-action text-info">
-                        Print <i class="fa-solid fa-arrow-right ml-1"></i>
+                        Print <i class="fa-solid fa-arrow-right ms-1"></i>
                     </span>
                 </div>
             </a>
@@ -113,13 +113,13 @@
                     <div class="suite-price mb-2">
                         @if(!empty($suitePrices['validation']['is_discounted']))
                             <del class="text-muted small me-1">₦{{ number_format($suitePrices['validation']['standard'], 2) }}</del>
-                            <span class="text-success font-weight-bold">₦{{ number_format($suitePrices['validation']['effective'], 2) }}</span>
+                            <span class="text-success fw-bold">₦{{ number_format($suitePrices['validation']['effective'], 2) }}</span>
                         @else
-                            <span class="text-white font-weight-bold">₦{{ number_format($suitePrices['validation']['effective'] ?? 700, 2) }}</span>
+                            <span class="text-white fw-bold">₦{{ number_format($suitePrices['validation']['effective'] ?? 700, 2) }}</span>
                         @endif
                     </div>
                     <span class="suite-action text-success">
-                        Validate <i class="fa-solid fa-arrow-right ml-1"></i>
+                        Validate <i class="fa-solid fa-arrow-right ms-1"></i>
                     </span>
                 </div>
             </a>
@@ -137,13 +137,13 @@
                     <div class="suite-price mb-2">
                         @if(!empty($suitePrices['personalization']['is_discounted']))
                             <del class="text-muted small me-1">₦{{ number_format($suitePrices['personalization']['standard'], 2) }}</del>
-                            <span class="text-success font-weight-bold">₦{{ number_format($suitePrices['personalization']['effective'], 2) }}</span>
+                            <span class="text-success fw-bold">₦{{ number_format($suitePrices['personalization']['effective'], 2) }}</span>
                         @else
-                            <span class="text-white font-weight-bold">₦{{ number_format($suitePrices['personalization']['effective'] ?? 200, 2) }}</span>
+                            <span class="text-white fw-bold">₦{{ number_format($suitePrices['personalization']['effective'] ?? 200, 2) }}</span>
                         @endif
                     </div>
                     <span class="suite-action text-purple">
-                        Personalize <i class="fa-solid fa-arrow-right ml-1"></i>
+                        Personalize <i class="fa-solid fa-arrow-right ms-1"></i>
                     </span>
                 </div>
             </a>
@@ -161,13 +161,13 @@
                     <div class="suite-price mb-2">
                         @if(!empty($suitePrices['clearance']['is_discounted']))
                             <del class="text-muted small me-1">₦{{ number_format($suitePrices['clearance']['standard'], 2) }}</del>
-                            <span class="text-success font-weight-bold">₦{{ number_format($suitePrices['clearance']['effective'], 2) }}</span>
+                            <span class="text-success fw-bold">₦{{ number_format($suitePrices['clearance']['effective'], 2) }}</span>
                         @else
-                            <span class="text-white font-weight-bold">₦{{ number_format($suitePrices['clearance']['effective'] ?? 700, 2) }}</span>
+                            <span class="text-white fw-bold">₦{{ number_format($suitePrices['clearance']['effective'] ?? 700, 2) }}</span>
                         @endif
                     </div>
                     <span class="suite-action text-warning">
-                        Clear Error <i class="fa-solid fa-arrow-right ml-1"></i>
+                        Clear Error <i class="fa-solid fa-arrow-right ms-1"></i>
                     </span>
                 </div>
             </a>
@@ -185,13 +185,13 @@
                     <div class="suite-price mb-2">
                         @if(!empty($suitePrices['selfie']['is_discounted']))
                             <del class="text-muted small me-1">₦{{ number_format($suitePrices['selfie']['standard'], 2) }}</del>
-                            <span class="text-success font-weight-bold">₦{{ number_format($suitePrices['selfie']['effective'], 2) }}</span>
+                            <span class="text-success fw-bold">₦{{ number_format($suitePrices['selfie']['effective'], 2) }}</span>
                         @else
-                            <span class="text-white font-weight-bold">₦{{ number_format($suitePrices['selfie']['effective'] ?? 250, 2) }}</span>
+                            <span class="text-white fw-bold">₦{{ number_format($suitePrices['selfie']['effective'] ?? 250, 2) }}</span>
                         @endif
                     </div>
                     <span class="suite-action text-pink">
-                        Match Face <i class="fa-solid fa-arrow-right ml-1"></i>
+                        Match Face <i class="fa-solid fa-arrow-right ms-1"></i>
                     </span>
                 </div>
             </a>
@@ -209,13 +209,13 @@
                     <div class="suite-price mb-2">
                         @if(!empty($suitePrices['phone']['is_discounted']))
                             <del class="text-muted small me-1">₦{{ number_format($suitePrices['phone']['standard'], 2) }}</del>
-                            <span class="text-success font-weight-bold">₦{{ number_format($suitePrices['phone']['effective'], 2) }}</span>
+                            <span class="text-success fw-bold">₦{{ number_format($suitePrices['phone']['effective'], 2) }}</span>
                         @else
-                            <span class="text-white font-weight-bold">₦{{ number_format($suitePrices['phone']['effective'] ?? 250, 2) }}</span>
+                            <span class="text-white fw-bold">₦{{ number_format($suitePrices['phone']['effective'] ?? 250, 2) }}</span>
                         @endif
                     </div>
                     <span class="suite-action text-teal">
-                        Find by Phone <i class="fa-solid fa-arrow-right ml-1"></i>
+                        Find by Phone <i class="fa-solid fa-arrow-right ms-1"></i>
                     </span>
                 </div>
             </a>
@@ -233,13 +233,13 @@
                     <div class="suite-price mb-2">
                         @if(!empty($suitePrices['tracking']['is_discounted']))
                             <del class="text-muted small me-1">₦{{ number_format($suitePrices['tracking']['standard'], 2) }}</del>
-                            <span class="text-success font-weight-bold">₦{{ number_format($suitePrices['tracking']['effective'], 2) }}</span>
+                            <span class="text-success fw-bold">₦{{ number_format($suitePrices['tracking']['effective'], 2) }}</span>
                         @else
-                            <span class="text-white font-weight-bold">₦{{ number_format($suitePrices['tracking']['effective'] ?? 200, 2) }}</span>
+                            <span class="text-white fw-bold">₦{{ number_format($suitePrices['tracking']['effective'] ?? 200, 2) }}</span>
                         @endif
                     </div>
                     <span class="suite-action text-amber">
-                        Search ID <i class="fa-solid fa-arrow-right ml-1"></i>
+                        Search ID <i class="fa-solid fa-arrow-right ms-1"></i>
                     </span>
                 </div>
             </a>

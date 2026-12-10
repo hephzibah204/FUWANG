@@ -10,7 +10,7 @@
             <i class="fa-solid fa-user-gear"></i>
         </div>
         <div class="sh-text">
-            <h1 class="h4 font-weight-bold mb-1">Personalization</h1>
+            <h1 class="h4 fw-bold mb-1">Personalization</h1>
             <p class="text-muted small">Personalize NIMC tracking IDs to generate active identity records and printable NIN slips.</p>
         </div>
     </div>
@@ -25,8 +25,8 @@
             <div id="panel-verify" class="main-panel active">
                 <div class="panel-card p-4 mb-4" id="searchPanel">
                     <div class="d-flex align-items-center mb-4 pb-3 border-bottom border-white-5">
-                        <h2 class="h6 font-weight-bold m-0"><i class="fa-solid fa-magnifying-glass mr-2 text-primary"></i> Submit Tracking ID for Personalization</h2>
-                        <span class="ml-auto badge badge-primary py-2 px-3">₦{{ number_format($price ?? 100, 2) }}</span>
+                        <h2 class="h6 fw-bold m-0"><i class="fa-solid fa-magnifying-glass me-2 text-primary"></i> Submit Tracking ID for Personalization</h2>
+                        <span class="ms-auto badge badge-primary py-2 px-3">₦{{ number_format($price ?? 100, 2) }}</span>
                     </div>
 
                     <form id="personalizationForm" action="{{ route('services.personalization.verify') }}" method="POST">
@@ -39,7 +39,7 @@
                                     <input type="text" id="tracking_id" name="tracking_id" class="form-control" value="{{ request('tracking_id') ?? request('number') }}" placeholder="Enter NIMC Tracking ID (e.g., ABC12345XYZ)" required>
                                 </div>
                                 <small class="text-muted mt-2 d-block">
-                                    <i class="fa-solid fa-circle-info mr-1 text-primary"></i> Submitting a tracking ID sends it for personalization on NIMC records.
+                                    <i class="fa-solid fa-circle-info me-1 text-primary"></i> Submitting a tracking ID sends it for personalization on NIMC records.
                                 </small>
                             </div>
                             <div class="col-md-6 mb-4">
@@ -53,12 +53,12 @@
                                     </select>
                                 </div>
                                 <small class="text-muted mt-2 d-block">
-                                    <i class="fa-solid fa-bolt mr-1 text-warning"></i> Choose Band 1, Band 2, or SmartSwitch for automated failover.
+                                    <i class="fa-solid fa-bolt me-1 text-warning"></i> Choose Band 1, Band 2, or SmartSwitch for automated failover.
                                 </small>
                             </div>
-                            <div class="col-12 text-right mt-2 d-flex align-items-end justify-content-end">
+                            <div class="col-12 text-end mt-2 d-flex align-items-end justify-content-end">
                                 <button type="submit" class="btn btn-primary btn-lg px-5 w-100" id="submit-btn" style="height: 50px;">
-                                    <i class="fa-solid fa-bolt mr-2"></i> Submit for Personalization
+                                    <i class="fa-solid fa-bolt me-2"></i> Submit for Personalization
                                 </button>
                             </div>
                         </div>
@@ -78,7 +78,7 @@
             <!-- Vault Panel -->
             <div id="panel-vault" class="main-panel col-lg-12" style="display: none;">
                 <div class="panel-card p-4">
-                    <h3 class="h6 font-weight-bold mb-4">Personalization History</h3>
+                    <h3 class="h6 fw-bold mb-4">Personalization History</h3>
                     <div class="table-responsive">
                         <table class="table admin-table">
                             <thead>
@@ -87,7 +87,7 @@
                                     <th>Tracking ID</th>
                                     <th>Status</th>
                                     <th>Date</th>
-                                    <th class="text-right">Action</th>
+                                    <th class="text-end">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -106,26 +106,26 @@
                                         <td><strong>{{ $res->identifier }}</strong></td>
                                         <td>
                                             @if($isSucc)
-                                                <span class="badge badge-success px-2 py-1"><i class="fa-solid fa-circle-check mr-1"></i> Completed</span>
+                                                <span class="badge badge-success px-2 py-1"><i class="fa-solid fa-circle-check me-1"></i> Completed</span>
                                             @elseif($isPend)
-                                                <span class="badge badge-warning px-2 py-1"><i class="fa-solid fa-spinner fa-spin mr-1"></i> Processing</span>
+                                                <span class="badge badge-warning px-2 py-1"><i class="fa-solid fa-spinner fa-spin me-1"></i> Processing</span>
                                             @else
-                                                <span class="badge badge-danger px-2 py-1"><i class="fa-solid fa-circle-xmark mr-1"></i> Failed</span>
+                                                <span class="badge badge-danger px-2 py-1"><i class="fa-solid fa-circle-xmark me-1"></i> Failed</span>
                                             @endif
                                         </td>
                                         <td>{{ $res->created_at->format('M d, Y H:i') }}</td>
-                                        <td class="text-right">
+                                        <td class="text-end">
                                             <div class="btn-group btn-group-sm">
                                                 <button class="btn btn-outline-primary" onclick='viewResult(@json($safeResult), "{{ $res->reference_id }}", "{{ $res->identifier }}", "{{ $res->created_at->format('M d, Y H:i') }}", "{{ route('services.personalization.report', $res->id) }}", {{ $res->id }}, "{{ $res->canonical() ?? $res->status }}")'>
-                                                    <i class="fa fa-eye mr-1"></i> View
+                                                    <i class="fa fa-eye me-1"></i> View
                                                 </button>
                                                 @if($isPend)
                                                     <button class="btn btn-outline-warning" onclick='checkVaultItemStatus({{ $res->id }}, "{{ $res->identifier }}", this)' title="Check live status">
-                                                        <i class="fa-solid fa-arrows-rotate mr-1"></i> Refresh
+                                                        <i class="fa-solid fa-arrows-rotate me-1"></i> Refresh
                                                     </button>
                                                 @endif
                                                 <a href="{{ route('services.personalization.report', $res->id) }}" class="btn btn-outline-info" target="_blank" title="View printable certificate & slip">
-                                                    <i class="fa-solid fa-file-invoice mr-1"></i> Report
+                                                    <i class="fa-solid fa-file-invoice me-1"></i> Report
                                                 </a>
                                             </div>
                                         </td>
@@ -431,28 +431,28 @@
                 <div class="p-4 rounded-4 mb-4" style="background: linear-gradient(135deg, rgba(217, 119, 6, 0.12), rgba(180, 83, 9, 0.05)); border: 1px solid rgba(217, 119, 6, 0.35); box-shadow: 0 10px 30px -10px rgba(217, 119, 6, 0.2);">
                     <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3 pb-3 border-bottom border-white-10">
                         <div class="d-flex align-items-center gap-2">
-                            <span class="badge bg-warning text-dark px-3 py-1.5 font-weight-bold">
-                                <i class="fa-solid fa-spinner fa-spin mr-1"></i> Processing Personalization
+                            <span class="badge bg-warning text-dark px-3 py-1.5 fw-bold">
+                                <i class="fa-solid fa-spinner fa-spin me-1"></i> Processing Personalization
                             </span>
                             <span class="text-white-50 small">${dateDisplay}</span>
                         </div>
-                        <code class="text-warning font-weight-bold font-monospace fs-6">${ref}</code>
+                        <code class="text-warning fw-bold font-monospace fs-6">${ref}</code>
                     </div>
 
                     <div class="text-center py-4">
                         <div style="font-size: 42px; color: #d97706; margin-bottom: 16px;">
                             <i class="fa-solid fa-circle-notch fa-spin"></i>
                         </div>
-                        <h4 class="text-white font-weight-bold mb-2">Ticket Accepted. Checking for Outcome</h4>
+                        <h4 class="text-white fw-bold mb-2">Ticket Accepted. Checking for Outcome</h4>
                         <p class="text-white-50 mx-auto mb-4" style="max-width: 540px;" id="pollStatusMsg">
                             Your tracking ID <strong>${tid}</strong> has been submitted. Personalization is in progress and your printable NIN slip will be generated when it completes. We are checking status automatically...
                         </p>
                         <div class="d-flex justify-content-center gap-3 flex-wrap">
-                            <button type="button" class="btn btn-warning font-weight-bold px-4 py-2" id="manualPollBtn" onclick="pollStatusNow('${tid}', '${ref}', ${resId})">
-                                <i class="fa-solid fa-arrows-rotate mr-1"></i> Check Status Now
+                            <button type="button" class="btn btn-warning fw-bold px-4 py-2" id="manualPollBtn" onclick="pollStatusNow('${tid}', '${ref}', ${resId})">
+                                <i class="fa-solid fa-arrows-rotate me-1"></i> Check Status Now
                             </button>
                             <button type="button" class="btn btn-outline-light px-3 py-2" onclick="resetPersonalization()">
-                                <i class="fa-solid fa-arrow-left mr-1"></i> Submit Another
+                                <i class="fa-solid fa-arrow-left me-1"></i> Submit Another
                             </button>
                         </div>
                     </div>
@@ -467,8 +467,8 @@
         } else if (!isSuccess) {
             html = `
                 <div class="p-4 rounded-4 mb-4" style="background: rgba(220, 38, 38, 0.08); border: 1px solid rgba(220, 38, 38, 0.35);">
-                    <span class="badge bg-danger text-white px-3 py-1.5 font-weight-bold">Personalization Failed</span>
-                    <h4 class="text-white font-weight-bold mt-3 mb-2">This request could not be completed</h4>
+                    <span class="badge bg-danger text-white px-3 py-1.5 fw-bold">Personalization Failed</span>
+                    <h4 class="text-white fw-bold mt-3 mb-2">This request could not be completed</h4>
                     <p class="text-white-50 mb-4">No new tracking ID was issued for <strong>${tid}</strong>. Check the tracking ID and submit again, or contact support with reference <code>${ref}</code>.</p>
                     <button type="button" class="btn btn-outline-light px-3 py-2" onclick="resetPersonalization()">Submit Another</button>
                 </div>
@@ -479,30 +479,30 @@
                 <div class="p-4 rounded-4 mb-4" style="background: linear-gradient(135deg, rgba(139, 92, 246, 0.12), rgba(16, 185, 129, 0.05)); border: 1px solid rgba(139, 92, 246, 0.35); box-shadow: 0 10px 30px -10px rgba(139, 92, 246, 0.2);">
                     <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3 pb-3 border-bottom border-white-10">
                         <div class="d-flex align-items-center gap-2">
-                            <span class="badge bg-success text-white px-3 py-1.5 font-weight-bold">
-                                <i class="fa-solid fa-circle-check mr-1"></i> Personalization Completed
+                            <span class="badge bg-success text-white px-3 py-1.5 fw-bold">
+                                <i class="fa-solid fa-circle-check me-1"></i> Personalization Completed
                             </span>
                             <span class="text-white-50 small">${dateDisplay}</span>
                         </div>
-                        <code class="text-primary font-weight-bold font-monospace fs-6">${ref}</code>
+                        <code class="text-primary fw-bold font-monospace fs-6">${ref}</code>
                     </div>
 
                     <!-- Action Headline -->
                     <div class="p-3 rounded-3 mb-4" style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25);">
                         <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
                             <div>
-                                <small class="text-success d-block mb-1 font-weight-bold"><i class="fa-solid fa-circle-check mr-1"></i> Personalization Confirmed:</small>
+                                <small class="text-success d-block mb-1 fw-bold"><i class="fa-solid fa-circle-check me-1"></i> Personalization Confirmed:</small>
                                 <p class="mb-0 text-white font-weight-500 fs-6">Personalization completed. Your printable NIN slip is ready below.</p>
                             </div>
                             <div class="d-flex gap-2">
                                 ${regularSlipUrl ? `
-                                    <a href="${regularSlipUrl}" target="_blank" class="btn btn-success btn-sm font-weight-bold">
-                                        <i class="fa-solid fa-print mr-1"></i> Print Regular Slip
+                                    <a href="${regularSlipUrl}" target="_blank" rel="noopener" class="btn btn-success btn-sm fw-bold">
+                                        <i class="fa-solid fa-print me-1"></i> Print Regular Slip
                                     </a>
                                 ` : ''}
                                 ${premiumSlipUrl ? `
-                                    <a href="${premiumSlipUrl}" target="_blank" class="btn btn-primary btn-sm font-weight-bold">
-                                        <i class="fa-solid fa-id-card mr-1"></i> Print Premium ID
+                                    <a href="${premiumSlipUrl}" target="_blank" rel="noopener" class="btn btn-primary btn-sm fw-bold">
+                                        <i class="fa-solid fa-id-card me-1"></i> Print Premium ID
                                     </a>
                                 ` : ''}
                             </div>
@@ -519,36 +519,36 @@
                         <div class="row align-items-start g-3">
                             <div class="col-auto">
                                 <div class="slip-photo-box">
-                                    ${photo ? `<img src="${photo.startsWith('http') || photo.startsWith('data:') ? photo : 'data:image/jpeg;base64,' + photo}" style="width:100%;height:100%;object-fit:cover;">` : `<i class="fa-solid fa-user" style="font-size: 42px; color: #cbd5e1;"></i>`}
+                                    ${photo ? `<img alt="" src="${photo.startsWith('http') || photo.startsWith('data:') ? photo : 'data:image/jpeg;base64,' + photo}" style="width:100%;height:100%;object-fit:cover;">` : `<i class="fa-solid fa-user" style="font-size: 42px; color: #cbd5e1;"></i>`}
                                 </div>
                             </div>
                             <div class="col">
                                 <div class="row g-2">
                                     <div class="col-sm-6">
-                                        <small class="text-muted d-block font-weight-bold text-uppercase" style="font-size: 10px;">Surname / Nom</small>
-                                        <span class="font-weight-bold text-dark fs-6">${(lastname || 'N/A').toUpperCase()}</span>
+                                        <small class="text-muted d-block fw-bold text-uppercase" style="font-size: 10px;">Surname / Nom</small>
+                                        <span class="fw-bold text-dark fs-6">${(lastname || 'N/A').toUpperCase()}</span>
                                     </div>
                                     <div class="col-sm-6">
-                                        <small class="text-muted d-block font-weight-bold text-uppercase" style="font-size: 10px;">Given Names / Prénoms</small>
-                                        <span class="font-weight-bold text-dark fs-6">${(`${firstname} ${middlename}`.trim() || 'N/A').toUpperCase()}</span>
+                                        <small class="text-muted d-block fw-bold text-uppercase" style="font-size: 10px;">Given Names / Prénoms</small>
+                                        <span class="fw-bold text-dark fs-6">${(`${firstname} ${middlename}`.trim() || 'N/A').toUpperCase()}</span>
                                     </div>
                                     <div class="col-sm-4 mt-2">
-                                        <small class="text-muted d-block font-weight-bold text-uppercase" style="font-size: 10px;">Date of Birth</small>
-                                        <span class="font-weight-bold text-dark">${dob.toUpperCase()}</span>
+                                        <small class="text-muted d-block fw-bold text-uppercase" style="font-size: 10px;">Date of Birth</small>
+                                        <span class="fw-bold text-dark">${dob.toUpperCase()}</span>
                                     </div>
                                     <div class="col-sm-4 mt-2">
-                                        <small class="text-muted d-block font-weight-bold text-uppercase" style="font-size: 10px;">Sex / Sexe</small>
-                                        <span class="font-weight-bold text-dark">${gender.toUpperCase().substring(0, 1)}</span>
+                                        <small class="text-muted d-block fw-bold text-uppercase" style="font-size: 10px;">Sex / Sexe</small>
+                                        <span class="fw-bold text-dark">${gender.toUpperCase().substring(0, 1)}</span>
                                     </div>
                                     <div class="col-sm-4 mt-2">
-                                        <small class="text-muted d-block font-weight-bold text-uppercase" style="font-size: 10px;">Tracking ID</small>
-                                        <span class="font-monospace font-weight-bold text-dark">${tid}</span>
+                                        <small class="text-muted d-block fw-bold text-uppercase" style="font-size: 10px;">Tracking ID</small>
+                                        <span class="font-monospace fw-bold text-dark">${tid}</span>
                                     </div>
                                 </div>
 
                                 <div class="slip-nin-strip">
-                                    <span class="font-weight-bold text-success" style="font-size: 12px; text-transform: uppercase;">
-                                        <i class="fa-solid fa-fingerprint mr-1"></i> National Identification Number (NIN)
+                                    <span class="fw-bold text-success" style="font-size: 12px; text-transform: uppercase;">
+                                        <i class="fa-solid fa-fingerprint me-1"></i> National Identification Number (NIN)
                                     </span>
                                     <span class="slip-nin-digits">${formattedNin}</span>
                                 </div>
@@ -559,23 +559,23 @@
                         <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mt-3 pt-3 border-top border-light">
                             <div class="d-flex align-items-center gap-2 flex-wrap">
                                 ${regularSlipUrl ? `
-                                    <a href="${regularSlipUrl}" target="_blank" class="btn btn-success font-weight-bold px-3 py-2">
-                                        <i class="fa-solid fa-print mr-1"></i> Print Regular NIN Slip
+                                    <a href="${regularSlipUrl}" target="_blank" rel="noopener" class="btn btn-success fw-bold px-3 py-2">
+                                        <i class="fa-solid fa-print me-1"></i> Print Regular NIN Slip
                                     </a>
                                 ` : ''}
                                 ${premiumSlipUrl ? `
-                                    <a href="${premiumSlipUrl}" target="_blank" class="btn btn-primary font-weight-bold px-3 py-2">
-                                        <i class="fa-solid fa-id-card mr-1"></i> Print Premium Plastic ID
+                                    <a href="${premiumSlipUrl}" target="_blank" rel="noopener" class="btn btn-primary fw-bold px-3 py-2">
+                                        <i class="fa-solid fa-id-card me-1"></i> Print Premium Plastic ID
                                     </a>
                                 ` : ''}
                                 ${downloadSlipUrl ? `
-                                    <a href="${downloadSlipUrl}" class="btn btn-dark font-weight-bold px-3 py-2">
-                                        <i class="fa-solid fa-download mr-1"></i> Download PDF Slip
+                                    <a href="${downloadSlipUrl}" class="btn btn-dark fw-bold px-3 py-2">
+                                        <i class="fa-solid fa-download me-1"></i> Download PDF Slip
                                     </a>
                                 ` : ''}
                             </div>
                             <button type="button" class="btn btn-outline-secondary px-3 py-2" onclick="copyText('${formattedNin}', 'NIN copied!')">
-                                <i class="fa-solid fa-copy mr-1"></i> Copy NIN
+                                <i class="fa-solid fa-copy me-1"></i> Copy NIN
                             </button>
                         </div>
                     </div>
@@ -584,16 +584,16 @@
                     <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 pt-3 border-top border-white-10">
                         <div class="d-flex align-items-center gap-2 flex-wrap">
                             ${repUrl ? `
-                                <a href="${repUrl}" target="_blank" class="btn btn-outline-info font-weight-bold px-3 py-2">
-                                    <i class="fa-solid fa-file-invoice mr-1"></i> View Full Certificate
+                                <a href="${repUrl}" target="_blank" rel="noopener" class="btn btn-outline-info fw-bold px-3 py-2">
+                                    <i class="fa-solid fa-file-invoice me-1"></i> View Full Certificate
                                 </a>
                             ` : ''}
                             <button type="button" class="btn btn-outline-light px-3 py-2" onclick="copyText('${tid}', 'Tracking ID copied!')">
-                                <i class="fa-solid fa-copy mr-1"></i> Copy Tracking ID
+                                <i class="fa-solid fa-copy me-1"></i> Copy Tracking ID
                             </button>
                         </div>
                         <button type="button" class="btn btn-outline-light px-3 py-2" onclick="resetPersonalization()">
-                            <i class="fa-solid fa-plus mr-1"></i> Personalize Another ID
+                            <i class="fa-solid fa-plus me-1"></i> Personalize Another ID
                         </button>
                     </div>
                 </div>
@@ -609,7 +609,7 @@
     function pollStatusNow(tid, ref, resId) {
         let btn = $('#manualPollBtn');
         if (btn.length) {
-            btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin mr-1"></i> Checking...');
+            btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-1"></i> Checking...');
         }
 
         $.ajax({
@@ -623,7 +623,7 @@
             },
             success: function(resp) {
                 if (btn.length) {
-                    btn.prop('disabled', false).html('<i class="fa-solid fa-arrows-rotate mr-1"></i> Check Status Now');
+                    btn.prop('disabled', false).html('<i class="fa-solid fa-arrows-rotate me-1"></i> Check Status Now');
                 }
 
                 if (resp.status) {
@@ -650,7 +650,7 @@
             },
             error: function() {
                 if (btn.length) {
-                    btn.prop('disabled', false).html('<i class="fa-solid fa-arrows-rotate mr-1"></i> Check Status Now');
+                    btn.prop('disabled', false).html('<i class="fa-solid fa-arrows-rotate me-1"></i> Check Status Now');
                 }
             }
         });
@@ -675,7 +675,7 @@
                 color: '#fff'
             }).then((result) => {
                 if (result.isConfirmed) {
-                    btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin mr-2"></i> Submitting...');
+                    btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-2"></i> Submitting...');
                     
                     $.ajax({
                         url: $(this).attr('action'),

@@ -7,7 +7,7 @@
     <div class="col-lg-8 fade-up stagger-1">
         <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4">
             <h3 class="text-white mb-0 fw-bold">Account KYC</h3>
-            <a href="{{ route('profile') }}" class="small text-primary font-weight-bold">Back to profile</a>
+            <a href="{{ route('profile') }}" class="small text-primary fw-bold">Back to profile</a>
         </div>
 
         @if (session('status'))
@@ -38,16 +38,16 @@
             @if (Route::has('account.kyc.nin'))
                 <div class="col-md-6">
                     <div class="card glass-card border-0 rounded-4 p-4 h-100" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06) !important;">
-                        <h5 class="text-white font-weight-bold mb-2"><i class="fa-solid fa-id-card text-primary mr-2"></i>NIN</h5>
+                        <h5 class="text-white fw-bold mb-2"><i class="fa-solid fa-id-card text-primary me-2"></i>NIN</h5>
                         <p class="text-white-50 small mb-3">
                             @if ($hasAccountNin)
-                                <span class="text-success font-weight-bold">Completed</span> — on file for your account.
+                                <span class="text-success fw-bold">Completed</span>, on file for your account.
                                 @if(!empty($ninVerifiedProvider))
-                                    <span class="badge badge-pill ml-2" style="background: rgba(59, 130, 246, 0.18); color: #bfdbfe; border: 1px solid rgba(59, 130, 246, 0.35);">
+                                    <span class="badge rounded-pill ms-2" style="background: rgba(59, 130, 246, 0.18); color: #bfdbfe; border: 1px solid rgba(59, 130, 246, 0.35);">
                                         Verified ({{ \App\Support\NetworkBandResolver::resolve($ninVerifiedProvider) }})
                                     </span>
                                 @elseif(!empty($hasTier2Identity))
-                                    <span class="badge badge-pill ml-2" style="background: rgba(34, 197, 94, 0.18); color: #bbf7d0; border: 1px solid rgba(34, 197, 94, 0.35);">
+                                    <span class="badge rounded-pill ms-2" style="background: rgba(34, 197, 94, 0.18); color: #bbf7d0; border: 1px solid rgba(34, 197, 94, 0.35);">
                                         Tier 2 already completed
                                     </span>
                                 @endif
@@ -67,16 +67,16 @@
             @if (Route::has('account.kyc.bvn'))
                 <div class="col-md-6">
                     <div class="card glass-card border-0 rounded-4 p-4 h-100" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06) !important;">
-                        <h5 class="text-white font-weight-bold mb-2"><i class="fa-solid fa-building-columns text-info mr-2"></i>BVN</h5>
+                        <h5 class="text-white fw-bold mb-2"><i class="fa-solid fa-building-columns text-info me-2"></i>BVN</h5>
                         <p class="text-white-50 small mb-3">
                             @if ($hasAccountBvn)
-                                <span class="text-success font-weight-bold">Completed</span> — on file for your account.
+                                <span class="text-success fw-bold">Completed</span>, on file for your account.
                                 @if(!empty($bvnVerifiedProvider))
-                                    <span class="badge badge-pill ml-2" style="background: rgba(6, 182, 212, 0.18); color: #a5f3fc; border: 1px solid rgba(6, 182, 212, 0.35);">
+                                    <span class="badge rounded-pill ms-2" style="background: rgba(6, 182, 212, 0.18); color: #a5f3fc; border: 1px solid rgba(6, 182, 212, 0.35);">
                                         Verified ({{ \App\Support\NetworkBandResolver::resolve($bvnVerifiedProvider) }})
                                     </span>
                                 @elseif(!empty($hasTier2Identity))
-                                    <span class="badge badge-pill ml-2" style="background: rgba(34, 197, 94, 0.18); color: #bbf7d0; border: 1px solid rgba(34, 197, 94, 0.35);">
+                                    <span class="badge rounded-pill ms-2" style="background: rgba(34, 197, 94, 0.18); color: #bbf7d0; border: 1px solid rgba(34, 197, 94, 0.35);">
                                         Tier 2 already completed
                                     </span>
                                 @endif

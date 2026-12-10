@@ -79,7 +79,7 @@
     @php($isCertified = isset($is_final) && $is_final && !empty($stamp_url) && file_exists($stamp_url))
     @if($isCertified)
     <div class="stamp-box">
-        <img src="data:image/png;base64,{{ base64_encode(file_get_contents($stamp_url)) }}" class="stamp-img">
+        <img alt="" src="data:image/png;base64,{{ base64_encode(file_get_contents($stamp_url)) }}" class="stamp-img">
         <div style="font-size: 10px; margin-top: 5px; color: #4f46e5; font-weight: bold;">CERTIFIED DIGITAL SEAL</div>
         <div style="font-size: 8px; color: #666;">Fuwa.NG Legal Hub</div>
     </div>

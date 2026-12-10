@@ -10,10 +10,10 @@
             <i class="fa-solid fa-address-card"></i>
         </div>
         <div class="sh-text">
-            <h1 class="h4 font-weight-bold mb-1">Drivers License Verification</h1>
+            <h1 class="h4 fw-bold mb-1">Drivers License Verification</h1>
             <p class="text-muted small">Verify identity via the FRSC Drivers License database.</p>
         </div>
-        <div class="sh-badges ml-auto d-none d-md-flex">
+        <div class="sh-badges ms-auto d-none d-md-flex">
             <span class="badge-accent"><i class="fa-solid fa-shield-check text-success"></i> Official FRSC Data</span>
             <span class="badge-accent"><i class="fa-solid fa-bolt text-warning"></i> Instant Result</span>
         </div>
@@ -31,8 +31,8 @@
                     <div class="col-lg-7">
                         <div class="panel-card p-4">
                             <div class="d-flex align-items-center mb-4 pb-3 border-bottom border-white-5">
-                                <h2 class="h6 font-weight-bold m-0"><i class="fa-solid fa-magnifying-glass mr-2 text-primary"></i> Verification Details</h2>
-                                <span class="ml-auto badge badge-primary py-2 px-3" id="price-tag" data-price="{{ (float) ($price ?? 300) }}">₦{{ number_format((float) ($price ?? 300), 2) }}</span>
+                                <h2 class="h6 fw-bold m-0"><i class="fa-solid fa-magnifying-glass me-2 text-primary"></i> Verification Details</h2>
+                                <span class="ms-auto badge badge-primary py-2 px-3" id="price-tag" data-price="{{ (float) ($price ?? 300) }}">₦{{ number_format((float) ($price ?? 300), 2) }}</span>
                             </div>
 
                 <form id="dlForm" action="{{ route('services.drivers_license.verify') }}" method="POST">
@@ -69,7 +69,7 @@
                             <i class="fa-solid fa-calendar"></i>
                             <input type="date" id="dob" name="dob" class="form-control" required>
                         </div>
-                        <small class="text-muted mt-2 d-block"><i class="fa-solid fa-circle-info mr-1"></i> Format: YYYY-MM-DD</small>
+                        <small class="text-muted mt-2 d-block"><i class="fa-solid fa-circle-info me-1"></i> Format: YYYY-MM-DD</small>
                     </div>
 
                     @if(isset($dlProviders) && $dlProviders->count() > 1)
@@ -98,7 +98,7 @@
                     </div>
 
                     <button type="submit" class="btn btn-primary btn-lg w-100" id="submit-btn" style="height: 55px;">
-                        <i class="fa-solid fa-bolt mr-2"></i> Verify Identity
+                        <i class="fa-solid fa-bolt me-2"></i> Verify Identity
                     </button>
                 </form>
 
@@ -109,11 +109,11 @@
                             <div id="res-photo" class="mx-auto mb-3" style="width: 120px; height: 120px; border-radius: 15px; background: rgba(0,0,0,0.2); border: 2px solid var(--clr-primary); overflow: hidden; display: flex; align-items: center; justify-content: center;">
                                 <i class="fa-solid fa-user-tie fa-4x opacity-20"></i>
                             </div>
-                            <h4 id="res-name" class="h5 font-weight-bold text-white mb-1">-</h4>
+                            <h4 id="res-name" class="h5 fw-bold text-white mb-1">-</h4>
                             <div class="d-flex flex-column gap-2 align-items-center">
-                                <span class="badge badge-success py-2 px-3 mb-2"><i class="fa-solid fa-check-circle mr-1"></i> Verified Policy Holder</span>
+                                <span class="badge badge-success py-2 px-3 mb-2"><i class="fa-solid fa-check-circle me-1"></i> Verified Policy Holder</span>
                                 <a href="#" id="downloadReport" class="btn btn-primary btn-sm d-none">
-                                    <i class="fa-solid fa-file-pdf mr-1"></i> Download Certificate
+                                    <i class="fa-solid fa-file-pdf me-1"></i> Download Certificate
                                 </a>
                             </div>
                         </div>
@@ -141,14 +141,14 @@
                             <div class="d-flex justify-content-between align-items-center">
                                 <span class="small text-success">Field Match Status</span>
                                 <div id="res-matches" class="d-flex gap-2">
-                                    <span class="badge badge-pill badge-success">Firstname <i class="fa-solid fa-check ml-1"></i></span>
-                                    <span class="badge badge-pill badge-success">Lastname <i class="fa-solid fa-check ml-1"></i></span>
+                                    <span class="badge rounded-pill badge-success">Firstname <i class="fa-solid fa-check ms-1"></i></span>
+                                    <span class="badge rounded-pill badge-success">Lastname <i class="fa-solid fa-check ms-1"></i></span>
                                 </div>
                             </div>
                         </div>
                         
                         <button class="btn btn-outline-light w-100 mt-4" onclick="window.location.reload()">
-                            <i class="fa-solid fa-rotate-left mr-2"></i> New Verification
+                            <i class="fa-solid fa-rotate-left me-2"></i> New Verification
                         </button>
                     </div>
                 </div>
@@ -157,26 +157,26 @@
 
         <div class="col-lg-5">
             <div class="panel-card p-4">
-                <h3 class="h6 font-weight-bold mb-4 border-bottom border-white-5 pb-2">Verification Guide</h3>
+                <h3 class="h6 fw-bold mb-4 border-bottom border-white-5 pb-2">Verification Guide</h3>
                 <ul class="list-unstyled p-0">
                     <li class="d-flex gap-3 mb-4">
                         <div class="badge-icon" style="background: rgba(59, 130, 246, 0.1); color: #3b82f6;"><i class="fa-solid fa-1"></i></div>
                         <div>
-                            <h6 class="mb-1 small font-weight-bold text-white">Input Details</h6>
+                            <h6 class="mb-1 small fw-bold text-white">Input Details</h6>
                             <p class="small text-muted m-0">Ensure the License Number, Name, and Date of Birth match the official document.</p>
                         </div>
                     </li>
                     <li class="d-flex gap-3 mb-4">
                         <div class="badge-icon" style="background: rgba(16, 185, 129, 0.1); color: #10b981;"><i class="fa-solid fa-2"></i></div>
                         <div>
-                            <h6 class="mb-1 small font-weight-bold text-white">Instant Search</h6>
+                            <h6 class="mb-1 small fw-bold text-white">Instant Search</h6>
                             <p class="small text-muted m-0">Our system connects directly to FRSC servers via verified government gateways to retrieve verified data.</p>
                         </div>
                     </li>
                     <li class="d-flex gap-3 mb-4">
                         <div class="badge-icon" style="background: rgba(245, 158, 11, 0.1); color: #f59e0b;"><i class="fa-solid fa-3"></i></div>
                         <div>
-                            <h6 class="mb-1 small font-weight-bold text-white">Balance Check</h6>
+                            <h6 class="mb-1 small fw-bold text-white">Balance Check</h6>
                             <p class="small text-muted m-0">A fee of <span id="fee-text">₦{{ number_format((float) ($price ?? 300), 2) }}</span> will be deducted per search attempt.</p>
                         </div>
                     </li>
@@ -195,7 +195,7 @@
         <!-- Vault Panel -->
         <div id="panel-vault" class="main-panel col-lg-12" style="display: none;">
             <div class="panel-card p-4">
-                <h3 class="h6 font-weight-bold mb-4">FRSC Verification History</h3>
+                <h3 class="h6 fw-bold mb-4">FRSC Verification History</h3>
                 <div class="table-responsive">
                     <table class="table admin-table">
                         <thead>
@@ -204,7 +204,7 @@
                                 <th>Name</th>
                                 <th>License No</th>
                                 <th>Date</th>
-                                <th class="text-right">Action</th>
+                                <th class="text-end">Action</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -214,7 +214,7 @@
                                     <td>{{ $res->response_data['firstname'] ?? 'N/A' }} {{ $res->response_data['lastname'] ?? '' }}</td>
                                     <td>{{ $res->identifier }}</td>
                                     <td>{{ $res->created_at->format('M d, Y') }}</td>
-                                    <td class="text-right">
+                                    <td class="text-end">
                                         @php $rd = is_array($res->response_data) ? $res->response_data : []; $safeResult = array_intersect_key($rd, array_flip(['firstname','lastname','licenseNo','number','stateOfIssue','expiryDate','gender','photo'])); @endphp
                                         <button class="btn btn-xs btn-outline-primary" onclick='viewResult(@json($safeResult))'>
                                             <i class="fa fa-eye"></i> View
@@ -275,7 +275,7 @@
         $('#res-gender').text(d.gender || 'N/A');
         
         if (d.photo) {
-            $('#res-photo').html(`<img src="data:image/jpeg;base64,${d.photo}" style="width: 100%; height: 100%; object-fit: cover;">`);
+            $('#res-photo').html(`<img alt="" src="data:image/jpeg;base64,${d.photo}" style="width: 100%; height: 100%; object-fit: cover;">`);
         }
         
         $('#resultArea').fadeIn();
@@ -344,7 +344,7 @@
                 color: '#fff'
             }).then((result) => {
                 if (result.isConfirmed) {
-                    btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin mr-2"></i> Processing FRSC Data...');
+                    btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-2"></i> Processing FRSC Data...');
                     
                     $.ajax({
                         url: $(this).attr('action'),
@@ -363,7 +363,7 @@
                                 $('#res-gender').text(data.gender);
                                 
                                 if (data.photo) {
-                                    $('#res-photo').html(`<img src="data:image/jpeg;base64,${data.photo}" style="width: 100%; height: 100%; object-fit: cover;">`);
+                                    $('#res-photo').html(`<img alt="" src="data:image/jpeg;base64,${data.photo}" style="width: 100%; height: 100%; object-fit: cover;">`);
                                 }
                                 
                                 // Field Matches
@@ -371,7 +371,7 @@
                                 if(data.fieldMatches) {
                                     Object.keys(data.fieldMatches).forEach(field => {
                                         let match = data.fieldMatches[field];
-                                        matchHtml += `<span class="badge badge-pill badge-${match ? 'success' : 'danger'}">${field} <i class="fa-solid fa-${match ? 'check' : 'times'} ml-1"></i></span> `;
+                                        matchHtml += `<span class="badge rounded-pill badge-${match ? 'success' : 'danger'}">${field} <i class="fa-solid fa-${match ? 'check' : 'times'} ms-1"></i></span> `;
                                     });
                                 }
                                 $('#res-matches').html(matchHtml);

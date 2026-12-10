@@ -10,10 +10,10 @@
             <i class="fa-solid fa-car-rear"></i>
         </div>
         <div class="sh-text">
-            <h1 class="h4 font-weight-bold mb-1">Plate Number Verification</h1>
-            <p class="text-muted small">Verify vehicle registration and ownership details instantly.</p>
+            <h1 class="h4 fw-bold mb-1">Plate Number Verification</h1>
+            <p class="text-muted small">Verify vehicle registration and ownership details.</p>
         </div>
-        <div class="sh-badges ml-auto d-none d-md-flex">
+        <div class="sh-badges ms-auto d-none d-md-flex">
             <span class="badge-accent"><i class="fa-solid fa-shield-car text-success"></i> FRSC Validated</span>
             <span class="badge-accent"><i class="fa-solid fa-id-card text-info"></i> Official Data</span>
         </div>
@@ -23,8 +23,8 @@
         <div class="col-lg-7">
             <div class="panel-card p-4">
                 <div class="d-flex align-items-center mb-4 pb-3 border-bottom border-white-5">
-                    <h2 class="h6 font-weight-bold m-0"><i class="fa-solid fa-magnifying-glass mr-2 text-primary"></i> Vehicle Lookup</h2>
-                    <span class="ml-auto badge badge-primary py-2 px-3">₦200.00</span>
+                    <h2 class="h6 fw-bold m-0"><i class="fa-solid fa-magnifying-glass me-2 text-primary"></i> Vehicle Lookup</h2>
+                    <span class="ms-auto badge badge-primary py-2 px-3">₦200.00</span>
                 </div>
 
                 <form id="plateForm" action="{{ route('services.plate_number.verify') }}" method="POST">
@@ -36,7 +36,7 @@
                             <i class="fa-solid fa-hashtag"></i>
                             <input type="text" id="vehicle_number" name="vehicle_number" class="form-control" placeholder="AAA000000" required>
                         </div>
-                        <p class="x-small text-muted mt-2"><i class="fa-solid fa-circle-info mr-1"></i> Enter the plate number without spaces or special characters.</p>
+                        <p class="x-small text-muted mt-2"><i class="fa-solid fa-circle-info me-1"></i> Enter the plate number without spaces or special characters.</p>
                     </div>
 
                     @if(isset($plateProviders) && $plateProviders->count() > 1)
@@ -56,7 +56,7 @@
                     @endif
 
                     <button type="submit" class="btn btn-primary btn-lg w-100" id="submit-btn" style="height: 55px;">
-                        <i class="fa-solid fa-bolt mr-2"></i> Verify Plate Number
+                        <i class="fa-solid fa-bolt me-2"></i> Verify Plate Number
                     </button>
                 </form>
 
@@ -67,7 +67,7 @@
                             <div class="plate-badge mb-3">
                                 <span id="res-plate-disp">-</span>
                             </div>
-                            <h4 class="h6 font-weight-bold text-white mb-1" id="res-status">Verified Successfully</h4>
+                            <h4 class="h6 fw-bold text-white mb-1" id="res-status">Verified Successfully</h4>
                             <p class="x-small text-success mb-0" id="res-message">Status unknown</p>
                         </div>
 
@@ -90,13 +90,13 @@
 
         <div class="col-lg-5">
             <div class="panel-card p-4">
-                <h3 class="h6 font-weight-bold mb-4 border-bottom border-white-5 pb-2">Verification Info</h3>
+                <h3 class="h6 fw-bold mb-4 border-bottom border-white-5 pb-2">Verification Info</h3>
                 <div class="info-item mb-4 d-flex align-items-start gap-3">
                     <div class="icon-circle bg-success-soft text-success">
                         <i class="fa-solid fa-check"></i>
                     </div>
                     <div>
-                        <h6 class="small font-weight-bold text-white mb-1">Instant Results</h6>
+                        <h6 class="small fw-bold text-white mb-1">Instant Results</h6>
                         <p class="x-small text-muted m-0">Get real-time data from the official vehicle registration database.</p>
                     </div>
                 </div>
@@ -105,7 +105,7 @@
                         <i class="fa-solid fa-shield-halved"></i>
                     </div>
                     <div>
-                        <h6 class="small font-weight-bold text-white mb-1">Anti-Fraud</h6>
+                        <h6 class="small fw-bold text-white mb-1">Anti-Fraud</h6>
                         <p class="x-small text-muted m-0">Useful for law enforcement, insurance claims, and private transactions to confirm vehicle legitimacy.</p>
                     </div>
                 </div>
@@ -113,7 +113,7 @@
                 <div class="plate-sample mt-4">
                     <div class="p-3 rounded-xl text-center" style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);">
                         <p class="x-small text-muted mb-2">Sample Plate Format</p>
-                        <div class="d-inline-block px-4 py-2 bg-white text-dark font-weight-bold rounded" style="border: 2px solid #000; letter-spacing: 2px; font-family: 'Courier New', Courier, monospace;">
+                        <div class="d-inline-block px-4 py-2 bg-white text-dark fw-bold rounded" style="border: 2px solid #000; letter-spacing: 2px; font-family: 'Courier New', Courier, monospace;">
                             AAA-000-XX
                         </div>
                     </div>
@@ -159,7 +159,7 @@
                 color: '#fff'
             }).then((result) => {
                 if (result.isConfirmed) {
-                    btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin mr-2"></i> Accessing Registry...');
+                    btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-2"></i> Accessing Registry...');
                     
                     $.ajax({
                         url: $(this).attr('action'),

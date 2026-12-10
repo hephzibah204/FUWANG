@@ -1065,11 +1065,11 @@
                 <div class="accordion agent-accordion" id="agentFaqAccordion">
                     <div class="accordion-item">
                         <h2 class="accordion-header">
-                            <button class="accordion-button collapsed" type="button" data-toggle="collapse" data-bs-toggle="collapse" data-target="#faq1" data-bs-target="#faq1">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-toggle="collapse" data-bs-target="#faq1" data-bs-target="#faq1">
                                 How long does the agent approval process take?
                             </button>
                         </h2>
-                        <div id="faq1" class="accordion-collapse collapse" data-parent="#agentFaqAccordion" data-bs-parent="#agentFaqAccordion">
+                        <div id="faq1" class="accordion-collapse collapse" data-bs-parent="#agentFaqAccordion" data-bs-parent="#agentFaqAccordion">
                             <div class="accordion-body">
                                 Applications are reviewed within 24 to 48 hours. Existing agents with pre-registered company agent codes are fast-tracked for expedited access.
                             </div>
@@ -1078,11 +1078,11 @@
 
                     <div class="accordion-item">
                         <h2 class="accordion-header">
-                            <button class="accordion-button collapsed" type="button" data-toggle="collapse" data-bs-toggle="collapse" data-target="#faq2" data-bs-target="#faq2">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-toggle="collapse" data-bs-target="#faq2" data-bs-target="#faq2">
                                 Can I connect my existing biometric hardware?
                             </button>
                         </h2>
-                        <div id="faq2" class="accordion-collapse collapse" data-parent="#agentFaqAccordion" data-bs-parent="#agentFaqAccordion">
+                        <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#agentFaqAccordion" data-bs-parent="#agentFaqAccordion">
                             <div class="accordion-body">
                                 Yes. You can connect any NIMC-compliant biometric scanner including SecuGen, Mantra, Morpho, and Digital Persona devices. Simply provide your machine's serial number during onboarding.
                             </div>
@@ -1091,11 +1091,11 @@
 
                     <div class="accordion-item">
                         <h2 class="accordion-header">
-                            <button class="accordion-button collapsed" type="button" data-toggle="collapse" data-bs-toggle="collapse" data-target="#faq3" data-bs-target="#faq3">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-toggle="collapse" data-bs-target="#faq3" data-bs-target="#faq3">
                                 What is the fee structure for becoming an agent?
                             </button>
                         </h2>
-                        <div id="faq3" class="accordion-collapse collapse" data-parent="#agentFaqAccordion" data-bs-parent="#agentFaqAccordion">
+                        <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#agentFaqAccordion" data-bs-parent="#agentFaqAccordion">
                             <div class="accordion-body">
                                 Agent licensing includes a one-time accreditation fee covering terminal licensing, gateway setup, and driver integration support. Details are confirmed during the application review.
                             </div>

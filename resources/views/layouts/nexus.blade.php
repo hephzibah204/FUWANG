@@ -439,7 +439,7 @@
     if (! $onAdminArea && is_string($routeName) && str_starts_with($routeName, 'admin.')) {
         $onAdminArea = true;
     }
-    // Full admin chrome only on admin URLs — both guards can be logged in at once (same session).
+    // Full admin chrome only on admin URLs, both guards can be logged in at once (same session).
     $showFullAdminSidebar = (bool) $adminUser && $onAdminArea;
     $displayUser = ($onAdminArea && $adminUser) ? $adminUser : ($authUser ?? null);
     $webUnreadCount = ($webUser && method_exists($webUser, 'unreadNotifications')) ? (int) $webUser->unreadNotifications()->count() : 0;
@@ -516,7 +516,7 @@
             </div>
             
             <div class="nav-item has-submenu">
-                <button type="button" class="submenu-toggle" aria-expanded="false"><i class="fa-solid fa-layer-group"></i> <span class="nav-text">Catalog</span> <i class="fa-solid fa-chevron-down ml-auto small submenu-arrow"></i></button>
+                <button type="button" class="submenu-toggle" aria-expanded="false"><i class="fa-solid fa-layer-group"></i> <span class="nav-text">Catalog</span> <i class="fa-solid fa-chevron-down ms-auto small submenu-arrow"></i></button>
                 <div class="submenu" role="region">
                     <a href="{{ route('admin.services.index') }}" class="{{ Request::routeIs('admin.services.*') ? 'active' : '' }}">Services</a>
                     <a href="{{ route('admin.vtu.pricing') }}" class="{{ Request::routeIs('admin.vtu.pricing*') ? 'active' : '' }}">VTU Pricing</a>
@@ -525,7 +525,7 @@
             </div>
 
             <div class="nav-item has-submenu">
-                <button type="button" class="submenu-toggle" aria-expanded="false"><i class="fa-solid fa-users"></i> <span class="nav-text">Users & Access</span> <i class="fa-solid fa-chevron-down ml-auto small submenu-arrow"></i></button>
+                <button type="button" class="submenu-toggle" aria-expanded="false"><i class="fa-solid fa-users"></i> <span class="nav-text">Users & Access</span> <i class="fa-solid fa-chevron-down ms-auto small submenu-arrow"></i></button>
                 <div class="submenu" role="region">
                     <a href="{{ route('admin.users.index') }}" class="{{ Request::routeIs('admin.users.*') ? 'active' : '' }}">Users</a>
                     @if(Auth::guard('admin')->user()?->hasPermission('manage_admins'))
@@ -550,7 +550,7 @@
                     @if($sidebarAgentAttentionCount > 0)
                         <span class="badge bg-danger rounded-pill px-1.5 py-0.5 text-2xs ms-1" title="{{ $sidebarPendingAgents }} pending approvals, {{ $sidebarPendingLicenses }} license reviews, {{ $sidebarOpenAgentIssues }} open tickets">{{ $sidebarAgentAttentionCount }}</span>
                     @endif
-                    <i class="fa-solid fa-chevron-down ml-auto small submenu-arrow"></i>
+                    <i class="fa-solid fa-chevron-down ms-auto small submenu-arrow"></i>
                 </button>
                 <div class="submenu" role="region">
                     <a href="{{ route('admin.agents.overview') }}" class="{{ Request::routeIs('admin.agents.overview') ? 'active' : '' }}">
@@ -593,7 +593,7 @@
             </div>
 
             <div class="nav-item has-submenu">
-                <button type="button" class="submenu-toggle" aria-expanded="false"><i class="fa-solid fa-chart-line"></i> <span class="nav-text">Monitoring</span> <i class="fa-solid fa-chevron-down ml-auto small submenu-arrow"></i></button>
+                <button type="button" class="submenu-toggle" aria-expanded="false"><i class="fa-solid fa-chart-line"></i> <span class="nav-text">Monitoring</span> <i class="fa-solid fa-chevron-down ms-auto small submenu-arrow"></i></button>
                 <div class="submenu" role="region">
                     <a href="{{ route('admin.transactions.index') }}" class="{{ Request::routeIs('admin.transactions.*') ? 'active' : '' }}">Transactions</a>
                     <a href="{{ route('admin.verifications.index') }}" class="{{ Request::routeIs('admin.verifications.index') ? 'active' : '' }}">Verification Vault</a>
@@ -604,7 +604,7 @@
             </div>
 
             <div class="nav-item has-submenu">
-                <button type="button" class="submenu-toggle" aria-expanded="false"><i class="fa-solid fa-bullhorn"></i> <span class="nav-text">Engagement</span> <i class="fa-solid fa-chevron-down ml-auto small submenu-arrow"></i></button>
+                <button type="button" class="submenu-toggle" aria-expanded="false"><i class="fa-solid fa-bullhorn"></i> <span class="nav-text">Engagement</span> <i class="fa-solid fa-chevron-down ms-auto small submenu-arrow"></i></button>
                 <div class="submenu" role="region">
                     <a href="{{ route('admin.broadcasts.index') }}" class="{{ Request::routeIs('admin.broadcasts.*') ? 'active' : '' }}">Broadcasts</a>
                     <a href="{{ route('admin.webinars.index') }}" class="{{ Request::routeIs('admin.webinars.*') ? 'active' : '' }}">Webinars</a>
@@ -624,7 +624,7 @@
             @endphp
             @if($canManageBlog || $canManagePages)
             <div class="nav-item has-submenu">
-                <button type="button" class="submenu-toggle" aria-expanded="false"><i class="fa-solid fa-globe"></i> <span class="nav-text">Content</span> <i class="fa-solid fa-chevron-down ml-auto small submenu-arrow"></i></button>
+                <button type="button" class="submenu-toggle" aria-expanded="false"><i class="fa-solid fa-globe"></i> <span class="nav-text">Content</span> <i class="fa-solid fa-chevron-down ms-auto small submenu-arrow"></i></button>
                 <div class="submenu" role="region">
                     @if($canManageBlog)
                     <a href="{{ route('admin.posts.index') }}" class="{{ Request::routeIs('admin.posts.*') ? 'active' : '' }}">Blog Posts</a>
@@ -637,7 +637,7 @@
             @endif
 
             <div class="nav-item has-submenu">
-                <button type="button" class="submenu-toggle" aria-expanded="false"><i class="fa-solid fa-sitemap"></i> <span class="nav-text">Operations</span> <i class="fa-solid fa-chevron-down ml-auto small submenu-arrow"></i></button>
+                <button type="button" class="submenu-toggle" aria-expanded="false"><i class="fa-solid fa-sitemap"></i> <span class="nav-text">Operations</span> <i class="fa-solid fa-chevron-down ms-auto small submenu-arrow"></i></button>
                 <div class="submenu" role="region">
                     <a href="{{ route('admin.operations.invoices') }}" class="{{ Request::routeIs('admin.operations.invoices') ? 'active' : '' }}">Invoices</a>
                     <a href="{{ route('admin.operations.logistics') }}" class="{{ Request::routeIs('admin.operations.logistics') ? 'active' : '' }}">Logistics</a>
@@ -649,7 +649,7 @@
             </div>
 
             <div class="nav-item has-submenu">
-                <button type="button" class="submenu-toggle" aria-expanded="false"><i class="fa-solid fa-wrench"></i> <span class="nav-text">System</span> <i class="fa-solid fa-chevron-down ml-auto small submenu-arrow"></i></button>
+                <button type="button" class="submenu-toggle" aria-expanded="false"><i class="fa-solid fa-wrench"></i> <span class="nav-text">System</span> <i class="fa-solid fa-chevron-down ms-auto small submenu-arrow"></i></button>
                 <div class="submenu" role="region">
                     <a href="{{ route('admin.settings.index') }}" class="{{ Request::routeIs('admin.settings.*') ? 'active' : '' }}">Settings</a>
                     <a href="{{ route('admin.sandbox.index') }}" class="{{ Request::routeIs('admin.sandbox.*') ? 'active' : '' }}">Sandbox</a>
@@ -709,7 +709,7 @@
             <div class="nav-item {{ Request::routeIs('notifications.*') ? 'active' : '' }}">
                 <a href="{{ route('notifications.index') }}"><i class="fa-solid fa-bell"></i> <span class="nav-text">Notifications
                     @if($webUnreadCount > 0)
-                        <span class="badge badge-primary badge-pill ml-auto px-2" style="font-size: 0.65rem;">{{ $webUnreadCount }}</span>
+                        <span class="badge badge-primary rounded-pill ms-auto px-2" style="font-size: 0.65rem;">{{ $webUnreadCount }}</span>
                     @endif
                 </span></a>
             </div>
@@ -722,7 +722,7 @@
 
             <div class="nav-section">Identity Services</div>
             <div class="nav-item has-submenu">
-                <button type="button" class="submenu-toggle" aria-expanded="false"><i class="fa-solid fa-id-card"></i> <span class="nav-text">NIN Services</span> <i class="fa-solid fa-chevron-down ml-auto small submenu-arrow"></i></button>
+                <button type="button" class="submenu-toggle" aria-expanded="false"><i class="fa-solid fa-id-card"></i> <span class="nav-text">NIN Services</span> <i class="fa-solid fa-chevron-down ms-auto small submenu-arrow"></i></button>
                 <div class="submenu" role="region">
                     @if(\App\Models\SystemSetting::get('nin_service_enabled', 'true') === 'true')
                         <a href="{{ route('services.nin.suite') }}" class="{{ Request::routeIs('services.nin.suite') || Request::routeIs('services.nin') || Request::routeIs('services.validation') || Request::routeIs('services.clearance') || Request::routeIs('services.personalization') ? 'active' : '' }}">NIN Suite</a>
@@ -732,7 +732,7 @@
             </div>
 
             <div class="nav-item has-submenu">
-                <button type="button" class="submenu-toggle" aria-expanded="false"><i class="fa-solid fa-building-columns"></i> <span class="nav-text">BVN Services</span> <i class="fa-solid fa-chevron-down ml-auto small submenu-arrow"></i></button>
+                <button type="button" class="submenu-toggle" aria-expanded="false"><i class="fa-solid fa-building-columns"></i> <span class="nav-text">BVN Services</span> <i class="fa-solid fa-chevron-down ms-auto small submenu-arrow"></i></button>
                 <div class="submenu" role="region">
                     @if(\App\Models\SystemSetting::get('bvn_service_enabled', 'true') === 'true')
                         <a href="{{ route('services.bvn') }}" class="{{ Request::routeIs('services.bvn') ? 'active' : '' }}">BVN Suite</a>
@@ -743,7 +743,7 @@
             </div>
 
             <div class="nav-item has-submenu">
-                <button type="button" class="submenu-toggle" aria-expanded="false"><i class="fa-solid fa-shield-halved"></i> <span class="nav-text">Verification Hub</span> <i class="fa-solid fa-chevron-down ml-auto small submenu-arrow"></i></button>
+                <button type="button" class="submenu-toggle" aria-expanded="false"><i class="fa-solid fa-shield-halved"></i> <span class="nav-text">Verification Hub</span> <i class="fa-solid fa-chevron-down ms-auto small submenu-arrow"></i></button>
                 <div class="submenu" role="region">
                     <a href="{{ route('services.drivers_license') }}" class="{{ Request::routeIs('services.drivers_license') ? 'active' : '' }}">DL Verify</a>
                     @if(\Illuminate\Support\Facades\Route::has('services.biometric_verify'))
@@ -767,7 +767,7 @@
 
             @if(\App\Models\SystemSetting::get('legal_service_enabled', 'true') === 'true')
             <div class="nav-item has-submenu">
-                <button type="button" class="submenu-toggle" aria-expanded="false"><i class="fa-solid fa-gavel text-indigo"></i> <span class="nav-text">Legal Services</span> <i class="fa-solid fa-chevron-down ml-auto small submenu-arrow"></i></button>
+                <button type="button" class="submenu-toggle" aria-expanded="false"><i class="fa-solid fa-gavel text-indigo"></i> <span class="nav-text">Legal Services</span> <i class="fa-solid fa-chevron-down ms-auto small submenu-arrow"></i></button>
                 <div class="submenu" role="region">
                     <a href="{{ route('services.legal') }}" class="{{ Request::routeIs('services.legal') ? 'active' : '' }}">Legal Platform</a>
                     <a href="{{ route('services.legal-hub') }}" class="{{ Request::routeIs('services.legal-hub') ? 'active' : '' }}">AI Legal Hub</a>
@@ -778,7 +778,7 @@
             @endif
 
             <div class="nav-item has-submenu">
-                <button type="button" class="submenu-toggle" aria-expanded="false"><i class="fa-solid fa-store text-info"></i> <span class="nav-text">Commerce & Payments</span> <i class="fa-solid fa-chevron-down ml-auto small submenu-arrow"></i></button>
+                <button type="button" class="submenu-toggle" aria-expanded="false"><i class="fa-solid fa-store text-info"></i> <span class="nav-text">Commerce & Payments</span> <i class="fa-solid fa-chevron-down ms-auto small submenu-arrow"></i></button>
                 <div class="submenu" role="region">
                     <a href="{{ route('services.agency') }}" class="{{ Request::routeIs('services.agency') ? 'active' : '' }}">Agency Banking</a>
                     <a href="{{ route('services.virtual_card') }}" class="{{ Request::routeIs('services.virtual_card') ? 'active' : '' }}">Virtual Cards</a>
@@ -786,16 +786,16 @@
                     <a href="{{ route('services.invoicing') }}" class="{{ Request::routeIs('services.invoicing') ? 'active' : '' }}">Invoicing</a>
                     <a href="{{ route('services.ticketing') }}" class="{{ Request::routeIs('services.ticketing') ? 'active' : '' }}">Ticketing</a>
                     @if(\App\Models\SystemSetting::get('auction_service_enabled', 'true') === 'true')
-                        <a href="{{ route('public.auctions.index') }}" target="_blank" class="{{ Request::routeIs('public.auctions.index') ? 'active' : '' }}">Auctions <i class="fa-solid fa-up-right-from-square ml-1 small opacity-50"></i></a>
+                        <a href="{{ route('public.auctions.index') }}" target="_blank" rel="noopener" class="{{ Request::routeIs('public.auctions.index') ? 'active' : '' }}">Auctions <i class="fa-solid fa-up-right-from-square ms-1 small opacity-50"></i></a>
                     @endif
                 </div>
             </div>
 
             <div class="nav-item has-submenu">
-                <button type="button" class="submenu-toggle" aria-expanded="false"><i class="fa-solid fa-truck text-danger"></i> <span class="nav-text">Logistics & Utilities</span> <i class="fa-solid fa-chevron-down ml-auto small submenu-arrow"></i></button>
+                <button type="button" class="submenu-toggle" aria-expanded="false"><i class="fa-solid fa-truck text-danger"></i> <span class="nav-text">Logistics & Utilities</span> <i class="fa-solid fa-chevron-down ms-auto small submenu-arrow"></i></button>
                 <div class="submenu" role="region">
                     @if(\App\Models\SystemSetting::get('post_office_service_enabled', 'true') === 'true')
-                        <a href="{{ route('logistics.home') }}" target="_blank"
+                        <a href="{{ route('logistics.home') }}" target="_blank" rel="noopener"
                            class="{{ request()->routeIs('logistics.home') ? 'active' : '' }}">Logistics Hub</a>
                     @endif
                     @if(\App\Models\SystemSetting::get('education_service_enabled', 'true') === 'true')
@@ -877,7 +877,7 @@
         <div class="sidebar-footer">
             <a
                 href="{{ $showFullAdminSidebar ? route('admin.profile.edit') : route('profile') }}"
-                class="sidebar-user-link mr-3"
+                class="sidebar-user-link me-3"
                 aria-label="{{ $showFullAdminSidebar ? 'Edit admin profile' : 'Edit profile' }}"
             >
                 <div class="sidebar-user">
@@ -917,73 +917,73 @@
         <!-- Public Top Navigation -->
         <nav class="navbar navbar-expand-lg navbar-dark fixed-top public-nav py-3" style="background: rgba(3, 7, 18, 0.95); backdrop-filter: blur(15px); border-bottom: 1px solid rgba(255,255,255,0.05); z-index: 1050;">
             <div class="container">
-                <a class="navbar-brand font-weight-bold d-flex align-items-center" href="{{ url('/') }}">
+                <a class="navbar-brand fw-bold d-flex align-items-center" href="{{ url('/') }}">
                     @if($siteLogo)
                         <img src="{{ $siteLogo }}" alt="{{ $siteName }}" loading="lazy" decoding="async" style="height: 36px; width: 36px; object-fit: contain; margin-right: 10px;">
                     @else
-                        <div class="brand-icon mr-2" style="background: var(--clr-primary); width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center;"><i class="fa-solid fa-bolt text-white" style="font-size: 14px;"></i></div>
+                        <div class="brand-icon me-2" style="background: var(--clr-primary); width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center;"><i class="fa-solid fa-bolt text-white" style="font-size: 14px;"></i></div>
                     @endif
                     <span style="letter-spacing: 1px;">{{ $siteName }}</span>
                 </a>
-                <button class="navbar-toggler border-0" id="publicNavbarToggle" type="button" data-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                <button class="navbar-toggler border-0" id="publicNavbarToggle" type="button" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
                     <i class="fa-solid fa-bars-staggered"></i>
                 </button>
                 <div class="collapse navbar-collapse" id="navbarNav">
                     <ul class="navbar-nav mx-auto d-flex flex-column flex-lg-row align-items-lg-center">
                         <li class="nav-item dropdown mx-2">
-                            <a class="nav-link dropdown-toggle text-white small font-weight-bold" href="{{ url('/') }}#services" id="servicesDropdown" role="button" data-toggle="dropdown" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                            <a class="nav-link dropdown-toggle text-white small fw-bold" href="{{ url('/') }}#services" id="servicesDropdown" role="button" data-bs-toggle="dropdown" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                                 Services
                             </a>
                             <div class="dropdown-menu shadow-lg border-0" aria-labelledby="servicesDropdown">
                                 <a class="dropdown-item" href="{{ url('/') }}#services">
-                                    <i class="fa-solid fa-border-all mr-2 text-primary"></i> All Services
+                                    <i class="fa-solid fa-border-all me-2 text-primary"></i> All Services
                                 </a>
                                 <div class="dropdown-divider" style="border-top-color: rgba(255,255,255,0.08);"></div>
                                 <a class="dropdown-item {{ Request::routeIs('public.auctions.*') ? 'active' : '' }}" href="{{ route('public.auctions.index') }}">
-                                    <i class="fa-solid fa-gavel mr-2 text-warning"></i> Auctions
+                                    <i class="fa-solid fa-gavel me-2 text-warning"></i> Auctions
                                 </a>
                                 <a class="dropdown-item" href="{{ url('/') }}#legal-hub">
-                                    <i class="fa-solid fa-scale-balanced mr-2 text-info"></i> AI Legal Hub
+                                    <i class="fa-solid fa-scale-balanced me-2 text-info"></i> AI Legal Hub
                                 </a>
                                 <a class="dropdown-item" href="{{ url('/explore/notary-services') }}">
-                                    <i class="fa-solid fa-file-signature mr-2 text-success"></i> Notary
+                                    <i class="fa-solid fa-file-signature me-2 text-success"></i> Notary
                                 </a>
                             </div>
                         </li>
-                        <li class="nav-item mx-2"><a class="nav-link text-white small font-weight-bold {{ Request::is('vtu*') ? 'text-primary' : '' }}" href="{{ url('/vtu') }}">VTU Hub</a></li>
-                        <li class="nav-item mx-2"><a class="nav-link text-white small font-weight-bold {{ Request::routeIs('agent.*') ? 'text-primary' : '' }}" href="{{ route('agent.landing') }}">Enrollment Agent</a></li>
-                        <li class="nav-item mx-2"><a class="nav-link text-white small font-weight-bold {{ Request::routeIs('webinars.*') ? 'text-primary' : '' }}" href="{{ route('webinars.index') }}">Webinars</a></li>
-                        <li class="nav-item mx-2"><a class="nav-link text-white small font-weight-bold {{ Request::routeIs('logistics.*') ? 'text-primary' : '' }}" href="{{ route('logistics.home') }}">Logistics</a></li>
-                        <li class="nav-item mx-2"><a class="nav-link text-white small font-weight-bold {{ Request::routeIs('blog.*') ? 'text-primary' : '' }}" href="{{ route('blog.index') }}">Blog</a></li>
+                        <li class="nav-item mx-2"><a class="nav-link text-white small fw-bold {{ Request::is('vtu*') ? 'text-primary' : '' }}" href="{{ url('/vtu') }}">VTU Hub</a></li>
+                        <li class="nav-item mx-2"><a class="nav-link text-white small fw-bold {{ Request::routeIs('agent.*') ? 'text-primary' : '' }}" href="{{ route('agent.landing') }}">Enrollment Agent</a></li>
+                        <li class="nav-item mx-2"><a class="nav-link text-white small fw-bold {{ Request::routeIs('webinars.*') ? 'text-primary' : '' }}" href="{{ route('webinars.index') }}">Webinars</a></li>
+                        <li class="nav-item mx-2"><a class="nav-link text-white small fw-bold {{ Request::routeIs('logistics.*') ? 'text-primary' : '' }}" href="{{ route('logistics.home') }}">Logistics</a></li>
+                        <li class="nav-item mx-2"><a class="nav-link text-white small fw-bold {{ Request::routeIs('blog.*') ? 'text-primary' : '' }}" href="{{ route('blog.index') }}">Blog</a></li>
                     </ul>
                     <div class="nav-actions d-flex align-items-center gap-2">
                         @if($adminUser)
-                            <a href="{{ route('admin.dashboard') }}" class="btn btn-primary px-3 py-2 small font-weight-bold d-inline-flex align-items-center" style="border-radius: 10px;">
-                                <i class="fa-solid fa-gauge-high mr-2"></i> Admin Dashboard
+                            <a href="{{ route('admin.dashboard') }}" class="btn btn-primary px-3 py-2 small fw-bold d-inline-flex align-items-center" style="border-radius: 10px;">
+                                <i class="fa-solid fa-gauge-high me-2"></i> Admin Dashboard
                             </a>
                             <form method="POST" action="{{ route('admin.logout') }}" class="d-inline m-0">
                                 @csrf
-                                <button type="submit" class="btn btn-outline-secondary px-3 py-2 small font-weight-bold text-white" style="border-radius: 10px; border-color: rgba(255,255,255,0.2);" title="Sign Out">
+                                <button type="submit" class="btn btn-outline-secondary px-3 py-2 small fw-bold text-white" style="border-radius: 10px; border-color: rgba(255,255,255,0.2);" title="Sign Out">
                                     <i class="fa-solid fa-arrow-right-from-bracket"></i>
                                 </button>
                             </form>
                         @elseif($webUser)
-                            <a href="{{ route('dashboard') }}" class="btn btn-primary px-3 py-2 small font-weight-bold d-inline-flex align-items-center" style="border-radius: 10px;">
-                                <i class="fa-solid fa-house mr-2"></i> Dashboard
+                            <a href="{{ route('dashboard') }}" class="btn btn-primary px-3 py-2 small fw-bold d-inline-flex align-items-center" style="border-radius: 10px;">
+                                <i class="fa-solid fa-house me-2"></i> Dashboard
                             </a>
                             <form method="POST" action="{{ route('logout') }}" class="d-inline m-0">
                                 @csrf
-                                <button type="submit" class="btn btn-outline-secondary px-3 py-2 small font-weight-bold text-white" style="border-radius: 10px; border-color: rgba(255,255,255,0.2);" title="Sign Out">
+                                <button type="submit" class="btn btn-outline-secondary px-3 py-2 small fw-bold text-white" style="border-radius: 10px; border-color: rgba(255,255,255,0.2);" title="Sign Out">
                                     <i class="fa-solid fa-arrow-right-from-bracket"></i>
                                 </button>
                             </form>
                         @elseif($logisticsStaffUser)
-                            <a href="{{ route('logistics.ops.dashboard') }}" class="btn btn-primary px-3 py-2 small font-weight-bold" style="border-radius: 10px;">Ops Dashboard</a>
+                            <a href="{{ route('logistics.ops.dashboard') }}" class="btn btn-primary px-3 py-2 small fw-bold" style="border-radius: 10px;">Ops Dashboard</a>
                         @elseif($auctionAdminUser)
-                            <a href="{{ route('auction.admin.dashboard') }}" class="btn btn-primary px-3 py-2 small font-weight-bold" style="border-radius: 10px;">Auction Admin</a>
+                            <a href="{{ route('auction.admin.dashboard') }}" class="btn btn-primary px-3 py-2 small fw-bold" style="border-radius: 10px;">Auction Admin</a>
                         @else
-                            <a href="{{ route('login') }}" class="btn btn-link text-white text-decoration-none font-weight-bold small">Login</a>
-                            <a href="{{ route('register') }}" class="btn btn-primary px-4 py-2 small font-weight-bold" style="border-radius: 10px;">Get Started</a>
+                            <a href="{{ route('login') }}" class="btn btn-link text-white text-decoration-none fw-bold small">Login</a>
+                            <a href="{{ route('register') }}" class="btn btn-primary px-4 py-2 small fw-bold" style="border-radius: 10px;">Get Started</a>
                         @endif
                     </div>
                 </div>
@@ -997,7 +997,7 @@
         @if($showDashboardChrome)
         <header class="top-header">
             <!-- Mobile Toggle -->
-            <button class="mobile-toggle d-lg-none mr-3" id="sidebarToggle" type="button" aria-label="Toggle Navigation Sidebar" aria-expanded="false" aria-controls="sidebar" onclick="return window.__toggleNexusSidebar(event);">
+            <button class="mobile-toggle d-lg-none me-3" id="sidebarToggle" type="button" aria-label="Toggle Navigation Sidebar" aria-expanded="false" aria-controls="sidebar" onclick="return window.__toggleNexusSidebar(event);">
                 <i class="fa-solid fa-bars" aria-hidden="true"></i>
             </button>
 
@@ -1014,11 +1014,11 @@
             <div class="header-actions">
                 @if($webUser && $webUser->enrollmentAgent)
                     @if(Request::routeIs('agent.*'))
-                        <a href="{{ route('agent.switch_mode', ['mode' => 'user']) }}" class="btn btn-sm btn-outline-light rounded-pill px-2 px-sm-3 py-1 font-weight-bold m-0 d-inline-flex align-items-center" style="font-size: 0.8rem;" title="Switch to Ordinary User View">
+                        <a href="{{ route('agent.switch_mode', ['mode' => 'user']) }}" class="btn btn-sm btn-outline-light rounded-pill px-2 px-sm-3 py-1 fw-bold m-0 d-inline-flex align-items-center" style="font-size: 0.8rem;" title="Switch to Ordinary User View">
                             <i class="fa-solid fa-user me-sm-1"></i> <span class="d-none d-sm-inline">User View</span>
                         </a>
                     @else
-                        <a href="{{ route('agent.switch_mode', ['mode' => 'agency']) }}" class="btn btn-sm btn-primary rounded-pill px-2 px-sm-3 py-1 font-weight-bold m-0 d-inline-flex align-items-center" style="font-size: 0.8rem; background: linear-gradient(135deg, #3b82f6, #1d4ed8); border: none;" title="Switch to Agent Dashboard">
+                        <a href="{{ route('agent.switch_mode', ['mode' => 'agency']) }}" class="btn btn-sm btn-primary rounded-pill px-2 px-sm-3 py-1 fw-bold m-0 d-inline-flex align-items-center" style="font-size: 0.8rem; background: linear-gradient(135deg, #3b82f6, #1d4ed8); border: none;" title="Switch to Agent Dashboard">
                             <i class="fa-solid fa-id-card-clip me-sm-1"></i> <span class="d-none d-sm-inline">Agency Mode</span>
                         </a>
                     @endif

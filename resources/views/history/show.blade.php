@@ -4,20 +4,20 @@
 
 @section('content')
 <div class="mb-4">
-    <a href="{{ route('history') }}" class="text-white-50 text-decoration-none"><i class="fa-solid fa-arrow-left mr-2"></i>Back to history</a>
+    <a href="{{ route('history') }}" class="text-white-50 text-decoration-none"><i class="fa-solid fa-arrow-left me-2"></i>Back to history</a>
 </div>
 
 <div class="row">
     <!-- Left Column: Core Transaction Info -->
     <div class="col-lg-5 mb-4">
         <div class="panel-card p-4">
-            <div class="h5 font-weight-bold mb-3 text-white">Transaction Summary</div>
+            <div class="h5 fw-bold mb-3 text-white">Transaction Summary</div>
 
             <div class="mb-2 text-muted small">Reference ID</div>
-            <div class="font-weight-bold text-white"><code>{{ $tx->transaction_id }}</code></div>
+            <div class="fw-bold text-white"><code>{{ $tx->transaction_id }}</code></div>
 
             <div class="mt-3 mb-2 text-muted small">Service Type</div>
-            <div class="font-weight-bold text-white">{{ $tx->order_type }}</div>
+            <div class="fw-bold text-white">{{ $tx->order_type }}</div>
 
             <div class="mt-3 mb-2 text-muted small">Status</div>
             <div>
@@ -37,11 +37,11 @@
             <div class="row mt-3">
                 <div class="col-6">
                     <div class="text-muted small mb-1">Balance Before</div>
-                    <div class="font-weight-bold text-white">₦{{ number_format((float) $tx->balance_before, 2) }}</div>
+                    <div class="fw-bold text-white">₦{{ number_format((float) $tx->balance_before, 2) }}</div>
                 </div>
                 <div class="col-6">
                     <div class="text-muted small mb-1">Balance After</div>
-                    <div class="font-weight-bold text-white">₦{{ number_format((float) $tx->balance_after, 2) }}</div>
+                    <div class="fw-bold text-white">₦{{ number_format((float) $tx->balance_after, 2) }}</div>
                 </div>
             </div>
 
@@ -56,8 +56,8 @@
             @if($verification)
                 <!-- Verification / Identity / Personalization Details -->
                 <div class="d-flex align-items-center justify-content-between mb-3 border-bottom border-white-10 pb-2 flex-wrap gap-2">
-                    <div class="h5 font-weight-bold mb-0 text-white">
-                        <i class="fa-solid fa-file-shield text-info mr-2"></i> Verification &amp; Report Details
+                    <div class="h5 fw-bold mb-0 text-white">
+                        <i class="fa-solid fa-file-shield text-info me-2"></i> Verification &amp; Report Details
                     </div>
                     <span class="badge bg-primary text-white px-2.5 py-1">{{ ucfirst(str_replace('_', ' ', $verification->service_type)) }}</span>
                 </div>
@@ -65,19 +65,19 @@
                 <div class="row">
                     <div class="col-md-6 mb-3">
                         <div class="text-muted small mb-1">Target Identifier / Tracking ID</div>
-                        <div class="font-weight-bold text-warning fs-5"><code>{{ $verification->identifier }}</code></div>
+                        <div class="fw-bold text-warning fs-5"><code>{{ $verification->identifier }}</code></div>
                     </div>
                     <div class="col-md-6 mb-3">
                         <div class="text-muted small mb-1">Report Reference</div>
-                        <div class="font-weight-bold text-white"><code>{{ $verification->reference_id }}</code></div>
+                        <div class="fw-bold text-white"><code>{{ $verification->reference_id }}</code></div>
                     </div>
                     <div class="col-md-6 mb-3">
                         <div class="text-muted small mb-1">Processing Status</div>
                         <div>
                             @if(in_array(strtolower($verification->status), ['success', 'successful', 'active']))
-                                <span class="badge bg-success text-white px-2.5 py-1"><i class="fa-solid fa-circle-check mr-1"></i> Completed / Active</span>
+                                <span class="badge bg-success text-white px-2.5 py-1"><i class="fa-solid fa-circle-check me-1"></i> Completed / Active</span>
                             @elseif($verification->status === 'waiting_for_review')
-                                <span class="badge bg-warning text-dark px-2.5 py-1"><i class="fa-solid fa-clock mr-1"></i> Under Review</span>
+                                <span class="badge bg-warning text-dark px-2.5 py-1"><i class="fa-solid fa-clock me-1"></i> Under Review</span>
                             @else
                                 <span class="badge bg-info text-white px-2.5 py-1">{{ ucfirst($verification->status) }}</span>
                             @endif
@@ -91,12 +91,12 @@
 
                 @if($reportUrl)
                     <div class="mt-4 pt-3 border-top border-white-10 d-flex gap-2 flex-wrap">
-                        <a href="{{ $reportUrl }}" target="_blank" class="btn btn-info font-weight-bold px-3 py-2">
-                            <i class="fa-solid fa-file-invoice mr-1"></i> View / Print Official Report
+                        <a href="{{ $reportUrl }}" target="_blank" rel="noopener" class="btn btn-info fw-bold px-3 py-2">
+                            <i class="fa-solid fa-file-invoice me-1"></i> View / Print Official Report
                         </a>
                         @if($verification->service_type === 'personalization')
-                            <a href="{{ route('services.nin.suite') }}" class="btn btn-primary font-weight-bold px-3 py-2">
-                                <i class="fa-solid fa-id-card mr-1"></i> Retrieve NIN Slip
+                            <a href="{{ route('services.nin.suite') }}" class="btn btn-primary fw-bold px-3 py-2">
+                                <i class="fa-solid fa-id-card me-1"></i> Retrieve NIN Slip
                             </a>
                         @endif
                     </div>
@@ -105,30 +105,30 @@
             @elseif($vtu)
                 <!-- VTU Transaction Details -->
                 <div class="d-flex align-items-center justify-content-between mb-3 border-bottom border-white-10 pb-2">
-                    <div class="h5 font-weight-bold mb-0 text-white"><i class="fa-solid fa-bolt text-warning mr-2"></i> VTU Service Details</div>
+                    <div class="h5 fw-bold mb-0 text-white"><i class="fa-solid fa-bolt text-warning me-2"></i> VTU Service Details</div>
                     <span class="badge bg-secondary text-white">{{ $vtu->service_type }}</span>
                 </div>
 
                 <div class="row">
                     <div class="col-md-6 mb-3">
                         <div class="text-muted small mb-1">Direction</div>
-                        <div class="font-weight-bold text-white">{{ ucfirst($vtu->direction) }}</div>
+                        <div class="fw-bold text-white">{{ ucfirst($vtu->direction) }}</div>
                     </div>
                     <div class="col-md-6 mb-3">
                         <div class="text-muted small mb-1">Transaction Reference</div>
-                        <div class="font-weight-bold text-white">{{ $vtu->transaction_id }}</div>
+                        <div class="fw-bold text-white">{{ $vtu->transaction_id }}</div>
                     </div>
                     <div class="col-md-4 mb-3">
                         <div class="text-muted small mb-1">Amount</div>
-                        <div class="font-weight-bold text-white">₦{{ number_format((float) $vtu->amount, 2) }}</div>
+                        <div class="fw-bold text-white">₦{{ number_format((float) $vtu->amount, 2) }}</div>
                     </div>
                     <div class="col-md-4 mb-3">
                         <div class="text-muted small mb-1">Fee</div>
-                        <div class="font-weight-bold text-white">₦{{ number_format((float) $vtu->fee, 2) }}</div>
+                        <div class="fw-bold text-white">₦{{ number_format((float) $vtu->fee, 2) }}</div>
                     </div>
                     <div class="col-md-4 mb-3">
                         <div class="text-muted small mb-1">Total</div>
-                        <div class="font-weight-bold text-white">₦{{ number_format((float) $vtu->total, 2) }}</div>
+                        <div class="fw-bold text-white">₦{{ number_format((float) $vtu->total, 2) }}</div>
                     </div>
                 </div>
 
@@ -148,14 +148,14 @@
                 @if($vtu->error_message)
                     <div class="mt-3">
                         <div class="text-muted small mb-2">Error Details</div>
-                        <div class="text-danger font-weight-bold">{{ \App\Support\VtuCustomerMessages::publicMessage($vtu->error_message) }}</div>
+                        <div class="text-danger fw-bold">{{ \App\Support\VtuCustomerMessages::publicMessage($vtu->error_message) }}</div>
                     </div>
                 @endif
 
             @else
                 <!-- General Non-VTU / Wallet Activity -->
                 <div class="d-flex align-items-center justify-content-between mb-3 border-bottom border-white-10 pb-2">
-                    <div class="h5 font-weight-bold mb-0 text-white"><i class="fa-solid fa-receipt text-primary mr-2"></i> Activity Record</div>
+                    <div class="h5 fw-bold mb-0 text-white"><i class="fa-solid fa-receipt text-primary me-2"></i> Activity Record</div>
                     <span class="badge bg-secondary text-white">General Service</span>
                 </div>
                 <div class="text-white-50 mb-3">

@@ -27,7 +27,7 @@
                 <div class="p-3 d-flex flex-wrap" style="gap: 12px; background: rgba(0,0,0,0.2);">
                     @foreach($imgs as $img)
                         <button type="button" class="btn p-0 border-0 rounded overflow-hidden shadow-sm hover-scale" onclick="document.getElementById('mainHeroImage').src='{{ $img->url }}'" style="width: 60px; height: 45px; transition: transform 0.2s;">
-                            <img src="{{ $img->url }}" alt="" style="width:100%; height:100%; object-fit:cover;">
+                            <img alt="" src="{{ $img->url }}" alt="" style="width:100%; height:100%; object-fit:cover;">
                         </button>
                     @endforeach
                 </div>
@@ -41,10 +41,10 @@
                 </span>
                 <span class="text-white-50 small">Lot {{ $lot->lot_code }}</span>
             </div>
-            <h1 class="h2 font-weight-bold mb-3">{{ $lot->title }}</h1>
+            <h1 class="h2 fw-bold mb-3">{{ $lot->title }}</h1>
             <div class="d-flex flex-wrap mb-4" style="gap: 10px;">
-                <span class="badge badge-pill badge-outline-glass py-2 px-3 text-white-50"><i class="fa-solid fa-tag mr-1"></i> {{ $lot->category }}</span>
-                <span class="badge badge-pill badge-outline-glass py-2 px-3 text-white-50"><i class="fa-solid fa-location-dot mr-1"></i> {{ $lot->location ?? 'Global' }}</span>
+                <span class="badge rounded-pill badge-outline-glass py-2 px-3 text-white-50"><i class="fa-solid fa-tag me-1"></i> {{ $lot->category }}</span>
+                <span class="badge rounded-pill badge-outline-glass py-2 px-3 text-white-50"><i class="fa-solid fa-location-dot me-1"></i> {{ $lot->location ?? 'Global' }}</span>
             </div>
             <div class="text-white-50" style="line-height: 1.6; font-size: 1.05rem;">
                 {!! nl2br(e($lot->description ?: 'No additional description provided for this item.')) !!}
@@ -53,21 +53,21 @@
 
         <!-- Bid History List -->
         <div class="mt-4 p-4 rounded-xl border-glass bg-glass">
-            <h5 class="font-weight-bold mb-4">Bid History</h5>
+            <h5 class="fw-bold mb-4">Bid History</h5>
             <div id="bidHistoryList">
                 @forelse($bids as $b)
                     <div class="d-flex align-items-center justify-content-between py-3 border-bottom border-white-10">
                         <div class="d-flex align-items-center">
-                            <div class="mr-3 rounded-circle bg-dark d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
+                            <div class="me-3 rounded-circle bg-dark d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
                                 <i class="fa-solid fa-user text-white-50 small"></i>
                             </div>
                             <div>
-                                <div class="font-weight-bold">{{ $b['bidder'] }}</div>
+                                <div class="fw-bold">{{ $b['bidder'] }}</div>
                                 <div class="small text-white-50">{{ $b['created_at']->diffForHumans() }}</div>
                             </div>
                         </div>
-                        <div class="text-right">
-                            <div class="font-weight-bold {{ $b['status'] === 'winning' ? 'text-success' : 'text-white-50' }}">
+                        <div class="text-end">
+                            <div class="fw-bold {{ $b['status'] === 'winning' ? 'text-success' : 'text-white-50' }}">
                                 ₦{{ number_format((float) $b['amount'], 2) }}
                             </div>
                             @if($b['status'] === 'winning')
@@ -88,18 +88,18 @@
             <div class="row mb-4">
                 <div class="col-6">
                     <div class="text-white-50 small mb-1">Current Bid</div>
-                    <div class="h3 font-weight-bold text-primary mb-0" id="currentPriceDisplay">₦{{ number_format((float) $lot->current_price, 2) }}</div>
+                    <div class="h3 fw-bold text-primary mb-0" id="currentPriceDisplay">₦{{ number_format((float) $lot->current_price, 2) }}</div>
                 </div>
-                <div class="col-6 text-right">
+                <div class="col-6 text-end">
                     <div class="text-white-50 small mb-1">Ends In</div>
-                    <div class="h4 font-weight-bold js-countdown mb-0" data-end="{{ $endIso }}">{{ $lot->end_at ? $lot->end_at->diffForHumans() : '—' }}</div>
+                    <div class="h4 fw-bold js-countdown mb-0" data-end="{{ $endIso }}">{{ $lot->end_at ? $lot->end_at->diffForHumans() : ', ' }}</div>
                 </div>
             </div>
 
             <div class="p-3 rounded mb-4" style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.2);">
                 <div class="d-flex justify-content-between small">
                     <span class="text-white-50">Min. Next Bid:</span>
-                    <span class="font-weight-bold text-warning" id="minBidDisplay">₦{{ number_format((float) $lot->current_price + (float) $lot->bid_increment, 2) }}</span>
+                    <span class="fw-bold text-warning" id="minBidDisplay">₦{{ number_format((float) $lot->current_price + (float) $lot->bid_increment, 2) }}</span>
                 </div>
             </div>
 
@@ -128,22 +128,22 @@
             <hr class="border-white-10 my-4">
 
             <div class="mb-3 d-flex align-items-center">
-                <div class="mr-3" style="width: 48px; height: 48px; border-radius: 12px; overflow: hidden; background: rgba(0,0,0,0.2);">
+                <div class="me-3" style="width: 48px; height: 48px; border-radius: 12px; overflow: hidden; background: rgba(0,0,0,0.2);">
                     @if($lot->seller?->avatar_url)
-                        <img src="{{ $lot->seller->avatar_url }}" style="width:100%; height:100%; object-fit:cover;">
+                        <img alt="" src="{{ $lot->seller->avatar_url }}" style="width:100%; height:100%; object-fit:cover;">
                     @else
                         <div class="d-flex align-items-center justify-content-center h-100"><i class="fa-solid fa-store text-white-50"></i></div>
                     @endif
                 </div>
                 <div class="flex-grow-1">
-                    <div class="font-weight-bold">{{ $lot->seller?->name ?? 'System Auction' }}</div>
+                    <div class="fw-bold">{{ $lot->seller?->name ?? 'System Auction' }}</div>
                     <div class="small text-white-50">Verified Seller · {{ $lot->seller?->location ?? 'Lagos' }}</div>
                 </div>
             </div>
 
             <div class="d-flex flex-column" style="gap: 12px;">
-                <div class="d-flex align-items-center text-white-50 small"><i class="fa-solid fa-shield-check mr-2 text-success"></i> Secure Escrow Protected</div>
-                <div class="d-flex align-items-center text-white-50 small"><i class="fa-solid fa-truck-fast mr-2"></i> Shipping available nationwide</div>
+                <div class="d-flex align-items-center text-white-50 small"><i class="fa-solid fa-shield-check me-2 text-success"></i> Secure Escrow Protected</div>
+                <div class="d-flex align-items-center text-white-50 small"><i class="fa-solid fa-truck-fast me-2"></i> Shipping available nationwide</div>
             </div>
         </div>
     </div>
@@ -197,16 +197,16 @@ $(() => {
                 list.html(data.bids.map(b => `
                     <div class="d-flex align-items-center justify-content-between py-3 border-bottom border-white-10">
                         <div class="d-flex align-items-center">
-                            <div class="mr-3 rounded-circle bg-dark d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
+                            <div class="me-3 rounded-circle bg-dark d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
                                 <i class="fa-solid fa-user text-white-50 small"></i>
                             </div>
                             <div>
-                                <div class="font-weight-bold">${b.bidder}</div>
+                                <div class="fw-bold">${b.bidder}</div>
                                 <div class="small text-white-50">Just now</div>
                             </div>
                         </div>
-                        <div class="text-right">
-                            <div class="font-weight-bold ${b.status === 'winning' ? 'text-success' : 'text-white-50'}">
+                        <div class="text-end">
+                            <div class="fw-bold ${b.status === 'winning' ? 'text-success' : 'text-white-50'}">
                                 ₦${Number(b.amount).toLocaleString(undefined, {minimumFractionDigits:2})}
                             </div>
                             ${b.status === 'winning' ? '<span class="badge badge-success small">Winning</span>' : ''}

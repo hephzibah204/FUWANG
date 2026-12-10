@@ -192,23 +192,23 @@ SVG;
 
 <div class="container py-5">
     <div class="mb-4">
-        <a href="{{ url('/explore') }}" class="text-white-50 text-decoration-none"><i class="fa-solid fa-arrow-left mr-2"></i>Back to services</a>
+        <a href="{{ url('/explore') }}" class="text-white-50 text-decoration-none"><i class="fa-solid fa-arrow-left me-2"></i>Back to services</a>
     </div>
 
     <div class="p-4 p-lg-5 rounded-lg mb-4" style="background: {{ $gradient }}; border: 1px solid rgba(255,255,255,0.10);">
         <div class="row align-items-center">
             <div class="col-lg-8">
                 <div class="d-inline-flex align-items-center px-3 py-2 rounded-pill mb-3" style="background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.12);">
-                    <i class="{{ $service['icon'] ?? 'fa-solid fa-layer-group' }} mr-2 text-white"></i>
-                    <span class="text-white-50 small">Public preview — actions unlock after login</span>
+                    <i class="{{ $service['icon'] ?? 'fa-solid fa-layer-group' }} me-2 text-white"></i>
+                    <span class="text-white-50 small">Public preview, actions unlock after login</span>
                 </div>
-                <h1 class="text-white font-weight-bold mb-2">{{ $heroHeadline }}</h1>
+                <h1 class="text-white fw-bold mb-2">{{ $heroHeadline }}</h1>
                 <p class="text-white-50 mb-0" style="max-width: 70ch;">{{ $heroSubheadline }}</p>
 
                 <div class="mt-3 d-flex flex-wrap" style="gap: 10px;">
-                    <span class="px-3 py-2 rounded-pill small" style="background: rgba(0,0,0,0.20); border: 1px solid rgba(255,255,255,0.12); color: rgba(255,255,255,0.80);"><i class="fa-solid fa-bolt mr-2"></i>Fast checkout</span>
-                    <span class="px-3 py-2 rounded-pill small" style="background: rgba(0,0,0,0.20); border: 1px solid rgba(255,255,255,0.12); color: rgba(255,255,255,0.80);"><i class="fa-solid fa-receipt mr-2"></i>Trackable references</span>
-                    <span class="px-3 py-2 rounded-pill small" style="background: rgba(0,0,0,0.20); border: 1px solid rgba(255,255,255,0.12); color: rgba(255,255,255,0.80);"><i class="fa-solid fa-shield-halved mr-2"></i>Security-first</span>
+                    <span class="px-3 py-2 rounded-pill small" style="background: rgba(0,0,0,0.20); border: 1px solid rgba(255,255,255,0.12); color: rgba(255,255,255,0.80);"><i class="fa-solid fa-bolt me-2"></i>Fast checkout</span>
+                    <span class="px-3 py-2 rounded-pill small" style="background: rgba(0,0,0,0.20); border: 1px solid rgba(255,255,255,0.12); color: rgba(255,255,255,0.80);"><i class="fa-solid fa-receipt me-2"></i>Trackable references</span>
+                    <span class="px-3 py-2 rounded-pill small" style="background: rgba(0,0,0,0.20); border: 1px solid rgba(255,255,255,0.12); color: rgba(255,255,255,0.80);"><i class="fa-solid fa-shield-halved me-2"></i>Security-first</span>
                 </div>
 
                 <div class="mt-4 d-flex flex-wrap" style="gap: 12px;">
@@ -221,8 +221,8 @@ SVG;
                     {!! $heroSvg !!}
                 </div>
                 <div class="p-3 rounded-lg" style="background: rgba(0,0,0,0.22); border: 1px solid rgba(255,255,255,0.12);">
-                    <div class="text-white font-weight-bold mb-2">What you get</div>
-                    <ul class="mb-0 pl-3 text-white-50 small">
+                    <div class="text-white fw-bold mb-2">What you get</div>
+                    <ul class="mb-0 ps-3 text-white-50 small">
                         @foreach(($service['highlights'] ?? []) as $h)
                             <li class="mb-1">{{ $h }}</li>
                         @endforeach
@@ -236,7 +236,7 @@ SVG;
         <div class="mb-4">
             <div class="d-flex align-items-end justify-content-between mb-3">
                 <div>
-                    <h2 class="h5 text-white font-weight-bold mb-1">What you can do</h2>
+                    <h2 class="h5 text-white fw-bold mb-1">What you can do</h2>
                     <div class="text-white-50 small" style="max-width: 80ch;">Pick a category. Create an account to unlock actions and keep references for each payment.</div>
                 </div>
             </div>
@@ -251,11 +251,11 @@ SVG;
                             <div class="p-4 rounded-lg h-100" style="border: 1px solid rgba(255,255,255,0.10); background: rgba(255,255,255,0.03);">
                                 <div class="d-flex align-items-center justify-content-between mb-2">
                                     <div class="d-flex align-items-center">
-                                        <div class="mr-3 d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; border-radius: 14px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.10);">
+                                        <div class="me-3 d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; border-radius: 14px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.10);">
                                             <i class="{{ $m['icon'] ?? 'fa-solid fa-layer-group' }} text-white"></i>
                                         </div>
                                         <div>
-                                            <div class="text-white font-weight-bold">{{ $m['title'] ?? 'Module' }}</div>
+                                            <div class="text-white fw-bold">{{ $m['title'] ?? 'Module' }}</div>
                                             <div class="text-white-50 small">{{ $m['subtitle'] ?? '' }}</div>
                                         </div>
                                     </div>
@@ -263,7 +263,7 @@ SVG;
                                         <span class="badge badge-secondary">{{ $mBadge }}</span>
                                     @endif
                                 </div>
-                                <div class="text-white font-weight-bold">Open <i class="fa-solid fa-arrow-right ml-1"></i></div>
+                                <div class="text-white fw-bold">Open <i class="fa-solid fa-arrow-right ms-1"></i></div>
                             </div>
                         </a>
                     </div>
@@ -278,7 +278,7 @@ SVG;
                 @foreach($painPoints as $p)
                     <div class="col-lg-4 mb-3">
                         <div class="p-4 rounded-lg h-100" style="border: 1px solid rgba(255,255,255,0.10); background: rgba(255,255,255,0.03);">
-                            <div class="text-white font-weight-bold mb-2">{{ $p['title'] ?? 'Pain point' }}</div>
+                            <div class="text-white fw-bold mb-2">{{ $p['title'] ?? 'Pain point' }}</div>
                             <div class="text-white-50 small">{{ $p['body'] ?? '' }}</div>
                         </div>
                     </div>
@@ -291,7 +291,7 @@ SVG;
         <div class="mb-4">
             <div class="d-flex align-items-end justify-content-between mb-3">
                 <div>
-                    <h2 class="h5 text-white font-weight-bold mb-1">Why this converts better</h2>
+                    <h2 class="h5 text-white fw-bold mb-1">Why this converts better</h2>
                     <div class="text-white-50 small" style="max-width: 80ch;">Benefit-driven by design: reduce friction, increase confidence, and make the next step obvious.</div>
                 </div>
             </div>
@@ -300,10 +300,10 @@ SVG;
                     <div class="col-md-6 col-lg-3 mb-3">
                         <div class="p-4 rounded-lg h-100" style="border: 1px solid rgba(255,255,255,0.10); background: rgba(255,255,255,0.03);">
                             <div class="d-flex align-items-center mb-2">
-                                <div class="mr-3 d-flex align-items-center justify-content-center" style="width: 42px; height: 42px; border-radius: 14px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.10);">
+                                <div class="me-3 d-flex align-items-center justify-content-center" style="width: 42px; height: 42px; border-radius: 14px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.10);">
                                     <i class="{{ $b['icon'] ?? 'fa-solid fa-circle-check' }} text-white"></i>
                                 </div>
-                                <div class="text-white font-weight-bold">{{ $b['title'] ?? 'Benefit' }}</div>
+                                <div class="text-white fw-bold">{{ $b['title'] ?? 'Benefit' }}</div>
                             </div>
                             <div class="text-white-50 small">{{ $b['body'] ?? '' }}</div>
                         </div>
@@ -317,7 +317,7 @@ SVG;
         <div class="col-lg-8 mb-4">
             <div class="p-4 rounded-lg position-relative" style="border: 1px solid rgba(255,255,255,0.10); background: rgba(255,255,255,0.03);">
                 <div class="d-flex align-items-center justify-content-between mb-3">
-                    <h2 class="h6 text-white font-weight-bold mb-0">Preview the flow</h2>
+                    <h2 class="h6 text-white fw-bold mb-0">Preview the flow</h2>
                     <span class="badge badge-secondary">Read-only</span>
                 </div>
                 <div class="text-white-50 small mb-3" style="max-width: 90ch;">This is a safe preview of the form and response shape. Create an account to run the service for real and keep references in your history.</div>
@@ -344,7 +344,7 @@ SVG;
                 @if(!$isAuthed)
                     <div class="position-absolute w-100 h-100" style="top:0;left:0;background: rgba(0,0,0,0.55); backdrop-filter: blur(2px); border-radius: 16px; display:flex; align-items:center; justify-content:center; padding: 18px;">
                         <div class="text-center" style="max-width: 520px;">
-                            <div class="text-white font-weight-bold mb-2">Sign in to use {{ $service['title'] }}</div>
+                            <div class="text-white fw-bold mb-2">Sign in to use {{ $service['title'] }}</div>
                             <div class="text-white-50 small mb-3">To protect data and prevent unauthorized actions, all interactions are disabled until authentication.</div>
                             <div class="d-flex justify-content-center flex-wrap" style="gap: 10px;">
                                 <a class="btn btn-primary" href="{{ route('register') }}" data-cta="lockout_register">Create account</a>
@@ -358,11 +358,11 @@ SVG;
 
         <div class="col-lg-4 mb-4">
             <div class="p-4 rounded-lg" style="border: 1px solid rgba(255,255,255,0.10); background: rgba(255,255,255,0.03);">
-                <h2 class="h6 text-white font-weight-bold mb-3">Trust & compliance</h2>
+                <h2 class="h6 text-white fw-bold mb-3">Trust & compliance</h2>
                 <div class="d-flex flex-wrap" style="gap: 10px;">
-                    <span class="px-3 py-2 rounded-pill small" style="border: 1px solid rgba(255,255,255,0.10); background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.75);"><i class="fa-solid fa-shield-halved mr-2"></i>Security-first</span>
-                    <span class="px-3 py-2 rounded-pill small" style="border: 1px solid rgba(255,255,255,0.10); background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.75);"><i class="fa-solid fa-key mr-2"></i>Admin-managed credentials</span>
-                    <span class="px-3 py-2 rounded-pill small" style="border: 1px solid rgba(255,255,255,0.10); background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.75);"><i class="fa-solid fa-clipboard-check mr-2"></i>Audit trails</span>
+                    <span class="px-3 py-2 rounded-pill small" style="border: 1px solid rgba(255,255,255,0.10); background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.75);"><i class="fa-solid fa-shield-halved me-2"></i>Security-first</span>
+                    <span class="px-3 py-2 rounded-pill small" style="border: 1px solid rgba(255,255,255,0.10); background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.75);"><i class="fa-solid fa-key me-2"></i>Admin-managed credentials</span>
+                    <span class="px-3 py-2 rounded-pill small" style="border: 1px solid rgba(255,255,255,0.10); background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.75);"><i class="fa-solid fa-clipboard-check me-2"></i>Audit trails</span>
                 </div>
 
                 <div class="mt-4">
@@ -378,7 +378,7 @@ SVG;
             <div class.blade.php"p-4 p-lg-5 rounded-lg" style="border: 1px solid rgba(255,255,255,0.10); background: rgba(255,255,255,0.03);">
                 <div class="row align-items-center">
                     <div class="col-lg-5 mb-4 mb-lg-0">
-                        <h2 class="h5 text-white font-weight-bold mb-2">How it works</h2>
+                        <h2 class="h5 text-white fw-bold mb-2">How it works</h2>
                         <div class="text-white-50 small" style="max-width: 70ch;">A simple path that removes friction: create access, fund once, complete purchases fast.</div>
                     </div>
                     <div class="col-lg-7">
@@ -386,7 +386,7 @@ SVG;
                             @foreach($steps as $i => $s)
                                 <div class="col-md-4 mb-3 mb-md-0">
                                     <div class="p-4 rounded-lg h-100" style="background: rgba(0,0,0,0.18); border: 1px solid rgba(255,255,255,0.10);">
-                                        <div class="text-white font-weight-bold mb-2">{{ (int) $i + 1 }}. {{ $s['title'] ?? 'Step' }}</div>
+                                        <div class="text-white fw-bold mb-2">{{ (int) $i + 1 }}. {{ $s['title'] ?? 'Step' }}</div>
                                         <div class="text-white-50 small">{{ $s['body'] ?? '' }}</div>
                                     </div>
                                 </div>
@@ -400,12 +400,12 @@ SVG;
 
     @if(!empty($faq))
         <div class="mb-4">
-            <h2 class="h5 text-white font-weight-bold mb-3">FAQ</h2>
+            <h2 class="h5 text-white fw-bold mb-3">FAQ</h2>
             <div class="row">
                 @foreach($faq as $f)
                     <div class="col-lg-6 mb-3">
                         <div class="p-4 rounded-lg h-100" style="border: 1px solid rgba(255,255,255,0.10); background: rgba(255,255,255,0.03);">
-                            <div class="text-white font-weight-bold mb-2">{{ $f['q'] ?? '' }}</div>
+                            <div class="text-white fw-bold mb-2">{{ $f['q'] ?? '' }}</div>
                             <div class="text-white-50 small">{{ $f['a'] ?? '' }}</div>
                         </div>
                     </div>
@@ -419,7 +419,7 @@ SVG;
             <div class="p-4 p-lg-5 rounded-lg" style="background: {{ $gradient }}; border: 1px solid rgba(255,255,255,0.10);">
                 <div class="row align-items-center">
                     <div class="col-lg-8">
-                        <h2 class="h4 text-white font-weight-bold mb-2">{{ $closing['headline'] ?? 'Ready to get started?' }}</h2>
+                        <h2 class="h4 text-white fw-bold mb-2">{{ $closing['headline'] ?? 'Ready to get started?' }}</h2>
                         <div class="text-white-50 mb-0" style="max-width: 80ch;">{{ $closing['body'] ?? '' }}</div>
                     </div>
                     <div class="col-lg-4 mt-4 mt-lg-0 d-flex flex-wrap justify-content-lg-end" style="gap: 12px;">

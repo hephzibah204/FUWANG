@@ -49,7 +49,7 @@
                             @endphp
                             <span class="badge badge-pill {{ $badge }}">{{ strtoupper($bid->status) }}</span>
                         </td>
-                        <td class="text-white-50 small">{{ $bid->created_at?->format('M d, H:i') ?? '—' }}</td>
+                        <td class="text-white-50 small">{{ $bid->created_at?->format('M d, H:i') ?? ', ' }}</td>
                         <td class="text-right">
                             @if(!$bid->trashed())
                                 <button type="button" class="btn btn-sm btn-outline-glass" data-toggle="modal" data-target="#editBidModal{{ $bid->id }}"><i class="fa fa-edit"></i></button>

@@ -12,9 +12,9 @@
             </div>
             <div class="sh-text flex-grow-1">
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1">
-                    <h1 class="h4 font-weight-bold mb-0 text-white">IPE Clearance (In-Processing Error)</h1>
-                    <span class="badge py-2 px-3 font-weight-bold text-dark" style="background: #f59e0b; font-size: 0.85rem; border-radius: 999px;">
-                        <i class="fa-solid fa-bolt mr-1"></i> Result: {{ ($ipeMode ?? 'manual') !== 'manual' ? 'Automated in a few minutes' : 'In less than 24 hours' }}
+                    <h1 class="h4 fw-bold mb-0 text-white">IPE Clearance (In-Processing Error)</h1>
+                    <span class="badge py-2 px-3 fw-bold text-dark" style="background: #f59e0b; font-size: 0.85rem; border-radius: 999px;">
+                        <i class="fa-solid fa-bolt me-1"></i> Result: {{ ($ipeMode ?? 'manual') !== 'manual' ? 'Automated, timing depends on the record' : 'Manual review, timing varies' }}
                     </span>
                 </div>
                 <p class="text-white-50 small mb-0">
@@ -43,13 +43,13 @@
         <!-- Tab Navigation -->
         <ul class="nav nav-pills mb-4 gap-2 border-bottom border-white-5 pb-3" id="clearanceTabs" role="tablist">
             <li class="nav-item" role="presentation">
-                <button class="nav-link active px-4 py-2 font-weight-bold rounded-3" id="submit-tab" data-bs-toggle="pill" data-bs-target="#submitPane" type="button" role="tab" onclick="switchTab('submit')">
-                    <i class="fa-solid fa-paper-plane mr-2"></i> Submit New Clearance
+                <button class="nav-link active px-4 py-2 fw-bold rounded-3" id="submit-tab" data-bs-toggle="pill" data-bs-target="#submitPane" type="button" role="tab" onclick="switchTab('submit')">
+                    <i class="fa-solid fa-paper-plane me-2"></i> Submit New Clearance
                 </button>
             </li>
             <li class="nav-item" role="presentation">
-                <button class="nav-link px-4 py-2 font-weight-bold rounded-3" id="track-tab" data-bs-toggle="pill" data-bs-target="#trackPane" type="button" role="tab" onclick="switchTab('track')">
-                    <i class="fa-solid fa-magnifying-glass mr-2"></i> Track Clearance Status
+                <button class="nav-link px-4 py-2 fw-bold rounded-3" id="track-tab" data-bs-toggle="pill" data-bs-target="#trackPane" type="button" role="tab" onclick="switchTab('track')">
+                    <i class="fa-solid fa-magnifying-glass me-2"></i> Track Clearance Status
                 </button>
             </li>
         </ul>
@@ -57,10 +57,10 @@
         <!-- Submit Tab Pane -->
         <div id="submitPane">
             <div class="d-flex align-items-center justify-content-between mb-3">
-                <h2 class="h5 font-weight-bold m-0 text-white">
-                    <i class="fa-solid fa-id-badge mr-2 text-warning"></i> Select IPE Category &amp; Tracking ID
+                <h2 class="h5 fw-bold m-0 text-white">
+                    <i class="fa-solid fa-id-badge me-2 text-warning"></i> Select IPE Category &amp; Tracking ID
                 </h2>
-                <span class="badge badge-warning py-2 px-3 text-dark font-weight-bold" id="priceBadge" style="font-size: 0.95rem;">
+                <span class="badge badge-warning py-2 px-3 text-dark fw-bold" id="priceBadge" style="font-size: 0.95rem;">
                     Fee: ₦{{ number_format($price ?? 700, 2) }}
                 </span>
             </div>
@@ -103,7 +103,7 @@
                         <label for="network_band" class="font-weight-600 mb-2 small text-muted d-flex justify-content-between align-items-center">
                             <span>Select Network Band</span>
                             <span class="badge rounded-pill px-2 py-0.5 text-info" style="font-size: 0.72rem; background: rgba(14, 165, 233, 0.15); border: 1px solid rgba(14, 165, 233, 0.3);">
-                                <i class="fa-solid fa-shield-halved mr-1"></i> Smart Failover Protected
+                                <i class="fa-solid fa-shield-halved me-1"></i> Smart Failover Protected
                             </span>
                         </label>
                         <div class="input-wrap">
@@ -123,7 +123,7 @@
                             </select>
                         </div>
                         <small class="text-muted mt-1.5 d-block" id="bandHint">
-                            <i class="fa-solid fa-circle-info mr-1 text-warning"></i> Requests automatically fail over to an alternate band if any network gateway times out.
+                            <i class="fa-solid fa-circle-info me-1 text-warning"></i> Requests automatically fail over to an alternate band if any network gateway times out.
                         </small>
                     </div>
 
@@ -135,14 +135,14 @@
 
                     <!-- Action Buttons -->
                     <div class="col-12 d-flex flex-wrap align-items-center gap-2 mt-2">
-                        <a href="{{ route('services.nin.suite') }}" class="btn btn-warning text-white px-4 font-weight-bold mr-2" style="background-color: #f97316; border-color: #f97316; border-radius: 8px;">
-                            <i class="fa-solid fa-arrow-left mr-1"></i> Go Back
+                        <a href="{{ route('services.nin.suite') }}" class="btn btn-warning text-white px-4 fw-bold me-2" style="background-color: #f97316; border-color: #f97316; border-radius: 8px;">
+                            <i class="fa-solid fa-arrow-left me-1"></i> Go Back
                         </a>
-                        <button type="submit" class="btn btn-primary px-4 font-weight-bold" id="submitBtn" style="background-color: #2563eb; border-color: #2563eb; border-radius: 8px;">
-                            <i class="fa-solid fa-paper-plane mr-1"></i> <span id="btnText">Submit Tracking</span>
+                        <button type="submit" class="btn btn-primary px-4 fw-bold" id="submitBtn" style="background-color: #2563eb; border-color: #2563eb; border-radius: 8px;">
+                            <i class="fa-solid fa-paper-plane me-1"></i> <span id="btnText">Submit Tracking</span>
                         </button>
-                        <button type="button" class="btn btn-outline-info ml-auto" onclick="quickCheckFromInput()">
-                            <i class="fa-solid fa-magnifying-glass mr-1"></i> Track Inputted ID
+                        <button type="button" class="btn btn-outline-info ms-auto" onclick="quickCheckFromInput()">
+                            <i class="fa-solid fa-magnifying-glass me-1"></i> Track Inputted ID
                         </button>
                     </div>
                 </div>
@@ -152,8 +152,8 @@
         <!-- Track Status Tab Pane -->
         <div id="trackPane" style="display: none;">
             <div class="mb-3">
-                <h2 class="h5 font-weight-bold m-0 text-white">
-                    <i class="fa-solid fa-magnifying-glass mr-2 text-info"></i> Instant IPE Clearance Status Tracker
+                <h2 class="h5 fw-bold m-0 text-white">
+                    <i class="fa-solid fa-magnifying-glass me-2 text-info"></i> Instant IPE Clearance Status Tracker
                 </h2>
                 <p class="text-muted small mb-0 mt-1">
                     Enter your NIMC Tracking ID or System Reference ID below to fetch the latest clearance progress and your newly assigned Tracking ID.
@@ -169,8 +169,8 @@
                     </div>
                 </div>
                 <div class="col-md-3 mb-2">
-                    <button type="button" class="btn btn-info w-100 font-weight-bold" style="height: 52px; border-radius: 10px;" onclick="trackStatusFromSearch()">
-                        <i class="fa-solid fa-search mr-1"></i> Check Status
+                    <button type="button" class="btn btn-info w-100 fw-bold" style="height: 52px; border-radius: 10px;" onclick="trackStatusFromSearch()">
+                        <i class="fa-solid fa-search me-1"></i> Check Status
                     </button>
                 </div>
             </div>
@@ -180,8 +180,8 @@
     <!-- Live Status Preview Card (Shown after submit or lookup) -->
     <div id="statusResultCard" class="panel-card p-4 mb-4" style="display: none; border-left: 4px solid #f59e0b;">
         <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 pb-2 border-bottom border-white-5 gap-2">
-            <h3 class="h6 font-weight-bold text-white m-0">
-                <i class="fa-solid fa-clipboard-check text-warning mr-2"></i> Current Application Status &amp; Result
+            <h3 class="h6 fw-bold text-white m-0">
+                <i class="fa-solid fa-clipboard-check text-warning me-2"></i> Current Application Status &amp; Result
             </h3>
             <div class="d-flex align-items-center gap-2">
                 <span id="cardStatusBadge" class="badge py-2 px-3"></span>
@@ -206,7 +206,7 @@
             </div>
             <div class="col-md-2 mb-2">
                 <small class="text-muted d-block">System Reference</small>
-                <code id="cardRefId" class="text-primary font-weight-bold"></code>
+                <code id="cardRefId" class="text-primary fw-bold"></code>
             </div>
             <div class="col-md-2 mb-2">
                 <small class="text-muted d-block">Submitted Date</small>
@@ -217,21 +217,21 @@
             <div class="col-12 mt-2" id="newTrackingCardWrap" style="display: none;">
                 <div class="p-3.5 rounded-3 d-flex flex-wrap align-items-center justify-content-between gap-3" style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(5, 150, 105, 0.1)); border: 1px solid rgba(16, 185, 129, 0.4);">
                     <div>
-                        <span class="badge bg-success text-white text-uppercase font-weight-bold px-2 py-1 mb-1" id="cardSuccessBadge">
-                            <i class="fa-solid fa-circle-check mr-1"></i> Clearance Completed
+                        <span class="badge bg-success text-white text-uppercase fw-bold px-2 py-1 mb-1" id="cardSuccessBadge">
+                            <i class="fa-solid fa-circle-check me-1"></i> Clearance Completed
                         </span>
-                        <small class="text-success-emphasis d-block font-weight-bold" id="cardNewTrackingLabel">Your Newly Assigned Tracking ID:</small>
-                        <span id="cardNewTrackingId" class="font-monospace fs-3 text-white font-weight-bold tracking-wider"></span>
+                        <small class="text-success-emphasis d-block fw-bold" id="cardNewTrackingLabel">Your Newly Assigned Tracking ID:</small>
+                        <span id="cardNewTrackingId" class="font-monospace fs-3 text-white fw-bold tracking-wider"></span>
                     </div>
                     <div class="d-flex align-items-center gap-2 flex-wrap">
-                        <button type="button" class="btn btn-success font-weight-bold px-3 py-2" onclick="copyText($('#cardNewTrackingId').text(), 'Tracking ID copied!')">
-                            <i class="fa-solid fa-copy mr-1"></i> <span id="cardCopyBtnText">Copy Tracking ID</span>
+                        <button type="button" class="btn btn-success fw-bold px-3 py-2" onclick="copyText($('#cardNewTrackingId').text(), 'Tracking ID copied!')">
+                            <i class="fa-solid fa-copy me-1"></i> <span id="cardCopyBtnText">Copy Tracking ID</span>
                         </button>
-                        <a id="cardPersonalizeBtn" href="{{ route('services.personalization') }}" class="btn font-weight-bold px-3 py-2 text-white" style="background-color: #8b5cf6;">
-                            <i class="fa-solid fa-user-gear mr-1"></i> Proceed to Personalization
+                        <a id="cardPersonalizeBtn" href="{{ route('services.personalization') }}" class="btn fw-bold px-3 py-2 text-white" style="background-color: #8b5cf6;">
+                            <i class="fa-solid fa-user-gear me-1"></i> Proceed to Personalization
                         </a>
-                        <a href="{{ route('services.nin.suite') }}" class="btn btn-outline-light px-3 py-2 font-weight-bold">
-                            <i class="fa-solid fa-arrow-right mr-1"></i> Retrieve Slip
+                        <a href="{{ route('services.nin.suite') }}" class="btn btn-outline-light px-3 py-2 fw-bold">
+                            <i class="fa-solid fa-arrow-right me-1"></i> Retrieve Slip
                         </a>
                     </div>
                 </div>
@@ -240,15 +240,15 @@
             <!-- Remarks Output Box -->
             <div class="col-12 mt-2">
                 <div class="p-3 rounded-3" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08);">
-                    <small class="text-warning d-block mb-1 font-weight-600"><i class="fa-solid fa-circle-info mr-1"></i> Note:</small>
+                    <small class="text-warning d-block mb-1 font-weight-600"><i class="fa-solid fa-circle-info me-1"></i> Note:</small>
                     <p id="cardAdminNote" class="mb-0 text-white font-weight-500"></p>
                 </div>
             </div>
 
             <!-- Action Buttons for Result Card -->
             <div class="col-12 mt-2 d-flex align-items-center justify-content-end gap-2">
-                <a id="cardReportBtn" href="#" target="_blank" class="btn btn-info font-weight-bold px-3 py-2" style="display: none;">
-                    <i class="fa-solid fa-file-invoice mr-1"></i> Print / View Official Report
+                <a id="cardReportBtn" href="#" target="_blank" rel="noopener" class="btn btn-info fw-bold px-3 py-2" style="display: none;">
+                    <i class="fa-solid fa-file-invoice me-1"></i> Print / View Official Report
                 </a>
             </div>
         </div>
@@ -257,13 +257,13 @@
     <!-- IPE Results Section (Table & Filters) -->
     <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-5" style="background: var(--clr-bg-card); border: 1px solid rgba(255,255,255,0.08);">
         <!-- Blue Header Banner -->
-        <div class="py-3 px-4 text-white font-weight-bold d-flex flex-wrap align-items-center justify-content-between gap-2" style="background-color: #2563eb;">
+        <div class="py-3 px-4 text-white fw-bold d-flex flex-wrap align-items-center justify-content-between gap-2" style="background-color: #2563eb;">
             <div class="d-flex align-items-center gap-2">
                 <i class="fa-solid fa-list-check fs-5"></i>
-                <span style="font-size: 1.05rem;" class="font-weight-bold">IPE Results &amp; Tracking History</span>
+                <span style="font-size: 1.05rem;" class="fw-bold">IPE Results &amp; Tracking History</span>
             </div>
             <div class="d-flex align-items-center gap-2">
-                <span class="badge badge-light text-primary font-weight-bold px-3 py-1.5" id="totalRecordsBadge">{{ $history->count() }} Submissions</span>
+                <span class="badge badge-light text-primary fw-bold px-3 py-1.5" id="totalRecordsBadge">{{ $history->count() }} Submissions</span>
                 <button type="button" class="btn btn-sm btn-outline-light" onclick="window.location.reload()" title="Reload list">
                     <i class="fa-solid fa-rotate-right"></i>
                 </button>
@@ -301,7 +301,7 @@
                             <th>Status</th>
                             <th>Note</th>
                             <th>Submitted At</th>
-                            <th class="text-right">Actions</th>
+                            <th class="text-end">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -317,7 +317,7 @@
                                 <td><code>{{ $res->reference_id }}</code></td>
                                 <td>
                                     <div class="d-flex align-items-center gap-1">
-                                        <span class="text-warning font-monospace font-weight-bold tracking-cell">{{ $res->identifier }}</span>
+                                        <span class="text-warning font-monospace fw-bold tracking-cell">{{ $res->identifier }}</span>
                                         <button class="btn btn-xs btn-link text-white-50 p-0" onclick="copyText('{{ $res->identifier }}')" title="Copy ID">
                                             <i class="fa-solid fa-copy"></i>
                                         </button>
@@ -326,7 +326,7 @@
                                 <td class="new-tracking-cell">
                                     @if(!empty($newTid))
                                         <div class="d-flex align-items-center gap-1">
-                                            <span class="badge bg-success font-monospace px-2.5 py-1 text-white font-weight-bold">
+                                            <span class="badge bg-success font-monospace px-2.5 py-1 text-white fw-bold">
                                                 <i class="fa-solid fa-key me-1"></i> {{ $newTid }}
                                             </span>
                                             <button class="btn btn-xs btn-link text-success p-0" onclick="copyText('{{ $newTid }}', 'New Tracking ID copied!')" title="Copy New ID">
@@ -342,7 +342,7 @@
                                             <span class="text-danger small">N/A</span>
                                         @else
                                             <span class="badge badge-warning text-dark px-2 py-0.5 small">
-                                                <i class="fa-solid fa-clock-rotate-left mr-1"></i> In Process
+                                                <i class="fa-solid fa-clock-rotate-left me-1"></i> In Process
                                             </span>
                                         @endif
                                     @endif
@@ -367,17 +367,17 @@
                                     </small>
                                 </td>
                                 <td><small class="text-muted">{{ $res->created_at->format('M d, Y H:i') }}</small></td>
-                                <td class="text-right">
+                                <td class="text-end">
                                     <div class="btn-group btn-group-sm">
                                         <button class="btn btn-outline-primary" onclick='displayCardDetails(@json(['id' => $res->id, 'reference_id' => $res->reference_id, 'identifier' => $res->identifier, 'status' => $rowStatus, 'category' => $rowCategory, 'new_tracking_id' => $newTid, 'note' => $rowNote, 'created_at' => $res->created_at->format('M d, Y H:i')]))' title="View details">
-                                            <i class="fa-solid fa-eye mr-1"></i> View
+                                            <i class="fa-solid fa-eye me-1"></i> View
                                         </button>
                                         <a href="{{ route('services.clearance.report', $res->id) }}" class="btn btn-outline-info" target="_blank" title="View official printable report">
-                                            <i class="fa-solid fa-file-invoice mr-1"></i> Report
+                                            <i class="fa-solid fa-file-invoice me-1"></i> Report
                                         </a>
                                         @if($rowStatus !== 'successful' && $rowStatus !== 'failed')
                                             <button class="btn btn-outline-warning" onclick="checkRowStatus('{{ $res->identifier }}', {{ $res->id }})" title="Check live status">
-                                                <i class="fa-solid fa-arrows-rotate mr-1"></i> Live Check
+                                                <i class="fa-solid fa-arrows-rotate me-1"></i> Live Check
                                             </button>
                                         @endif
                                     </div>
@@ -403,7 +403,7 @@
     <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content" style="background: #0f172a; border: 1px solid rgba(255,255,255,0.15); border-radius: 16px; color: #fff;">
             <div class="modal-header border-bottom border-white-10 py-3 px-4">
-                <h5 class="modal-title font-weight-bold d-flex align-items-center gap-2" id="ipeDetailsModalLabel">
+                <h5 class="modal-title fw-bold d-flex align-items-center gap-2" id="ipeDetailsModalLabel">
                     <i class="fa-solid fa-clipboard-check text-warning"></i> IPE Clearance Result Details
                 </h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -412,21 +412,21 @@
                 <!-- Status Banner -->
                 <div id="modalStatusBanner" class="p-3 rounded-3 mb-3 d-flex align-items-center justify-content-between">
                     <div>
-                        <small class="text-uppercase font-weight-bold d-block text-white-50" id="modalStatusCaption">Clearance Status</small>
-                        <h4 class="font-weight-bold mb-0 text-white" id="modalStatusTitle">Processing</h4>
+                        <small class="text-uppercase fw-bold d-block text-white-50" id="modalStatusCaption">Clearance Status</small>
+                        <h4 class="fw-bold mb-0 text-white" id="modalStatusTitle">Processing</h4>
                     </div>
                     <span id="modalStatusBadge" class="badge py-2 px-3 fs-6"></span>
                 </div>
 
                 <!-- Spotlight New Tracking ID (if available) -->
                 <div id="modalNewTrackingWrap" class="p-3.5 rounded-3 mb-3" style="display: none; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4);">
-                    <small class="text-success-emphasis text-uppercase font-weight-bold d-block mb-1" id="modalNewTrackingLabel">
-                        <i class="fa-solid fa-key mr-1"></i> Your New Tracking ID:
+                    <small class="text-success-emphasis text-uppercase fw-bold d-block mb-1" id="modalNewTrackingLabel">
+                        <i class="fa-solid fa-key me-1"></i> Your New Tracking ID:
                     </small>
                     <div class="d-flex align-items-center justify-content-between gap-2">
-                        <span id="modalNewTrackingId" class="font-monospace fs-3 text-white font-weight-bold tracking-wider"></span>
-                        <button type="button" class="btn btn-success btn-sm font-weight-bold" onclick="copyText($('#modalNewTrackingId').text(), 'Tracking ID copied!')">
-                            <i class="fa-solid fa-copy mr-1"></i> <span id="modalCopyBtnText">Copy</span>
+                        <span id="modalNewTrackingId" class="font-monospace fs-3 text-white fw-bold tracking-wider"></span>
+                        <button type="button" class="btn btn-success btn-sm fw-bold" onclick="copyText($('#modalNewTrackingId').text(), 'Tracking ID copied!')">
+                            <i class="fa-solid fa-copy me-1"></i> <span id="modalCopyBtnText">Copy</span>
                         </button>
                     </div>
                     <small class="text-white-50 mt-1 d-block" id="modalNewTrackingHelp">
@@ -440,9 +440,9 @@
                         <tbody>
                             <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
                                 <td class="text-muted py-2 px-3" style="width: 35%;">Submitted Tracking ID</td>
-                                <td class="py-2 px-3 font-weight-bold">
+                                <td class="py-2 px-3 fw-bold">
                                     <span id="modalTrackingId" class="text-warning font-monospace"></span>
-                                    <button class="btn btn-xs btn-link text-white-50 p-0 ml-1" onclick="copyText($('#modalTrackingId').text())" title="Copy">
+                                    <button class="btn btn-xs btn-link text-white-50 p-0 ms-1" onclick="copyText($('#modalTrackingId').text())" title="Copy">
                                         <i class="fa-solid fa-copy"></i>
                                     </button>
                                 </td>
@@ -453,7 +453,7 @@
                             </tr>
                             <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
                                 <td class="text-muted py-2 px-3">System Reference</td>
-                                <td class="py-2 px-3"><code id="modalRefId" class="text-primary font-weight-bold"></code></td>
+                                <td class="py-2 px-3"><code id="modalRefId" class="text-primary fw-bold"></code></td>
                             </tr>
                             <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
                                 <td class="text-muted py-2 px-3">Submitted Timestamp</td>
@@ -470,10 +470,10 @@
             <div class="modal-footer border-top border-white-10 py-3 px-4 d-flex justify-content-between align-items-center">
                 <div class="d-flex align-items-center gap-2">
                     <button type="button" class="btn btn-outline-warning btn-sm" id="modalLiveCheckBtn" onclick="modalLiveCheck()">
-                        <i class="fa-solid fa-arrows-rotate mr-1"></i> Refresh Live Status
+                        <i class="fa-solid fa-arrows-rotate me-1"></i> Refresh Live Status
                     </button>
-                    <a href="#" id="modalReportBtn" target="_blank" class="btn btn-info btn-sm font-weight-bold" style="display: none;">
-                        <i class="fa-solid fa-file-invoice mr-1"></i> Print / View Report
+                    <a href="#" id="modalReportBtn" target="_blank" rel="noopener" class="btn btn-info btn-sm fw-bold" style="display: none;">
+                        <i class="fa-solid fa-file-invoice me-1"></i> Print / View Report
                     </a>
                 </div>
                 <button type="button" class="btn btn-secondary btn-sm px-4" data-bs-dismiss="modal">Close</button>
@@ -677,7 +677,7 @@
         } else if (status === 'failed') {
             cardBadge.removeClass('badge-warning badge-success text-dark').addClass('badge-danger text-white').html('<i class="fa-solid fa-xmark me-1"></i> Failed / Refunded');
         } else {
-            cardBadge.removeClass('badge-success badge-danger text-white').addClass('badge-warning text-dark').html('<i class="fa-solid fa-clock me-1"></i> Under Review (&lt; 24h)');
+            cardBadge.removeClass('badge-success badge-danger text-white').addClass('badge-warning text-dark').html('<i class="fa-solid fa-clock me-1"></i> Under Review');
         }
 
         $('#statusResultCard').fadeIn();
@@ -729,8 +729,12 @@
         }
 
         let modalEl = document.getElementById('ipeDetailsModal');
-        let modalInstance = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
-        modalInstance.show();
+        if (window.bootstrap && bootstrap.Modal) {
+            let modalInstance = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
+            modalInstance.show();
+        } else if (window.jQuery) {
+            $('#ipeDetailsModal').modal('show');
+        }
     }
 
     function quickCheckFromInput() {
@@ -819,7 +823,7 @@
                             if (newTid) {
                                 targetRow.find('.new-tracking-cell').html(`
                                     <div class="d-flex align-items-center gap-1">
-                                        <span class="badge bg-success font-monospace px-2.5 py-1 text-white font-weight-bold">
+                                        <span class="badge bg-success font-monospace px-2.5 py-1 text-white fw-bold">
                                             <i class="fa-solid fa-key me-1"></i> ${newTid}
                                         </span>
                                         <button class="btn btn-xs btn-link text-success p-0" onclick="copyText('${newTid}', 'New Tracking ID copied!')">
@@ -953,7 +957,7 @@
                 color: '#fff'
             }).then((result) => {
                 if (result.isConfirmed) {
-                    btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin mr-2"></i> Submitting...');
+                    btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-2"></i> Submitting...');
 
                     $.ajax({
                         url: $(this).attr('action'),
@@ -971,7 +975,7 @@
                                     showCancelButton: true,
                                     confirmButtonColor: '#059669',
                                     cancelButtonColor: '#2563eb',
-                                    confirmButtonText: '<i class="fa-solid fa-file-invoice mr-1"></i> View Official Report',
+                                    confirmButtonText: '<i class="fa-solid fa-file-invoice me-1"></i> View Official Report',
                                     cancelButtonText: 'View Status on Portal',
                                     background: '#0f172a',
                                     color: '#fff'

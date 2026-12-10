@@ -25,7 +25,7 @@
         <p class="mb-2">For enhanced security, we recommend installing the application via the Command Line Interface (CLI) using:</p>
         <div class="bg-gray-900 text-green-400 p-3 rounded mb-3 font-mono">php artisan app:setup</div>
         <p class="mb-2">This is the most secure method for production environments as it avoids exposing installation routes to the public internet.</p>
-        <ul class="list-disc list-inside space-y-1 ml-4 mt-2 text-blue-700">
+        <ul class="list-disc list-inside space-y-1 ms-4 mt-2 text-blue-700">
             <li><strong>Database name:</strong> e.g., <code>username_dbname</code></li>
             <li><strong>Database username:</strong> e.g., <code>username_dbuser</code></li>
             <li><strong>Database password:</strong> The password you set when creating the database user</li>
@@ -64,7 +64,7 @@
                 <!-- Step 1: Database Connection -->
                 <div class="form-step active-step transition-opacity duration-300">
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-start">
-                        <label for="db_connection" class="text-sm font-medium text-gray-700 sm:text-right mt-2">Database Connection</label>
+                        <label for="db_connection" class="text-sm font-medium text-gray-700 sm:text-end mt-2">Database Connection</label>
                         <div class="sm:col-span-2 group relative">
                             <select id="db_connection" name="db_connection" class="wp-input w-full bg-white">
                                 <option value="mysql">MySQL (Recommended)</option>
@@ -84,7 +84,7 @@
                 <!-- Step 2: Database Host -->
                 <div class="form-step hidden opacity-0 transition-opacity duration-300">
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-start">
-                        <label for="db_host" class="text-sm font-medium text-gray-700 sm:text-right mt-2">Database Host</label>
+                        <label for="db_host" class="text-sm font-medium text-gray-700 sm:text-end mt-2">Database Host</label>
                         <div class="sm:col-span-2 group relative">
                             <input type="text" name="db_host" id="db_host" value="{{ old('db_host', '127.0.0.1') }}" class="wp-input w-full">
                             <p class="text-xs text-gray-500 mt-1">You should be able to get this info from your web host, if <code>127.0.0.1</code> or <code>localhost</code> doesn't work.</p>
@@ -99,7 +99,7 @@
                 <!-- Step 3: Database Port -->
                 <div class="form-step hidden opacity-0 transition-opacity duration-300">
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-start">
-                        <label for="db_port" class="text-sm font-medium text-gray-700 sm:text-right mt-2">Database Port</label>
+                        <label for="db_port" class="text-sm font-medium text-gray-700 sm:text-end mt-2">Database Port</label>
                         <div class="sm:col-span-2 group relative">
                             <input type="text" name="db_port" id="db_port" value="{{ old('db_port', '3306') }}" class="wp-input w-full">
                             <p class="text-xs text-gray-500 mt-1">The port your database is running on. Default for MySQL is <code>3306</code>.</p>
@@ -114,7 +114,7 @@
                 <!-- Step 4: Database Name -->
                 <div class="form-step hidden opacity-0 transition-opacity duration-300">
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-start">
-                        <label for="db_database" class="text-sm font-medium text-gray-700 sm:text-right mt-2">Database Name</label>
+                        <label for="db_database" class="text-sm font-medium text-gray-700 sm:text-end mt-2">Database Name</label>
                         <div class="sm:col-span-2 group relative">
                             <input type="text" name="db_database" id="db_database" value="{{ old('db_database', 'laravel') }}" class="wp-input w-full">
                             <p class="text-xs text-gray-500 mt-1">The name of the database you want to use with Fuwa. If using SQLite, this is the file path (e.g., <code>database/database.sqlite</code>).</p>
@@ -129,7 +129,7 @@
                 <!-- Step 5: Database Username -->
                 <div class="form-step hidden opacity-0 transition-opacity duration-300">
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-start">
-                        <label for="db_username" class="text-sm font-medium text-gray-700 sm:text-right mt-2">Username</label>
+                        <label for="db_username" class="text-sm font-medium text-gray-700 sm:text-end mt-2">Username</label>
                         <div class="sm:col-span-2 group relative">
                             <input type="text" name="db_username" id="db_username" value="{{ old('db_username', 'root') }}" class="wp-input w-full">
                             <p class="text-xs text-gray-500 mt-1">Your database username. Often provided by your web host.</p>
@@ -144,7 +144,7 @@
                 <!-- Step 6: Database Password -->
                 <div class="form-step hidden opacity-0 transition-opacity duration-300">
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-start">
-                        <label for="db_password" class="text-sm font-medium text-gray-700 sm:text-right mt-2">Password</label>
+                        <label for="db_password" class="text-sm font-medium text-gray-700 sm:text-end mt-2">Password</label>
                         <div class="sm:col-span-2 group relative">
                             <input type="password" name="db_password" id="db_password" class="wp-input w-full">
                             <p class="text-xs text-gray-500 mt-1">Your database password. Leave blank if your local setup doesn't require one (not recommended for production).</p>
@@ -374,7 +374,7 @@
                 submitBtn.disabled = true;
                 btn.innerHTML = 'Testing...';
                 resultDiv.className = 'mt-4 p-3 rounded text-sm font-medium bg-gray-100 text-gray-700';
-                resultDiv.innerHTML = '<svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-gray-700 inline-block" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Connecting to database...';
+                resultDiv.innerHTML = '<svg class="animate-spin -ms-1 me-2 h-4 w-4 text-gray-700 inline-block" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Connecting to database...';
                 resultDiv.classList.remove('hidden');
 
                 const formData = new FormData(form);
@@ -423,10 +423,10 @@
                 testBtn.disabled = true;
                 
                 resultDiv.className = 'mt-4 p-3 rounded text-sm font-medium bg-blue-50 border border-blue-200 text-blue-700';
-                resultDiv.innerHTML = '<svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-blue-700 inline-block" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Installing database and importing schema. This may take a few moments...';
+                resultDiv.innerHTML = '<svg class="animate-spin -ms-1 me-2 h-4 w-4 text-blue-700 inline-block" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Installing database and importing schema. This may take a few moments...';
                 resultDiv.classList.remove('hidden');
 
-                submitBtn.innerHTML = '<svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white inline-block" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Installing...';
+                submitBtn.innerHTML = '<svg class="animate-spin -ms-1 me-2 h-4 w-4 text-white inline-block" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Installing...';
             });
         </script>
     @else

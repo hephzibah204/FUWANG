@@ -9,7 +9,7 @@
 <div class="dashboard-wrapper fade-in">
     <div class="row align-items-center mb-4">
         <div class="col-md-8">
-            <h1 class="h3 font-weight-bold mb-1 text-white">Service Price List</h1>
+            <h1 class="h3 fw-bold mb-1 text-white">Service Price List</h1>
             <p class="text-muted">Dynamic pricing for all our identity and utility services.</p>
         </div>
     </div>
@@ -57,7 +57,7 @@
                                     <th>Service Name</th>
                                     <th>Network Band</th>
                                     <th>Verification Type</th>
-                                    <th class="text-right pr-4">Cost (₦)</th>
+                                    <th class="text-end pe-4">Cost (₦)</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -73,20 +73,20 @@
                                             @if($providerTypes->count() > 0)
                                                 @foreach($providerTypes as $t)
                                                     <tr>
-                                                        <td class="align-middle font-weight-bold text-white">{{ $serviceNames[$type] ?? strtoupper(str_replace('_', ' ', $type)) }}</td>
+                                                        <td class="align-middle fw-bold text-white">{{ $serviceNames[$type] ?? strtoupper(str_replace('_', ' ', $type)) }}</td>
                                                         <td class="align-middle text-muted small"><span class="badge" style="background: rgba(59, 130, 246, 0.15); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.25); border-radius: 9999px; padding: 2px 8px; font-weight: 600;">{{ $bandLabel }}</span></td>
                                                         <td class="align-middle text-muted small">{{ $t->label }}</td>
-                                                        <td class="align-middle text-right pr-4 font-weight-bold text-primary">
+                                                        <td class="align-middle text-end pe-4 fw-bold text-primary">
                                                             ₦{{ number_format((float) $t->price, 2) }}
                                                         </td>
                                                     </tr>
                                                 @endforeach
                                             @else
                                                 <tr>
-                                                    <td class="align-middle font-weight-bold text-white">{{ $serviceNames[$type] ?? strtoupper(str_replace('_', ' ', $type)) }}</td>
+                                                    <td class="align-middle fw-bold text-white">{{ $serviceNames[$type] ?? strtoupper(str_replace('_', ' ', $type)) }}</td>
                                                     <td class="align-middle text-muted small"><span class="badge" style="background: rgba(59, 130, 246, 0.15); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.25); border-radius: 9999px; padding: 2px 8px; font-weight: 600;">{{ $bandLabel }}</span></td>
                                                     <td class="align-middle text-muted small">Standard</td>
-                                                    <td class="align-middle text-right pr-4 font-weight-bold text-primary">
+                                                    <td class="align-middle text-end pe-4 fw-bold text-primary">
                                                         ₦{{ number_format((float) $provider->price, 2) }}
                                                     </td>
                                                 </tr>
@@ -112,16 +112,16 @@
                         <tbody>
                             @if(!$customPrices->has('nin') && isset($legacyPrices->nin_by_nin_price))
                                 <tr>
-                                    <td class="align-middle font-weight-bold text-white">NIN Verification (Legacy)</td>
+                                    <td class="align-middle fw-bold text-white">NIN Verification (Legacy)</td>
                                     <td class="align-middle text-muted small"><span class="badge" style="background: rgba(59, 130, 246, 0.15); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.25); border-radius: 9999px; padding: 2px 8px; font-weight: 600;">Band 1</span></td>
-                                    <td class="align-middle text-right pr-4 font-weight-bold">₦{{ number_format($legacyPrices->nin_by_nin_price, 2) }}</td>
+                                    <td class="align-middle text-end pe-4 fw-bold">₦{{ number_format($legacyPrices->nin_by_nin_price, 2) }}</td>
                                 </tr>
                             @endif
                             @if(!$customPrices->has('bvn') && isset($legacyPrices->bvn_by_bvn))
                                 <tr>
-                                    <td class="align-middle font-weight-bold text-white">BVN Verification (Legacy)</td>
+                                    <td class="align-middle fw-bold text-white">BVN Verification (Legacy)</td>
                                     <td class="align-middle text-muted small"><span class="badge" style="background: rgba(59, 130, 246, 0.15); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.25); border-radius: 9999px; padding: 2px 8px; font-weight: 600;">Band 1</span></td>
-                                    <td class="align-middle text-right pr-4 font-weight-bold">₦{{ number_format($legacyPrices->bvn_by_bvn, 2) }}</td>
+                                    <td class="align-middle text-end pe-4 fw-bold">₦{{ number_format($legacyPrices->bvn_by_bvn, 2) }}</td>
                                 </tr>
                             @endif
                         </tbody>

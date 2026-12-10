@@ -35,19 +35,19 @@
                         <div class="panel-card p-4 mb-4" id="searchPanel">
                             @if(session('status'))
                                 <div class="alert alert-success mb-4">
-                                    <i class="fa-solid fa-circle-check mr-2"></i>{{ session('status') }}
+                                    <i class="fa-solid fa-circle-check me-2"></i>{{ session('status') }}
                                 </div>
                             @endif
                             @if($errors->any())
                                 <div class="alert alert-danger mb-4">
-                                    <i class="fa-solid fa-circle-xmark mr-2"></i>{{ $errors->first() }}
+                                    <i class="fa-solid fa-circle-xmark me-2"></i>{{ $errors->first() }}
                                 </div>
                             @endif
 
                             <!-- Mobile Mode Selector Dropdown (visible only on small screens < 768px) -->
                             <div class="mobile-mode-picker d-md-none mb-3">
                                 <label for="mobileModeSelect" class="small text-muted font-weight-600 mb-1 d-flex align-items-center justify-content-between">
-                                    <span><i class="fa-solid fa-sliders mr-1 text-primary"></i> Verification Mode</span>
+                                    <span><i class="fa-solid fa-sliders me-1 text-primary"></i> Verification Mode</span>
                                     <span class="badge badge-accent py-1 px-2" id="mobilePriceBadge">₦{{ number_format($prices['nin'], 2) }}</span>
                                 </label>
                                 <div class="input-wrap">
@@ -68,15 +68,15 @@
 
                             <!-- Lookup Mode Tabs (NIN / Phone / Tracking ID / Demographic) -->
                             <div class="nin-tabs mb-4">
-                                <button type="button" class="nin-tab {{ ($initialMode ?? 'nin') === 'nin' ? 'active' : '' }}" data-mode="nin" onclick="switchMode('nin', this)"><i class="fa-regular fa-id-card mr-1.5"></i> Standard NIN</button>
-                                <button type="button" class="nin-tab {{ ($initialMode ?? 'nin') === 'selfie' ? 'active' : '' }}" data-mode="selfie" onclick="switchMode('selfie', this)"><i class="fa-solid fa-camera mr-1.5"></i> Face (Selfie)</button>
-                                <button type="button" class="nin-tab {{ ($initialMode ?? 'nin') === 'phone' ? 'active' : '' }}" data-mode="phone" onclick="switchMode('phone', this)"><i class="fa-solid fa-phone mr-1.5"></i> Phone Lookup</button>
-                                <button type="button" class="nin-tab {{ ($initialMode ?? 'nin') === 'tracking' ? 'active' : '' }}" data-mode="tracking" onclick="switchMode('tracking', this)"><i class="fa-solid fa-fingerprint mr-1.5"></i> Tracking ID</button>
-                                <button type="button" class="nin-tab {{ ($initialMode ?? 'nin') === 'validation' ? 'active' : '' }}" data-mode="validation" onclick="switchMode('validation', this)"><i class="fa-solid fa-file-shield mr-1.5"></i> Validation</button>
-                                <button type="button" class="nin-tab {{ ($initialMode ?? 'nin') === 'validation_status' ? 'active' : '' }}" data-mode="validation_status" onclick="switchMode('validation_status', this)"><i class="fa-solid fa-rotate mr-1.5"></i> Status</button>
-                                <button type="button" class="nin-tab {{ ($initialMode ?? 'nin') === 'demographic' ? 'active' : '' }}" data-mode="demographic" onclick="switchMode('demographic', this)"><i class="fa-solid fa-users mr-1.5"></i> Demographic</button>
-                                <button type="button" class="nin-tab {{ ($initialMode ?? 'nin') === 'share_code' ? 'active' : '' }}" data-mode="share_code" onclick="switchMode('share_code', this)"><i class="fa-solid fa-key mr-1.5"></i> Share Code</button>
-                                <button type="button" class="nin-tab {{ ($initialMode ?? 'nin') === 'requery' ? 'active' : '' }}" data-mode="requery" onclick="switchMode('requery', this)"><i class="fa-solid fa-clock-rotate-left mr-1.5"></i> Requery</button>
+                                <button type="button" class="nin-tab {{ ($initialMode ?? 'nin') === 'nin' ? 'active' : '' }}" data-mode="nin" onclick="switchMode('nin', this)"><i class="fa-regular fa-id-card me-1.5"></i> Standard NIN</button>
+                                <button type="button" class="nin-tab {{ ($initialMode ?? 'nin') === 'selfie' ? 'active' : '' }}" data-mode="selfie" onclick="switchMode('selfie', this)"><i class="fa-solid fa-camera me-1.5"></i> Face (Selfie)</button>
+                                <button type="button" class="nin-tab {{ ($initialMode ?? 'nin') === 'phone' ? 'active' : '' }}" data-mode="phone" onclick="switchMode('phone', this)"><i class="fa-solid fa-phone me-1.5"></i> Phone Lookup</button>
+                                <button type="button" class="nin-tab {{ ($initialMode ?? 'nin') === 'tracking' ? 'active' : '' }}" data-mode="tracking" onclick="switchMode('tracking', this)"><i class="fa-solid fa-fingerprint me-1.5"></i> Tracking ID</button>
+                                <button type="button" class="nin-tab {{ ($initialMode ?? 'nin') === 'validation' ? 'active' : '' }}" data-mode="validation" onclick="switchMode('validation', this)"><i class="fa-solid fa-file-shield me-1.5"></i> Validation</button>
+                                <button type="button" class="nin-tab {{ ($initialMode ?? 'nin') === 'validation_status' ? 'active' : '' }}" data-mode="validation_status" onclick="switchMode('validation_status', this)"><i class="fa-solid fa-rotate me-1.5"></i> Status</button>
+                                <button type="button" class="nin-tab {{ ($initialMode ?? 'nin') === 'demographic' ? 'active' : '' }}" data-mode="demographic" onclick="switchMode('demographic', this)"><i class="fa-solid fa-users me-1.5"></i> Demographic</button>
+                                <button type="button" class="nin-tab {{ ($initialMode ?? 'nin') === 'share_code' ? 'active' : '' }}" data-mode="share_code" onclick="switchMode('share_code', this)"><i class="fa-solid fa-key me-1.5"></i> Share Code</button>
+                                <button type="button" class="nin-tab {{ ($initialMode ?? 'nin') === 'requery' ? 'active' : '' }}" data-mode="requery" onclick="switchMode('requery', this)"><i class="fa-solid fa-clock-rotate-left me-1.5"></i> Requery</button>
                             </div>
 
                             <div class="consent-box mb-4">
@@ -104,7 +104,7 @@
                                         <i class="fa-regular fa-id-card" id="number-icon"></i>
                                         <input type="text" id="number" name="number" class="form-control" placeholder="{{ (($initialMode ?? 'nin') === 'validation') ? 'Enter 11-digit NIN (record not found case)' : ((($initialMode ?? 'nin') === 'validation_status') ? 'Enter the NIN used for validation' : 'Enter 11-digit NIN') }}" maxlength="25" required>
                                     </div>
-                                    <p class="small text-muted mt-2">Verification Fee: <span class="text-white font-weight-bold" id="priceDisplay">₦{{ number_format($prices['nin'], 2) }}</span>@if(!empty($isAgent)) <span class="badge bg-success-soft text-success ml-2 font-weight-normal"><i class="fa-solid fa-tag mr-1"></i>15% Agent Discount Applied</span>@endif</p>
+                                    <p class="small text-muted mt-2">Verification Fee: <span class="text-white fw-bold" id="priceDisplay">₦{{ number_format($prices['nin'], 2) }}</span>@if(!empty($isAgent)) <span class="badge bg-success-soft text-success ms-2 fw-normal"><i class="fa-solid fa-tag me-1"></i>15% Agent Discount Applied</span>@endif</p>
                                 </div>
 
                                 <div class="form-group mb-4" id="selfieGroup" style="display:none;">
@@ -292,7 +292,7 @@
                                             <option value="other">Other</option>
                                         </select>
                                     </div>
-                                    <p class="small text-muted mt-2 mb-0"><i class="fa-solid fa-circle-info mr-1"></i> NIN Validation is not instant. It submits your NIN for processing and may take 1 to 3 days.</p>
+                                    <p class="small text-muted mt-2 mb-0"><i class="fa-solid fa-circle-info me-1"></i> NIN Validation is not instant. It submits your NIN for processing and may take 1 to 3 days.</p>
                                 </div>
 
                                 <!-- Provider / Advanced Routing (shown when multiple providers available) -->
@@ -312,11 +312,11 @@
                                                 @endforeach
                                             </select>
                                         </div>
-                                        <p class="small text-muted mt-2 mb-0" id="provider-hint"><i class="fa-solid fa-circle-info mr-1"></i> Smart Routing automatically routes requests via healthy network bands with instant failover.</p>
+                                        <p class="small text-muted mt-2 mb-0" id="provider-hint"><i class="fa-solid fa-circle-info me-1"></i> Smart Routing automatically routes requests via healthy network bands with instant failover.</p>
                                     </div>
                                     
                                     <div class="alert alert-warning py-2 px-3 small" id="noProviderWarning" style="display: none;">
-                                        <i class="fa-solid fa-triangle-exclamation mr-1"></i> No active network band supports the selected verification mode.
+                                        <i class="fa-solid fa-triangle-exclamation me-1"></i> No active network band supports the selected verification mode.
                                     </div>
                                     
                                     <div class="form-group mb-4" id="verificationTypeGroup" style="display: none;">
@@ -328,7 +328,7 @@
                                 @endif
 
                                 <button type="submit" class="btn btn-primary btn-lg w-100" id="verify-btn">
-                                    <i class="fa-solid fa-magnifying-glass mr-2"></i> Verify Identity
+                                    <i class="fa-solid fa-magnifying-glass me-2"></i> Verify Identity
                                 </button>
                             </form>
                             <div id="ninResponseNotice" class="mt-3" style="display:none;"></div>
@@ -352,27 +352,27 @@
                     <!-- Sidebar -->
                     <div class="col-lg-4">
                         <div class="panel-card p-4 mb-4">
-                            <h3 class="h6 font-weight-bold mb-3">Verification Tips</h3>
+                            <h3 class="h6 fw-bold mb-3">Verification Tips</h3>
                             <ul class="list-unstyled small text-muted">
-                                <li class="mb-2"><i class="fa-solid fa-circle-check text-success mr-2"></i> Ensure the 11 digits are typed correctly.</li>
-                                <li class="mb-2"><i class="fa-solid fa-circle-check text-success mr-2"></i> Only verified records yield full data sets.</li>
-                                <li class="mb-2"><i class="fa-solid fa-circle-check text-success mr-2"></i> Your account will be charged only on success.</li>
-                                <li class="mb-2"><i class="fa-solid fa-circle-check text-success mr-2"></i> Failed lookups are automatically refunded.</li>
+                                <li class="mb-2"><i class="fa-solid fa-circle-check text-success me-2"></i> Ensure the 11 digits are typed correctly.</li>
+                                <li class="mb-2"><i class="fa-solid fa-circle-check text-success me-2"></i> Only verified records yield full data sets.</li>
+                                <li class="mb-2"><i class="fa-solid fa-circle-check text-success me-2"></i> Your account will be charged only on success.</li>
+                                <li class="mb-2"><i class="fa-solid fa-circle-check text-success me-2"></i> Failed lookups are automatically refunded.</li>
                             </ul>
                         </div>
 
                         <div class="panel-card p-4 mb-4">
-                            <h3 class="h6 font-weight-bold mb-3">Lookup Modes</h3>
+                            <h3 class="h6 fw-bold mb-3">Lookup Modes</h3>
                             <div class="mode-info mb-3">
-                                <strong class="text-white d-block mb-1"><i class="fa-solid fa-hashtag mr-1 text-primary"></i> NIN Lookup</strong>
+                                <strong class="text-white d-block mb-1"><i class="fa-solid fa-hashtag me-1 text-primary"></i> NIN Lookup</strong>
                                 <span class="small text-muted">Verify directly using the 11-digit NIN number.</span>
                             </div>
                             <div class="mode-info mb-3">
-                                <strong class="text-white d-block mb-1"><i class="fa-solid fa-phone mr-1 text-success"></i> Phone Lookup</strong>
+                                <strong class="text-white d-block mb-1"><i class="fa-solid fa-phone me-1 text-success"></i> Phone Lookup</strong>
                                 <span class="small text-muted">Look up NIN using the registered phone number: ₦{{ number_format($prices['phone'], 2) }}</span>
                             </div>
                             <div class="mode-info mb-3">
-                                <strong class="text-white d-block mb-1"><i class="fa-solid fa-fingerprint mr-1 text-warning"></i> Tracking ID</strong>
+                                <strong class="text-white d-block mb-1"><i class="fa-solid fa-fingerprint me-1 text-warning"></i> Tracking ID</strong>
                                 <span class="small text-muted">Retrieve NIN details via NIMC tracking ID: ₦{{ number_format($prices['tracking'], 2) }}</span>
                             </div>
                         </div>
@@ -391,7 +391,7 @@
             <!-- ═══════════════ VAULT PANEL ═══════════════ -->
             <div id="panel-vault" class="main-panel" style="display: none;">
                 <div class="panel-card p-4">
-                    <h3 class="h6 font-weight-bold mb-4">NIN Verification History</h3>
+                    <h3 class="h6 fw-bold mb-4">NIN Verification History</h3>
                     <div class="table-responsive">
                         <table class="table admin-table">
                             <thead>
@@ -400,7 +400,7 @@
                                     <th>Name</th>
                                     <th>Identifier</th>
                                     <th>Date</th>
-                                    <th class="text-right">Action</th>
+                                    <th class="text-end">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -422,7 +422,7 @@
                                             @endphp
                                         </td>
                                         <td>{{ $res->created_at->format('M d, Y') }}</td>
-                                        <td class="text-right">
+                                        <td class="text-end">
                                             @php
                                                 $rd = is_array($res->response_data) ? $res->response_data : [];
                                                 $safeKeys = ['nin','number','NIN','firstname','firstName','lastname','surname','lastName','middlename','middleName','gender','birthdate','dob','dateOfBirth','telephoneno','phone1','phone','residence_address','residence_AdressLine1','residenceAddressLine1','address','self_origin_state','state','self_origin_lga','lga','residence_state','residenceTown','residence_lga','maritalstatus','emplymentstatus','employment_status','religion','nationality','photo','image'];
@@ -438,11 +438,11 @@
                                                     if (!in_array($ot, $allowed, true)) $ot = 'premium_slip';
                                                 @endphp
                                                 @if(in_array($res->service_type, ['nin_verification', 'nin_face_verification'], true))
-                                                    <a href="{{ route('services.nin.slip', ['id' => $res->id, 'type' => $ot]) }}" class="btn btn-xs btn-outline-light ml-1">
+                                                    <a href="{{ route('services.nin.slip', ['id' => $res->id, 'type' => $ot]) }}" class="btn btn-xs btn-outline-light ms-1">
                                                         <i class="fa fa-id-card"></i> Slip
                                                     </a>
                                                 @endif
-                                                <a href="{{ route('services.verification.report', $res->id) }}" class="btn btn-xs btn-outline-light ml-1">
+                                                <a href="{{ route('services.verification.report', $res->id) }}" class="btn btn-xs btn-outline-light ms-1">
                                                     <i class="fa fa-file-pdf"></i> Report PDF
                                                 </a>
                                             @endif
@@ -453,7 +453,7 @@
                                         <td colspan="6" class="text-center py-5">
                                             <div class="empty-state" style="opacity: 0.7;">
                                                 <i class="fa-solid fa-box-open text-muted mb-3" style="font-size: 3rem;"></i>
-                                                <h6 class="text-white font-weight-bold">Vault Empty</h6>
+                                                <h6 class="text-white fw-bold">Vault Empty</h6>
                                                 <p class="text-muted small mb-0">No records found. Completed verifications will securely appear here.</p>
                                             </div>
                                         </td>
@@ -757,9 +757,9 @@
     let currentPrice = prices.nin;
 
     function ninSubmitLabel(mode) {
-        if (mode === 'validation') return '<i class="fa-solid fa-upload mr-2"></i> Submit Validation';
-        if (mode === 'validation_status') return '<i class="fa-solid fa-rotate mr-2"></i> Check Status';
-        return '<i class="fa fa-search mr-2"></i> Verify Now';
+        if (mode === 'validation') return '<i class="fa-solid fa-upload me-2"></i> Submit Validation';
+        if (mode === 'validation_status') return '<i class="fa-solid fa-rotate me-2"></i> Check Status';
+        return '<i class="fa fa-search me-2"></i> Verify Now';
     }
 
     function filterProvidersByMode(mode) {
@@ -792,7 +792,7 @@
             providerGroup.style.display = 'none';
             noProviderWarning.style.display = 'block';
             submitBtn.disabled = true;
-            submitBtn.innerHTML = '<i class="fa fa-lock mr-2"></i> Unavailable';
+            submitBtn.innerHTML = '<i class="fa fa-lock me-2"></i> Unavailable';
         } else {
             providerGroup.style.display = 'block';
             noProviderWarning.style.display = 'none';
@@ -1174,7 +1174,7 @@
             ? 'fa-circle-check'
             : (kind === 'warning' ? 'fa-triangle-exclamation' : 'fa-circle-xmark');
         notice.className = `alert alert-${kind} mt-3`;
-        notice.innerHTML = `<i class="fa-solid ${icon} mr-2"></i>${message || ''}`;
+        notice.innerHTML = `<i class="fa-solid ${icon} me-2"></i>${message || ''}`;
         notice.style.display = '';
     }
 
@@ -1221,23 +1221,23 @@
         if (resultId || slipUrl) {
             actionButtons += `
                 <button class="btn btn-success flex-grow-1" onclick="ninPrintSlip('${resultId || ''}', '${slipType}')">
-                    <i class="fa-solid fa-print mr-2"></i> Print Slip
+                    <i class="fa-solid fa-print me-2"></i> Print Slip
                 </button>
-                <a class="btn btn-outline-light flex-grow-1" href="${slipUrl || ('/services/identity/nin/slip/' + resultId + '/' + slipType)}?download=1" target="_blank">
-                    <i class="fa-solid fa-file-pdf mr-2"></i> Download Slip (PDF)
+                <a class="btn btn-outline-light flex-grow-1" href="${slipUrl || ('/services/identity/nin/slip/' + resultId + '/' + slipType)}?download=1" target="_blank" rel="noopener">
+                    <i class="fa-solid fa-file-pdf me-2"></i> Download Slip (PDF)
                 </a>`;
         } else {
             actionButtons += `
                 <button class="btn btn-outline flex-grow-1" onclick="window.print()">
-                    <i class="fa-solid fa-print mr-2"></i> Print
+                    <i class="fa-solid fa-print me-2"></i> Print
                 </button>`;
         }
         if (res.report_url) {
-            actionButtons += `<a class="btn btn-outline-light flex-grow-1" href="${res.report_url}"><i class="fa fa-file-pdf mr-2"></i> Download Report</a>`;
+            actionButtons += `<a class="btn btn-outline-light flex-grow-1" href="${res.report_url}"><i class="fa fa-file-pdf me-2"></i> Download Report</a>`;
         }
         actionButtons += `
             <button class="btn btn-primary flex-grow-1" onclick="window.location.reload()">
-                <i class="fa-solid fa-magnifying-glass mr-2"></i> New Search
+                <i class="fa-solid fa-magnifying-glass me-2"></i> New Search
             </button>`;
         const slipBanner = res.slip_url
             ? `<div class="nin-slip-success-banner mb-4">
@@ -1254,10 +1254,10 @@
             ${slipBanner}
             <div class="result-card-nexus animate__animated animate__fadeIn">
                 <div class="result-header-wrap d-flex align-items-center gap-4 mb-4">
-                    <img src="${photoSrc}" class="result-avatar" onerror="this.src='https://ui-avatars.com/api/?name=${data.firstname || 'N'}+${data.lastname || 'A'}&background=3b82f6&color=fff'">
+                    <img alt="" src="${photoSrc}" class="result-avatar" onerror="this.src='https://ui-avatars.com/api/?name=${data.firstname || 'N'}+${data.lastname || 'A'}&background=3b82f6&color=fff'">
                     <div class="result-identity-info">
                         <div class="badge-accent bg-success-light text-success mb-2 border-0"><i class="fa-solid fa-circle-check"></i> Identity Authenticated</div>
-                        <h4 class="h5 font-weight-bold mb-1">${name}</h4>
+                        <h4 class="h5 fw-bold mb-1">${name}</h4>
                         <p class="text-muted small m-0">NIN: ${nin}</p>
                     </div>
                 </div>
@@ -1339,7 +1339,7 @@
                     <i class="fa-solid fa-circle-check text-success mt-1 fa-lg"></i>
                     <div>
                         <div class="badge-accent bg-warning-light text-warning mb-2 border-0"><i class="fa-solid fa-hourglass-half"></i> Submitted</div>
-                        <h4 class="h5 font-weight-bold mb-1">NIN Validation Submitted</h4>
+                        <h4 class="h5 fw-bold mb-1">NIN Validation Submitted</h4>
                         <p class="text-muted small m-0">${res.message || 'Your validation request has been submitted. Please check status later.'}</p>
                     </div>
                 </div>
@@ -1349,10 +1349,10 @@
                 </div>
                 <div class="result-actions-wrap mt-4 pt-3 border-top border-white-5 d-flex gap-2 gap-sm-3">
                     <button class="btn btn-outline-light flex-grow-1" onclick="ninCheckValidationStatus('${statusUrl}', '${nin}', '${resultId}')">
-                        <i class="fa-solid fa-rotate mr-2"></i> Check Status
+                        <i class="fa-solid fa-rotate me-2"></i> Check Status
                     </button>
                     <button class="btn btn-outline-light flex-grow-1" onclick="switchMainPanel('vault', document.querySelectorAll('.s-tab')[1])">
-                        <i class="fa-solid fa-box-archive mr-2"></i> Open Vault
+                        <i class="fa-solid fa-box-archive me-2"></i> Open Vault
                     </button>
                 </div>
             </div>
@@ -1406,7 +1406,7 @@
                             <i class="fa-solid fa-circle-info text-primary mt-1"></i>
                             <div>
                                 <div class="badge-accent bg-warning-light text-warning mb-2 border-0"><i class="fa-solid fa-hourglass-half"></i> ${statusText}</div>
-                                <h4 class="h5 font-weight-bold mb-1">Validation Status</h4>
+                                <h4 class="h5 fw-bold mb-1">Validation Status</h4>
                                 <p class="text-muted small m-0">${r.message || 'Status fetched.'}</p>
                             </div>
                         </div>
@@ -1416,10 +1416,10 @@
                         </div>
                         <div class="mt-4 pt-3 border-top border-white-5 d-flex gap-3">
                             <button class="btn btn-outline-light flex-grow-1" onclick="ninCheckValidationStatus('${statusUrl}', '${nin}', '${resultId}')">
-                                <i class="fa-solid fa-rotate mr-2"></i> Refresh
+                                <i class="fa-solid fa-rotate me-2"></i> Refresh
                             </button>
                             <button class="btn btn-outline-light flex-grow-1" onclick="switchMainPanel('vault', document.querySelectorAll('.s-tab')[1])">
-                                <i class="fa-solid fa-box-archive mr-2"></i> Open Vault
+                                <i class="fa-solid fa-box-archive me-2"></i> Open Vault
                             </button>
                         </div>
                     </div>
@@ -1493,7 +1493,7 @@
                     $('#resultContainer').show();
                     $('#skeletonLoader').show();
                     $('#resultContent').hide().empty();
-                    btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin mr-2"></i> Securing Connection...');
+                    btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-2"></i> Securing Connection...');
                     const formData = new FormData(this);
                     $.ajax({
                         url: $(this).attr('action'),

@@ -229,7 +229,7 @@ class AiController extends Controller
                 $userBal = (float) ($user->wallet_balance ?? ($user->balance?->user_balance ?? (is_numeric($user->balance) ? $user->balance : 0)));
             }
             $bal = number_format($userBal, 2);
-            return "Your current wallet balance is **₦{$bal}**.\n\nYou can top up your wallet instantly using your Dedicated Virtual Account or gateway cards by visiting the [Fund Wallet Page](/wallet/fund) or from your [Dashboard](/dashboard).";
+            return "Your current wallet balance is **₦{$bal}**.\n\nYou can top up your wallet using your Dedicated Virtual Account or gateway cards by visiting the [Fund Wallet Page](/wallet/fund) or from your [Dashboard](/dashboard).";
         }
 
         // 2. Airtime, Data, VTU
@@ -269,7 +269,7 @@ class AiController extends Controller
 
         // 8. CAC & Business Verification
         if (str_contains($lower, 'cac') || str_contains($lower, 'company') || str_contains($lower, 'business registration')) {
-            return "Verify registered Nigerian corporate entities and verify company directors instantly:\n\n- **Corporate Registry**: [Verify CAC Records](/services/identity/cac).";
+            return "Verify registered Nigerian corporate entities and verify company directors:\n\n- **Corporate Registry**: [Verify CAC Records](/services/identity/cac).";
         }
 
         // 9. WAEC & Education

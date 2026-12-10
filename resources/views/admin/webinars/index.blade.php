@@ -62,7 +62,7 @@
                             <td class="ps-4">
                                 <div class="d-flex align-items-center gap-3">
                                     @if($webinar->speaker_avatar)
-                                        <img src="{{ $webinar->speaker_avatar }}" class="rounded-circle" width="36" height="36" alt="{{ $webinar->speaker_name }}">
+                                        <img alt="" src="{{ $webinar->speaker_avatar }}" class="rounded-circle" width="36" height="36" alt="{{ $webinar->speaker_name }}">
                                     @else
                                         <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center font-weight-bold text-xs" style="width: 36px; height: 36px;">
                                             {{ substr($webinar->speaker_name, 0, 1) }}

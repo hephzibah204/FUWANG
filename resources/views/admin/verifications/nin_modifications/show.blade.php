@@ -86,13 +86,13 @@
                     @php $docUrl = asset('storage/' . $docPath); @endphp
                     @if($isImage)
                         <div class="text-center mb-3 p-2 rounded-3 bg-dark" style="border: 1px solid rgba(255,255,255,0.1);">
-                            <a href="{{ $docUrl }}" target="_blank" title="Click to view full image">
+                            <a href="{{ $docUrl }}" target="_blank" rel="noopener" title="Click to view full image">
                                 <img src="{{ $docUrl }}" alt="Supporting Document" class="img-fluid rounded-2" style="max-height: 280px; object-fit: contain;">
                             </a>
                         </div>
                     @endif
                     <div class="d-flex gap-2 flex-wrap">
-                        <a href="{{ $docUrl }}" target="_blank" class="btn btn-outline-info btn-sm">
+                        <a href="{{ $docUrl }}" target="_blank" rel="noopener" class="btn btn-outline-info btn-sm">
                             <i class="fa-solid fa-up-right-from-square me-1"></i> Open Document in New Tab
                         </a>
                         <a href="{{ $docUrl }}" download class="btn btn-outline-light btn-sm">

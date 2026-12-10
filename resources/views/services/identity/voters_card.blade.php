@@ -10,10 +10,10 @@
             <i class="fa-solid fa-id-card-clip"></i>
         </div>
         <div class="sh-text">
-            <h1 class="h4 font-weight-bold mb-1">Voters Card (PVC)</h1>
+            <h1 class="h4 fw-bold mb-1">Voters Card (PVC)</h1>
             <p class="text-muted small">Official INEC registry lookup for Permanent Voters Card verification.</p>
         </div>
-        <div class="sh-badges ml-auto d-none d-md-flex">
+        <div class="sh-badges ms-auto d-none d-md-flex">
             <span class="badge-accent"><i class="fa-solid fa-check-to-slot text-success"></i> INEC Data</span>
             <span class="badge-accent"><i class="fa-solid fa-location-dot text-primary"></i> Polling Unit</span>
         </div>
@@ -22,13 +22,13 @@
     <!-- Tabs -->
     <ul class="nav nav-pills mb-4 custom-tabs" id="pills-tab" role="tablist">
         <li class="nav-item" role="presentation">
-            <button class="nav-link active" id="pills-search-tab" data-toggle="pill" data-target="#pills-search" type="button" role="tab">
-                <i class="fa-solid fa-search mr-2"></i> New Search
+            <button class="nav-link active" id="pills-search-tab" data-bs-toggle="pill" data-bs-target="#pills-search" type="button" role="tab">
+                <i class="fa-solid fa-search me-2"></i> New Search
             </button>
         </li>
         <li class="nav-item" role="presentation">
-            <button class="nav-link" id="pills-vault-tab" data-toggle="pill" data-target="#pills-vault" type="button" role="tab">
-                <i class="fa-solid fa-vault mr-2"></i> Verification Vault
+            <button class="nav-link" id="pills-vault-tab" data-bs-toggle="pill" data-bs-target="#pills-vault" type="button" role="tab">
+                <i class="fa-solid fa-vault me-2"></i> Verification Vault
             </button>
         </li>
     </ul>
@@ -40,8 +40,8 @@
                 <div class="col-lg-12">
                     <div class="panel-card p-4 mb-4" id="searchPanel">
                         <div class="d-flex align-items-center mb-4 pb-3 border-bottom border-white-5">
-                            <h2 class="h6 font-weight-bold m-0"><i class="fa-solid fa-magnifying-glass mr-2 text-primary"></i> PVC Lookup</h2>
-                            <span class="ml-auto badge badge-primary py-2 px-3">₦200.00</span>
+                            <h2 class="h6 fw-bold m-0"><i class="fa-solid fa-magnifying-glass me-2 text-primary"></i> PVC Lookup</h2>
+                            <span class="ms-auto badge badge-primary py-2 px-3">₦200.00</span>
                         </div>
 
                         <form id="voterForm" action="{{ route('services.voters_card.verify') }}" method="POST">
@@ -77,9 +77,9 @@
                                     </div>
                                 </div>
 
-                                <div class="col-12 text-right mt-2">
+                                <div class="col-12 text-end mt-2">
                                     <button type="submit" class="btn btn-primary btn-lg px-5" id="submit-btn" style="height: 50px;">
-                                        <i class="fa-solid fa-search mr-2"></i> Verify Voter
+                                        <i class="fa-solid fa-search me-2"></i> Verify Voter
                                     </button>
                                 </div>
                             </div>
@@ -103,12 +103,12 @@
                     <div class="pvc-card-container mx-auto">
                         <div class="pvc-card panel-card p-0 overflow-hidden">
                             <div class="pvc-header p-3 d-flex align-items-center">
-                                <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/7/79/Coat_of_arms_of_Nigeria.svg/1200px-Coat_of_arms_of_Nigeria.svg.png" alt="Nigeria Coat of Arms" style="height: 40px;" class="mr-3">
+                                <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/7/79/Coat_of_arms_of_Nigeria.svg/1200px-Coat_of_arms_of_Nigeria.svg.png" alt="Nigeria Coat of Arms" style="height: 40px;" class="me-3">
                                 <div>
-                                    <h6 class="m-0 font-weight-bold text-success small">FEDERAL REPUBLIC OF NIGERIA</h6>
-                                    <p class="m-0 x-small text-muted font-weight-bold">INDEPENDENT NATIONAL ELECTORAL COMMISSION</p>
+                                    <h6 class="m-0 fw-bold text-success small">FEDERAL REPUBLIC OF NIGERIA</h6>
+                                    <p class="m-0 x-small text-muted fw-bold">INDEPENDENT NATIONAL ELECTORAL COMMISSION</p>
                                 </div>
-                                <div class="ml-auto text-right">
+                                <div class="ms-auto text-end">
                                     <span class="badge badge-success x-small py-1 px-2">PVC VERIFIED</span>
                                 </div>
                             </div>
@@ -120,11 +120,11 @@
                                     </div>
                                     <strong class="x-small text-muted d-block uppercase tracking-widest mt-2" id="res-vin">90A5AB...</strong>
                                 </div>
-                                <div class="col-8 pl-4 border-left border-white-5">
+                                <div class="col-8 ps-4 border-left border-white-5">
                                     <div class="row">
                                         <div class="col-12 mb-3">
                                             <label class="x-small text-muted mb-0 d-block uppercase">Full Name</label>
-                                            <strong id="res-fullname" class="text-white h6 font-weight-bold">-</strong>
+                                            <strong id="res-fullname" class="text-white h6 fw-bold">-</strong>
                                         </div>
                                         <div class="col-6 mb-3">
                                             <label class="x-small text-muted mb-0 d-block uppercase">Gender</label>
@@ -142,16 +142,16 @@
                                 </div>
                             </div>
                             <div class="pvc-footer p-2 text-center" style="background: rgba(16, 185, 129, 0.1);">
-                                <span class="x-small font-weight-bold text-success tracking-widest">CONTINUOUS VOTER REGISTRATION</span>
+                                <span class="x-small fw-bold text-success tracking-widest">CONTINUOUS VOTER REGISTRATION</span>
                             </div>
                         </div>
                         
                         <div class="text-center mt-4">
                             <button class="btn btn-outline-light btn-wide" onclick="window.location.reload()">Verify Another PVC</button>
-                            <a href="#" id="downloadReport" class="btn btn-primary ml-2 py-2 d-none">
-                                <i class="fa-solid fa-file-pdf mr-1"></i> Download Certificate
+                            <a href="#" id="downloadReport" class="btn btn-primary ms-2 py-2 d-none">
+                                <i class="fa-solid fa-file-pdf me-1"></i> Download Certificate
                             </a>
-                            <button class="btn btn-outline-primary ml-2 py-2" onclick="window.print()"><i class="fa-solid fa-print mr-1"></i> Print</button>
+                            <button class="btn btn-outline-primary ms-2 py-2" onclick="window.print()"><i class="fa-solid fa-print me-1"></i> Print</button>
                         </div>
                     </div>
                 </div>
@@ -165,33 +165,33 @@
                     <table class="table admin-table mb-0">
                         <thead>
                             <tr>
-                                <th class="pl-4">Reference</th>
+                                <th class="ps-4">Reference</th>
                                 <th>Identifier</th>
                                 <th>Status</th>
                                 <th>Date</th>
-                                <th class="text-right pr-4">Action</th>
+                                <th class="text-end pe-4">Action</th>
                             </tr>
                         </thead>
                         <tbody>
                             @forelse($history as $record)
                                 <tr>
-                                    <td class="pl-4">
-                                        <span class="font-weight-bold text-white small">{{ $record->reference_id }}</span>
+                                    <td class="ps-4">
+                                        <span class="fw-bold text-white small">{{ $record->reference_id }}</span>
                                     </td>
                                     <td>
                                         <div class="small text-muted">{{ $record->identifier }}</div>
                                     </td>
                                     <td>
                                         @if($record->status == 'success')
-                                            <span class="badge badge-success-soft text-success"><i class="fa-solid fa-check-circle mr-1"></i> Verified</span>
+                                            <span class="badge badge-success-soft text-success"><i class="fa-solid fa-check-circle me-1"></i> Verified</span>
                                         @else
-                                            <span class="badge badge-danger-soft text-danger"><i class="fa-solid fa-times-circle mr-1"></i> Failed</span>
+                                            <span class="badge badge-danger-soft text-danger"><i class="fa-solid fa-times-circle me-1"></i> Failed</span>
                                         @endif
                                     </td>
                                     <td class="small text-muted">
                                         {{ $record->created_at->format('M d, Y H:i') }}
                                     </td>
-                                    <td class="text-right pr-4">
+                                    <td class="text-end pe-4">
                                         <a href="{{ route('services.verification.report', $record->id) }}" class="btn btn-sm btn-outline-primary">
                                             <i class="fa-solid fa-download"></i>
                                         </a>
@@ -253,7 +253,7 @@
                 color: '#fff'
             }).then((result) => {
                 if (result.isConfirmed) {
-                    btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin mr-2"></i> Fetching Voter Data...');
+                    btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-2"></i> Fetching Voter Data...');
                     
                     $.ajax({
                         url: $(this).attr('action'),

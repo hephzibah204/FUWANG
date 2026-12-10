@@ -10,10 +10,10 @@
             <i class="fa-solid fa-stamp"></i>
         </div>
         <div class="sh-text">
-            <h1 class="h4 font-weight-bold mb-1">Stamp Duty Verification</h1>
-            <p class="text-muted small">Validate official stamp duty reference numbers instantly.</p>
+            <h1 class="h4 fw-bold mb-1">Stamp Duty Verification</h1>
+            <p class="text-muted small">Validate official stamp duty reference numbers.</p>
         </div>
-        <div class="sh-badges ml-auto d-none d-md-flex">
+        <div class="sh-badges ms-auto d-none d-md-flex">
             <span class="badge-accent"><i class="fa-solid fa-file-check text-pink"></i> Certified Records</span>
             <span class="badge-accent"><i class="fa-solid fa-building-columns text-info"></i> Official Database</span>
         </div>
@@ -23,8 +23,8 @@
         <div class="col-lg-7">
             <div class="panel-card p-4">
                 <div class="d-flex align-items-center mb-4 pb-3 border-bottom border-white-5">
-                    <h2 class="h6 font-weight-bold m-0"><i class="fa-solid fa-magnifying-glass mr-2 text-primary"></i> Document Details</h2>
-                    <span class="ml-auto badge badge-primary py-2 px-3">₦200.00</span>
+                    <h2 class="h6 fw-bold m-0"><i class="fa-solid fa-magnifying-glass me-2 text-primary"></i> Document Details</h2>
+                    <span class="ms-auto badge badge-primary py-2 px-3">₦200.00</span>
                 </div>
 
                 <form id="stampForm" action="{{ route('services.stamp_duty.verify') }}" method="POST">
@@ -63,7 +63,7 @@
                     @endif
 
                     <button type="submit" class="btn btn-primary btn-lg w-100" id="submit-btn" style="height: 55px;">
-                        <i class="fa-solid fa-check-double mr-2"></i> Verify Authenticity
+                        <i class="fa-solid fa-check-double me-2"></i> Verify Authenticity
                     </button>
                 </form>
 
@@ -74,8 +74,8 @@
                             <div class="icon-box" style="width: 50px; height: 50px; border-radius: 12px; background: rgba(16, 185, 129, 0.1); color: #10b981; display: flex; align-items: center; justify-content: center;">
                                 <i class="fa-solid fa-certificate fa-lg"></i>
                             </div>
-                            <div class="ml-3">
-                                <h4 class="h6 font-weight-bold text-white mb-0">Record Verified Successfully</h4>
+                            <div class="ms-3">
+                                <h4 class="h6 fw-bold text-white mb-0">Record Verified Successfully</h4>
                                 <span class="x-small text-muted" id="res-ref">Ref: -</span>
                             </div>
                         </div>
@@ -119,13 +119,13 @@
 
         <div class="col-lg-5">
             <div class="panel-card p-4">
-                <h3 class="h6 font-weight-bold mb-4 border-bottom border-white-5 pb-2">Stamp Duty FAQ</h3>
+                <h3 class="h6 fw-bold mb-4 border-bottom border-white-5 pb-2">Stamp Duty FAQ</h3>
                 <div class="faq-item mb-4">
-                    <h6 class="small font-weight-bold text-white mb-2">What is a Stamp Duty?</h6>
+                    <h6 class="small fw-bold text-white mb-2">What is a Stamp Duty?</h6>
                     <p class="x-small text-muted m-0">A tax imposed on legal documents such as receipts, land transactions, and other legal instruments.</p>
                 </div>
                 <div class="faq-item mb-4">
-                    <h6 class="small font-weight-bold text-white mb-2">Why verify it?</h6>
+                    <h6 class="small fw-bold text-white mb-2">Why verify it?</h6>
                     <p class="x-small text-muted m-0">To ensure the document is authentic and the required tax has been paid to the government.</p>
                 </div>
                 
@@ -172,7 +172,7 @@
                 color: '#fff'
             }).then((result) => {
                 if (result.isConfirmed) {
-                    btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin mr-2"></i> Fetching Record...');
+                    btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-2"></i> Fetching Record...');
                     
                     $.ajax({
                         url: $(this).attr('action'),

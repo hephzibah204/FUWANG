@@ -10,10 +10,10 @@
             <i class="fa-solid fa-user-gear"></i>
         </div>
         <div class="sh-text">
-            <h1 class="h4 font-weight-bold mb-1">NIN with Face Verification</h1>
+            <h1 class="h4 fw-bold mb-1">NIN with Face Verification</h1>
             <p class="text-muted small">Verify identity by matching live face against NIMC biometric database.</p>
         </div>
-        <div class="sh-badges ml-auto d-none d-md-flex">
+        <div class="sh-badges ms-auto d-none d-md-flex">
             <span class="badge-accent"><i class="fa-solid fa-face-smile text-pink"></i> Biometric Match</span>
             <span class="badge-accent"><i class="fa-solid fa-id-card text-info"></i> Official NIMC</span>
         </div>
@@ -23,8 +23,8 @@
         <div class="col-lg-12">
             <div class="panel-card p-4 mb-4">
                 <div class="d-flex align-items-center mb-4 pb-3 border-bottom border-white-5">
-                    <h2 class="h6 font-weight-bold m-0"><i class="fa-solid fa-camera mr-2 text-primary"></i> Biometric Auth</h2>
-                    <span class="ml-auto badge badge-primary py-2 px-3">₦500.00</span>
+                    <h2 class="h6 fw-bold m-0"><i class="fa-solid fa-camera me-2 text-primary"></i> Biometric Auth</h2>
+                    <span class="ms-auto badge badge-primary py-2 px-3">₦500.00</span>
                 </div>
 
                 <form id="ninFaceForm" action="{{ route('services.nin_face.verify') }}" method="POST">
@@ -45,7 +45,7 @@
                                     <div class="icon-circle mx-auto bg-pink-soft text-pink mb-3" style="width: 50px; height: 50px;">
                                         <i class="fa-solid fa-cloud-arrow-up fa-lg"></i>
                                     </div>
-                                    <h6 class="small font-weight-bold text-white mb-1">Upload Face Image</h6>
+                                    <h6 class="small fw-bold text-white mb-1">Upload Face Image</h6>
                                     <p class="x-small text-muted px-3">JPG, PNG or Base64 supported. Max 1MB.</p>
                                 </div>
                                 <div id="preview-area" class="text-center p-2" style="display: none;">
@@ -57,8 +57,8 @@
 
                         <div class="col-md-7 d-flex flex-column justify-content-between pb-4">
                             <div>
-                                <h6 class="small font-weight-bold text-white mb-3">Verification Instructions</h6>
-                                <ul class="text-muted x-small p-0 pl-3 m-0" style="list-style-type: decimal;">
+                                <h6 class="small fw-bold text-white mb-3">Verification Instructions</h6>
+                                <ul class="text-muted x-small p-0 ps-3 m-0" style="list-style-type: decimal;">
                                     <li class="mb-2">Ensure your face is well-lit and clearly visible.</li>
                                     <li class="mb-2">Do not wear glasses, hats, or masks.</li>
                                     <li class="mb-2">The image should strictly belong to the NIN holder.</li>
@@ -78,7 +78,7 @@
                             @endif
 
                             <button type="submit" class="btn btn-primary btn-lg w-100 mt-4" id="submit-btn" style="height: 55px;">
-                                <i class="fa-solid fa-face-viewfinder mr-2"></i> Match Face & Verify
+                                <i class="fa-solid fa-face-viewfinder me-2"></i> Match Face & Verify
                             </button>
                         </div>
                     </div>
@@ -95,12 +95,12 @@
                             <div class="mx-auto rounded-circle overflow-hidden mb-3" style="width: 120px; height: 120px; border: 4px solid #ec4899; box-shadow: 0 0 20px rgba(236, 72, 153, 0.3);">
                                 <img id="res-photo" src="" alt="Registry Photo" class="w-100 h-100" style="object-fit: cover; filter: brightness(1.1);">
                             </div>
-                            <h4 id="res-face-status" class="h6 font-weight-bold text-white mb-1">Face Match</h4>
+                            <h4 id="res-face-status" class="h6 fw-bold text-white mb-1">Face Match</h4>
                             <p id="res-face-msg" class="x-small text-success m-0">Biometric Identity Confirmed</p>
                         </div>
                         <div class="border-top border-white-5 mt-4 pt-4 text-center">
                             <i class="fa-solid fa-certificate text-primary mb-2"></i>
-                            <p class="x-small text-muted font-italic px-4">"This identity has been digitally verified against the NIMC central repository."</p>
+                            <p class="x-small text-muted fst-italic px-4">"This identity has been digitally verified against the NIMC central repository."</p>
                         </div>
                         <button class="btn btn-outline-light btn-block mt-4" onclick="window.location.reload()">New Search</button>
                     </div>
@@ -108,7 +108,7 @@
 
                 <div class="col-lg-8">
                     <div class="panel-card p-4 h-100">
-                        <h4 class="h6 font-weight-bold mb-4 border-bottom border-white-5 pb-2">Full Identity Profile</h4>
+                        <h4 class="h6 fw-bold mb-4 border-bottom border-white-5 pb-2">Full Identity Profile</h4>
                         <div class="row g-4">
                             <div class="col-md-4 mb-3">
                                 <label class="x-small text-muted d-block mb-1">Full Name</label>
@@ -153,7 +153,7 @@
                         </div>
 
                         <div class="mt-4 p-3 rounded-lg border border-white-10" style="background: rgba(255,255,255,0.02);">
-                            <h6 class="x-small font-weight-bold text-muted mb-2 uppercase tracking-wider">Next of Kin</h6>
+                            <h6 class="x-small fw-bold text-muted mb-2 uppercase tracking-wider">Next of Kin</h6>
                             <div class="row">
                                 <div class="col-md-6">
                                     <label class="x-small text-muted d-block mb-1">Name</label>
@@ -267,7 +267,7 @@
                 color: '#fff'
             }).then((result) => {
                 if (result.isConfirmed) {
-                    btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin mr-2"></i> Matching Biometrics...');
+                    btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-2"></i> Matching Biometrics...');
                     
                     $.ajax({
                         url: $(this).attr('action'),

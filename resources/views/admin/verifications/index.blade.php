@@ -74,8 +74,8 @@
                         <tr>
                             <td class="align-middle font-weight-bold"><code class="text-primary">{{ $res->reference_id }}</code></td>
                             <td class="align-middle">
-                                <div class="text-white">{{ $res->user?->fullname ?? '—' }}</div>
-                                <div class="small text-muted">{{ $res->user?->email ?? '—' }}</div>
+                                <div class="text-white">{{ $res->user?->fullname ?? ', ' }}</div>
+                                <div class="small text-muted">{{ $res->user?->email ?? ', ' }}</div>
                             </td>
                             <td class="align-middle text-white">{{ strtoupper($res->service_type) }}</td>
                             <td class="align-middle text-white-50">{{ $res->identifier }}</td>

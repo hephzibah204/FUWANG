@@ -10,10 +10,10 @@
             <i class="fa-solid fa-passport"></i>
         </div>
         <div class="sh-text">
-            <h1 class="h4 font-weight-bold mb-1">International Passport</h1>
+            <h1 class="h4 fw-bold mb-1">International Passport</h1>
             <p class="text-muted small">Official passport data extraction and verification for international travel docs.</p>
         </div>
-        <div class="sh-badges ml-auto d-none d-md-flex">
+        <div class="sh-badges ms-auto d-none d-md-flex">
             <span class="badge-accent"><i class="fa-solid fa-earth-africa text-info"></i> Immigration Data</span>
             <span class="badge-accent"><i class="fa-solid fa-scan text-success"></i> OCR Matching</span>
         </div>
@@ -22,13 +22,13 @@
     <!-- Tabs -->
     <ul class="nav nav-pills mb-4 custom-tabs" id="pills-tab" role="tablist">
         <li class="nav-item" role="presentation">
-            <button class="nav-link active" id="pills-search-tab" data-toggle="pill" data-target="#pills-search" type="button" role="tab">
-                <i class="fa-solid fa-search mr-2"></i> New Search
+            <button class="nav-link active" id="pills-search-tab" data-bs-toggle="pill" data-bs-target="#pills-search" type="button" role="tab">
+                <i class="fa-solid fa-search me-2"></i> New Search
             </button>
         </li>
         <li class="nav-item" role="presentation">
-            <button class="nav-link" id="pills-vault-tab" data-toggle="pill" data-target="#pills-vault" type="button" role="tab">
-                <i class="fa-solid fa-vault mr-2"></i> Verification Vault
+            <button class="nav-link" id="pills-vault-tab" data-bs-toggle="pill" data-bs-target="#pills-vault" type="button" role="tab">
+                <i class="fa-solid fa-vault me-2"></i> Verification Vault
             </button>
         </li>
     </ul>
@@ -40,8 +40,8 @@
                 <div class="col-lg-12">
                     <div class="panel-card p-4 mb-4" id="searchPanel">
                         <div class="d-flex align-items-center mb-4 pb-3 border-bottom border-white-5">
-                            <h2 class="h6 font-weight-bold m-0"><i class="fa-solid fa-magnifying-glass mr-2 text-primary"></i> Verification Query</h2>
-                            <span class="ml-auto badge badge-primary py-2 px-3">₦500.00</span>
+                            <h2 class="h6 fw-bold m-0"><i class="fa-solid fa-magnifying-glass me-2 text-primary"></i> Verification Query</h2>
+                            <span class="ms-auto badge badge-primary py-2 px-3">₦500.00</span>
                         </div>
 
                         <form id="passportForm" action="{{ route('services.passport.verify') }}" method="POST">
@@ -79,7 +79,7 @@
                                 <div class="col-md-6 mb-4 image-field d-none">
                                     <label class="font-weight-600 mb-2 small text-muted d-block">Upload Passport Image</label>
                                     <div class="upload-box d-flex align-items-center" id="upload-trigger" style="height: 50px; background: rgba(255,255,255,0.03); border: 1px dashed rgba(255,255,255,0.1); border-radius: 10px; cursor: pointer; padding: 0 15px;">
-                                        <i class="fa-solid fa-file-image mr-3 text-muted"></i>
+                                        <i class="fa-solid fa-file-image me-3 text-muted"></i>
                                         <span class="small text-muted" id="file-name">Click to select image (JPG/PNG)</span>
                                         <input type="file" id="passport_file" accept="image/*" class="d-none">
                                         <input type="hidden" name="image" id="image_data">
@@ -89,7 +89,7 @@
                                 <div class="col-md-3 mb-4">
                                     <label class="d-none d-md-block">&nbsp;</label>
                                     <button type="submit" class="btn btn-primary btn-lg w-100" id="submit-btn" style="height: 50px;">
-                                        <i class="fa-solid fa-bolt mr-2"></i> Verify Record
+                                        <i class="fa-solid fa-bolt me-2"></i> Verify Record
                                     </button>
                                 </div>
                             </div>
@@ -115,9 +115,9 @@
                         <div class="col-lg-5 mx-auto">
                             <div class="passport-card panel-card p-0 overflow-hidden" style="background: linear-gradient(135deg, #1e293b, #0f172a); border: 2px solid rgba(255,255,255,0.05);">
                                 <div class="p-3 text-white border-bottom border-white-5 d-flex align-items-center" style="background: rgba(0,0,0,0.2);">
-                                    <i class="fa-solid fa-passport mr-2 text-indigo"></i>
-                                    <span class="x-small font-weight-bold uppercase tracking-widest">Passport Verification Record</span>
-                                    <span class="ml-auto badge badge-success x-small" id="res-status">UNKNOWN</span>
+                                    <i class="fa-solid fa-passport me-2 text-indigo"></i>
+                                    <span class="x-small fw-bold uppercase tracking-widest">Passport Verification Record</span>
+                                    <span class="ms-auto badge badge-success x-small" id="res-status">UNKNOWN</span>
                                 </div>
                                 
                                 <div class="p-4">
@@ -181,8 +181,8 @@
 
                         <div class="col-lg-12 mt-4 text-center">
                             <button class="btn btn-outline-light btn-wide" onclick="window.location.reload()">New Verification</button>
-                            <a href="#" id="downloadReport" class="btn btn-primary ml-2 py-2 d-none">
-                                <i class="fa-solid fa-file-pdf mr-1"></i> Download Certificate
+                            <a href="#" id="downloadReport" class="btn btn-primary ms-2 py-2 d-none">
+                                <i class="fa-solid fa-file-pdf me-1"></i> Download Certificate
                             </a>
                         </div>
                     </div>
@@ -197,33 +197,33 @@
                     <table class="table admin-table mb-0">
                         <thead>
                             <tr>
-                                <th class="pl-4">Reference</th>
+                                <th class="ps-4">Reference</th>
                                 <th>Identifier</th>
                                 <th>Status</th>
                                 <th>Date</th>
-                                <th class="text-right pr-4">Action</th>
+                                <th class="text-end pe-4">Action</th>
                             </tr>
                         </thead>
                         <tbody>
                             @forelse($history as $record)
                                 <tr>
-                                    <td class="pl-4">
-                                        <span class="font-weight-bold text-white small">{{ $record->reference_id }}</span>
+                                    <td class="ps-4">
+                                        <span class="fw-bold text-white small">{{ $record->reference_id }}</span>
                                     </td>
                                     <td>
                                         <div class="small text-muted">{{ $record->identifier }}</div>
                                     </td>
                                     <td>
                                         @if($record->status == 'success')
-                                            <span class="badge badge-success-soft text-success"><i class="fa-solid fa-check-circle mr-1"></i> Verified</span>
+                                            <span class="badge badge-success-soft text-success"><i class="fa-solid fa-check-circle me-1"></i> Verified</span>
                                         @else
-                                            <span class="badge badge-danger-soft text-danger"><i class="fa-solid fa-times-circle mr-1"></i> Failed</span>
+                                            <span class="badge badge-danger-soft text-danger"><i class="fa-solid fa-times-circle me-1"></i> Failed</span>
                                         @endif
                                     </td>
                                     <td class="small text-muted">
                                         {{ $record->created_at->format('M d, Y H:i') }}
                                     </td>
-                                    <td class="text-right pr-4">
+                                    <td class="text-end pe-4">
                                         <a href="{{ route('services.verification.report', $record->id) }}" class="btn btn-sm btn-outline-primary">
                                             <i class="fa-solid fa-download"></i>
                                         </a>
@@ -312,7 +312,7 @@
                 color: '#fff'
             }).then((result) => {
                 if (result.isConfirmed) {
-                    btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin mr-2"></i> Investigating Record...');
+                    btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-2"></i> Investigating Record...');
                     
                     $.ajax({
                         url: $(this).attr('action'),

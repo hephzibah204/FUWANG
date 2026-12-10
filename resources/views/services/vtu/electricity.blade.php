@@ -51,8 +51,8 @@
                             <label class="meter-type-option">
                                 <input type="radio" name="variation_code" value="prepaid" checked required>
                                 <div class="meter-type-box">
-                                    <i class="fa-solid fa-receipt mr-2 text-warning"></i>
-                                    <span class="font-weight-bold">Prepaid</span>
+                                    <i class="fa-solid fa-receipt me-2 text-warning"></i>
+                                    <span class="fw-bold">Prepaid</span>
                                     <span class="meter-type-sub">(Generates 20-digit recharge token)</span>
                                 </div>
                             </label>
@@ -60,8 +60,8 @@
                             <label class="meter-type-option">
                                 <input type="radio" name="variation_code" value="postpaid" required>
                                 <div class="meter-type-box">
-                                    <i class="fa-solid fa-file-invoice-dollar mr-2 text-info"></i>
-                                    <span class="font-weight-bold">Postpaid</span>
+                                    <i class="fa-solid fa-file-invoice-dollar me-2 text-info"></i>
+                                    <span class="fw-bold">Postpaid</span>
                                     <span class="meter-type-sub">(Clears monthly utility bill)</span>
                                 </div>
                             </label>
@@ -75,21 +75,21 @@
                             <i class="fa-solid fa-bolt input-icon"></i>
                             <input type="text" name="meter_number" id="meter_number" class="form-control vtu-input font-mono" placeholder="Enter 11 or 13-digit meter number" required autocomplete="off">
                             <button type="button" class="btn btn-warning btn-sm verify-btn" id="verify-meter">
-                                <i class="fa-solid fa-magnifying-glass mr-1"></i> Verify Meter
+                                <i class="fa-solid fa-magnifying-glass me-1"></i> Verify Meter
                             </button>
                         </div>
                         <div id="verify-loading" class="mt-2 text-muted small" style="display:none;">
-                            <i class="fa-solid fa-spinner fa-spin mr-1 text-warning"></i> Validating meter with DISCO database...
+                            <i class="fa-solid fa-spinner fa-spin me-1 text-warning"></i> Validating meter with DISCO database...
                         </div>
 
                         <!-- Verified Customer Result Card -->
                         <div id="meterResult" class="mt-3 p-3 rounded" style="display:none; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.3);">
                             <div class="d-flex align-items-start">
-                                <i class="fa-solid fa-circle-check text-success mr-2 mt-1" style="font-size: 1.1rem;"></i>
+                                <i class="fa-solid fa-circle-check text-success me-2 mt-1" style="font-size: 1.1rem;"></i>
                                 <div class="flex-grow-1">
-                                    <div class="text-white font-weight-bold" id="meterName">Verified Customer</div>
+                                    <div class="text-white fw-bold" id="meterName">Verified Customer</div>
                                     <div class="text-muted small mt-1" id="meterAddress">Address confirmed</div>
-                                    <span class="badge badge-success mt-2"><i class="fa-solid fa-check mr-1"></i> Meter Ready for Payment</span>
+                                    <span class="badge badge-success mt-2"><i class="fa-solid fa-check me-1"></i> Meter Ready for Payment</span>
                                 </div>
                             </div>
                         </div>
@@ -100,7 +100,7 @@
                         <label for="amount" class="font-weight-600 mb-2 text-white">Recharge Amount (₦)</label>
                         <div class="input-wrap mb-2">
                             <i class="fa-solid fa-naira-sign input-icon"></i>
-                            <input type="number" name="amount" id="amount" class="form-control vtu-input font-weight-bold" placeholder="Min ₦500" min="500" step="100" required>
+                            <input type="number" name="amount" id="amount" class="form-control vtu-input fw-bold" placeholder="Min ₦500" min="500" step="100" required>
                         </div>
                         <div class="d-flex flex-wrap vtu-quick-chips" style="gap: 8px;">
                             <button type="button" class="vtu-chip" data-amount="1000">₦1,000</button>
@@ -119,7 +119,7 @@
                             <label for="phone" class="font-weight-600 m-0 text-white">Recipient Phone Number</label>
                             @if(auth()->check() && auth()->user()->phone)
                                 <button type="button" class="btn btn-link btn-sm p-0 text-warning text-decoration-none" id="useMyPhoneBtn" data-phone="{{ auth()->user()->phone }}">
-                                    <i class="fa-solid fa-circle-user mr-1"></i> Use My Phone
+                                    <i class="fa-solid fa-circle-user me-1"></i> Use My Phone
                                 </button>
                             @endif
                         </div>
@@ -130,8 +130,8 @@
                         <small class="text-muted mt-1 d-block">The 20-digit prepaid token code and receipt will be delivered via SMS to this number.</small>
                     </div>
 
-                    <button type="submit" class="btn btn-warning btn-lg w-100 vtu-submit-btn text-dark font-weight-bold" id="buy-btn">
-                        <i class="fa-solid fa-bolt mr-2"></i> Pay Electricity Bill
+                    <button type="submit" class="btn btn-warning btn-lg w-100 vtu-submit-btn text-dark fw-bold" id="buy-btn">
+                        <i class="fa-solid fa-bolt me-2"></i> Pay Electricity Bill
                     </button>
                 </form>
 
@@ -147,14 +147,14 @@
             <!-- Order Summary Card -->
             <div class="panel-card p-4 mb-4">
                 <div class="d-flex align-items-center justify-content-between mb-3">
-                    <h3 class="h6 font-weight-bold mb-0 text-white">Payment Summary</h3>
-                    <span class="badge badge-warning px-2 py-1 text-dark"><i class="fa-solid fa-bolt mr-1"></i> Fast</span>
+                    <h3 class="h6 fw-bold mb-0 text-white">Payment Summary</h3>
+                    <span class="badge badge-warning px-2 py-1 text-dark"><i class="fa-solid fa-bolt me-1"></i> Fast</span>
                 </div>
 
                 <div class="vtu-summary-list mb-3">
                     <div class="summary-row">
                         <span class="text-muted">DISCO</span>
-                        <span class="font-weight-600 text-white text-right" id="summaryDisco" style="max-width: 170px;">None</span>
+                        <span class="font-weight-600 text-white text-end" id="summaryDisco" style="max-width: 170px;">None</span>
                     </div>
                     <div class="summary-row">
                         <span class="text-muted">Type</span>
@@ -162,11 +162,11 @@
                     </div>
                     <div class="summary-row">
                         <span class="text-muted">Meter Number</span>
-                        <span class="font-mono text-muted" id="summaryMeter">—</span>
+                        <span class="font-mono text-muted" id="summaryMeter">, </span>
                     </div>
                     <div class="summary-row">
                         <span class="text-muted">Verified Customer</span>
-                        <span class="font-weight-600 text-white text-right" id="summaryCustomer" style="max-width: 160px;">Unverified</span>
+                        <span class="font-weight-600 text-white text-end" id="summaryCustomer" style="max-width: 160px;">Unverified</span>
                     </div>
                     <div class="summary-row">
                         <span class="text-muted">Convenience Fee</span>
@@ -174,7 +174,7 @@
                     </div>
                     <div class="summary-divider my-2"></div>
                     <div class="summary-row summary-total">
-                        <span class="font-weight-bold text-white">Total Debit</span>
+                        <span class="fw-bold text-white">Total Debit</span>
                         <span class="font-weight-800 text-warning h5 mb-0" id="summaryTotal">₦0.00</span>
                     </div>
                 </div>
@@ -183,31 +183,31 @@
                 <div class="vtu-wallet-box p-3 rounded mb-3">
                     <div class="d-flex align-items-center justify-content-between mb-1">
                         <span class="text-muted small">Your Wallet Balance</span>
-                        <span class="font-weight-bold text-white" id="walletBalanceVal">₦{{ number_format((float) ($walletBalance ?? 0), 2) }}</span>
+                        <span class="fw-bold text-white" id="walletBalanceVal">₦{{ number_format((float) ($walletBalance ?? 0), 2) }}</span>
                     </div>
                     <div id="walletAlert" class="small mt-2" style="display:none;"></div>
                 </div>
 
                 <a href="{{ route('wallet.fund') }}" class="btn btn-outline btn-sm w-100 mb-2">
-                    <i class="fa-solid fa-wallet mr-1"></i> Fund Wallet
+                    <i class="fa-solid fa-wallet me-1"></i> Fund Wallet
                 </a>
             </div>
 
             <!-- Quick Navigation -->
             <div class="panel-card p-4 mb-4">
-                <h3 class="h6 font-weight-bold mb-3 text-white">Quick Navigation</h3>
+                <h3 class="h6 fw-bold mb-3 text-white">Quick Navigation</h3>
                 <div class="d-grid gap-2">
-                    <a href="{{ route('services.vtu.hub') }}" class="btn btn-outline w-100 text-left py-2 mb-2">
-                        <i class="fa-solid fa-layer-group mr-2 text-primary"></i> Back to VTU Hub
+                    <a href="{{ route('services.vtu.hub') }}" class="btn btn-outline w-100 text-start py-2 mb-2">
+                        <i class="fa-solid fa-layer-group me-2 text-primary"></i> Back to VTU Hub
                     </a>
-                    <a href="{{ route('services.vtu.cable') }}" class="btn btn-outline w-100 text-left py-2 mb-2">
-                        <i class="fa-solid fa-tv mr-2 text-purple" style="color: #c084fc;"></i> Cable TV Renewal
+                    <a href="{{ route('services.vtu.cable') }}" class="btn btn-outline w-100 text-start py-2 mb-2">
+                        <i class="fa-solid fa-tv me-2 text-purple" style="color: #c084fc;"></i> Cable TV Renewal
                     </a>
-                    <a href="{{ route('services.vtu.data') }}" class="btn btn-outline w-100 text-left py-2 mb-2">
-                        <i class="fa-solid fa-wifi mr-2 text-success"></i> Buy Data Bundles
+                    <a href="{{ route('services.vtu.data') }}" class="btn btn-outline w-100 text-start py-2 mb-2">
+                        <i class="fa-solid fa-wifi me-2 text-success"></i> Buy Data Bundles
                     </a>
-                    <a href="{{ route('services.vtu.airtime') }}" class="btn btn-outline w-100 text-left py-2 mb-2">
-                        <i class="fa-solid fa-phone mr-2 text-info"></i> Buy Airtime
+                    <a href="{{ route('services.vtu.airtime') }}" class="btn btn-outline w-100 text-start py-2 mb-2">
+                        <i class="fa-solid fa-phone me-2 text-info"></i> Buy Airtime
                     </a>
                 </div>
             </div>
@@ -215,7 +215,7 @@
             <!-- Token Delivery Notice -->
             <div class="panel-card p-3 text-center" style="background: rgba(255,255,255,0.02);">
                 <i class="fa-solid fa-shield-halved text-warning mb-2" style="font-size: 1.8rem;"></i>
-                <div class="font-weight-bold text-white small">Automated Token Dispense</div>
+                <div class="fw-bold text-white small">Automated Token Dispense</div>
                 <div class="text-muted x-small mt-1">Prepaid tokens generate in ~2.4 seconds and are permanently stored in your receipt history.</div>
             </div>
         </div>
@@ -470,7 +470,7 @@
                 if (summaryType) summaryType.textContent = vType === 'prepaid' ? 'Prepaid Token' : 'Postpaid Bill';
 
                 const mNum = (meterInput.value || '').trim();
-                if (summaryMeter) summaryMeter.textContent = mNum ? mNum : '—';
+                if (summaryMeter) summaryMeter.textContent = mNum ? mNum : ', ';
 
                 const amt = parseFloat(amountInput.value) || 0;
                 if (summaryTotal) summaryTotal.textContent = '₦' + amt.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -480,11 +480,11 @@
                         const diff = amt - walletBalance;
                         walletAlert.style.display = 'block';
                         walletAlert.className = 'small mt-2 text-warning';
-                        walletAlert.innerHTML = '<i class="fa-solid fa-triangle-exclamation mr-1"></i> Balance insufficient. Need ₦' + diff.toLocaleString('en-US', { minimumFractionDigits: 2 }) + ' more.';
+                        walletAlert.innerHTML = '<i class="fa-solid fa-triangle-exclamation me-1"></i> Balance insufficient. Need ₦' + diff.toLocaleString('en-US', { minimumFractionDigits: 2 }) + ' more.';
                     } else if (amt > 0) {
                         walletAlert.style.display = 'block';
                         walletAlert.className = 'small mt-2 text-success';
-                        walletAlert.innerHTML = '<i class="fa-solid fa-circle-check mr-1"></i> Balance sufficient. Ready to proceed.';
+                        walletAlert.innerHTML = '<i class="fa-solid fa-circle-check me-1"></i> Balance sufficient. Ready to proceed.';
                     } else {
                         walletAlert.style.display = 'none';
                     }
@@ -643,7 +643,7 @@
                     if (typeof Swal === 'undefined') {
                         if (buyBtn) {
                             buyBtn.disabled = true;
-                            buyBtn.innerHTML = '<i class="fa fa-spinner fa-spin mr-2"></i> Transmitting...';
+                            buyBtn.innerHTML = '<i class="fa fa-spinner fa-spin me-2"></i> Transmitting...';
                         }
                         if (loaderOverlay) loaderOverlay.style.display = 'block';
                         return true;
@@ -658,7 +658,7 @@
                     Swal.fire({
                         title: 'Confirm Electricity Payment',
                         html: `
-                            <div class="text-left p-3 rounded" style="background: rgba(255,255,255,0.05); font-size: 0.95rem;">
+                            <div class="text-start p-3 rounded" style="background: rgba(255,255,255,0.05); font-size: 0.95rem;">
                                 <div class="mb-2"><strong>DISCO:</strong> ${discoText}</div>
                                 <div class="mb-2"><strong>Type:</strong> ${vType.toUpperCase()}</div>
                                 <div class="mb-2"><strong>Meter Number:</strong> ${meterInput.value}</div>
@@ -678,7 +678,7 @@
                         if (result.isConfirmed) {
                             if (buyBtn) {
                                 buyBtn.disabled = true;
-                                buyBtn.innerHTML = '<i class="fa fa-spinner fa-spin mr-2"></i> Transmitting...';
+                                buyBtn.innerHTML = '<i class="fa fa-spinner fa-spin me-2"></i> Transmitting...';
                             }
                             if (loaderOverlay) loaderOverlay.style.display = 'block';
                             electricityForm.submit();

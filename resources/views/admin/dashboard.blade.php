@@ -119,7 +119,7 @@
                         </div>
                         <div class="bi-balance-wrap my-2">
                             <div class="bi-balance-val" id="dataverify-balance-val">
-                                {{ $providerBalances['dataverify']['formatted'] ?? '—' }}
+                                {{ $providerBalances['dataverify']['formatted'] ?? ', ' }}
                             </div>
                         </div>
                     </div>
@@ -150,7 +150,7 @@
                         </div>
                         <div class="bi-balance-wrap my-2">
                             <div class="bi-balance-val" id="robost-balance-val">
-                                {{ $providerBalances['robosttech']['formatted'] ?? '—' }}
+                                {{ $providerBalances['robosttech']['formatted'] ?? ', ' }}
                             </div>
                         </div>
                     </div>
@@ -181,7 +181,7 @@
                         </div>
                         <div class="bi-balance-wrap my-2">
                             <div class="bi-balance-val" id="vuvaa-balance-val">
-                                {{ $providerBalances['vuvaa']['formatted'] ?? '—' }}
+                                {{ $providerBalances['vuvaa']['formatted'] ?? ', ' }}
                             </div>
                         </div>
                     </div>
@@ -212,7 +212,7 @@
                         </div>
                         <div class="bi-balance-wrap my-2">
                             <div class="bi-balance-val" id="datasub-balance-val">
-                                {{ $providerBalances['datasub247']['formatted'] ?? '—' }}
+                                {{ $providerBalances['datasub247']['formatted'] ?? ', ' }}
                             </div>
                         </div>
                     </div>
@@ -345,9 +345,7 @@
                             {{ ($investmentStats['is_profitable'] ?? false) ? 'Capital returned + surplus' : 'Recovering capital' }}
                         </div>
                     @else
-                        <div class="bi-value text-muted">
-                            —
-                        </div>
+                        <div class="bi-value text-muted">, </div>
                         <div class="text-muted small mt-1">
                             Set capital invested to compute ROI
                         </div>
@@ -1484,7 +1482,7 @@
                         const p = data[key];
                         if (!p) return;
                         const valEl = document.getElementById(valId);
-                        if (valEl) valEl.innerText = p.formatted || '—';
+                        if (valEl) valEl.innerText = p.formatted || ', ';
                         const badgeEl = document.getElementById(badgeId);
                         if (badgeEl) {
                             badgeEl.className = 'bi-status-badge ' + (p.badge_class || 'bg-secondary');

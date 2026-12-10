@@ -22,7 +22,7 @@
             </a>
 
             <h1 class="brand-headline">Digital services in one place</h1>
-            <p class="brand-subtext">Unified verification, VTU billing, agency banking, notary services, and digital auctions — crafted for speed and security.</p>
+            <p class="brand-subtext">Unified verification, VTU billing, agency banking, notary services, and digital auctions, crafted for speed and security.</p>
 
             <div class="brand-features">
                 <div class="brand-feat-card">
@@ -69,18 +69,18 @@
                     @endif
 
                     <div id="errorContainer" class="alert-banner alert-banner-danger {{ $errors->any() ? '' : 'd-none' }}">
-                        <i class="fa-solid fa-circle-exclamation mr-2"></i>
+                        <i class="fa-solid fa-circle-exclamation me-2"></i>
                         <span id="errorMsg">{{ $errors->first() ?? '' }}</span>
                     </div>
 
                     @if(session('status'))
                         <div id="statusContainer" class="alert-banner alert-banner-success">
-                            <i class="fa-solid fa-circle-check mr-2"></i>
+                            <i class="fa-solid fa-circle-check me-2"></i>
                             <span id="statusMsg">{{ session('status') }}</span>
                         </div>
                     @else
                         <div id="statusContainer" class="alert-banner alert-banner-success d-none">
-                            <i class="fa-solid fa-circle-check mr-2"></i>
+                            <i class="fa-solid fa-circle-check me-2"></i>
                             <span id="statusMsg"></span>
                         </div>
                     @endif
@@ -119,7 +119,7 @@
 
                     <button type="submit" class="btn btn-primary btn-full" id="login-btn">
                         <span>Sign In</span>
-                        <i class="fa-solid fa-arrow-right ml-2"></i>
+                        <i class="fa-solid fa-arrow-right ms-2"></i>
                     </button>
                 </form>
 
@@ -207,7 +207,7 @@
             var btn = $('#login-btn');
             var originalBtnHtml = btn.html();
 
-            btn.html('<i class="fa-solid fa-spinner fa-spin mr-2"></i> Processing...');
+            btn.html('<i class="fa-solid fa-spinner fa-spin me-2"></i> Processing...');
             btn.prop('disabled', true);
 
             $.ajax({

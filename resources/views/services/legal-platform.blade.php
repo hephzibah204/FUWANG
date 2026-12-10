@@ -7,10 +7,10 @@
     <div class="service-header-card mb-4" style="background: linear-gradient(135deg, rgba(79, 70, 229, 0.1), rgba(67, 56, 202, 0.05)); border: 1px solid rgba(79, 70, 229, 0.2);">
         <div class="sh-icon" style="background: linear-gradient(135deg, #4f46e5, #4338ca); color: #fff;"><i class="fa-solid fa-scale-balanced"></i></div>
         <div class="sh-text">
-            <h1 class="h4 font-weight-bold mb-1">Legal Platform</h1>
+            <h1 class="h4 fw-bold mb-1">Legal Platform</h1>
             <p class="text-muted small mb-0">AI drafting and Notary services in one place.</p>
         </div>
-        <div class="sh-badges ml-auto d-none d-md-flex">
+        <div class="sh-badges ms-auto d-none d-md-flex">
             <span class="badge-accent"><i class="fa-solid fa-gavel text-indigo"></i> AI Drafting</span>
             <span class="badge-accent"><i class="fa-solid fa-stamp text-success"></i> Notary</span>
         </div>
@@ -19,13 +19,13 @@
     <div class="row">
         <div class="col-lg-4 mb-4">
             <div class="panel-card p-4">
-                <h5 class="text-white font-weight-bold mb-2">Quick Actions</h5>
+                <h5 class="text-white fw-bold mb-2">Quick Actions</h5>
                 <div class="d-grid" style="display: grid; gap: 10px;">
                     <a class="btn btn-primary" href="{{ route('services.legal-hub') }}">
-                        <i class="fa-solid fa-gavel mr-2"></i> Open AI Legal Hub
+                        <i class="fa-solid fa-gavel me-2"></i> Open AI Legal Hub
                     </a>
                     <a class="btn btn-outline-light" href="{{ route('services.notary') }}">
-                        <i class="fa-solid fa-stamp mr-2"></i> Open Notary Services
+                        <i class="fa-solid fa-stamp me-2"></i> Open Notary Services
                     </a>
                 </div>
                 <div class="mt-3 small text-white-50">
@@ -37,7 +37,7 @@
         <div class="col-lg-8 mb-4">
             <div class="panel-card p-4">
                 <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h5 class="text-white font-weight-bold mb-0">My Legal Records</h5>
+                    <h5 class="text-white fw-bold mb-0">My Legal Records</h5>
                 </div>
                 <div class="table-responsive">
                     <table class="table admin-table mb-0">
@@ -47,7 +47,7 @@
                                 <th>Type</th>
                                 <th>Reference</th>
                                 <th>Status</th>
-                                <th class="text-right">Download</th>
+                                <th class="text-end">Download</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -67,13 +67,13 @@
                                             <span class="badge badge-secondary">{{ $r['status'] }}</span>
                                         @endif
                                     </td>
-                                    <td class="text-right">
+                                    <td class="text-end">
                                         @if($r['download_url'])
-                                            <a class="btn btn-sm btn-outline-success" href="{{ $r['download_url'] }}" target="_blank">
+                                            <a class="btn btn-sm btn-outline-success" href="{{ $r['download_url'] }}" target="_blank" rel="noopener">
                                                 <i class="fa-solid fa-download"></i>
                                             </a>
                                         @else
-                                            <span class="text-white-50 small">—</span>
+                                            <span class="text-white-50 small">, </span>
                                         @endif
                                     </td>
                                 </tr>

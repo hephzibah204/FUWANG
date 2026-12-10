@@ -37,7 +37,7 @@
                     <tr class="{{ $s->trashed() ? 'opacity-50' : '' }}">
                         <td class="text-white-50">#{{ $s->id }}</td>
                         <td class="text-white font-weight-bold">{{ $s->name }}</td>
-                        <td class="text-white-50">{{ $s->location ?? '—' }}</td>
+                        <td class="text-white-50">{{ $s->location ?? ', ' }}</td>
                         <td>
                             <div class="text-warning">
                                 @for($i=1; $i<=5; $i++)

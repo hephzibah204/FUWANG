@@ -34,10 +34,10 @@
                         <div class="col-md-6">
                             <label class="form-label text-white small fw-bold">Priority Level</label>
                             <select name="priority" class="form-select @error('priority') is-invalid @enderror" required>
-                                <option value="low" {{ old('priority') === 'low' ? 'selected' : '' }}>Low — Minor inquiry</option>
-                                <option value="medium" {{ old('priority', 'medium') === 'medium' ? 'selected' : '' }}>Medium — Standard terminal issue</option>
-                                <option value="high" {{ old('priority') === 'high' ? 'selected' : '' }}>High — Enrollment blocked</option>
-                                <option value="urgent" {{ old('priority') === 'urgent' ? 'selected' : '' }}>Urgent — Critical system outage</option>
+                                <option value="low" {{ old('priority') === 'low' ? 'selected' : '' }}>Low, Minor inquiry</option>
+                                <option value="medium" {{ old('priority', 'medium') === 'medium' ? 'selected' : '' }}>Medium, Standard terminal issue</option>
+                                <option value="high" {{ old('priority') === 'high' ? 'selected' : '' }}>High, Enrollment blocked</option>
+                                <option value="urgent" {{ old('priority') === 'urgent' ? 'selected' : '' }}>Urgent, Critical system outage</option>
                             </select>
                             @error('priority') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>

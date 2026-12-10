@@ -6,20 +6,20 @@
 <div class="row align-items-center" style="min-height: calc(100vh - 180px);">
     <div class="col-lg-6 mb-4 mb-lg-0">
         <div class="mb-3">
-            <span class="badge badge-pill px-3 py-2" style="background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.25); color: var(--po-primary);">
+            <span class="badge rounded-pill px-3 py-2" style="background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.25); color: var(--po-primary);">
                 FuwaPost Logistics
             </span>
         </div>
-        <h1 class="font-weight-bold mb-3" style="font-size: 2.5rem; line-height: 1.1;">
+        <h1 class="fw-bold mb-3" style="font-size: 2.5rem; line-height: 1.1;">
             Create your <span style="color:var(--po-primary)">Logistics</span> account
         </h1>
         <p class="text-white-50 mb-4" style="max-width: 560px;">
-            Book shipments, generate waybills instantly, and track deliveries with clear status updates.
+            Book shipments, generate waybills, and track deliveries with clear status updates.
         </p>
         <div class="glass-card p-3 d-inline-flex align-items-center">
-            <img src="{{ \App\Support\TestimonialAvatars::url('Seamless tracking') }}" alt="Customer" class="rounded-circle mr-3" style="width: 42px; height: 42px; object-fit: cover;">
+            <i class="fa-solid fa-location-dot me-3" aria-hidden="true"></i>
             <div>
-                <div class="font-weight-bold">Seamless tracking</div>
+                <div class="fw-bold">Delivery tracking</div>
                 <div class="text-white-50 small">Know where your package is, at every step.</div>
             </div>
         </div>
@@ -28,7 +28,7 @@
     <div class="col-lg-6">
         <div class="glass-card p-4 p-md-5">
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <h4 class="font-weight-bold mb-0">Create account</h4>
+                <h4 class="fw-bold mb-0">Create account</h4>
                 <a href="{{ route('logistics.login') }}" class="text-white-50 text-decoration-none small">
                     Already have an account?
                     <span style="color:var(--po-primary); font-weight: 600;">Login</span>
@@ -39,22 +39,22 @@
                 <div class="text-white-50 small mb-2">Already have a Fuwa.NG account? Login with your account</div>
                 <div class="d-flex flex-wrap">
                     <a href="{{ route('login') }}?service=logistics&redirect={{ urlencode('/logistics/dashboard') }}"
-                       class="btn btn-outline-light mr-3 mb-2"
+                       class="btn btn-outline-light me-3 mb-2"
                        style="border-radius: 12px;">
-                        <i class="fa fa-shield-halved mr-2" style="color: var(--po-primary);"></i> Continue with Fuwa.NG
+                        <i class="fa fa-shield-halved me-2" style="color: var(--po-primary);"></i> Continue with Fuwa.NG
                     </a>
                     <a href="{{ route('auth.google.redirect', ['service' => 'logistics', 'redirect' => '/logistics/dashboard']) }}"
                        class="btn btn-outline-light mb-2"
                        style="border-radius: 12px;">
-                        <i class="fa-brands fa-google mr-2" style="color: var(--po-primary);"></i> Continue with Google
+                        <i class="fa-brands fa-google me-2" style="color: var(--po-primary);"></i> Continue with Google
                     </a>
                 </div>
             </div>
 
             @if($errors->any())
                 <div class="alert alert-danger border-0 mb-4" style="background: rgba(220, 38, 38, 0.15); color: #fff;">
-                    <div class="font-weight-bold mb-2">Please fix the errors below</div>
-                    <ul class="mb-0 pl-3">
+                    <div class="fw-bold mb-2">Please fix the errors below</div>
+                    <ul class="mb-0 ps-3">
                         @foreach($errors->all() as $error)
                             <li class="small">{{ $error }}</li>
                         @endforeach
@@ -177,7 +177,7 @@
                 </div>
 
                 <button type="submit" class="btn btn-po-primary btn-block">
-                    <i class="fa fa-user-plus mr-2"></i> Create account
+                    <i class="fa fa-user-plus me-2"></i> Create account
                 </button>
                 <div class="text-center mt-3 text-white-50 small">
                     By signing up, you’ll be redirected to your Logistics dashboard.

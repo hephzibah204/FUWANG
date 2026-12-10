@@ -8,7 +8,7 @@
     <div class="auth-brand">
         <a href="/" class="logo d-flex align-items-center mb-4 text-decoration-none">
             <img src="{{ \App\Models\SystemSetting::get('site_logo_url', '/images/logo.png') }}" alt="{{ \App\Models\SystemSetting::get('site_name', 'Fuwa.NG') }}" style="height: 40px; width: 40px; object-fit: contain; margin-right: 10px;">
-            <span class="text-white font-weight-bold" style="font-size: 1.5rem;">Fuwa<span class="text-primary">.NG</span></span>
+            <span class="text-white fw-bold" style="font-size: 1.5rem;">Fuwa<span class="text-primary">.NG</span></span>
         </a>
         <h2>Recover access to your account</h2>
         <p>Enter your email and we’ll send a secure password reset link.</p>
@@ -44,7 +44,7 @@
                 </div>
 
                 <button type="submit" class="btn btn-primary btn-full" id="send-btn">
-                    <i class="fa-solid fa-paper-plane mr-2"></i> Send reset link
+                    <i class="fa-solid fa-paper-plane me-2"></i> Send reset link
                 </button>
 
                 <div class="auth-actions">
@@ -103,7 +103,7 @@
 
         form.addEventListener('submit', function() {
             sendBtn.disabled = true;
-            sendBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i> Sending...';
+            sendBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i> Sending...';
             setCooldown(cooldownSeconds);
         });
 

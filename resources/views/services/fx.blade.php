@@ -8,12 +8,12 @@
     <div class="service-header-card mb-4" style="background: linear-gradient(135deg, rgba(168, 85, 247, 0.1), rgba(124, 58, 237, 0.05)); border: 1px solid rgba(168, 85, 247, 0.2);">
         <div class="sh-icon" style="background: linear-gradient(135deg, #7c3aed, #a855f7); color: #fff;"><i class="fa-solid fa-arrows-rotate"></i></div>
         <div class="sh-text">
-            <h1 class="h3 font-weight-bold mb-1">Currency Exchange</h1>
-            <p class="text-white-50 small mb-0">Live mid-market rates. Convert between global currencies instantly with 0.5% flat fee.</p>
+            <h1 class="h3 fw-bold mb-1">Currency Exchange</h1>
+            <p class="text-white-50 small mb-0">Live mid-market rates. Convert between global currencies with a 0.5% flat fee.</p>
         </div>
-        <div class="sh-badges ml-auto d-none d-md-flex">
-            <span class="badge-accent"><i class="fa-solid fa-bolt mr-1"></i> Real-time Rates</span>
-            <span class="badge-accent"><i class="fa-solid fa-lock mr-1"></i> Rate Lock</span>
+        <div class="sh-badges ms-auto d-none d-md-flex">
+            <span class="badge-accent"><i class="fa-solid fa-bolt me-1"></i> Real-time Rates</span>
+            <span class="badge-accent"><i class="fa-solid fa-lock me-1"></i> Rate Lock</span>
         </div>
     </div>
 
@@ -21,10 +21,10 @@
         <div class="col-lg-8">
             <div class="panel-card p-4">
                 <div class="tab-strip mb-4">
-                    <button class="s-tab active" onclick="switchS('fx-convert', this)"><i class="fa-solid fa-rotate mr-2"></i>Convert</button>
-                    <button class="s-tab" onclick="switchS('fx-rates', this)"><i class="fa-solid fa-chart-line mr-2"></i>Live Rates</button>
-                    <button class="s-tab" onclick="switchS('fx-history', this)"><i class="fa-solid fa-clock-rotate-left mr-2"></i>History</button>
-                    <button class="s-tab" onclick="switchS('fx-send', this)"><i class="fa-solid fa-paper-plane mr-2"></i>Send Abroad</button>
+                    <button class="s-tab active" onclick="switchS('fx-convert', this)"><i class="fa-solid fa-rotate me-2"></i>Convert</button>
+                    <button class="s-tab" onclick="switchS('fx-rates', this)"><i class="fa-solid fa-chart-line me-2"></i>Live Rates</button>
+                    <button class="s-tab" onclick="switchS('fx-history', this)"><i class="fa-solid fa-clock-rotate-left me-2"></i>History</button>
+                    <button class="s-tab" onclick="switchS('fx-send', this)"><i class="fa-solid fa-paper-plane me-2"></i>Send Abroad</button>
                 </div>
 
                 <div id="panel-container">
@@ -32,11 +32,11 @@
                     <div class="s-panel active" id="fx-convert">
                         <div class="conversion-ui p-4 rounded-xl mb-4" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05);">
                             <div class="mb-3 small text-muted d-flex justify-content-between">
-                                <span class="uppercase tracking-widest font-weight-bold" style="font-size: 0.65rem;">You Send</span>
+                                <span class="uppercase tracking-widest fw-bold" style="font-size: 0.65rem;">You Send</span>
                                 <span class="text-white">Balance: ₦{{ number_format(Auth::user()->balance?->user_balance ?? 0, 2) }}</span>
                             </div>
                             <div class="d-flex align-items-center gap-3 mb-4 bg-black-10 p-3 rounded-12">
-                                <input type="number" id="sendAmt" class="form-control form-control-lg border-0 bg-transparent flex-grow-1 h-auto py-0 font-weight-bold" style="font-size: 2.2rem; color: #fff; box-shadow: none;" value="1000" oninput="calculateExchange()">
+                                <input type="number" id="sendAmt" class="form-control form-control-lg border-0 bg-transparent flex-grow-1 h-auto py-0 fw-bold" style="font-size: 2.2rem; color: #fff; box-shadow: none;" value="1000" oninput="calculateExchange()">
                                 <select id="sendCurr" class="curr-selector-nexus" onchange="calculateExchange()">
                                     <option value="NGN">🇳🇬 NGN</option>
                                     <option value="USD">🇺🇸 USD</option>
@@ -49,9 +49,9 @@
                                 </button>
                             </div>
 
-                            <div class="mb-3 mt-4 small text-muted uppercase tracking-widest font-weight-bold" style="font-size: 0.65rem;">Recipient Gets</div>
+                            <div class="mb-3 mt-4 small text-muted uppercase tracking-widest fw-bold" style="font-size: 0.65rem;">Recipient Gets</div>
                             <div class="d-flex align-items-center gap-3 mb-2 bg-black-10 p-3 rounded-12">
-                                <input type="number" id="receiveAmt" class="form-control form-control-lg border-0 bg-transparent flex-grow-1 h-auto py-0 font-weight-bold" style="font-size: 2.2rem; color: #a855f7; box-shadow: none;" readonly>
+                                <input type="number" id="receiveAmt" class="form-control form-control-lg border-0 bg-transparent flex-grow-1 h-auto py-0 fw-bold" style="font-size: 2.2rem; color: #a855f7; box-shadow: none;" readonly>
                                 <select id="receiveCurr" class="curr-selector-nexus" onchange="calculateExchange()">
                                     <option value="USD">🇺🇸 USD</option>
                                     <option value="EUR">🇪🇺 EUR</option>
@@ -65,8 +65,8 @@
                             </div>
                         </div>
 
-                        <button class="btn btn-primary btn-lg w-100 py-3 font-weight-bold" style="background: linear-gradient(135deg, #7c3aed, #a855f7); border: none; border-radius: 12px;" onclick="executeFX()">
-                            <i class="fa-solid fa-bolt mr-2"></i> Execute Instant Conversion
+                        <button class="btn btn-primary btn-lg w-100 py-3 fw-bold" style="background: linear-gradient(135deg, #7c3aed, #a855f7); border: none; border-radius: 12px;" onclick="executeFX()">
+                            <i class="fa-solid fa-bolt me-2"></i> Execute Instant Conversion
                         </button>
                     </div>
 
@@ -80,14 +80,14 @@
                             @foreach(($rates ?? []) as $code => $rate)
                             <div class="rate-item p-3 mb-2 border rounded-12 d-flex justify-content-between align-items-center" style="background: rgba(255,255,255,0.02); border-color: rgba(255,255,255,0.05) !important;">
                                 <div class="d-flex align-items-center">
-                                    <span class="h4 m-0 mr-3">{{ $flags[$code] ?? '💱' }}</span>
+                                    <span class="h4 m-0 me-3">{{ $flags[$code] ?? '💱' }}</span>
                                     <div>
-                                        <div class="font-weight-bold text-white">{{ $code }} / NGN</div>
+                                        <div class="fw-bold text-white">{{ $code }} / NGN</div>
                                         <div class="small text-muted">{{ $names[$code] ?? $code }}</div>
                                     </div>
                                 </div>
-                                <div class="text-right">
-                                    <div class="h6 m-0 font-weight-bold text-white">{{ number_format((float) $rate, 2) }}</div>
+                                <div class="text-end">
+                                    <div class="h6 m-0 fw-bold text-white">{{ number_format((float) $rate, 2) }}</div>
                                     <div class="small text-muted">updated now</div>
                                 </div>
                             </div>
@@ -109,7 +109,7 @@
                                             <th>Reference</th>
                                             <th>Type</th>
                                             <th>Date</th>
-                                            <th class="text-right">Net Credit</th>
+                                            <th class="text-end">Net Credit</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -118,7 +118,7 @@
                                                 <td><code class="text-primary">{{ $tx->transaction_id }}</code></td>
                                                 <td>{{ $tx->order_type }}</td>
                                                 <td>{{ $tx->created_at->format('M d, Y H:i') }}</td>
-                                                <td class="text-right">₦{{ number_format(($tx->balance_after ?? 0) - ($tx->balance_before ?? 0), 2) }}</td>
+                                                <td class="text-end">₦{{ number_format(($tx->balance_after ?? 0) - ($tx->balance_before ?? 0), 2) }}</td>
                                             </tr>
                                         @endforeach
                                     </tbody>
@@ -131,7 +131,7 @@
                     <div class="s-panel" id="fx-send">
                         <div class="text-center py-5">
                             <div class="sh-icon mx-auto mb-4" style="background: rgba(168, 85, 247, 0.1); color: #a855f7; width: 80px; height: 80px; font-size: 2rem;"><i class="fa-solid fa-globe-africa"></i></div>
-                            <h4 class="font-weight-bold text-white">International Wire Transfer</h4>
+                            <h4 class="fw-bold text-white">International Wire Transfer</h4>
                             <p class="text-white-50 mx-auto" style="max-width: 400px;">Send money to 50+ countries via SWIFT, SEPA, and local networks. Lowest fees in the market.</p>
                             <button class="btn btn-primary btn-lg px-5 mt-3" style="background: #a855f7; border: none; border-radius: 12px;">Start International Transfer</button>
                         </div>
@@ -142,7 +142,7 @@
 
         <div class="col-lg-4">
             <div class="panel-card p-4 mb-4">
-                <h3 class="h6 font-weight-bold mb-4 uppercase tracking-widest text-primary">Price Alert</h3>
+                <h3 class="h6 fw-bold mb-4 uppercase tracking-widest text-primary">Price Alert</h3>
                 <p class="small text-muted">Get notified via email/SMS when USD hits your target price.</p>
                 <div class="input-group mb-3">
                     <div class="input-group-prepend">
@@ -162,11 +162,11 @@
             </div>
 
             <div class="panel-card p-4 mt-4">
-                <h3 class="h6 font-weight-bold mb-3 uppercase tracking-widest text-white">Why Exchange with us?</h3>
+                <h3 class="h6 fw-bold mb-3 uppercase tracking-widest text-white">Why Exchange with us?</h3>
                 <ul class="list-unstyled small text-white-50">
-                    <li class="mb-2"><i class="fa-solid fa-check text-success mr-2"></i> Instant wallet funding</li>
-                    <li class="mb-2"><i class="fa-solid fa-check text-success mr-2"></i> No hidden spread/margins</li>
-                    <li class="mb-2"><i class="fa-solid fa-check text-success mr-2"></i> Institutional-grade security</li>
+                    <li class="mb-2"><i class="fa-solid fa-check text-success me-2"></i> Instant wallet funding</li>
+                    <li class="mb-2"><i class="fa-solid fa-check text-success me-2"></i> No hidden spread/margins</li>
+                    <li class="mb-2"><i class="fa-solid fa-check text-success me-2"></i> Institutional-grade security</li>
                 </ul>
             </div>
         </div>

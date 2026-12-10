@@ -25,10 +25,10 @@
                 <table class="table table-borderless table-hover mb-0 text-white" style="background: transparent;">
                     <thead style="background: rgba(255,255,255,0.05);">
                         <tr>
-                            <th class="py-3 px-4 text-white-50 font-weight-normal border-bottom-0">Reference / Date</th>
-                            <th class="py-3 px-4 text-white-50 font-weight-normal border-bottom-0">Service Type</th>
-                            <th class="py-3 px-4 text-white-50 font-weight-normal border-bottom-0 text-right">Amount</th>
-                            <th class="py-3 px-4 text-white-50 font-weight-normal border-bottom-0 text-center">Status</th>
+                            <th class="py-3 px-4 text-white-50 fw-normal border-bottom-0">Reference / Date</th>
+                            <th class="py-3 px-4 text-white-50 fw-normal border-bottom-0">Service Type</th>
+                            <th class="py-3 px-4 text-white-50 fw-normal border-bottom-0 text-end">Amount</th>
+                            <th class="py-3 px-4 text-white-50 fw-normal border-bottom-0 text-center">Status</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -43,7 +43,7 @@
                             @endphp
                             <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
                                 <td class="py-3 px-4 align-middle">
-                                    <h6 class="mb-1 text-white font-weight-bold">
+                                    <h6 class="mb-1 text-white fw-bold">
                                         <a href="{{ route('history.show', $tx->transaction_id) }}" class="text-white text-decoration-none">{{ $tx->transaction_id }}</a>
                                     </h6>
                                     <small class="text-white-50">{{ $tx->created_at->format('M d, Y h:i A') }}</small>
@@ -51,11 +51,11 @@
                                 <td class="py-3 px-4 align-middle">
                                     <span class="text-light">{{ $tx->order_type }}</span>
                                     @if($isZero)
-                                        <span class="badge badge-dark border border-white-10 text-white-50 ml-1 font-weight-normal" style="font-size: 0.65rem;">Free / Status Check</span>
+                                        <span class="badge badge-dark border border-white-10 text-white-50 ms-1 fw-normal" style="font-size: 0.65rem;">Free / Status Check</span>
                                     @endif
                                 </td>
-                                <td class="py-3 px-4 align-middle text-right">
-                                    <h6 class="mb-0 {{ $colorClass }} font-weight-bold">
+                                <td class="py-3 px-4 align-middle text-end">
+                                    <h6 class="mb-0 {{ $colorClass }} fw-bold">
                                         {{ $sign }}₦{{ number_format($amountRaw, 2) }}
                                     </h6>
                                 </td>

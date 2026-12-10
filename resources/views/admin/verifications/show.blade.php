@@ -27,7 +27,7 @@
             <div class="admin-panel p-4" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.07); border-radius: 18px;">
                 <div class="d-flex justify-content-between mb-3">
                     <span class="text-white-50">User</span>
-                    <span class="text-white">{{ $result->user?->fullname ?? '—' }} ({{ $result->user?->email ?? '—' }})</span>
+                    <span class="text-white">{{ $result->user?->fullname ?? ', ' }} ({{ $result->user?->email ?? ', ' }})</span>
                 </div>
                 <div class="d-flex justify-content-between mb-3">
                     <span class="text-white-50">Service</span>

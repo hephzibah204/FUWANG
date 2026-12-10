@@ -10,10 +10,10 @@
             <i class="fa-solid fa-car-shield"></i>
         </div>
         <div class="sh-text">
-            <h1 class="h4 font-weight-bold mb-1">Third Party Motor Insurance</h1>
+            <h1 class="h4 fw-bold mb-1">Third Party Motor Insurance</h1>
             <p class="text-muted small">Third party cover for your vehicle.</p>
         </div>
-        <div class="sh-badges ml-auto d-none d-md-flex">
+        <div class="sh-badges ms-auto d-none d-md-flex">
             <span class="badge-accent"><i class="fa-solid fa-file-contract text-primary"></i> Certificate After Purchase</span>
             <span class="badge-accent"><i class="fa-solid fa-shield-heart text-success"></i> Motor Cover</span>
         </div>
@@ -32,8 +32,8 @@
             <div class="col-lg-8">
                 <!-- Section 1: Personal Info -->
                 <div class="panel-card p-4 mb-4">
-                    <h3 class="h6 font-weight-bold mb-4 border-bottom border-white-5 pb-2">
-                        <i class="fa-solid fa-user mr-2 text-primary"></i> 1. Policy Holder Information
+                    <h3 class="h6 fw-bold mb-4 border-bottom border-white-5 pb-2">
+                        <i class="fa-solid fa-user me-2 text-primary"></i> 1. Policy Holder Information
                     </h3>
                     <div class="row">
                         <div class="col-md-6 mb-3">
@@ -62,8 +62,8 @@
 
                 <!-- Section 2: Vehicle Info -->
                 <div class="panel-card p-4 mb-4">
-                    <h3 class="h6 font-weight-bold mb-4 border-bottom border-white-5 pb-2">
-                        <i class="fa-solid fa-car mr-2 text-primary"></i> 2. Vehicle Specification
+                    <h3 class="h6 fw-bold mb-4 border-bottom border-white-5 pb-2">
+                        <i class="fa-solid fa-car me-2 text-primary"></i> 2. Vehicle Specification
                     </h3>
                     <div class="row">
                         <div class="col-md-4 mb-3">
@@ -119,8 +119,8 @@
 
                 <!-- Section 3: Location -->
                 <div class="panel-card p-4">
-                    <h3 class="h6 font-weight-bold mb-4 border-bottom border-white-5 pb-2">
-                        <i class="fa-solid fa-location-dot mr-2 text-primary"></i> 3. Location Details
+                    <h3 class="h6 fw-bold mb-4 border-bottom border-white-5 pb-2">
+                        <i class="fa-solid fa-location-dot me-2 text-primary"></i> 3. Location Details
                     </h3>
                     <div class="row">
                         <div class="col-md-6 mb-3">
@@ -142,7 +142,7 @@
             <!-- Right Column: Summary & Checkout -->
             <div class="col-lg-4">
                 <div class="panel-card p-4 sticky-top" style="top: 100px; z-index: 10;">
-                    <h3 class="h6 font-weight-bold mb-4 border-bottom border-white-5 pb-2">Order Summary</h3>
+                    <h3 class="h6 fw-bold mb-4 border-bottom border-white-5 pb-2">Order Summary</h3>
                     
                     <div class="form-group mb-4">
                         <label class="small text-muted font-weight-600 mb-2">Insurance Category</label>
@@ -154,15 +154,15 @@
                     <div class="p-4 rounded-xl mb-4" style="background: rgba(255,255,255,0.03); border: 1px dashed rgba(255,255,255,0.1);">
                         <div class="d-flex justify-content-between mb-2">
                             <span class="text-muted small">Plan Price</span>
-                            <span class="small font-weight-bold" id="plan-price-label">₦0.00</span>
+                            <span class="small fw-bold" id="plan-price-label">₦0.00</span>
                         </div>
                         <div class="d-flex justify-content-between mb-3 pb-2 border-bottom border-white-5">
                             <span class="text-muted small">Processing Fee</span>
                             <span class="small">₦0.00</span>
                         </div>
                         <div class="d-flex justify-content-between">
-                            <span class="font-weight-bold">Total Amount</span>
-                            <span class="font-weight-bold text-primary h5 m-0" id="total-price-label">₦0.00</span>
+                            <span class="fw-bold">Total Amount</span>
+                            <span class="fw-bold text-primary h5 m-0" id="total-price-label">₦0.00</span>
                         </div>
                         <input type="hidden" name="amount" id="amount-input" value="0">
                     </div>
@@ -179,12 +179,12 @@
                     @endif
 
                     <button type="submit" class="btn btn-primary btn-lg w-100" id="submit-btn" style="height: 60px;" @if(isset($insuranceAvailable) && !$insuranceAvailable) disabled @endif>
-                        <i class="fa-solid fa-shield-check mr-2"></i> Purchase Insurance
+                        <i class="fa-solid fa-shield-check me-2"></i> Purchase Insurance
                     </button>
 
                     <div class="mt-4 p-3 rounded bg-info-soft border-info-20">
                         <div class="d-flex align-items-center">
-                            <i class="fa-solid fa-circle-info text-info mr-3"></i>
+                            <i class="fa-solid fa-circle-info text-info me-3"></i>
                             <p class="small text-muted m-0">Your certificate link or policy number is shown after a successful purchase. Keep it safe.</p>
                         </div>
                     </div>
@@ -269,7 +269,7 @@
                 color: '#fff'
             }).then((result) => {
                 if (result.isConfirmed) {
-                    btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin mr-2"></i> Registering Policy...');
+                    btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-2"></i> Registering Policy...');
                     $.ajax({
                         url: $(this).attr('action'),
                         method: 'POST',
@@ -280,7 +280,7 @@
                                     title: 'Policy Issued!',
                                     text: 'Your motor insurance policy has been registered.',
                                     icon: 'success',
-                                    footer: response.certUrl ? `<a href="${response.certUrl}" target="_blank" class="btn btn-primary w-100">Download Certificate</a>` : (response.policy_number ? `<p class="small mb-0">Policy number: ${response.policy_number}</p>` : ''),
+                                    footer: response.certUrl ? `<a href="${response.certUrl}" target="_blank" rel="noopener" class="btn btn-primary w-100">Download Certificate</a>` : (response.policy_number ? `<p class="small mb-0">Policy number: ${response.policy_number}</p>` : ''),
                                     background: '#0a0a0f',
                                     color: '#fff'
                                 }).then(() => {
