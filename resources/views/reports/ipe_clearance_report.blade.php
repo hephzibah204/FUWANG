@@ -199,9 +199,23 @@
             if ($status === 'successful' && empty($newTrackingId)) {
                 $status = 'waiting_for_review';
             }
-            $category = $d['category'] ?? 'Improcessing Error';
-            $adminNote = $result->admin_note ?: ($d['admin_note'] ?? null);
-            $applicantName = $d['user_name'] ?? ($result->user?->fullname ?? 'Applicant');
+            // Provider payloads can nest these fields as arrays;
+            // echoing an array is a TypeError 500 (record 466 reload).
+            $category = is_string($d['category'] ?? null) && trim($d['category']) !== ''
+                ? $d['category'] : 'Improcessing Error';
+            $adminNote = is_string($result->admin_note) && trim($result->admin_note) !== ''
+                ? $result->admin_note
+                : (is_string($d['admin_note'] ?? null) ? $d['admin_note'] : null);
+            $rawName = $d['user_name'] ?? null;
+            if (is_array($rawName)) {
+                $rawName = trim(implode(' ', array_filter([
+                    $rawName['firstname'] ?? $rawName['first_name'] ?? null,
+                    $rawName['middlename'] ?? $rawName['middle_name'] ?? null,
+                    $rawName['lastname'] ?? $rawName['last_name'] ?? $rawName['surname'] ?? null,
+                ], fn ($part) => is_string($part) && trim($part) !== '')));
+            }
+            $applicantName = is_string($rawName) && trim($rawName) !== ''
+                ? $rawName : ($result->user?->fullname ?? 'Applicant');
         @endphp
 
         .status-hero {
