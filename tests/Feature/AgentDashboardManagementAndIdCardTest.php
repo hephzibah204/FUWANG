@@ -121,6 +121,7 @@ class AgentDashboardManagementAndIdCardTest extends TestCase
             'state' => 'Kano',
             'company_agent_code' => 'KAN-990',
             'status' => 'approved',
+            'license_status' => 'paid',
             'machine_imei' => '998877665544332',
         ]);
 

@@ -19,7 +19,9 @@
     $pdfBase64 = $d['pdf_base64'] ?? $userData['pdf_base64'] ?? $d['data']['pdf_base64'] ?? null;
 
     $applicantName = ($firstname || $lastname) ? trim("$lastname $firstname $middlename") : ($result->user?->fullname ?? 'Applicant');
-    $apiMessage = $d['message'] ?? ($isSuccess ? 'Identity record successfully personalized and activated.' : ($isPending ? 'Personalization ticket accepted for processing.' : 'Personalization processing could not be completed.'));
+    $apiMessage = $isSuccess
+        ? ($d['message'] ?? 'Personalization completed.')
+        : ($isPending ? 'Personalization is still in progress. A new tracking ID has not been issued yet.' : 'Personalization could not be completed.');
 
     // Clean vendor names
     $cleanApiMessage = preg_replace('/robosttech|dataverify|vuvaa/i', 'Gateway', (string) $apiMessage);
@@ -826,9 +828,9 @@
                         <th>Applicant Full Name</th>
                         <td>{{ $applicantName }}</td>
                     </tr>
-                    @if($nin)
+                    @if($isSuccess && $nin)
                         <tr>
-                            <th>Generated / Active NIN</th>
+                            <th>Generated NIN</th>
                             <td><strong style="color: #059669; font-family: 'JetBrains Mono', monospace; font-size: 15px;">{{ $formattedNin }}</strong></td>
                         </tr>
                     @endif
@@ -876,11 +878,11 @@
                 <div class="seal-group">
                     <div class="stamp-badge">
                         <i class="fa-solid fa-stamp"></i>
-                        <span>VERIFIED</span>
+                        <span>{{ $isSuccess ? 'VERIFIED' : ($isFailed ? 'FAILED' : 'IN PROGRESS') }}</span>
                     </div>
                     <div class="seal-text">
-                        <strong>Official Document Authenticity</strong><br>
-                        Issued by {{ \App\Models\SystemSetting::get('site_name', 'Fuwa.NG') }} Identity Gateway. Validated against official national identity databases.
+                        <strong>{{ $isSuccess ? 'Document Authenticity' : 'Request Status' }}</strong><br>
+                        {{ $isSuccess ? 'Issued by ' . \App\Models\SystemSetting::get('site_name', 'Fuwa.NG') . ' Identity Services.' : 'This request has not completed. This page is a status report, not a certificate.' }}
                     </div>
                 </div>
                 <div class="qr-box">
@@ -890,7 +892,7 @@
 
             <!-- Footer Disclaimer -->
             <div class="cert-disclaimer">
-                This report is electronically verified for identity record management. Reference ID {{ $result->reference_id }}.
+                This report reflects the current status of the request above. Reference ID {{ $result->reference_id }}.
             </div>
         </div>
     </div>

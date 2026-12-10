@@ -404,10 +404,8 @@
         let gender = userData?.gender || userData?.sex || data?.gender || '—';
         let photo = userData?.photo || userData?.image || data?.photo || null;
 
-        if (nin && String(nin).length >= 10) {
-            isSuccess = true;
-            isPending = false;
-        }
+        // An echoed NIN never completes a pending or failed
+        // request. Only the server status decides.
 
         let formattedNin = nin ? String(nin).replace(/\D+/g, '') : '';
         if (formattedNin.length === 11) {
@@ -461,6 +459,15 @@
                 pollStatusNow(tid, ref, resId);
             }, 5000);
 
+        } else if (!isSuccess) {
+            html = `
+                <div class="p-4 rounded-4 mb-4" style="background: rgba(220, 38, 38, 0.08); border: 1px solid rgba(220, 38, 38, 0.35);">
+                    <span class="badge bg-danger text-white px-3 py-1.5 font-weight-bold">Personalization Failed</span>
+                    <h4 class="text-white font-weight-bold mt-3 mb-2">This request could not be completed</h4>
+                    <p class="text-white-50 mb-4">No new tracking ID was issued for <strong>${tid}</strong>. Check the tracking ID and submit again, or contact support with reference <code>${ref}</code>.</p>
+                    <button type="button" class="btn btn-outline-light px-3 py-2" onclick="resetPersonalization()">Submit Another</button>
+                </div>
+            `;
         } else {
             // SUCCESSFUL / COMPLETED VIEW WITH PRINTABLE NIN SLIP
             html = `
@@ -480,7 +487,7 @@
                         <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
                             <div>
                                 <small class="text-success d-block mb-1 font-weight-bold"><i class="fa-solid fa-circle-check mr-1"></i> Personalization Confirmed:</small>
-                                <p class="mb-0 text-white font-weight-500 fs-6">Identity activated on NIMC database. Your official printable NIN slip is ready below.</p>
+                                <p class="mb-0 text-white font-weight-500 fs-6">Personalization completed. Your printable NIN slip is ready below.</p>
                             </div>
                             <div class="d-flex gap-2">
                                 ${regularSlipUrl ? `

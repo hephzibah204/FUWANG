@@ -15,7 +15,7 @@ class VerificationResultService
         string $identifier,
         string $providerName,
         mixed $responseData,
-        string $status = 'success',
+        string $status = 'pending',
         ?string $referencePrefix = null
     ): VerificationResult {
         $userId = $user instanceof User ? $user->id : $user;
@@ -30,7 +30,7 @@ class VerificationResultService
             'reference_id' => $this->generateReferenceId($referencePrefix ?: strtoupper($serviceType)),
         ]);
 
-        if ($status === 'success') {
+        if (in_array($status, ['success', 'successful'], true)) {
             $u = $user instanceof User ? $user : User::find($userId);
             if ($u) {
                 app(KycService::class)->refreshUserTier($u);

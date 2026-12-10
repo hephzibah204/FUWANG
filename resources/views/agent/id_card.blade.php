@@ -32,7 +32,11 @@
                 <div class="p-3 text-center position-relative" style="background: linear-gradient(90deg, #1e3a8a, #0284c7); border-bottom: 2px solid #38bdf8;">
                     <div class="d-flex align-items-center justify-content-between px-2">
                         <div class="fw-bold text-white small text-uppercase" style="letter-spacing: 1.5px;">FUWA PARTNER NETWORK</div>
-                        <span class="badge bg-success text-white px-2 py-1 small"><i class="fa-solid fa-check-double me-1"></i>VERIFIED AGENT</span>
+                        @if($accredited ?? false)
+                            <span class="badge bg-success text-white px-2 py-1 small"><i class="fa-solid fa-check-double me-1"></i>VERIFIED AGENT</span>
+                        @else
+                            <span class="badge bg-warning text-dark px-2 py-1 small">LICENCE NOT PAID</span>
+                        @endif
                     </div>
                     <div class="text-white-50 font-monospace" style="font-size: 11px;">FEDERAL REPUBLIC OF NIGERIA • NIMC ENROLLMENT</div>
                 </div>
@@ -64,11 +68,11 @@
                         <div class="row g-2 small">
                             <div class="col-6">
                                 <span class="text-white-50 d-block" style="font-size: 10px;">STATE / REGION</span>
-                                <strong class="text-white">{{ $agent->state ?? 'Federal Capital' }}</strong>
+                                <strong class="text-white">{{ $agent->state ?: 'Not recorded' }}</strong>
                             </div>
                             <div class="col-6">
                                 <span class="text-white-50 d-block" style="font-size: 10px;">TERMINAL IMEI</span>
-                                <code class="text-info">{{ $agent->machine_imei ? substr($agent->machine_imei, 0, 8) . '...' : 'ASSIGNED' }}</code>
+                                <code class="text-info">{{ $agent->machine_imei ? substr($agent->machine_imei, 0, 8) . '...' : 'Not assigned' }}</code>
                             </div>
                             <div class="col-6">
                                 <span class="text-white-50 d-block" style="font-size: 10px;">DATE ISSUED</span>
@@ -104,7 +108,7 @@
                                 Scan QR code with any mobile camera to verify active authorization status with Fuwa Identity Services.
                             </p>
                             <div class="small text-white-50 mt-2">
-                                <strong>Station:</strong> {{ $agent->office_address ? \Illuminate\Support\Str::limit($agent->office_address, 35) : 'Authorized Center' }}
+                                <strong>Station:</strong> {{ $agent->office_address ? \Illuminate\Support\Str::limit($agent->office_address, 35) : 'Not recorded' }}
                             </div>
                         </div>
                         <div class="col-5 text-center">
@@ -124,7 +128,7 @@
 
                     <!-- Hotline Info -->
                     <div class="d-flex justify-content-between align-items-center text-white-50 small pt-2 border-top border-secondary">
-                        <span><i class="fa-solid fa-headset me-1 text-primary"></i> Hotline: 0800-FUWA-AGENT</span>
+                        <span><i class="fa-solid fa-headset me-1 text-primary"></i> Support: support@fuwa.ng</span>
                         <span>portal.fuwa.ng</span>
                     </div>
                 </div>

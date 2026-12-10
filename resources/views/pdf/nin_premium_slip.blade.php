@@ -300,7 +300,7 @@
             $bgData = 'data:image/png;base64,' . base64_encode(file_get_contents($bgPath));
         }
 
-        $nin = preg_replace('/\D+/', '', (string) ($result->response_data['nin'] ?? '00000000000')) ?: '00000000000';
+        $nin = preg_replace('/\D+/', '', (string) ($result->response_data['nin'] ?? '')) ?: '';
         $formattedNin = substr($nin, 0, 4) . ' ' . substr($nin, 4, 3) . ' ' . substr($nin, 7);
 
         $surname = strtoupper($result->response_data['lastname'] ?? $result->response_data['surname'] ?? '');

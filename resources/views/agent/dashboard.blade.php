@@ -306,8 +306,12 @@
                     </div>
                     <div class="col-6">
                         <div class="p-2 rounded-3 text-start" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05);">
-                            <span class="text-white-50 d-block" style="font-size: 11px;">NIMC Accredit</span>
-                            <span class="text-success fw-bold"><i class="fa-solid fa-circle-check me-1"></i>Authorized</span>
+                            <span class="text-white-50 d-block" style="font-size: 11px;">Agent Licence</span>
+                            @if($agent->isLicensePaid())
+                                <span class="text-success fw-bold"><i class="fa-solid fa-circle-check me-1"></i>Paid</span>
+                            @else
+                                <span class="text-warning fw-bold"><i class="fa-solid fa-triangle-exclamation me-1"></i>Not paid</span>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -324,7 +328,7 @@
                         <h5 class="text-white fw-bold mb-1">
                             <i class="fa-solid fa-bolt text-warning me-2"></i>NIN Suite & Verification Hub
                         </h5>
-                        <p class="text-white-50 small mb-0">Authorized NIMC agent direct gateway. Wholesale pricing applied automatically.</p>
+                        <p class="text-white-50 small mb-0">Agent verification services. Wholesale pricing applied automatically where your account qualifies.</p>
                     </div>
                     <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 rounded-pill font-monospace">
                         <i class="fa-solid fa-tag me-1"></i>15% Wholesale Agent Discount Active

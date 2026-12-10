@@ -22,17 +22,26 @@
         .footer { text-align: center; font-size: 11px; color: #94a3b8; margin-top: 50px; border-top: 1px solid #e2e8f0; padding-top: 20px; }
         .status-badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: bold; text-transform: uppercase; }
         .status-success { background: #dcfce7; color: #166534; }
+        .status-pending { background: #fef3c7; color: #92400e; }
+        .status-failed { background: #fee2e2; color: #991b1b; }
         .qr-placeholder { float: right; width: 80px; height: 80px; background: #eee; border: 1px solid #ccc; text-align: center; line-height: 80px; font-size: 10px; color: #888; }
     </style>
 </head>
 <body>
+    @php
+        $statusKey = strtolower((string) $result->status);
+        $isSuccess = in_array($statusKey, ['successful', 'success'], true);
+        $isFailed = in_array($statusKey, ['failed', 'rejected', 'error'], true);
+        $statusLabel = $isSuccess ? 'VERIFIED' : ($isFailed ? 'FAILED' : 'IN PROGRESS');
+        $statusClass = $isSuccess ? 'status-success' : ($isFailed ? 'status-failed' : 'status-pending');
+    @endphp
     <div class="header">
         <div class="logo">{{ \App\Models\SystemSetting::get('site_name', 'Fuwa.NG') }}</div>
-        <div class="report-title">Official Verification Certificate</div>
+        <div class="report-title">{{ $isSuccess ? 'Verification Certificate' : 'Verification Report' }}</div>
     </div>
 
     <div class="meta-section">
-        <div class="qr-placeholder">VERIFIED</div>
+        <div class="qr-placeholder">{{ $statusLabel }}</div>
         <table class="meta-table">
             <tr>
                 <td class="label">Reference ID</td>
@@ -43,12 +52,12 @@
                 <td class="value">{{ strtoupper(str_replace('_', ' ', $result->service_type)) }}</td>
             </tr>
             <tr>
-                <td class="label">Date Verified</td>
+                <td class="label">Date Submitted</td>
                 <td class="value">{{ $result->created_at->format('F d, Y - H:i:s') }}</td>
             </tr>
             <tr>
                 <td class="label">Status</td>
-                <td class="value"><span class="status-badge status-success">VERIFIED</span></td>
+                <td class="value"><span class="status-badge {{ $statusClass }}">{{ $statusLabel }}</span></td>
             </tr>
         </table>
     </div>
@@ -59,12 +68,16 @@
             @foreach($result->response_data as $key => $value)
                 @php
                     $k = strtolower((string) $key);
-                    $skipKeys = [
-                        'photo', 'image', 'passport',
-                        'photo_base64', 'photobase64', 'image_base64', 'imagebase64',
-                        'encrypted_data', 'payload',
+                    // Allowlist only: internal response fields,
+                    // provider payloads and bookkeeping never print.
+                    $allowKeys = [
+                        'firstname', 'first_name', 'middlename', 'middle_name',
+                        'lastname', 'last_name', 'surname', 'nin', 'bvn',
+                        'dob', 'birthdate', 'date_of_birth', 'gender', 'sex',
+                        'phone', 'telephoneno', 'email', 'address',
+                        'state', 'lga', 'tracking_id', 'new_tracking_id',
                     ];
-                    $isSkipKey = in_array($k, $skipKeys, true);
+                    $isSkipKey = !in_array($k, $allowKeys, true);
                     $isTooLong = is_string($value) && strlen($value) > 250;
                 @endphp
                 @if(!$isSkipKey && !is_array($value))
@@ -78,7 +91,7 @@
     </div>
 
     <div class="footer">
-        <p>This document is an official verification report from {{ \App\Models\SystemSetting::get('site_name', 'Fuwa.NG') }}. To verify the authenticity of this document, visit our portal and enter the Reference ID above.</p>
+        <p>This document is a verification report from {{ \App\Models\SystemSetting::get('site_name', 'Fuwa.NG') }}. To verify the authenticity of this document, visit our portal and enter the Reference ID above.</p>
         <p>&copy; {{ date('Y') }} {{ \App\Models\SystemSetting::get('site_name', 'Fuwa.NG') }}. All rights reserved.</p>
     </div>
 </body>

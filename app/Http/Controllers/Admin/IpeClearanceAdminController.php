@@ -284,9 +284,19 @@ class IpeClearanceAdminController extends Controller
         $responseData = $verification->response_data ?? [];
 
         if ($request->status === 'successful') {
-            if ($request->filled('new_tracking_id')) {
-                $responseData['new_tracking_id'] = trim((string) $request->new_tracking_id);
+            $newTid = $request->filled('new_tracking_id')
+                ? trim((string) $request->new_tracking_id)
+                : trim((string) ($responseData['new_tracking_id'] ?? ''));
+            // P1-24: cleared means a NEW tracking ID was issued.
+            // Same ID, or none, cannot be marked successful.
+            if ($newTid === '' || strtoupper($newTid) === strtoupper(trim((string) $verification->identifier))
+                || !preg_match('/^[A-Za-z0-9\-]{8,30}$/', $newTid)) {
+                return back()->with('error', 'Cannot mark successful without a new tracking ID different from the submitted one.');
             }
+            $responseData['new_tracking_id'] = $newTid;
+        }
+        if ($request->filled('nin') && !preg_match('/^\d{11}$/', preg_replace('/\D+/', '', (string) $request->nin))) {
+            return back()->with('error', 'NIN must be exactly 11 digits.');
         }
 
         if ($request->filled('nin')) {
@@ -483,11 +493,27 @@ class IpeClearanceAdminController extends Controller
 
             $resp = $record->response_data ?? [];
 
-            if ($newTrackingCol !== null && !empty(trim($row[$newTrackingCol]))) {
-                $resp['new_tracking_id'] = trim($row[$newTrackingCol]);
+            $rowNewTid = $newTrackingCol !== null ? trim((string) ($row[$newTrackingCol] ?? '')) : '';
+            $rowNin = $ninCol !== null ? trim((string) ($row[$ninCol] ?? '')) : '';
+            if ($rowNin !== '' && !preg_match('/^\d{11}$/', preg_replace('/\D+/', '', $rowNin))) {
+                $errors++;
+                continue;
             }
-            if ($ninCol !== null && !empty(trim($row[$ninCol]))) {
-                $resp['nin'] = trim($row[$ninCol]);
+            if ($status === 'successful') {
+                $evidenceTid = $rowNewTid !== '' ? $rowNewTid : trim((string) ($resp['new_tracking_id'] ?? ''));
+                if ($evidenceTid === '' || strtoupper($evidenceTid) === strtoupper(trim((string) $record->identifier))
+                    || !preg_match('/^[A-Za-z0-9\-]{8,30}$/', $evidenceTid)) {
+                    // Ready/passed without a new tracking ID is
+                    // not clearance. Row rejected, record untouched.
+                    $errors++;
+                    continue;
+                }
+                $resp['new_tracking_id'] = $evidenceTid;
+            } elseif ($rowNewTid !== '' && strtoupper($rowNewTid) !== strtoupper(trim((string) $record->identifier))) {
+                $resp['new_tracking_id'] = $rowNewTid;
+            }
+            if ($rowNin !== '') {
+                $resp['nin'] = preg_replace('/\D+/', '', $rowNin);
             }
 
             $adminNote = $noteCol !== null ? trim($row[$noteCol]) : null;
@@ -529,7 +555,7 @@ class IpeClearanceAdminController extends Controller
             $msg .= ", Auto-refunded failed: {$refunded}";
         }
         if ($errors > 0) {
-            $msg .= ", Unmatched rows: {$errors}";
+            $msg .= ", Rejected/unmatched rows: {$errors} (successful rows need a new tracking ID different from the submitted one)";
         }
 
         return back()->with('success', $msg);

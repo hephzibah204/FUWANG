@@ -26,10 +26,11 @@ class AgentIdCardController extends Controller
         $verifyUrl = route('agent.id_card.verify', ['code' => $code]);
         $qrCode = QrCodeDataUri::make($verifyUrl, 160);
 
-        $issueDate = $agent->approved_at ? $agent->approved_at->format('d/m/Y') : now()->format('d/m/Y');
-        $expiryDate = $agent->approved_at ? $agent->approved_at->copy()->addYear()->format('d/m/Y') : now()->addYear()->format('d/m/Y');
+        $accredited = $agent->isLicensePaid();
+        $issueDate = $agent->approved_at ? $agent->approved_at->format('d/m/Y') : 'Not recorded';
+        $expiryDate = $agent->approved_at ? $agent->approved_at->copy()->addYear()->format('d/m/Y') : 'Not recorded';
 
-        return view('agent.id_card', compact('agent', 'code', 'verifyUrl', 'qrCode', 'issueDate', 'expiryDate'));
+        return view('agent.id_card', compact('agent', 'code', 'verifyUrl', 'qrCode', 'issueDate', 'expiryDate', 'accredited'));
     }
 
     /**
@@ -47,10 +48,11 @@ class AgentIdCardController extends Controller
         $verifyUrl = route('agent.id_card.verify', ['code' => $code]);
         $qrCode = QrCodeDataUri::make($verifyUrl, 160);
 
-        $issueDate = $agent->approved_at ? $agent->approved_at->format('d/m/Y') : now()->format('d/m/Y');
-        $expiryDate = $agent->approved_at ? $agent->approved_at->copy()->addYear()->format('d/m/Y') : now()->addYear()->format('d/m/Y');
+        $accredited = $agent->isLicensePaid();
+        $issueDate = $agent->approved_at ? $agent->approved_at->format('d/m/Y') : 'Not recorded';
+        $expiryDate = $agent->approved_at ? $agent->approved_at->copy()->addYear()->format('d/m/Y') : 'Not recorded';
 
-        $pdf = Pdf::loadView('agent.id_card_pdf', compact('agent', 'code', 'verifyUrl', 'qrCode', 'issueDate', 'expiryDate'));
+        $pdf = Pdf::loadView('agent.id_card_pdf', compact('agent', 'code', 'verifyUrl', 'qrCode', 'issueDate', 'expiryDate', 'accredited'));
         $pdf->setPaper('a4', 'portrait');
 
         return $pdf->download("Agent_ID_Card_{$code}.pdf");
@@ -65,7 +67,7 @@ class AgentIdCardController extends Controller
             ->orWhere('id', is_numeric($code) ? (int)$code : 0)
             ->first();
 
-        $isValid = $agent && $agent->isApproved();
+        $isValid = $agent && $agent->isApproved() && $agent->isLicensePaid();
 
         return view('agent.verify_card', compact('agent', 'code', 'isValid'));
     }

@@ -151,7 +151,7 @@
                             </td>
                             <td>
                                 <div class="meta-label">Terminal IMEI</div>
-                                <div class="meta-val">{{ $agent->machine_imei ? substr($agent->machine_imei, 0, 8) . '...' : 'ASSIGNED' }}</div>
+                                <div class="meta-val">{{ $agent->machine_imei ? substr($agent->machine_imei, 0, 8) . '...' : 'Not assigned' }}</div>
                             </td>
                         </tr>
                         <tr>
@@ -169,7 +169,7 @@
             </tr>
             <tr>
                 <td class="card-footer">
-                    PROPERTY OF FUWA.NG • AUTHORIZED NIMC ENROLLMENT OPERATIVE
+                    {{ ($accredited ?? false) ? 'PROPERTY OF FUWA.NG - LICENSED ENROLLMENT AGENT' : 'LICENCE NOT PAID - NOT AN ACCREDITED CREDENTIAL' }}
                 </td>
             </tr>
         </table>
@@ -185,7 +185,7 @@
                 <td class="body-cell">
                     <div style="font-size: 11px; font-weight: bold; color: #0f172a; margin-bottom: 4px;">SECURITY & VERIFICATION</div>
                     <div style="font-size: 9px; color: #64748b; line-height: 1.3; margin-bottom: 8px;">
-                        Scan QR code to verify accredited status on the official Fuwa registry.
+                        Scan QR code to verify current agent status on the Fuwa registry.
                     </div>
 
                     <div class="qr-box">
@@ -202,7 +202,7 @@
             </tr>
             <tr>
                 <td class="card-footer">
-                    TOLL FREE HOTLINE: 0800-FUWA-AGENT • WWW.FUWA.NG
+                    TOLL FREE HOTLINE: support@fuwa.ng • WWW.FUWA.NG
                 </td>
             </tr>
         </table>

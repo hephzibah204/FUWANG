@@ -94,7 +94,7 @@ class PdfReportController extends Controller
                 ?? $result->response_data['user_data']['pdf_base64']
                 ?? null;
 
-            if (!empty($pdfBase64) && is_string($pdfBase64)) {
+            if ($result->status === 'successful' && !empty($pdfBase64) && is_string($pdfBase64)) {
                 $bin = base64_decode($pdfBase64);
                 if ($bin !== false && strlen($bin) > 100) {
                     return $this->buildPdfResponse($bin, 'regular_slip', (string) $result->reference_id);
@@ -124,6 +124,25 @@ class PdfReportController extends Controller
 
         if ($result->service_type === 'personalization') {
             $result = $this->syncPersonalizationStatus($result);
+        }
+
+        // P1-21: a slip is proof of a completed NIN service. Refuse
+        // other services (BVN, validation, clearance), unfinished
+        // records, and records with no real 11-digit NIN in the
+        // provider result. The submitted identifier is never
+        // promoted to a NIN.
+        $slipServices = ['nin', 'nin_verification', 'nin_face_verification', 'personalization'];
+        if (!in_array($result->service_type, $slipServices, true)) {
+            abort(403, 'A NIN slip is not available for this service.');
+        }
+        if (!in_array(strtolower((string) $result->status), ['successful', 'success'], true)) {
+            abort(403, 'A NIN slip is available only after this request completes successfully.');
+        }
+        $gateData = is_array($result->response_data) ? $result->response_data : [];
+        $gateNin = preg_replace('/\D+/', '', (string) ($gateData['nin'] ?? $gateData['data']['nin'] ?? $gateData['user_data']['nin'] ?? ''));
+        $hasProviderPdf = !empty($gateData['pdf_base64']) || !empty($gateData['data']['pdf_base64']) || !empty($gateData['user_data']['pdf_base64']);
+        if (strlen($gateNin) !== 11 && !$hasProviderPdf) {
+            abort(403, 'No completed NIN record is attached to this request yet.');
         }
 
         $providerName = strtolower((string) ($result->provider_name ?? ''));
@@ -481,9 +500,8 @@ class PdfReportController extends Controller
 
         $nin = $get(['nin', 'NIN', 'nin_number', 'ninNo', 'nin_no', 'id_number']);
         $ninDigits = preg_replace('/\D+/', '', (string) ($nin ?? ''));
-        if ($ninDigits === '' || strlen($ninDigits) !== 11) {
-            $ninDigits = preg_replace('/\D+/', '', (string) $identifier);
-        }
+        // Never promote the submitted identifier to a NIN: only a
+        // NIN returned in the provider result may print on a slip.
         if (strlen($ninDigits) === 11) {
             $data['nin'] = $ninDigits;
         } elseif (!empty($nin)) {
@@ -526,7 +544,7 @@ class PdfReportController extends Controller
     {
         $responseData = is_array($result->response_data) ? $result->response_data : [];
         $cached = data_get($responseData, '_cached_slips.' . $type);
-        if (!is_array($cached)) {
+        if (!is_array($cached) || ($cached['v'] ?? null) !== 2) {
             return null;
         }
 
@@ -573,6 +591,7 @@ class PdfReportController extends Controller
                 ? $responseData['_cached_slips']
                 : [];
             $responseData['_cached_slips'][$type] = [
+                'v' => 2,
                 'disk' => $disk,
                 'path' => $path,
                 'source' => $source,
@@ -783,15 +802,13 @@ class PdfReportController extends Controller
                     }
                     $resStatus = strtolower(trim((string) $rawReqStatus));
 
-                    $hasCompletedPayload = !empty($apiData['nin'])
-                        || !empty($apiData['data']['nin'])
-                        || !empty($apiData['user_data']['nin'])
-                        || !empty($apiData['pdf_base64'])
-                        || !empty($apiData['data']['pdf_base64'])
-                        || (!empty($apiData['user_data']) && is_array($apiData['user_data']) && (!empty($apiData['user_data']['firstname']) || !empty($apiData['user_data']['nin'])));
-
-                    $isCompleted = in_array($resStatus, ['completed', 'complete', 'successful', 'success', 'done', 'approved', 'active'], true) || $hasCompletedPayload;
+                    // P1-08: done only when a NEW tracking ID,
+                    // different from the submitted one, exists.
+                    // Echoed NIN, name or PDF never overrides a
+                    // pending or failed status.
+                    $newTid = VerificationResult::extractNewTrackingId($apiData, $trackingId);
                     $isFailed = in_array($resStatus, ['failed', 'fail', 'rejected', 'error', 'record_not_found', 'not_found'], true);
+                    $isCompleted = !$isFailed && !empty($newTid);
 
                     $mergedData = array_merge($responseData, $apiData);
                     $userData = $apiData['user_data'] ?? $apiData['data']['user_data'] ?? $apiData['data'] ?? [];
@@ -816,7 +833,7 @@ class PdfReportController extends Controller
 
                     if ($isCompleted) {
                         $result->status = 'successful';
-                        $result->admin_note = $apiData['message'] ?? 'Personalization completed. NIN and profile active on NIMC.';
+                        $result->admin_note = $apiData['message'] ?? 'Personalization completed.';
                     } elseif ($isFailed) {
                         $result->status = 'failed';
                         $result->admin_note = $apiData['message'] ?? 'Personalization request failed or record not found.';

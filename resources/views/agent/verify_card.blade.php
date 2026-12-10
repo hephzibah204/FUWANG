@@ -32,11 +32,11 @@
                             </div>
                             <div class="col-6">
                                 <span class="text-white-50 d-block" style="font-size: 11px;">STATE JURISDICTION</span>
-                                <strong class="text-white">{{ $agent->state ?? 'Federal Capital' }}</strong>
+                                <strong class="text-white">{{ $agent->state ?: 'Not recorded' }}</strong>
                             </div>
                             <div class="col-6">
                                 <span class="text-white-50 d-block" style="font-size: 11px;">ENROLLMENT TERMINAL</span>
-                                <code class="text-info">{{ $agent->machine_imei ? substr($agent->machine_imei, 0, 10) . '...' : 'AUTHORIZED' }}</code>
+                                <code class="text-info">{{ $agent->machine_imei ? substr($agent->machine_imei, 0, 10) . '...' : 'Not assigned' }}</code>
                             </div>
                             <div class="col-6">
                                 <span class="text-white-50 d-block" style="font-size: 11px;">ACCREDITATION STATUS</span>
@@ -62,7 +62,7 @@
                     </div>
 
                     <div class="text-white-50 small">
-                        Helpline: <strong>0800-FUWA-AGENT</strong> | support@fuwa.ng
+                        Support: <strong>support@fuwa.ng</strong>
                     </div>
                 @endif
             </div>

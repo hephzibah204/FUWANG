@@ -708,11 +708,11 @@
                 <div class="seal-group">
                     <div class="stamp-badge">
                         <i class="fa-solid fa-stamp"></i>
-                        <span>VERIFIED</span>
+                        <span>{{ ($status ?? '') === 'successful' ? 'VERIFIED' : ((($status ?? '') === 'failed') ? 'FAILED' : 'IN PROGRESS') }}</span>
                     </div>
                     <div class="seal-text">
-                        <strong>Official Document Authenticity</strong><br>
-                        Issued by {{ \App\Models\SystemSetting::get('site_name', 'Fuwa.NG') }} Identity Gateway. Validated against official national identity databases.
+                        <strong>{{ ($status ?? '') === 'successful' ? 'Document Authenticity' : 'Request Status' }}</strong><br>
+                        {{ ($status ?? '') === 'successful' ? 'Issued by ' . \App\Models\SystemSetting::get('site_name', 'Fuwa.NG') . ' Identity Services.' : 'This request has not completed. This page is a status report, not a certificate.' }}
                     </div>
                 </div>
                 <div class="qr-box">

@@ -95,7 +95,18 @@ class NinValidationAdminController extends Controller
         $responseData = $verification->response_data ?? [];
 
         if ($request->filled('nin')) {
-            $responseData['nin'] = trim((string) $request->nin);
+            $ninDigits = preg_replace('/\D+/', '', (string) $request->nin);
+            if (!preg_match('/^\d{11}$/', $ninDigits)) {
+                return back()->with('error', 'NIN must be exactly 11 digits.');
+            }
+            $responseData['nin'] = $ninDigits;
+        }
+        if ($request->status === 'successful') {
+            $evidenceNin = preg_replace('/\D+/', '', (string) ($responseData['nin'] ?? ''));
+            $identifierNin = preg_replace('/\D+/', '', (string) $verification->identifier);
+            if (strlen($evidenceNin) !== 11 && strlen($identifierNin) !== 11) {
+                return back()->with('error', 'Cannot mark successful without the validated 11-digit NIN on record.');
+            }
         }
 
         $verification->update([
@@ -294,6 +305,18 @@ class NinValidationAdminController extends Controller
 
             $oldStatus = $record->status;
             $d = $record->response_data ?? [];
+
+            if ($finalStatus === 'successful') {
+                $evidenceNin = preg_replace('/\D+/', '', (string) ($d['nin'] ?? ''));
+                $identifierNin = preg_replace('/\D+/', '', (string) $record->identifier);
+                $rowNin = preg_replace('/\D+/', '', $nin);
+                if (strlen($evidenceNin) !== 11 && strlen($identifierNin) !== 11 && strlen($rowNin) !== 11) {
+                    continue;
+                }
+                if (strlen($rowNin) === 11) {
+                    $d['nin'] = $rowNin;
+                }
+            }
 
             $record->status = $finalStatus;
             if ($adminNote) {

@@ -223,7 +223,7 @@
             <div class="nin-label">National Identification Number (NIN)</div>
             <div class="nin-value">
                 @php 
-                    $nin = (string)($result->response_data['nin'] ?? '00000000000');
+                    $nin = (string)($result->response_data['nin'] ?? '');
                     $formattedNin = substr($nin, 0, 4) . ' ' . substr($nin, 4, 3) . ' ' . substr($nin, 7);
                 @endphp
                 {{ $formattedNin }}
