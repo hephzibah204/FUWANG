@@ -59,7 +59,6 @@ class TwoFactorChallengeController extends Controller
         Auth::login($user, $remember);
         session([
             'fullname' => $user->fullname,
-            'transaction_pin' => $user->transaction_pin,
         ]);
         $user->update(['online_status' => 'online']);
 

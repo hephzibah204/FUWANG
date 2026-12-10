@@ -79,8 +79,7 @@ class LoginController extends Controller
             // Set custom session variables to maintain compatibility
             session([
                 'fullname' => $user->fullname,
-                'transaction_pin' => $user->transaction_pin,
-            ]);
+                ]);
 
             // Clear login attempts
             if (Schema::hasTable('login_attempts')) {

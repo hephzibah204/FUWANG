@@ -163,6 +163,7 @@ class User extends Authenticatable implements CanResetPasswordContract, MustVeri
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'transaction_pin' => 'hashed',
             'completed_tours' => 'array',
             'nin_mod_consent' => 'boolean',
             'nin_mod_consent_at' => 'datetime',
@@ -366,5 +367,26 @@ class User extends Authenticatable implements CanResetPasswordContract, MustVeri
         }
 
         return null;
+    }
+
+    /**
+     * Verify a transaction PIN. Legacy plaintext values are compared
+     * constant-time and rehashed immediately on success (D3).
+     */
+    public function verifyTransactionPin(string $candidate): bool
+    {
+        $stored = $this->getRawOriginal('transaction_pin') ?? $this->attributes['transaction_pin'] ?? null;
+        if ($stored === null || $stored === '') {
+            return false;
+        }
+        $stored = (string) $stored;
+        if (\Illuminate\Support\Facades\Hash::isHashed($stored)) {
+            return \Illuminate\Support\Facades\Hash::check($candidate, $stored);
+        }
+        if (! hash_equals($stored, $candidate)) {
+            return false;
+        }
+        $this->forceFill(['transaction_pin' => $candidate])->save();
+        return true;
     }
 }

@@ -63,7 +63,7 @@ class NINModificationController extends Controller
         try {
             // Store the supporting document
             $file = $request->file('photo');
-            $path = $file->store('verifications/nin_modifications', 'public');
+            $path = $file->store('verifications/nin_modifications', 'local');
             $refId = 'NIN-MOD-' . strtoupper(bin2hex(random_bytes(4)));
 
             // Log the verification request for admin pickup

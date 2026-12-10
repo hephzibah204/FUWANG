@@ -168,7 +168,7 @@ class ProfileController extends Controller
 
         // Handle Transaction PIN Change
         if ($request->filled('new_pin')) {
-            if (! $this->transactionPinMatches($user, (string) $request->current_pin)) {
+            if (! $user->verifyTransactionPin((string) $request->current_pin)) {
                 $err = 'Current PIN is incorrect.';
                 if ($request->expectsJson() || $request->ajax()) {
                     return response()->json(['status' => false, 'message' => $err], 422);
@@ -183,9 +183,7 @@ class ProfileController extends Controller
             if (array_key_exists('password', $data)) {
                 \App\Support\CredentialRevocation::revokeAll($user, session()->getId());
             }
-            if (array_key_exists('transaction_pin', $data)) {
-                session(['transaction_pin' => $data['transaction_pin']]);
-            }
+            session()->forget('transaction_pin');
         }
 
         $user->refresh();
@@ -207,23 +205,4 @@ class ProfileController extends Controller
         return back()->with('success', 'Profile updated successfully.');
     }
 
-    /**
-     * Registration stores PIN as plain digits; older profile updates may have used Hash::make.
-     */
-    private function transactionPinMatches(User $user, string $candidate): bool
-    {
-        $stored = $user->transaction_pin;
-        if ($stored === null || $stored === '') {
-            return false;
-        }
-        $stored = (string) $stored;
-        if (str_starts_with($stored, '$2y$')
-            || str_starts_with($stored, '$2a$')
-            || str_starts_with($stored, '$2b$')
-            || str_starts_with($stored, '$argon')) {
-            return Hash::check($candidate, $stored);
-        }
-
-        return hash_equals($stored, $candidate);
-    }
 }

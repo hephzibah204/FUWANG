@@ -44,7 +44,7 @@ class RegisterController extends Controller
                 'email' => ['required', 'string', 'email', 'max:255', 'unique:users', new \App\Rules\CompleteEmailDomain],
                 'phone' => ['required', 'string', 'regex:/^[0-9+\s\-()]{10,20}$/'],
                 'password' => ['required', 'string', Password::min(8)->mixedCase()->numbers()->symbols()],
-                'transaction_pin' => ['required', 'string', 'min:4', 'max:4'],
+                'transaction_pin' => ['required', 'string', 'digits:4'],
             ], [
                 'phone.required' => 'Please enter your phone number.',
                 'phone.regex' => 'Please enter a valid phone number (e.g. 08012345678).',

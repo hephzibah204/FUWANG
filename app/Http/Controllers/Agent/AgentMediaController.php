@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Agent;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 
 class AgentMediaController extends Controller
 {
@@ -37,6 +39,7 @@ class AgentMediaController extends Controller
             'stamps/',
             'avatars/',
             'admin_avatars/',
+            'verifications/',
         ];
 
         $isAllowed = false;
@@ -56,8 +59,20 @@ class AgentMediaController extends Controller
             abort(403, 'Unauthorized access to media path.');
         }
 
+
+        // Sensitive documents: authenticated owner or admin only (P0-23/P0-24).
+        $sensitivePrefixes = ['agent_kyc/', 'agent_licenses/', 'proof_of_address/', 'verifications/', 'tickets/', 'notary/', 'agent_issues/'];
+        $isSensitive = false;
+        foreach ($sensitivePrefixes as $prefix) {
+            if (str_starts_with($cleanPath, $prefix)) { $isSensitive = true; break; }
+        }
+        if ($isSensitive && ! $this->mayViewSensitive($cleanPath)) {
+            abort(403, 'You do not have access to this document.');
+        }
+
         // 2. Resolve physical file path across potential storage roots
         $candidates = [
+            storage_path('app/private/' . $cleanPath),
             storage_path('app/public/' . $cleanPath),
             public_path('storage/' . $cleanPath),
             storage_path('app/' . $cleanPath),
@@ -87,9 +102,60 @@ class AgentMediaController extends Controller
         return response()->file($fullPath, [
             'Content-Type' => $mime,
             'Content-Disposition' => 'inline; filename="' . basename($fullPath) . '"',
-            'Cache-Control' => 'public, max-age=31536000, immutable',
+            'Cache-Control' => $isSensitive ? 'private, no-store' : 'public, max-age=31536000, immutable',
             'X-Content-Type-Options' => 'nosniff',
         ]);
+    }
+
+
+    protected function mayViewSensitive(string $path): bool
+    {
+        if (Auth::guard('admin')->check()) {
+            return true;
+        }
+        $user = Auth::guard('web')->user();
+        if (! $user) {
+            return false;
+        }
+        // Owner-mapped documents are strict; unmapped sensitive folders
+        // still require a signed-in account.
+        try {
+            if (Schema::hasTable('enrollment_agents')) {
+                $ownerId = \App\Models\EnrollmentAgent::query()
+                    ->where('utility_bill_path', $path)
+                    ->orWhere('picture_path', $path)
+                    ->orWhere('business_registration_doc_path', $path)
+                    ->orWhere('license_proof_path', $path)
+                    ->orWhere('shop_picture_paths', 'like', '%'.$path.'%')
+                    ->value('user_id');
+                if ($ownerId !== null) {
+                    return (int) $ownerId === (int) $user->id;
+                }
+            }
+            if (Schema::hasTable('agent_license_transactions')) {
+                $ownerId = \App\Models\AgentLicenseTransaction::query()
+                    ->where('proof_path', $path)->value('user_id');
+                if ($ownerId !== null) {
+                    return (int) $ownerId === (int) $user->id;
+                }
+            }
+            if (Schema::hasTable('verification_results')) {
+                $ownerId = \App\Models\VerificationResult::query()
+                    ->where('response_data', 'like', '%'.$path.'%')->value('user_id');
+                if ($ownerId !== null) {
+                    return (int) $ownerId === (int) $user->id;
+                }
+            }
+        } catch (\Throwable $e) {
+            return false;
+        }
+        // Known-owner prefixes with no matching record: deny non-admins.
+        foreach (['agent_kyc/', 'agent_licenses/', 'verifications/'] as $strict) {
+            if (str_starts_with($path, $strict)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     protected function isImage(string $path): bool
