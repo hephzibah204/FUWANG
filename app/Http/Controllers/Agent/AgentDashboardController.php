@@ -18,21 +18,6 @@ class AgentDashboardController extends Controller
         // Ensure user active dashboard mode is agency
         session(['active_dashboard_mode' => 'agency']);
 
-        // Top Leaderboard agents automatically calculated by total enrollments
-        $leaderboard = EnrollmentAgent::where('status', 'approved')
-            ->orderByDesc('total_enrollments')
-            ->orderByDesc('monthly_enrollments')
-            ->take(10)
-            ->get();
-
-        // MVP / MVA Agent of the month automatically calculated by total enrollments
-        $mvaAgent = EnrollmentAgent::where('status', 'approved')
-            ->where('is_mva_of_month', true)
-            ->first() ?: EnrollmentAgent::where('status', 'approved')
-            ->where('total_enrollments', '>', 0)
-            ->orderByDesc('total_enrollments')
-            ->first();
-
         // Only dispatched, due broadcasts targeted at this agent.
         // Drafts, future-scheduled and other agents' targeted
         // messages stay invisible (P1-44).
@@ -68,7 +53,7 @@ class AgentDashboardController extends Controller
         $activeApiTokens = \App\Models\ApiToken::where('user_id', $user->id)->whereNull('revoked_at')->count();
 
         return view('agent.dashboard', compact(
-            'agent', 'leaderboard', 'mvaAgent', 'broadcasts',
+            'agent', 'broadcasts',
             'monthlyTarget', 'targetProgress', 'tierInfo', 'healthScore',
             'supportPhone', 'supportEmail', 'coordinatorName', 'whatsappUrl',
             'effectiveFee', 'isPromo', 'promoEndsAt', 'manualFunding', 'walletBalance', 'paystackKey',

@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class EnrollmentAgent extends Model
@@ -137,17 +138,39 @@ class EnrollmentAgent extends Model
     public function ensureActivationCode(): string
     {
         $code = $this->activationCode();
-        if ($code) {
+        $expiresAt = data_get($this->meta, 'activation_code_expires_at');
+        if ($code && $expiresAt && now()->lessThanOrEqualTo(\Carbon\Carbon::parse($expiresAt))) {
             return $code;
         }
 
+        return $this->rotateActivationCode();
+    }
+
+    public function rotateActivationCode(): string
+    {
         $code = 'ACT-' . strtoupper(Str::random(8));
         $meta = (array) ($this->meta ?? []);
         $meta['activation_code'] = $code;
+        $meta['activation_code_expires_at'] = now()->addDays(30)->toDateTimeString();
         $this->update(['meta' => $meta]);
         $this->meta = $meta;
 
         return $code;
+    }
+
+    public function ensureIdVerifyToken(): string
+    {
+        $token = data_get($this->meta, 'id_verify_token');
+        if ($token) {
+            return (string) $token;
+        }
+        $token = Str::random(40);
+        $meta = (array) ($this->meta ?? []);
+        $meta['id_verify_token'] = $token;
+        $this->update(['meta' => $meta]);
+        $this->meta = $meta;
+
+        return $token;
     }
 
     public function activationStatus(): ?string
@@ -192,22 +215,23 @@ class EnrollmentAgent extends Model
      * Everything an agent must have on file before paying for the NIN
      * License (owner ruling 2026-12-08): Utility Bill, Passport
      * Picture, BVN number, pictures of their shop or office, and bank
-     * account details for commission payments. The CAC certificate is
+     * bank account details. The CAC certificate is
      * optional and never blocks payment.
      */
     public function missingRequiredDocuments(): array
     {
         $missing = [];
-        if (empty($this->utility_bill_path)) {
+        if (!$this->documentFileExists($this->utility_bill_path)) {
             $missing[] = 'Utility Bill';
         }
-        if (empty($this->picture_path)) {
+        if (!$this->documentFileExists($this->picture_path)) {
             $missing[] = 'Passport Picture';
         }
         if (empty($this->bvn)) {
             $missing[] = 'BVN';
         }
-        if (empty($this->shop_picture_paths)) {
+        $shopPictures = array_filter((array) ($this->shop_picture_paths ?? []), fn ($path) => $this->documentFileExists($path));
+        if (empty($shopPictures)) {
             $missing[] = 'Shop or Office Picture';
         }
         if (empty($this->bank_name) || empty($this->bank_account_number) || empty($this->bank_account_name)) {
@@ -215,6 +239,20 @@ class EnrollmentAgent extends Model
         }
 
         return $missing;
+    }
+
+    private function documentFileExists(?string $path): bool
+    {
+        if (empty($path)) {
+            return false;
+        }
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+            return true;
+        }
+
+        return Storage::disk('public')->exists($path)
+            || file_exists(public_path('storage/' . $path))
+            || file_exists(storage_path('app/private/' . $path));
     }
 
     public function getShopPictureUrlsAttribute(): array
@@ -389,15 +427,15 @@ class EnrollmentAgent extends Model
     {
         $count = (int) $this->monthly_enrollments;
         if ($count >= 120) {
-            return ['name' => 'Platinum Tier', 'badge' => 'bg-danger', 'color' => '#f43f5e', 'bonus' => '15% Bonus + MVA Nominee', 'next' => 'Max Level', 'needed' => 0];
+            return ['name' => 'Platinum Tier', 'badge' => 'bg-danger', 'color' => '#f43f5e', 'bonus' => 'No bonus scheme is active', 'next' => 'Max Level', 'needed' => 0];
         }
         if ($count >= 75) {
-            return ['name' => 'Gold Tier', 'badge' => 'bg-warning text-dark', 'color' => '#eab308', 'bonus' => '10% Commission Bonus', 'next' => 'Platinum Tier', 'needed' => 120 - $count];
+            return ['name' => 'Gold Tier', 'badge' => 'bg-warning text-dark', 'color' => '#eab308', 'bonus' => 'No bonus scheme is active', 'next' => 'Platinum Tier', 'needed' => 120 - $count];
         }
         if ($count >= 30) {
-            return ['name' => 'Silver Tier', 'badge' => 'bg-info text-dark', 'color' => '#06b6d4', 'bonus' => '5% Commission Bonus', 'next' => 'Gold Tier', 'needed' => 75 - $count];
+            return ['name' => 'Silver Tier', 'badge' => 'bg-info text-dark', 'color' => '#06b6d4', 'bonus' => 'No bonus scheme is active', 'next' => 'Gold Tier', 'needed' => 75 - $count];
         }
-        return ['name' => 'Bronze Tier', 'badge' => 'bg-secondary', 'color' => '#94a3b8', 'bonus' => 'Standard Commission', 'next' => 'Silver Tier', 'needed' => 30 - $count];
+        return ['name' => 'Bronze Tier', 'badge' => 'bg-secondary', 'color' => '#94a3b8', 'bonus' => 'No bonus scheme is active', 'next' => 'Silver Tier', 'needed' => 30 - $count];
     }
 
     public function getPictureUrlAttribute(): ?string

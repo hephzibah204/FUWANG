@@ -973,8 +973,8 @@
                         <div class="agent-feature-icon">
                             <i class="fa-solid fa-chart-line"></i>
                         </div>
-                        <h3 class="agent-feature-title">Performance Tiers</h3>
-                        <p class="agent-feature-desc">Volume-based fee discounts and recognition incentives for verified enrollment centers handling consistent monthly verification traffic.</p>
+                        <h3 class="agent-feature-title">Activity Record</h3>
+                        <p class="agent-feature-desc">Enrollment activity is recorded on your agent account. No bonus or payout scheme is active at present.</p>
                     </div>
                 </div>
             </div>

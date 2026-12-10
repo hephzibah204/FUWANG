@@ -468,6 +468,23 @@ class AgentRegistrationController extends Controller
         if ($user->enrollmentAgent && $user->enrollmentAgent->isApproved()) {
             return redirect()->route('agent.dashboard')->with('info', 'You are already an approved enrollment agent.');
         }
+        if ($user->enrollmentAgent && in_array($user->enrollmentAgent->status, ['suspended', 'rejected'], true)) {
+            return back()->withErrors(['email' => 'Your agent application was ' . $user->enrollmentAgent->status . '. Contact support; re-registering cannot reset it.']);
+        }
+        // Identity fields freeze once set, and BVN/NIN/IMEI are unique
+        // across agents (P2-28).
+        $existingAgent = $user->enrollmentAgent;
+        foreach (['bvn' => 'BVN', 'nin' => 'NIN', 'machine_imei' => 'Machine IMEI'] as $field => $label) {
+            $value = $validated[$field] ?? null;
+            if ($existingAgent && !empty($existingAgent->{$field})) {
+                $validated[$field] = $existingAgent->{$field};
+                $value = $validated[$field];
+            }
+            if (!empty($value) && EnrollmentAgent::where($field, $value)
+                ->when($existingAgent, fn ($q) => $q->where('id', '!=', $existingAgent->id))->exists()) {
+                return back()->withInput()->withErrors([$field => "This {$label} is already registered to another agent. Contact support if this is an error."]);
+            }
+        }
 
         $ninVerificationMeta = null;
         $ninVerified = false;

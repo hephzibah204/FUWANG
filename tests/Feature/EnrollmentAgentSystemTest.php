@@ -13,6 +13,8 @@ class EnrollmentAgentSystemTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void { parent::setUp(); $this->fakeAgentDocuments(); }
+
     /** Request a claim OTP through the real endpoint and read it from the mail fake. */
     private function requestClaimOtp(string $code): string
     {
@@ -133,10 +135,7 @@ class EnrollmentAgentSystemTest extends TestCase
 
     public function test_admin_can_approve_reject_and_publish_leaderboard(): void
     {
-        $admin = User::factory()->create([
-            'role' => 'admin',
-            'user_status' => 'active',
-        ]);
+        $admin = Admin::factory()->create(['is_super_admin' => true]);
 
         $user = User::factory()->create();
         $agent = EnrollmentAgent::create([
@@ -148,6 +147,9 @@ class EnrollmentAgentSystemTest extends TestCase
             'bvn' => '11111111111',
             'nin' => '22222222222',
             'machine_imei' => '888888888888888',
+            'accepted_terms' => true, 'utility_bill_path' => 'agent_kyc/test-utility-bill.pdf',
+            'picture_path' => 'agent_kyc/test-passport.jpg', 'shop_picture_paths' => ['agent_kyc/test-shop.jpg'],
+            'bank_name' => 'GTBank', 'bank_account_number' => '0123456789', 'bank_account_name' => 'Jane Agent',
             'status' => 'pending',
         ]);
 
@@ -235,7 +237,7 @@ class EnrollmentAgentSystemTest extends TestCase
         // Agent A visits dashboard and sees their MVP status and rank #1
         $dashboardRes = $this->actingAs($userA)->get(route('agent.dashboard'));
         $dashboardRes->assertStatus(200);
-        $dashboardRes->assertSee('MOST VALUABLE AGENT (MVP)');
+        $dashboardRes->assertDontSee('MOST VALUABLE AGENT (MVP)');
         $dashboardRes->assertSee('500');
     }
 

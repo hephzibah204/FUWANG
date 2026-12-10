@@ -48,6 +48,13 @@ class AgentOnboardingController extends Controller
             return redirect()->route('agent.register');
         }
 
+        // Approved, suspended and rejected agents cannot silently
+        // replace KYC documents or bank details. Changes after a
+        // decision go through admin review (P2-28).
+        if (in_array($agent->status, ['approved', 'suspended', 'rejected'], true)) {
+            return back()->with('error', 'Your documents and bank details are locked after review. Contact support if something must change.');
+        }
+
         $validated = $request->validate([
             'utility_bill' => ['nullable', 'file', 'mimes:jpeg,png,jpg,webp,pdf', 'max:5120'],
             'picture' => ['nullable', 'file', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
@@ -130,6 +137,12 @@ class AgentOnboardingController extends Controller
                 $updates['bank_name'] = $bankService->bankName($bankCode);
                 $updates['bank_account_number'] = $accountNumber;
                 $updates['bank_account_name'] = $resolved['account_name'];
+                $nameWords = array_filter(preg_split('/\s+/', strtoupper((string) $agent->full_name)));
+                $resolvedUpper = strtoupper((string) $resolved['account_name']);
+                $matches = collect($nameWords)->contains(fn ($w) => strlen($w) > 2 && str_contains($resolvedUpper, $w));
+                $meta = (array) ($agent->meta ?? []);
+                $meta['bank_name_matches_agent'] = $matches;
+                $updates['meta'] = $meta;
             }
         }
 
@@ -157,6 +170,10 @@ class AgentOnboardingController extends Controller
             return redirect()->route('agent.register');
         }
 
+        if (in_array($agent->status, ['approved', 'suspended', 'rejected'], true)) {
+            return back()->with('error', 'Your application has already been decided. Contact support if you need help.');
+        }
+
         $missingDocuments = $agent->missingRequiredDocuments();
         if (!empty($missingDocuments)) {
             return back()->with('error', 'Please provide the following before accepting compliance terms: ' . implode(', ', $missingDocuments) . '.');
@@ -182,6 +199,9 @@ class AgentOnboardingController extends Controller
 
     public function resolveBank(Request $request)
     {
+        if (!Auth::user()?->enrollmentAgent) {
+            return response()->json(['status' => false, 'message' => 'Agent profile required.'], 403);
+        }
         $validated = $request->validate([
             'bank_code' => ['required', 'string', 'max:20'],
             'bank_account_number' => ['required', 'string', 'digits:10'],

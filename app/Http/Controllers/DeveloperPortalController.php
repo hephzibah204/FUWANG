@@ -30,6 +30,14 @@ class DeveloperPortalController extends Controller
     {
         $user = $request->user();
 
+        $agentStatus = $user->enrollmentAgent?->status;
+        if (in_array($agentStatus, ['suspended', 'rejected'], true)
+            || in_array($user->api_access_status, ['suspended', 'rejected'], true)) {
+            $msg = 'API access is not available while your account is suspended or rejected. Contact support.';
+            return $request->expectsJson()
+                ? response()->json(['status' => false, 'message' => $msg], 403)
+                : back()->with('error', $msg);
+        }
         if ($user->api_access_status === 'approved') {
             if ($request->expectsJson()) {
                 return response()->json(['status' => false, 'message' => 'Your API access is already approved.'], 400);

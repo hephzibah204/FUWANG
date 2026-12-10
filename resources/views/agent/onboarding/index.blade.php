@@ -81,7 +81,7 @@
             <!-- Upload Agency KYC Documents Form -->
             <div class="card border-0 rounded-4 p-4 mb-4" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08) !important;">
                 <h5 class="text-white fw-bold mb-3"><i class="fa-solid fa-file-arrow-up text-warning me-2"></i>Upload Verification Documents</h5>
-                <p class="text-white-50 small mb-4">Please upload clear copies of your Utility Bill, Passport Photo, and pictures of your shop or office, and provide your BVN number and bank account details for commission payments. A CAC certificate is optional.</p>
+                <p class="text-white-50 small mb-4">Please upload clear copies of your Utility Bill, Passport Photo, and pictures of your shop or office, and provide your BVN number and bank account details. A CAC certificate is optional.</p>
 
                 <form action="{{ route('agent.onboarding.upload_docs') }}" method="POST" enctype="multipart/form-data">
                     @csrf
@@ -163,7 +163,7 @@
                             @endif
                             <input type="text" name="bank_account_number" id="bankAccountNumber" value="{{ old('bank_account_number', $agent->bank_account_number) }}" class="form-control mb-2" placeholder="Account number (10 digits)" maxlength="10" inputmode="numeric">
                             <input type="text" id="bankAccountName" value="{{ $agent->bank_account_name }}" class="form-control mb-2" placeholder="Account name (confirmed with your bank)" readonly tabindex="-1">
-                            <small id="bankResolveStatus" class="d-block" style="font-size: 0.75rem;">This is the account your commission payments will be sent to. The account name is confirmed with your bank, so payments cannot go to a wrong name.</small>
+                            <small id="bankResolveStatus" class="d-block" style="font-size: 0.75rem;">The account name is confirmed with your bank. No agent payout scheme is active at present; bank details are kept on file for verification.</small>
                         </div>
 
                         @if(empty($agent->bvn))

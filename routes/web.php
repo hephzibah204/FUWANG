@@ -166,7 +166,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::prefix('onboarding')->name('onboarding.')->group(function () {
             Route::get('/', [App\Http\Controllers\Agent\AgentOnboardingController::class, 'showPortal'])->name('index');
             Route::post('/upload-docs', [App\Http\Controllers\Agent\AgentOnboardingController::class, 'uploadDocs'])->name('upload_docs');
-            Route::post('/resolve-bank', [App\Http\Controllers\Agent\AgentOnboardingController::class, 'resolveBank'])->middleware('throttle:10,1')->name('resolve_bank');
+            Route::post('/resolve-bank', [App\Http\Controllers\Agent\AgentOnboardingController::class, 'resolveBank'])->middleware('throttle:5,1')->name('resolve_bank');
             Route::post('/accept-compliance', [App\Http\Controllers\Agent\AgentOnboardingController::class, 'acceptCompliance'])->name('accept_compliance');
         });
 

@@ -28,7 +28,7 @@ class AgentLicensePaymentTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Storage::fake('public');
+        $this->fakeAgentDocuments();
 
         $this->admin = Admin::factory()->create(['is_super_admin' => true]);
 
@@ -68,6 +68,7 @@ class AgentLicensePaymentTest extends TestCase
             'nin' => '12345678901',
             'state' => 'Lagos',
             'status' => 'pending',
+            'accepted_terms' => true,
             'license_status' => 'unpaid',
         ]);
     }
@@ -255,6 +256,7 @@ class AgentLicensePaymentTest extends TestCase
                 'legacy_payment_date' => '2026-08-15',
                 'legacy_reference' => 'OLD-SLIP-7711',
                 'legacy_notes' => 'Paid cash/teller at coordinator office before website launch',
+                'legacy_proof_file' => \Illuminate\Http\UploadedFile::fake()->create('legacy.pdf', 10, 'application/pdf'),
             ]);
 
         $response->assertRedirect()
@@ -272,6 +274,8 @@ class AgentLicensePaymentTest extends TestCase
             'license_payment_method' => 'offline_proof',
             'license_payment_reference' => 'ZENITH-OFFLINE-992211',
             'license_fee_amount' => 100000,
+            'license_proof_path' => 'agent_licenses/proofs/zenith.pdf',
+            'license_proof_meta' => ['amount_paid' => 100000, 'expected_fee' => 100000, 'transaction_reference' => 'ZENITH-OFFLINE-992211'],
         ]);
 
         $response = $this->actingAs($this->admin, 'admin')
@@ -382,8 +386,8 @@ class AgentLicensePaymentTest extends TestCase
                 'email' => 'roster_prepaid@fuwa.ng',
                 'residential_address' => 'Sample Street 1',
                 'office_address' => 'Sample Office 1',
-                'bvn' => '12345678901',
-                'nin' => '12345678901',
+                'bvn' => '22345678901',
+                'nin' => '22345678902',
                 'state' => 'Lagos',
                 'has_machine' => 1,
                 'machine_imei' => '123456789012345',
@@ -465,7 +469,7 @@ class AgentLicensePaymentTest extends TestCase
         $response = $this->actingAs($this->admin, 'admin')
             ->post(route('admin.agents.licenses.update', $this->agent->id), [
                 'license_status' => 'paid',
-                'amount' => 80000.00,
+                'amount' => 120000.00,
                 'payment_method' => 'admin_manual',
                 'payment_reference' => 'CORRECTED-REF-99',
                 'payment_date' => now()->toDateString(),
@@ -477,7 +481,7 @@ class AgentLicensePaymentTest extends TestCase
 
         $this->agent->refresh();
         $this->assertEquals('paid', $this->agent->license_status);
-        $this->assertEquals(80000.00, (float) $this->agent->license_fee_paid);
+        $this->assertEquals(120000.00, (float) $this->agent->license_fee_paid);
         $this->assertEquals('CORRECTED-REF-99', $this->agent->license_payment_reference);
         $this->assertEquals('Corrected amount from 100k to 80k due to ledger typo', $this->agent->license_admin_notes);
     }

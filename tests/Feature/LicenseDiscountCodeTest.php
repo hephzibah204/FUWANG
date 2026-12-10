@@ -27,7 +27,7 @@ class LicenseDiscountCodeTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Storage::fake('public');
+        $this->fakeAgentDocuments();
 
         $this->admin = Admin::factory()->create(['is_super_admin' => true]);
 

@@ -180,21 +180,6 @@
         </div>
     </div>
 
-    <!-- MVA Showcase Banner if set -->
-    @if($mvaAgent)
-        <div class="card border-0 rounded-4 p-4 mb-4" style="background: linear-gradient(135deg, rgba(234, 179, 8, 0.2), rgba(180, 83, 9, 0.3)); border: 1px solid rgba(234, 179, 8, 0.4) !important;">
-            <div class="d-flex align-items-center gap-3">
-                <div class="rounded-circle p-3 text-center" style="background: rgba(234, 179, 8, 0.3); width: 60px; height: 60px;">
-                    <i class="fa-solid fa-trophy text-warning fa-2x"></i>
-                </div>
-                <div>
-                    <span class="badge bg-warning text-dark font-monospace fw-bold mb-1">MOST VALUABLE AGENT (MVP)</span>
-                    <h5 class="text-white fw-bold mb-0">{{ $mvaAgent->full_name }} @if($mvaAgent->id === $agent->id) <span class="badge bg-success ms-2">YOU!</span> @endif</h5>
-                    <p class="text-white-50 small mb-0">Recognized for top enrollment volume & outstanding agency service delivery with {{ number_format($mvaAgent->total_enrollments) }} total citizen enrollments recorded.</p>
-                </div>
-            </div>
-        </div>
-    @endif
 
     <!-- Key Metrics Cards -->
     <div class="row g-3 mb-4">
@@ -253,7 +238,7 @@
                 </div>
 
                 <div class="d-flex align-items-center justify-content-between text-white-50 small">
-                    <span><i class="fa-solid fa-award text-warning me-1"></i>Active Perk: <strong>{{ $tierInfo['bonus'] }}</strong></span>
+                    <span>Recorded enrollments on this account. No bonus or payout scheme is active at present.</span>
                     @if($tierInfo['needed'] > 0)
                         <span><strong>{{ $tierInfo['needed'] }}</strong> more to reach {{ $tierInfo['next'] }}</span>
                     @else
@@ -486,61 +471,6 @@
     </div>
 
     <div class="row g-3">
-        <!-- Agent Leaderboard -->
-        <div class="col-lg-7">
-            <div class="card border-0 rounded-4 p-4 h-100" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08) !important;">
-                <div class="d-flex align-items-center justify-content-between mb-3">
-                    <h5 class="text-white fw-bold mb-0"><i class="fa-solid fa-ranking-star text-warning me-2"></i>Top Agents Leaderboard</h5>
-                    <span class="text-white-50 small">Ranked by Total Enrollments</span>
-                </div>
-
-                <div class="table-responsive">
-                    <table class="table table-dark table-hover align-middle mb-0" style="background: transparent;">
-                        <thead>
-                            <tr class="text-white-50 border-bottom border-secondary">
-                                <th>#</th>
-                                <th>Agent Name</th>
-                                <th>Office Location</th>
-                                <th class="text-end">Total Enrollments</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse($leaderboard as $index => $leadAgent)
-                                <tr>
-                                    <td>
-                                        @if($index === 0)
-                                            <span class="badge bg-warning text-dark rounded-circle px-2 py-1"><i class="fa-solid fa-crown"></i> 1</span>
-                                        @elseif($index === 1)
-                                            <span class="badge bg-light text-dark rounded-circle px-2 py-1">2</span>
-                                        @elseif($index === 2)
-                                            <span class="badge bg-secondary rounded-circle px-2 py-1">3</span>
-                                        @else
-                                            <span class="text-white-50 ms-1">{{ $index + 1 }}</span>
-                                        @endif
-                                    </td>
-                                    <td>
-                                        <strong class="text-white">{{ $leadAgent->full_name }}</strong>
-                                        @if($leadAgent->id === $agent->id)
-                                            <span class="badge bg-success ms-1">You</span>
-                                        @endif
-                                        @if($leadAgent->is_mva_of_month || $index === 0)
-                                            <span class="badge bg-warning text-dark ms-1"><i class="fa-solid fa-star me-1"></i>MVP</span>
-                                        @endif
-                                    </td>
-                                    <td class="text-white-50 small">{{ \Illuminate\Support\Str::limit($leadAgent->office_address, 25) }}</td>
-                                    <td class="text-end fw-bold text-success">{{ number_format($leadAgent->total_enrollments) }}</td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="4" class="text-center text-white-50 py-3">No active leaderboard data yet.</td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-
         <!-- Agent Broadcasts & Announcements -->
         <div class="col-lg-5">
             <div class="card border-0 rounded-4 p-4 h-100" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08) !important;">

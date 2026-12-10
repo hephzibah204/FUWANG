@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\EnrollmentAgent;
+use App\Support\CredentialRevocation;
 use Illuminate\Http\Request;
 
 class AdminAgentController extends Controller
@@ -139,6 +140,14 @@ class AdminAgentController extends Controller
             'is_mva_of_month' => ['nullable', 'boolean'],
         ]);
 
+        if ($validated['status'] === 'approved' && $agent->status !== 'approved') {
+            if ($blocker = $this->approvalBlocker($agent)) {
+                return back()->with('error', $blocker);
+            }
+        }
+        if (in_array($validated['status'], ['suspended', 'rejected'], true) && $agent->status !== $validated['status']) {
+            $this->revokeAgentAccess($agent);
+        }
         $validated['has_machine'] = $request->boolean('has_machine');
         $validated['is_mva_of_month'] = $request->boolean('is_mva_of_month');
 
@@ -182,6 +191,10 @@ class AdminAgentController extends Controller
             return back()->with('error', 'That activation code does NOT match this agent\'s record. Do not process the request; it may not be from the real agent.');
         }
 
+        if (!$agent->isApproved() || !$agent->isLicensePaid() || empty(data_get($agent->meta, 'activation_requested_at'))) {
+            return back()->with('error', 'Activation can only be approved for an approved, licence-paid agent who has requested activation.');
+        }
+
         if ($agent->activationStatus() === 'approved') {
             return back()->with('info', 'This agent\'s activation was already approved.');
         }
@@ -191,6 +204,7 @@ class AdminAgentController extends Controller
         $meta['activation_approved_at'] = now()->toDateTimeString();
         $meta['activation_approved_by'] = auth('admin')->id();
         $agent->update(['meta' => $meta]);
+        $agent->rotateActivationCode();
 
         return back()->with('success', "Activation verified and approved for {$agent->full_name}. You can now send the workflow number to NIMC.");
     }
@@ -209,6 +223,9 @@ class AdminAgentController extends Controller
             'onboarding_status' => ['required', 'string', 'in:' . implode(',', array_keys(EnrollmentAgent::ONBOARDING_STATUSES))],
         ]);
 
+        if ($validated['onboarding_status'] === 'onboarded' && (!$agent->isApproved() || !$agent->isLicensePaid())) {
+            return back()->with('error', 'An agent can only be marked onboarded after approval and licence payment.');
+        }
         $meta = (array) ($agent->meta ?? []);
         $meta['onboarding_status'] = $validated['onboarding_status'];
         $meta['onboarding_status_at'] = now()->toDateTimeString();
@@ -218,9 +235,33 @@ class AdminAgentController extends Controller
         return back()->with('success', "Onboarding status for {$agent->full_name} set to " . EnrollmentAgent::ONBOARDING_STATUSES[$validated['onboarding_status']] . '.');
     }
 
+    private function approvalBlocker(EnrollmentAgent $agent): ?string
+    {
+        $missing = $agent->missingRequiredDocuments();
+        if (!empty($missing)) {
+            return 'Cannot approve: missing ' . implode(', ', $missing) . '.';
+        }
+        if (!$agent->accepted_terms) {
+            return 'Cannot approve: compliance terms have not been accepted.';
+        }
+        return null;
+    }
+
+    private function revokeAgentAccess(EnrollmentAgent $agent): void
+    {
+        $user = $agent->user;
+        if ($user) {
+            CredentialRevocation::revokeAll($user);
+            $user->forceFill(['api_access_status' => 'suspended'])->saveQuietly();
+        }
+    }
+
     public function approve($id)
     {
         $agent = EnrollmentAgent::findOrFail($id);
+        if ($blocker = $this->approvalBlocker($agent)) {
+            return back()->with('error', $blocker);
+        }
         $agent->update([
             'status' => 'approved',
             'approved_at' => now(),
@@ -238,6 +279,7 @@ class AdminAgentController extends Controller
         ]);
 
         $agent = EnrollmentAgent::findOrFail($id);
+        $this->revokeAgentAccess($agent);
         $agent->update([
             'status' => 'rejected',
             'rejection_reason' => $request->input('rejection_reason'),
@@ -249,6 +291,7 @@ class AdminAgentController extends Controller
     public function suspend($id)
     {
         $agent = EnrollmentAgent::findOrFail($id);
+        $this->revokeAgentAccess($agent);
         $agent->update(['status' => 'suspended']);
 
         return back()->with('success', "Agent {$agent->full_name} has been suspended.");
@@ -257,7 +300,13 @@ class AdminAgentController extends Controller
     public function reactivate($id)
     {
         $agent = EnrollmentAgent::findOrFail($id);
-        $agent->update(['status' => 'approved']);
+        if ($agent->status !== 'suspended') {
+            return back()->with('error', 'Only a suspended agent can be reactivated. Use approve for pending applications.');
+        }
+        if ($blocker = $this->approvalBlocker($agent)) {
+            return back()->with('error', $blocker);
+        }
+        $agent->update(['status' => 'approved', 'approved_at' => $agent->approved_at ?: now()]);
 
         return back()->with('success', "Agent {$agent->full_name} status reactivated to approved.");
     }
@@ -305,17 +354,21 @@ class AdminAgentController extends Controller
 
         switch ($action) {
             case 'approve':
-                $count = EnrollmentAgent::whereIn('id', $agentIds)->update([
-                    'status' => 'approved',
-                    'approved_at' => now(),
-                    'rejection_reason' => null,
-                ]);
-                return back()->with('success', "Successfully approved {$count} enrollment agent(s).");
+                $count = 0; $skipped = 0;
+                foreach (EnrollmentAgent::whereIn('id', $agentIds)->get() as $candidate) {
+                    if ($this->approvalBlocker($candidate)) { $skipped++; continue; }
+                    $candidate->update(['status' => 'approved', 'approved_at' => now(), 'rejection_reason' => null]);
+                    $count++;
+                }
+                return back()->with('success', "Approved {$count} agent(s)." . ($skipped ? " {$skipped} skipped: documents or terms incomplete." : ''));
 
             case 'suspend':
-                $count = EnrollmentAgent::whereIn('id', $agentIds)->update([
-                    'status' => 'suspended',
-                ]);
+                $count = 0;
+                foreach (EnrollmentAgent::whereIn('id', $agentIds)->get() as $candidate) {
+                    $this->revokeAgentAccess($candidate);
+                    $candidate->update(['status' => 'suspended']);
+                    $count++;
+                }
                 return back()->with('success', "Successfully suspended {$count} enrollment agent(s).");
 
             case 'delete':
@@ -397,7 +450,7 @@ class AdminAgentController extends Controller
 
         if ($mvaId = $request->input('mva_agent_id')) {
             EnrollmentAgent::query()->update(['is_mva_of_month' => false]);
-            $mvaAgent = EnrollmentAgent::find($mvaId);
+            $mvaAgent = EnrollmentAgent::where('status', 'approved')->find($mvaId);
             if ($mvaAgent) {
                 $mvaAgent->update(['is_mva_of_month' => true]);
             }

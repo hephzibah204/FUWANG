@@ -23,7 +23,7 @@ class AgentIdCardController extends Controller
         }
 
         $code = $agent->company_agent_code ?: ('AG-' . str_pad((string)$agent->id, 5, '0', STR_PAD_LEFT));
-        $verifyUrl = route('agent.id_card.verify', ['code' => $code]);
+        $verifyUrl = route('agent.id_card.verify', ['code' => $agent->ensureIdVerifyToken()]);
         $qrCode = QrCodeDataUri::make($verifyUrl, 160);
 
         $accredited = $agent->isLicensePaid();
@@ -45,7 +45,7 @@ class AgentIdCardController extends Controller
         }
 
         $code = $agent->company_agent_code ?: ('AG-' . str_pad((string)$agent->id, 5, '0', STR_PAD_LEFT));
-        $verifyUrl = route('agent.id_card.verify', ['code' => $code]);
+        $verifyUrl = route('agent.id_card.verify', ['code' => $agent->ensureIdVerifyToken()]);
         $qrCode = QrCodeDataUri::make($verifyUrl, 160);
 
         $accredited = $agent->isLicensePaid();
@@ -63,9 +63,9 @@ class AgentIdCardController extends Controller
      */
     public function verify(string $code)
     {
-        $agent = EnrollmentAgent::where('company_agent_code', $code)
-            ->orWhere('id', is_numeric($code) ? (int)$code : 0)
-            ->first();
+        // Only the unguessable per-agent token resolves. Sequential
+        // ids and agent codes are not verification credentials (P2-37).
+        $agent = EnrollmentAgent::where('meta->id_verify_token', $code)->first();
 
         $isValid = $agent && $agent->isApproved() && $agent->isLicensePaid();
 

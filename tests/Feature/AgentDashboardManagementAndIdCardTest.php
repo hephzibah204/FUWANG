@@ -46,7 +46,7 @@ class AgentDashboardManagementAndIdCardTest extends TestCase
         // Target progress & tier
         $response->assertSee('Monthly Target Progress');
         $response->assertSee('Silver Tier');
-        $response->assertSee('5% Commission Bonus');
+        $response->assertSee('No bonus or payout scheme is active');
         $response->assertSee('45');
 
         // Health & Compliance score
@@ -126,7 +126,7 @@ class AgentDashboardManagementAndIdCardTest extends TestCase
         ]);
 
         // Access without login (public QR code scan)
-        $response = $this->get(route('agent.id_card.verify', ['code' => 'KAN-990']));
+        $response = $this->get(route('agent.id_card.verify', ['code' => $agent->ensureIdVerifyToken()]));
 
         $response->assertStatus(200);
         $response->assertSee('VERIFIED ACTIVE AGENT');

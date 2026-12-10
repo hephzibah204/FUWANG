@@ -188,7 +188,7 @@ class AdminAgentLicenseController extends Controller
         $agent = EnrollmentAgent::findOrFail($id);
 
         $request->validate([
-            'payment_method' => ['required', 'string', 'in:legacy_pre_platform,admin_manual,waived,wallet,paystack'],
+            'payment_method' => ['required', 'string', 'in:legacy_pre_platform,admin_manual,waived'],
             'amount' => ['nullable', 'numeric', 'min:0'],
             'payment_reference' => ['nullable', 'string', 'max:120'],
             'payment_date' => ['nullable', 'date'],
@@ -204,6 +204,10 @@ class AdminAgentLicenseController extends Controller
         if ($feeAmount === null) {
             return back()->with('error', 'The licence fee has not been set. Enter the amount paid or set the licence fee in pricing settings first.');
         }
+        $effectiveFee = EnrollmentAgent::getEffectiveLicenseFee();
+        if ($method !== 'waived' && $effectiveFee !== null && $feeAmount < $effectiveFee - 1) {
+            return back()->with('error', 'Amount is below the licence fee. A licence cannot be accredited for less than the fee.');
+        }
 
         $paymentDate = $request->filled('payment_date') 
             ? Carbon::parse($request->payment_date) 
@@ -217,6 +221,13 @@ class AdminAgentLicenseController extends Controller
 
         AgentLicenseTransaction::ensureSchemaIntegrity();
         PreApprovedAgent::ensureSchemaIntegrity();
+
+        $duplicate = AgentLicenseTransaction::where('status', 'completed')
+            ->where(fn ($q) => $q->where('reference', $ref)->orWhere('gateway_reference', $ref))
+            ->exists();
+        if ($duplicate) {
+            return back()->with('error', 'That payment reference has already been used for a completed licence. References cannot be reused.');
+        }
 
         DB::transaction(function () use ($agent, $admin, $method, $feeAmount, $paymentDate, $ref, $request) {
             $agent->update([
@@ -285,7 +296,7 @@ class AdminAgentLicenseController extends Controller
         $request->validate([
             'license_status' => ['required', 'string', 'in:paid,unpaid,pending_review,waived'],
             'amount' => ['nullable', 'numeric', 'min:0'],
-            'payment_method' => ['nullable', 'string', 'in:legacy_pre_platform,admin_manual,waived,wallet,paystack,offline_proof'],
+            'payment_method' => ['nullable', 'string', 'in:legacy_pre_platform,admin_manual,waived,offline_proof'],
             'payment_reference' => ['nullable', 'string', 'max:120'],
             'payment_date' => ['nullable', 'date'],
             'admin_notes' => ['nullable', 'string', 'max:1000'],
@@ -302,6 +313,20 @@ class AdminAgentLicenseController extends Controller
                 : EnrollmentAgent::getEffectiveLicenseFee());
         if (in_array($status, ['paid', 'pending_review'], true) && $resolvedAmount === null) {
             return back()->with('error', 'The licence fee has not been set. Enter the amount or set the licence fee in pricing settings first.');
+        }
+
+        $effectiveFee = EnrollmentAgent::getEffectiveLicenseFee();
+        if ($status === 'paid' && $effectiveFee !== null && (float) $resolvedAmount < $effectiveFee - 1) {
+            return back()->with('error', 'Amount is below the licence fee. A licence cannot be accredited for less than the fee.');
+        }
+        if ($status === 'paid' && $request->filled('payment_reference')) {
+            $reused = AgentLicenseTransaction::where('status', 'completed')
+                ->where('agent_id', '!=', $agent->id)
+                ->where(fn ($q) => $q->where('reference', $request->payment_reference)->orWhere('gateway_reference', $request->payment_reference))
+                ->exists();
+            if ($reused) {
+                return back()->with('error', 'That payment reference belongs to another agent. References cannot be reused.');
+            }
         }
 
         AgentLicenseTransaction::ensureSchemaIntegrity();
@@ -330,16 +355,24 @@ class AdminAgentLicenseController extends Controller
                     'license_rejection_reason' => null,
                 ]);
 
-                AgentLicenseTransaction::createSafe([
-                    'agent_id' => $agent->id,
-                    'user_id' => $agent->user_id,
-                    'amount' => $amount,
-                    'payment_method' => $method,
-                    'reference' => $ref,
-                    'status' => 'completed',
-                    'admin_id' => $admin?->id,
-                    'notes' => 'License updated/corrected by Admin ' . ($admin?->name ?? '') . ($request->admin_notes ? ': ' . $request->admin_notes : ''),
-                ]);
+                // Corrections edit the existing completed row in place;
+                // they never mint another licence (P1-42).
+                $existingTxn = AgentLicenseTransaction::where('agent_id', $agent->id)
+                    ->where('status', 'completed')->latest()->first();
+                if ($existingTxn) {
+                    $existingTxn->update([
+                        'amount' => $amount, 'payment_method' => $method, 'reference' => $ref,
+                        'admin_id' => $admin?->id,
+                        'notes' => 'License updated/corrected by Admin ' . ($admin?->name ?? '') . ($request->admin_notes ? ': ' . $request->admin_notes : ''),
+                    ]);
+                } else {
+                    AgentLicenseTransaction::createSafe([
+                        'agent_id' => $agent->id, 'user_id' => $agent->user_id, 'amount' => $amount,
+                        'payment_method' => $method, 'reference' => $ref, 'status' => 'completed',
+                        'admin_id' => $admin?->id,
+                        'notes' => 'License updated/corrected by Admin ' . ($admin?->name ?? ''),
+                    ]);
+                }
 
                 if ($agent->company_agent_code) {
                     try {
@@ -476,12 +509,24 @@ class AdminAgentLicenseController extends Controller
         $agent = EnrollmentAgent::findOrFail($id);
         $admin = Auth::guard('admin')->user();
 
-        $meta = (array) ($agent->license_proof_meta ?? []);
+        $pendingTxn = AgentLicenseTransaction::where('agent_id', $agent->id)
+            ->where('status', 'pending')->latest()->first();
+        $isAdditional = $agent->isLicensePaid() && $pendingTxn;
+        if ((!$isAdditional && $agent->license_status !== 'pending_review') || empty($agent->license_proof_path) && !$pendingTxn?->proof_path) {
+            return back()->with('error', 'There is no submitted payment proof awaiting review for this agent.');
+        }
+        $meta = (array) ($pendingTxn?->meta ?? $agent->license_proof_meta ?? []);
         $amount = isset($meta['amount_paid']) && (float) $meta['amount_paid'] > 0
-            ? (float) $meta['amount_paid']
-            : EnrollmentAgent::getEffectiveLicenseFee();
-        if ($amount === null) {
-            return back()->with('error', 'The amount paid is missing and the licence fee has not been set. Set the licence fee in pricing settings before approving this proof.');
+            ? (float) $meta['amount_paid'] : null;
+        $expected = (float) ($meta['expected_fee'] ?? EnrollmentAgent::getEffectiveLicenseFee() ?? 0);
+        if ($amount === null || ($expected > 0 && $amount < $expected - 1)) {
+            return back()->with('error', 'The amount on this proof is below the licence fee due. It cannot accredit a licence.');
+        }
+        $gatewayRef = (string) ($meta['transaction_reference'] ?? $pendingTxn?->gateway_reference ?? '');
+        if ($gatewayRef !== '' && AgentLicenseTransaction::where('status', 'completed')
+            ->where('agent_id', '!=', $agent->id)
+            ->where(fn ($q) => $q->where('reference', $gatewayRef)->orWhere('gateway_reference', $gatewayRef))->exists()) {
+            return back()->with('error', 'That transaction reference has already accredited another agent. References cannot be reused.');
         }
         $reference = (string) ($meta['transaction_reference'] ?? $agent->license_payment_reference ?: ('PROOF-APPV-' . $agent->id));
 
@@ -490,7 +535,7 @@ class AdminAgentLicenseController extends Controller
 
         // Approving a proof for an additional license adds to the total paid;
         // re-approving the same proof must not count it twice.
-        $alreadyCounted = AgentLicenseTransaction::where('agent_id', $agent->id)
+        $alreadyCounted = !$isAdditional && AgentLicenseTransaction::where('agent_id', $agent->id)
             ->where('gateway_reference', $agent->license_payment_reference)
             ->where('status', 'completed')
             ->exists();
@@ -498,7 +543,7 @@ class AdminAgentLicenseController extends Controller
             ? (float) ($agent->license_fee_paid ?? 0)
             : (float) ($agent->license_fee_paid ?? 0) + $amount;
 
-        DB::transaction(function () use ($agent, $admin, $amount, $reference, $request, $newTotalPaid) {
+        DB::transaction(function () use ($agent, $admin, $amount, $reference, $request, $newTotalPaid, $pendingTxn) {
             $agent->update([
                 'license_status' => 'paid',
                 'license_fee_paid' => $newTotalPaid,
@@ -509,7 +554,9 @@ class AdminAgentLicenseController extends Controller
                 'license_rejection_reason' => null,
             ]);
 
-            AgentLicenseTransaction::updateOrCreateSafe(
+            if ($pendingTxn) {
+                $pendingTxn->update(['status' => 'completed', 'amount' => $amount, 'admin_id' => $admin?->id, 'notes' => 'Offline proof approved by admin']);
+            } else AgentLicenseTransaction::updateOrCreateSafe(
                 ['agent_id' => $agent->id, 'gateway_reference' => $agent->license_payment_reference],
                 [
                     'user_id' => $agent->user_id,
@@ -599,11 +646,20 @@ class AdminAgentLicenseController extends Controller
 
         $agent = EnrollmentAgent::findOrFail($id);
 
-        $agent->update([
-            'license_status' => 'unpaid',
-            'license_rejection_reason' => 'License revoked: ' . $request->reason,
-            'license_admin_notes' => 'Revoked on ' . now()->toFormattedDateString() . ': ' . $request->reason,
-        ]);
+        DB::transaction(function () use ($agent, $request) {
+            AgentLicenseTransaction::where('agent_id', $agent->id)
+                ->where('status', 'completed')
+                ->update(['status' => 'rejected', 'notes' => 'Revoked: ' . $request->reason]);
+            $agent->update([
+                'license_status' => 'unpaid',
+                'license_fee_paid' => 0,
+                'license_rejection_reason' => 'License revoked: ' . $request->reason,
+                'license_admin_notes' => 'Revoked on ' . now()->toFormattedDateString() . ': ' . $request->reason,
+            ]);
+            if ($agent->company_agent_code && Schema::hasColumn('pre_approved_agents', 'has_paid_license')) {
+                PreApprovedAgent::where('agent_code', $agent->company_agent_code)->update(['has_paid_license' => false]);
+            }
+        });
 
         return back()->with('success', "NIN license for {$agent->full_name} has been revoked.");
     }

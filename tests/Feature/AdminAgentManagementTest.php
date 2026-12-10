@@ -18,6 +18,7 @@ class AdminAgentManagementTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->fakeAgentDocuments();
         $this->admin = Admin::factory()->create(['is_super_admin' => true]);
     }
 
@@ -138,6 +139,9 @@ class AdminAgentManagementTest extends TestCase
             'office_address' => 'Old Office',
             'bvn' => '12345678901',
             'nin' => '12345678901',
+            'accepted_terms' => true, 'utility_bill_path' => 'agent_kyc/test-utility-bill.pdf',
+            'picture_path' => 'agent_kyc/test-passport.jpg', 'shop_picture_paths' => ['agent_kyc/test-shop.jpg'],
+            'bank_name' => 'GTBank', 'bank_account_number' => '0123456789', 'bank_account_name' => 'Agent',
             'status' => 'pending',
         ]);
 
@@ -248,6 +252,9 @@ class AdminAgentManagementTest extends TestCase
             'office_address' => 'Office 1',
             'bvn' => '12345678901',
             'nin' => '98765432101',
+            'accepted_terms' => true, 'utility_bill_path' => 'agent_kyc/test-utility-bill.pdf',
+            'picture_path' => 'agent_kyc/test-passport.jpg', 'shop_picture_paths' => ['agent_kyc/test-shop.jpg'],
+            'bank_name' => 'GTBank', 'bank_account_number' => '0123456789', 'bank_account_name' => 'Agent',
             'status' => 'pending',
         ]);
 
@@ -259,6 +266,9 @@ class AdminAgentManagementTest extends TestCase
             'office_address' => 'Office 2',
             'bvn' => '12345678902',
             'nin' => '98765432102',
+            'accepted_terms' => true, 'utility_bill_path' => 'agent_kyc/test-utility-bill.pdf',
+            'picture_path' => 'agent_kyc/test-passport.jpg', 'shop_picture_paths' => ['agent_kyc/test-shop.jpg'],
+            'bank_name' => 'GTBank', 'bank_account_number' => '0123456789', 'bank_account_name' => 'Agent',
             'status' => 'pending',
         ]);
 

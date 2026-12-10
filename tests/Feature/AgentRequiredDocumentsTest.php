@@ -61,6 +61,7 @@ class AgentRequiredDocumentsTest extends TestCase
 
     public function test_complete_agent_without_cac_has_nothing_missing(): void
     {
+        $this->fakeAgentDocuments();
         $this->agent->update([
             'utility_bill_path' => 'agent_kyc/bill.pdf',
             'picture_path' => 'agent_kyc/passport.jpg',
@@ -92,6 +93,7 @@ class AgentRequiredDocumentsTest extends TestCase
 
     public function test_upload_docs_stores_shop_pictures_bank_details_and_bvn(): void
     {
+        $this->agent->update(['status' => 'pending']);
         Storage::fake('public');
         $this->fakeBankApi();
 
@@ -139,6 +141,7 @@ class AgentRequiredDocumentsTest extends TestCase
 
     public function test_unresolvable_bank_account_is_not_saved(): void
     {
+        $this->agent->update(['status' => 'pending']);
         config(['services.paystack.secret' => 'sk_test_bank']);
         Http::fake([
             'api.paystack.co/bank/resolve*' => Http::response([
@@ -164,6 +167,7 @@ class AgentRequiredDocumentsTest extends TestCase
 
     public function test_invalid_bank_account_number_is_rejected(): void
     {
+        $this->agent->update(['status' => 'pending']);
         $response = $this->actingAs($this->user)->post(route('agent.onboarding.upload_docs'), [
             'bank_code' => '044',
             'bank_account_number' => '12345',

@@ -21,6 +21,7 @@ class BatchOneFakeMoneySurfacesTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->fakeAgentDocuments();
         Cache::flush();
         SystemSetting::clearLocalCache();
 

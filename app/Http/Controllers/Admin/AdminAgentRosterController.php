@@ -100,6 +100,16 @@ class AdminAgentRosterController extends Controller
     public function unclaim($id)
     {
         $agent = PreApprovedAgent::findOrFail($id);
+        // Unclaiming detaches and suspends any live agent holding this
+        // code, so two records can never share it (P2-28).
+        $live = \App\Models\EnrollmentAgent::where('company_agent_code', $agent->agent_code)->first();
+        if ($live) {
+            if ($live->user) {
+                \App\Support\CredentialRevocation::revokeAll($live->user);
+                $live->user->forceFill(['api_access_status' => 'suspended'])->saveQuietly();
+            }
+            $live->update(['status' => 'suspended', 'company_agent_code' => null]);
+        }
         $agent->update([
             'is_claimed' => false,
             'claimed_at' => null,

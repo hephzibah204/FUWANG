@@ -83,6 +83,13 @@ class AgentLicenseController extends Controller
             . '. Upload them on your agent onboarding page, then try again.';
     }
 
+    private function statusBlockMessage(EnrollmentAgent $agent): ?string
+    {
+        return in_array($agent->status, ['rejected', 'suspended'], true)
+            ? 'Licence payment is not available while your agent application is ' . $agent->status . '. Contact support.'
+            : null;
+    }
+
     private function licenseFeeUnavailableMessage(): string
     {
         return 'Licence payment is not available right now because the licence fee has not been set. Please try again later.';
@@ -127,7 +134,7 @@ class AgentLicenseController extends Controller
             return response()->json(['status' => false, 'message' => 'Agent profile not found.'], 404);
         }
 
-        if ($gate = $this->documentGateMessage($agent)) {
+        if ($gate = $this->statusBlockMessage($agent) ?? $this->documentGateMessage($agent)) {
             return response()->json(['status' => false, 'message' => $gate], 422);
         }
 
@@ -164,7 +171,7 @@ class AgentLicenseController extends Controller
             return response()->json(['status' => false, 'message' => 'Enrollment Agent profile not found.'], 404);
         }
 
-        if ($gate = $this->documentGateMessage($agent)) {
+        if ($gate = $this->statusBlockMessage($agent) ?? $this->documentGateMessage($agent)) {
             return response()->json(['status' => false, 'message' => $gate], 422);
         }
 
@@ -259,7 +266,7 @@ class AgentLicenseController extends Controller
 
         $reference = trim((string) $request->reference);
 
-        if ($gate = $this->documentGateMessage($agent)) {
+        if ($gate = $this->statusBlockMessage($agent) ?? $this->documentGateMessage($agent)) {
             return response()->json(['status' => false, 'message' => $gate], 422);
         }
 
@@ -398,7 +405,7 @@ class AgentLicenseController extends Controller
             return response()->json(['status' => false, 'message' => 'Agent profile not found.'], 404);
         }
 
-        if ($gate = $this->documentGateMessage($agent)) {
+        if ($gate = $this->statusBlockMessage($agent) ?? $this->documentGateMessage($agent)) {
             if ($request->expectsJson() || $request->ajax()) {
                 return response()->json(['status' => false, 'message' => $gate], 422);
             }
@@ -561,7 +568,7 @@ class AgentLicenseController extends Controller
             'discount_code' => ['nullable', 'string', 'max:50'],
         ]);
 
-        if ($gate = $this->documentGateMessage($agent)) {
+        if ($gate = $this->statusBlockMessage($agent) ?? $this->documentGateMessage($agent)) {
             return back()->with('error', $gate);
         }
 
@@ -599,6 +606,19 @@ class AgentLicenseController extends Controller
         ];
 
         DB::transaction(function () use ($agent, $user, $request, $proofPath, $meta, $dq, $offlineRef) {
+            // Additional-licence proof never downgrades a paid agent (P1-43).
+            if ($agent->isLicensePaid()) {
+                AgentLicenseTransaction::createSafe([
+                    'agent_id' => $agent->id, 'user_id' => $user->id,
+                    'amount' => (float) $request->amount_paid, 'payment_method' => 'offline_proof',
+                    'reference' => $offlineRef, 'gateway_reference' => $request->transaction_reference,
+                    'proof_path' => $proofPath, 'status' => 'pending', 'meta' => $meta, 'notes' => $request->notes,
+                ]);
+                if ($dq['discount']) {
+                    app(LicenseDiscountService::class)->reserve($dq['discount'], $user, $agent, $offlineRef, $dq['discount_amount']);
+                }
+                return;
+            }
             $agent->update([
                 'license_status' => 'pending_review',
                 'license_payment_method' => 'offline_proof',
@@ -642,11 +662,15 @@ class AgentLicenseController extends Controller
             return back()->with('error', 'Agent profile not found.');
         }
 
+        if ($gate = $this->statusBlockMessage($agent) ?? $this->documentGateMessage($agent)) {
+            return back()->with('error', $gate);
+        }
+
         $request->validate([
-            'legacy_reference' => ['nullable', 'string', 'max:100'],
-            'legacy_payment_date' => ['nullable', 'date'],
+            'legacy_reference' => ['required', 'string', 'max:100'],
+            'legacy_payment_date' => ['required', 'date'],
             'legacy_notes' => ['required', 'string', 'max:1000'],
-            'legacy_proof_file' => ['nullable', 'file', 'mimes:jpeg,png,jpg,webp,pdf', 'max:5120'],
+            'legacy_proof_file' => ['required', 'file', 'mimes:jpeg,png,jpg,webp,pdf', 'max:5120'],
         ]);
 
         $proofPath = $agent->license_proof_path;
@@ -667,13 +691,22 @@ class AgentLicenseController extends Controller
         ];
 
         DB::transaction(function () use ($agent, $user, $request, $proofPath, $meta) {
+            if ($agent->isLicensePaid()) {
+                AgentLicenseTransaction::createSafe([
+                    'agent_id' => $agent->id, 'user_id' => $user->id, 'amount' => 0.00,
+                    'payment_method' => 'legacy_pre_platform',
+                    'reference' => 'LEGACY-' . date('Ymd') . '-' . $agent->id . '-' . strtoupper(Str::random(4)),
+                    'gateway_reference' => $request->legacy_reference, 'proof_path' => $proofPath,
+                    'status' => 'pending', 'meta' => $meta, 'notes' => $request->legacy_notes,
+                ]);
+                return;
+            }
             $agent->update([
                 'license_status' => 'pending_review',
                 'license_payment_method' => 'legacy_pre_platform',
                 'license_payment_reference' => $request->legacy_reference,
                 'license_proof_path' => $proofPath,
                 'license_proof_meta' => $meta,
-                'license_admin_notes' => $request->legacy_notes,
                 'license_rejection_reason' => null,
             ]);
 

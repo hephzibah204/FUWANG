@@ -91,8 +91,16 @@ class AgentOnboardingInstructionsController extends Controller
             return back()->with('error', 'Pay for your NIN license before sending an activation request.');
         }
 
-        $agent->ensureActivationCode();
         $meta = (array) ($agent->meta ?? []);
+        if (($meta['activation_status'] ?? null) === 'rejected') {
+            unset($meta['activation_requested_at']);
+            $agent->update(['meta' => $meta]);
+            $agent->rotateActivationCode();
+            $meta = (array) ($agent->fresh()->meta ?? []);
+        } else {
+            $agent->ensureActivationCode();
+            $meta = (array) ($agent->fresh()->meta ?? []);
+        }
         if (empty($meta['activation_requested_at'])) {
             $meta['activation_requested_at'] = now()->toDateTimeString();
             $meta['activation_status'] = 'requested';
@@ -111,6 +119,9 @@ class AgentOnboardingInstructionsController extends Controller
         }
 
         $meta = (array) ($agent->meta ?? []);
+        if (($meta['vpn_status'] ?? null) === 'rejected') {
+            unset($meta['vpn_requested_at']);
+        }
         if (empty($meta['vpn_requested_at'])) {
             $meta['vpn_requested_at'] = now()->toDateTimeString();
             $meta['vpn_status'] = 'requested';

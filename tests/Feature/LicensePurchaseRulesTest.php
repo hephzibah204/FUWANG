@@ -31,6 +31,7 @@ class LicensePurchaseRulesTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->fakeAgentDocuments();
 
         if (class_exists(\Laravel\Telescope\Telescope::class)) {
             \Laravel\Telescope\Telescope::stopRecording();
