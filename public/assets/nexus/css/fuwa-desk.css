@@ -671,3 +671,48 @@ body .dashboard-content .badge{white-space:nowrap;}
   body .dashboard-content .table th,body .dashboard-content .table td{padding:12px 8px; font-size:13.5px;}
   body .dashboard-content .card-body{padding:18px;}
 }
+
+/* Round 11 compact 2026-12-10 (owner real phone screenshot): everything
+   was too big, icons included. Header/nav/section icons scaled down
+   30-40%, bottom nav shorter, WhatsApp float clear of Profile. */
+@media (max-width:991px){
+  body .top-header{padding:10px 10px 28px 64px!important; gap:8px;}
+  body .mobile-toggle{width:44px; height:44px; left:10px; top:10px; border-radius:12px!important; font-size:18px;}
+  body .topbar-logo img{height:24px;}
+  body .top-header .header-actions{gap:5px;}
+  body .top-header .wallet-balance{min-width:0; padding:5px 10px; border-radius:14px!important;}
+  body .top-header .wallet-balance span{font-size:10px; line-height:1.2;}
+  body .top-header .wallet-balance h5{font-size:14px; white-space:nowrap; line-height:1.25;}
+  body .top-header .action-btn{font-size:19px; padding:4px;}
+  body .top-header #themeToggle{width:36px; height:36px; font-size:15px;}
+  body .top-header::after{height:24px;}
+  body .dashboard-content{padding:12px 14px 96px!important;}
+  body #wa-widget-btn{width:48px!important; height:48px!important;
+    bottom:calc(82px + env(safe-area-inset-bottom))!important; right:14px!important;}
+}
+body .nexus-mobile-bottom-nav{height:68px; border-radius:22px 22px 0 0;
+  padding:6px 10px calc(6px + env(safe-area-inset-bottom));}
+body .mobile-nav-link{font-size:11px; gap:2px;}
+body .mobile-nav-link i{font-size:20px;}
+body .mobile-nav-link.active::after{width:30px; height:3px; bottom:0;}
+body .mobile-nav-highlight .highlight-icon{width:54px!important; height:54px!important;
+  margin-top:-28px; border-width:4px!important;}
+body .mobile-nav-highlight .highlight-icon i{font-size:20px;}
+/* Section + slip icons down sitewide */
+body .service-page .section-label{font-size:15px!important; gap:8px; margin-bottom:10px;}
+body .service-page .section-label i{font-size:18px;}
+body .service-page .output-card-inner{min-height:76px; border-radius:16px!important; padding:12px; gap:10px;}
+body .service-page .output-card-inner > i{font-size:20px;}
+body .service-page .output-card-text strong{font-size:14px!important;}
+body .service-page .output-card-text small{font-size:12px!important;}
+body .service-page .output-card.active .output-card-inner::after,
+body .service-page .output-card input:checked + .output-card-inner::after{width:20px; height:20px; top:8px; right:8px; font-size:11px;}
+body .service-page .form-control,body .service-page select.form-control{min-height:48px; padding:11px 14px;}
+body .service-page #provider-hint{padding:12px 14px; font-size:13.5px;}
+body .service-page{border-radius:20px; padding:18px 14px;}
+body .service-page .input-wrap .input-icon{font-size:15px;}
+/* Sidebar + generic dashboard icons */
+body .sidebar .nav-item i,body .sidebar .nav-link i{font-size:16px;}
+body .dashboard-content .stat-card i,body .dashboard-content .dash-card > i{font-size:22px;}
+body .dashboard-content .agent-hero-card,body .dashboard-content .agent-license-banner{padding:18px 16px!important;}
+body .dashboard-content .agent-hero-name{font-size:clamp(19px,5.4vw,24px);}

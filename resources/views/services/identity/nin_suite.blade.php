@@ -182,6 +182,18 @@
     .suite-page .suite-row:nth-child(3n+2) .suite-icon{background:var(--fuwa-teal-tint,#E6F8F5);}
     .suite-page .suite-row:nth-child(3n) .suite-icon{background:var(--fuwa-gold-tint,#FBF3DF);}
     html[data-theme="dark"] .suite-page .suite-icon{background:#0D1B34;}
+
+    /* Round 11 compact (owner: cards too big, icons too big) */
+    .suite-page .suite-list{gap:10px;}
+    .suite-page .suite-row{border-radius:18px; padding:14px 12px 12px; gap:5px;}
+    .suite-page .suite-icon{width:36px; height:36px; border-radius:11px; font-size:18px; margin-bottom:2px;}
+    .suite-page .suite-title{font-size:14px; line-height:1.3;}
+    .suite-page .suite-price{font-size:15px;}
+    .suite-page .suite-side{gap:8px;}
+    .suite-page .suite-action{min-height:40px; font-size:13.5px; padding:8px 10px; gap:6px;}
+    .suite-page h1{font-size:24px;}
+    .suite-page .suite-lede{font-size:14px;}
+    .suite-page .suite-head{margin-bottom:10px;}
 </style>
 @endpush
 @endsection

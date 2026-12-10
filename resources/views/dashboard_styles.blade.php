@@ -645,5 +645,49 @@
     .welcome-subtext { font-size: 15px; max-width: 64%; }
     .welcome-shield { top: 44px; }
     @media (max-width: 430px) { .welcome-shield { width: 118px; top: 52px; } }
+
+    /* Round 11 compact (owner phone screenshot): stats/wallet/icons down,
+       nothing wraps or clips at 360px. */
+    .hero-welcome-text { border-radius: 22px; padding: 18px 16px 16px; margin-bottom: 12px; }
+    .welcome-shield { width: 94px; top: 44px; right: 2px; }
+    .welcome-heading { font-size: clamp(21px, 5.8vw, 26px); max-width: 72%; padding-bottom: 8px; }
+    .welcome-heading::after { width: 48px; height: 4px; }
+    .welcome-subtext { font-size: 13.5px; line-height: 1.45; max-width: 64%; }
+    .hero-badges .badge, .hero-badges .kyc-status-badge { font-size: 10.5px !important; padding: 3px 8px !important; }
+    .hero-stats-row { gap: 8px; margin-top: 14px; }
+    .h-stat { border-radius: 16px; padding: 12px 4px 10px; min-width: 0; overflow: hidden; }
+    .h-stat > i, .h-stat .h-stat-icon { font-size: 23px; margin-bottom: 6px; }
+    .h-stat-label { font-size: 9.5px; letter-spacing: 0.2px; line-height: 1.3; margin-bottom: 3px;
+        min-height: 25px; display: flex; align-items: flex-end; justify-content: center; }
+    .h-stat-val { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hero-stats-row .h-stat:nth-child(3) .h-stat-val { font-size: 13.5px; letter-spacing: 0.2px; }
+    .hero-wallet-card { border-radius: 22px; padding: 18px; }
+    .hw-head { margin-bottom: 10px !important; }
+    .hw-wallet-icon { width: 38px; height: 38px; font-size: 16px; }
+    .hw-label { font-size: 13px; letter-spacing: 0.4px; white-space: nowrap; }
+    .hw-circle-btn { width: 38px; height: 38px; min-width: 38px; min-height: 38px; font-size: 16px; }
+    .hw-amount { font-size: clamp(28px, 8vw, 36px); margin-bottom: 14px !important; white-space: nowrap; }
+    .hw-actions { gap: 8px !important; flex-wrap: nowrap; }
+    .hw-actions .btn { border-radius: 14px !important; min-height: 48px; font-size: 13.5px;
+        padding: 8px !important; white-space: nowrap; min-width: 0; }
+    .hw-fund-plus { width: 24px; height: 24px; font-size: 12px; margin-right: 6px; }
+    .hw-fund-text { white-space: nowrap; line-height: 1.2; }
+    .hw-actions .btn-glass i { font-size: 15px; }
+    .hw-actions .btn-glass .small { font-size: 13.5px; }
+    .qa-card { border-radius: 16px; padding: 14px 8px 12px; }
+    .qa-icon { font-size: 19px; margin-bottom: 6px; }
+    .qa-label { font-size: 13px; }
+    @media (max-width: 430px) {
+        .welcome-shield { width: 86px; top: 48px; }
+        .hw-actions .btn { font-size: 13px; }
+        .hw-actions .btn-glass .small { font-size: 13px; }
+    }
+    @media (max-width: 380px) {
+        .hw-actions { gap: 6px !important; }
+        .hw-actions .btn { font-size: 12.5px; padding: 6px !important; }
+        .hw-actions .btn-glass .small { font-size: 12.5px; }
+        .hw-actions .btn-glass i { font-size: 14px; }
+        .hw-fund-plus { width: 22px; height: 22px; margin-right: 5px; }
+    }
 </style>
 @endpush

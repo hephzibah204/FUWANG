@@ -90,7 +90,7 @@
                         </div>
                         <div class="hw-actions d-flex gap-2">
                             <button class="btn flex-grow-1 fw-bold py-2" data-bs-toggle="modal" data-bs-target="#fundWalletModal" style="border-radius: 10px; background: #ffffff; color: #0D1B34; border: none; font-size: 0.9rem;">
-                                <span class="hw-fund-plus" aria-hidden="true"><i class="fa-solid fa-plus"></i></span><span class="hw-fund-text">Fund<br>Wallet</span>
+                                <span class="hw-fund-plus" aria-hidden="true"><i class="fa-solid fa-plus"></i></span><span class="hw-fund-text">Fund Wallet</span>
                             </button>
                             <a href="{{ route('wallet.fund') }}" class="btn btn-glass px-3 d-flex align-items-center justify-content-center" title="Virtual Accounts & Transfers">
                                 <i class="fa-solid fa-building-columns me-1"></i>
