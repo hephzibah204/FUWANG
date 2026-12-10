@@ -223,6 +223,9 @@ class SmartSwitcherService
 
                 if ($this->isTechnicalError($errMsg)) {
                     $this->recordProviderFailure($provider, $errMsg);
+                    if (str_contains(strtolower($errMsg), 'balance')) {
+                        $this->alertAdminsProviderBalance($provider, $errMsg);
+                    }
                     Log::warning("SmartSwitcher: {$provider->name} technical failure on mode [{$mode}]. Auto-switching to next API.", [
                         'error' => $errMsg,
                     ]);
@@ -300,7 +303,7 @@ class SmartSwitcherService
             }
             return [
                 'status' => false,
-                'message' => $firstError,
+                'message' => $this->customerSafeMessage($firstError),
                 'errors' => $errors,
                 'attempted_providers' => $attempted,
             ];
@@ -311,7 +314,7 @@ class SmartSwitcherService
             // Prioritize clear user messages (e.g. "NIN not found" or "No record found")
             return [
                 'status' => false,
-                'message' => $identityErrors[0],
+                'message' => $this->customerSafeMessage($identityErrors[0]),
                 'errors' => $errors,
                 'attempted_providers' => $attempted,
             ];
@@ -539,8 +542,12 @@ class SmartSwitcherService
 
         $json = $res->json();
         if (!$res->successful() || !is_array($json)) {
-            $msg = is_array($json) ? ($json['message'] ?? $json['detail'] ?? 'RobostTech request failed') : 'RobostTech HTTP ' . $res->status();
-            return ['status' => false, 'message' => is_string($msg) ? $msg : json_encode($msg)];
+            // Provider errors can carry message as a nested array,
+            // e.g. {"balance": "Your balance must be N120.00 or
+            // above..."}. Extract the words for classification and
+            // logs; raw JSON must never reach the customer.
+            $raw = is_array($json) ? ($json['message'] ?? $json['detail'] ?? null) : null;
+            return ['status' => false, 'message' => $this->extractProviderMessage($raw, 'Verification request failed')];
         }
 
         $st = strtolower((string) ($json['status'] ?? ''));
@@ -598,7 +605,7 @@ class SmartSwitcherService
 
         $json = $res->json();
         if (!$res->successful() || !is_array($json)) {
-            return ['status' => false, 'message' => is_array($json) ? ($json['message'] ?? 'Verification request failed') : 'Verification service HTTP ' . $res->status()];
+            return ['status' => false, 'message' => $this->extractProviderMessage(is_array($json) ? ($json['message'] ?? null) : null, 'Verification request failed')];
         }
 
         $st = strtolower((string) ($json['status'] ?? ''));
@@ -741,6 +748,81 @@ class SmartSwitcherService
     }
 
     /**
+     * Pull a plain string out of a provider error payload. Message
+     * fields sometimes arrive as nested arrays; the words are for
+     * classification and operator logs, never raw JSON for customers.
+     */
+    public function extractProviderMessage(mixed $raw, string $fallback): string
+    {
+        if (is_string($raw) && trim($raw) !== '') {
+            return trim($raw);
+        }
+        if (is_array($raw)) {
+            foreach ($raw as $value) {
+                if (is_string($value) && trim($value) !== '') {
+                    return trim($value);
+                }
+            }
+        }
+        return $fallback;
+    }
+
+    /**
+     * The only provider wording a customer may see is a plain result
+     * about their own record. Anything technical, JSON-shaped, or
+     * naming our suppliers or their balances becomes a plain
+     * unavailable message; the real error stays in operator logs.
+     */
+    public function customerSafeMessage(string $message): string
+    {
+        $trimmed = trim($message);
+        $lower = strtolower($trimmed);
+        $looksJson = str_starts_with($trimmed, '{') || str_starts_with($trimmed, '[');
+        $namesSupplier = str_contains($lower, 'robost')
+            || str_contains($lower, 'dataverify')
+            || str_contains($lower, 'vuvaa')
+            || str_contains($lower, 'verifyme')
+            || str_contains($lower, 'prembly')
+            || str_contains($lower, 'qoreid');
+        if ($trimmed === '' || $looksJson || $namesSupplier || $this->isTechnicalError($trimmed)) {
+            return 'Verification is temporarily unavailable. Please try again shortly.';
+        }
+        return $trimmed;
+    }
+
+    /**
+     * A provider wallet running dry must shout to operators before
+     * customers start failing. Throttled to one alert per provider
+     * every six hours.
+     */
+    private function alertAdminsProviderBalance(CustomApi $provider, string $error): void
+    {
+        try {
+            if (!Cache::add('provider.balance.alert.' . $provider->id, 1, now()->addHours(6))) {
+                return;
+            }
+            $recipients = collect();
+            if (\Illuminate\Support\Facades\Schema::hasTable('admins')) {
+                $recipients = $recipients->merge(
+                    \Illuminate\Support\Facades\DB::table('admins')->where('is_super_admin', 1)->pluck('email')
+                );
+            }
+            $recipients->push((string) SystemSetting::get('agent_support_email', 'support@fuwa.ng'));
+            $recipients = $recipients
+                ->filter(fn ($email) => is_string($email) && filter_var($email, FILTER_VALIDATE_EMAIL))
+                ->unique()
+                ->values();
+            if ($recipients->isEmpty()) {
+                return;
+            }
+            \Illuminate\Support\Facades\Mail::to($recipients->all())
+                ->send(new \App\Mail\AdminProviderBalanceMail($provider->name, $error));
+        } catch (\Throwable $alertError) {
+            Log::warning('Failed to send provider balance alert: ' . $alertError->getMessage());
+        }
+    }
+
+    /**
      * Check if error indicates an infrastructure/auth failure that warrants immediate failover.
      */
     public function isTechnicalError(string $message): bool
@@ -766,6 +848,10 @@ class SmartSwitcherService
             'service unavailable',
             'insufficient',
             'wallet',
+            'balance',
+            'fund at least',
+            'top up',
+            'topup',
             'unit',
             'invalid api key',
             'ip address',

@@ -153,13 +153,15 @@ class NINController extends Controller
         try {
             $provider = $this->pickProviderForMode($mode, (int) $request->input('api_provider_id'));
         } catch (\Throwable $e) {
+            Log::warning('NIN provider selection failed', ['error' => $e->getMessage()]);
+            $msg = 'The selected route is not available for this verification type. Please choose another route.';
             if ($wantsJsonResponse) {
                 return response()->json([
                     'status' => false,
-                    'message' => $e->getMessage(),
+                    'message' => $msg,
                 ], 200);
             }
-            return back()->withErrors(['nin' => $e->getMessage()])->withInput();
+            return back()->withErrors(['nin' => $msg])->withInput();
         }
 
         if ($provider && VuvaaClient::isVuvaaProvider($provider)) {
@@ -178,16 +180,16 @@ class NINController extends Controller
                     $walletMsg = !$walletResp['ok']
                         ? ('Wallet check failed: ' . ($walletResp['message'] ?? 'Unknown error'))
                         : 'Insufficient units — please top up wallet';
+                    Log::warning("Provider wallet unavailable: {$walletMsg}");
 
                     if ($request->filled('api_provider_id')) {
                         if ($wantsJsonResponse) {
                             return response()->json([
                                 'status' => false,
-                                'message' => $walletMsg,
-                                'units_available' => $unitsAvailable,
+                                'message' => 'Verification is temporarily unavailable. Please try again shortly.',
                             ], 402);
                         }
-                        return back()->withErrors(['nin' => $walletMsg])->withInput();
+                        return back()->withErrors(['nin' => 'Verification is temporarily unavailable. Please try again shortly.'])->withInput();
                     }
 
                     // Auto-select mode: bypass Vuvaa and failover to next provider
@@ -197,9 +199,7 @@ class NINController extends Controller
             } catch (\Throwable $e) {
                 Log::warning('Vuvaa wallet check failed: ' . $e->getMessage());
                 if ($request->filled('api_provider_id')) {
-                    $msg = $this->isTechnicalError($e->getMessage())
-                        ? 'Verification provider temporarily unavailable. Please try again shortly.'
-                        : ('Wallet check failed: ' . $e->getMessage());
+                    $msg = 'Verification is temporarily unavailable. Please try again shortly.';
                     if ($wantsJsonResponse) {
                         return response()->json([
                             'status' => false,
@@ -222,7 +222,7 @@ class NINController extends Controller
         }
 
         if ($provider && !$this->providerSupportsMode($provider, $mode)) {
-            $msg = "Selected provider ({$provider->name}) does not support the '{$mode}' verification mode.";
+            $msg = 'The selected route does not support this verification type. Please choose another route.';
             if ($wantsJsonResponse) {
                 return response()->json(['status' => false, 'message' => $msg], 422);
             }
@@ -413,7 +413,7 @@ class NINController extends Controller
         
         $provider = $this->pickProviderForMode('nin');
         if (!$provider) {
-            return response()->json(['status' => false, 'message' => 'No provider configured'], 400);
+            return response()->json(['status' => false, 'message' => 'Verification is temporarily unavailable. Please try again shortly.'], 400);
         }
         
         $client = new VuvaaClient($provider);
@@ -540,7 +540,7 @@ class NINController extends Controller
                 if ($mode === 'nin') {
                     $result = $client->verifyNin($value);
                 } else {
-                    return ['status' => false, 'message' => 'Selected mode is not supported by VUVAA.'];
+                    return ['status' => false, 'message' => 'This verification type is not available right now.'];
                 }
             }
             $vuvaaData = $result['data'];
@@ -634,11 +634,12 @@ class NINController extends Controller
                     'provider' => $provider->name,
                 ];
             } catch (\Throwable $e) {
-                return ['status' => false, 'message' => 'Verification Failed: ' . $e->getMessage()];
+                Log::warning('Generic provider call failed', ['error' => $e->getMessage()]);
+                return ['status' => false, 'message' => 'Verification is temporarily unavailable. Please try again shortly.'];
             }
         }
 
-        return ['status' => false, 'message' => 'Provider not supported'];
+        return ['status' => false, 'message' => 'Verification is temporarily unavailable. Please try again shortly.'];
     }
 
     private function callRobostTechProvider(CustomApi $provider, Request $request, string $mode): array
@@ -725,14 +726,11 @@ class NINController extends Controller
                 $m = $json['message'] ?? $json['detail'] ?? null;
                 if (is_array($m)) {
                     $msg = $m['balance'] ?? (is_string(reset($m)) ? reset($m) : null);
-                    if ($msg === null) {
-                        $msg = json_encode($m);
-                    }
                 } elseif (is_string($m)) {
                     $msg = $m;
                 }
             }
-            $finalMsg = $msg ?: 'RobostTech verification failed.';
+            $finalMsg = $msg ?: 'Verification request failed.';
             return [
                 'status' => false,
                 'message' => $finalMsg,
@@ -815,7 +813,7 @@ class NINController extends Controller
 
         $provider = $this->pickProviderForMode('validation_status');
         if (!$provider) {
-            return response()->json(['status' => false, 'message' => 'No provider configured for validation status.'], 503);
+            return response()->json(['status' => false, 'message' => 'Validation status check is temporarily unavailable. Please try again shortly.'], 503);
         }
 
         $req = new Request(['number' => $validated['nin']]);
