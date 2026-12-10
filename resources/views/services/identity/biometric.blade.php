@@ -92,7 +92,7 @@
                            </div>
                            <div class="ml-3">
                                 <h4 id="res-name" class="h6 font-weight-bold text-white mb-0">-</h4>
-                                <div id="res-score-badge" class="badge badge-success mt-2">Match: 100%</div>
+                                <div id="res-score-badge" class="badge badge-success mt-2">Match: unknown</div>
                            </div>
                         </div>
 

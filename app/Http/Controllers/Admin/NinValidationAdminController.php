@@ -431,7 +431,7 @@ class NinValidationAdminController extends Controller
                 $responseData['robosttech_sync'] = $data;
 
                 $apiStatus = strtolower((string) ($data['status'] ?? $data['data']['status'] ?? ''));
-                $isSuccess = ($data['success'] ?? false) === true || in_array($apiStatus, ['successful', 'success', 'cleared', 'completed', 'valid', 'true', '1']);
+                $isSuccess = is_array($data) && \App\Services\Verification\EvidenceGate::classifyJob($data) === 'successful';
                 $isInProgress = ($data['in-progress'] ?? $data['in_progress'] ?? false) === true || in_array($apiStatus, ['sent', 'uploaded', 'pending', 'processing']);
                 $isFailed = ($data['success'] ?? true) === false && !$isInProgress && in_array($apiStatus, ['failed', 'rejected', 'error', 'invalid', 'false', '0']);
 

@@ -119,6 +119,25 @@ class ServiceRouter
                 if (!is_array($data)) {
                     throw new \RuntimeException('Provider returned invalid JSON response.');
                 }
+                // HTTP 200 is transport, not outcome. A failure
+                // body, a not-found message or empty data must
+                // fail over, not stop at a false success.
+                $statusWord = strtolower(trim((string) ($data['status'] ?? '')));
+                $reqStatus = strtolower(trim((string) ($data['request_status'] ?? $data['data']['request_status'] ?? '')));
+                $payload = $data['data'] ?? $data['user_data'] ?? null;
+                $outcomeOk = ($data['status'] ?? null) !== false
+                    && ($data['success'] ?? null) !== false
+                    && !in_array($statusWord, \App\Services\Verification\EvidenceGate::FAILURE_WORDS, true)
+                    && !in_array($reqStatus, \App\Services\Verification\EvidenceGate::FAILURE_WORDS, true)
+                    && is_array($payload) && $payload !== [];
+                if (!$outcomeOk) {
+                    return [
+                        'status' => false,
+                        'message' => 'Verification was not successful. Please check the details and try again.',
+                        'provider' => $provider->name,
+                        'provider_id' => $provider->id,
+                    ];
+                }
                 return [
                     'status' => true,
                     'data' => $data,

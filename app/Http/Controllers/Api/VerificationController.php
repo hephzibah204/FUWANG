@@ -224,7 +224,7 @@ class VerificationController extends Controller
 
         $resJson = $response->json() ?? [];
         $resStatus = $resJson['status'] ?? null;
-        if ($response->successful() && ($resStatus === 'success' || $resStatus === true || strtolower((string)$resStatus) === 'success')) {
+        if ($response->successful() && ($resStatus === 'success' || $resStatus === true) && \App\Services\Verification\EvidenceGate::lookupEvidence(is_array($response->json()) ? $response->json() : [])) {
             $data = $response->json()['data'] ?? $response->json();
             $vr = app(VerificationResultService::class)->create($user, 'nin_verification', (string) $request->number, (string) $provider->name, $data, 'success');
             return [
@@ -341,11 +341,9 @@ class VerificationController extends Controller
         }
 
         $statusVal = strtolower((string) ($json['status'] ?? ''));
-        $looksSuccessful = ($json['success'] ?? false) === true
-            || ($json['status'] ?? false) === true
-            || ($json['approved'] ?? false) === true
-            || in_array($statusVal, ['success', 'true', 'ok', 'completed', '1'], true);
-        if (! $looksSuccessful && (isset($json['status']) || isset($json['success']))) {
+        $data = is_array($json['data'] ?? null) ? $json['data'] : $json;
+        $looksSuccessful = \App\Services\Verification\EvidenceGate::identityEvidence($data);
+        if (! $looksSuccessful) {
             return ['status' => false, 'message' => (string) ($json['message'] ?? 'Verification was not successful.')];
         }
 
@@ -469,7 +467,7 @@ class VerificationController extends Controller
                     'dob' => $request->dob,
                 ]);
 
-                if ($response->successful() && ($response['status'] ?? null) === 'success') {
+                if ($response->successful() && ($response['status'] ?? null) === 'success' && \App\Services\Verification\EvidenceGate::lookupEvidence(is_array($response->json()) ? $response->json() : [])) {
                     $data = $response->json()['data'] ?? $response->json();
                     $result = app(VerificationResultService::class)->create(
                         $user,
@@ -643,7 +641,7 @@ class VerificationController extends Controller
                             $apiData = $res->json();
                             if ($res->successful() || (is_array($apiData) && stripos((string)($apiData['message'] ?? ''), 'already exist') !== false)) {
                                 $newTid = VerificationResult::extractNewTrackingId($apiData, $trackingId);
-                                $isSuccess = in_array(strtolower((string)($apiData['status'] ?? '')), ['successful', 'success', 'cleared', 'completed']) || !empty($newTid);
+                                $isSuccess = !empty($newTid);
                                 $initialStatus = $isSuccess ? 'successful' : 'waiting_for_review';
 
                                 $payload = [
@@ -690,7 +688,7 @@ class VerificationController extends Controller
                     if ($dvRes['ok'] ?? false) {
                         $apiData = $dvRes['data'] ?? [];
                         $newTid = VerificationResult::extractNewTrackingId($apiData, $trackingId);
-                        $isSuccess = ($dvRes['status'] ?? '') === 'successful' || !empty($newTid);
+                        $isSuccess = !empty($newTid);
                         $initialStatus = $isSuccess ? 'successful' : 'waiting_for_review';
 
                         $payload = [
@@ -861,9 +859,7 @@ class VerificationController extends Controller
                             $apiData = $res->json();
                             if ($res->successful() || (is_array($apiData) && (stripos((string)($apiData['message'] ?? ''), 'already exist') !== false || ($apiData['exist'] ?? false)))) {
                                 $apiStatus = strtolower((string) ($apiData['status'] ?? $apiData['data']['status'] ?? 'waiting_for_review'));
-                                $isCompleted = in_array($apiStatus, ['validated', 'completed', 'valid'])
-                                    || !empty($apiData['nin_data'])
-                                    || (!empty($apiData['data']['firstname']) && !empty($apiData['data']['nin']));
+                                $isCompleted = is_array($apiData) && \App\Services\Verification\EvidenceGate::classifyJob($apiData) === 'successful';
                                 $initialStatus = $isCompleted ? 'successful' : 'waiting_for_review';
 
                                 $vr = VerificationResult::create([

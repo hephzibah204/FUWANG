@@ -906,14 +906,23 @@ class NINController extends Controller
             return ['status' => false, 'message' => 'The verification service returned an invalid response.'];
         }
 
-        $statusVal = strtolower((string) ($json['status'] ?? ''));
-        $looksSuccessful = ($json['success'] ?? false) === true
-            || ($json['approved'] ?? false) === true
-            || ($json['cleared'] ?? false) === true
-            || ($json['personalized'] ?? false) === true
-            || $statusVal === 'success' || $statusVal === 'true' || $statusVal === 'ok' || $statusVal === 'completed';
-        if (! $looksSuccessful && (isset($json['status']) || isset($json['success']))) {
-            $failureMsg = is_string($json['message'] ?? null) ? (string) $json['message'] : 'Verification was not successful.';
+        // Fail closed: no status fields, a '1', or a not-found
+        // message is not a verification. Identity modes need
+        // matching identity evidence; job modes need a job state
+        // that is not an explicit failure.
+        $data = is_array($json['data'] ?? null) ? $json['data'] : $json;
+        $jobModes = ['validation', 'validation_status', 'clearance', 'clearance_status', 'personalization', 'personalization_status'];
+        if (in_array($mode, $jobModes, true)) {
+            $looksSuccessful = \App\Services\Verification\EvidenceGate::classifyJob($json) !== 'failed'
+                && ($json['success'] ?? null) !== false;
+        } elseif ($mode === 'nin') {
+            $looksSuccessful = \App\Services\Verification\EvidenceGate::identityEvidence($data, (string) $request->input('number'));
+        } else {
+            $looksSuccessful = \App\Services\Verification\EvidenceGate::identityEvidence($data);
+        }
+        if (! $looksSuccessful) {
+            $failureMsg = is_string($json['message'] ?? null) && trim((string) $json['message']) !== ''
+                ? (string) $json['message'] : 'Identity record not found for the details provided.';
             return [
                 'status' => false,
                 'message' => $failureMsg,
@@ -997,16 +1006,14 @@ class NINController extends Controller
         }
 
         $data = is_array($response['data'] ?? null) ? $response['data'] : [];
-        $apiStatus = strtolower((string) ($data['status'] ?? $data['request_status'] ?? ''));
-        $success = ($data['success'] ?? false) === true
-            || in_array($apiStatus, ['successful', 'success', 'completed', 'valid'], true);
+        $classified = \App\Services\Verification\EvidenceGate::classifyJob(is_array($response['data'] ?? null) ? $response['data'] : $data);
+        $apiStatus = strtolower((string) ($data['request_status'] ?? $data['status'] ?? ''));
+        $success = $classified === 'successful';
         $inProgress = !$success && (($data['in-progress'] ?? $data['in_progress'] ?? false) === true
             || in_array($apiStatus, ['sent', 'uploaded', 'pending', 'processing', 'in_progress', 'in-progress'], true));
         // Only an explicit failure finishes the record as failed. An
         // unclear reply leaves it pending for a later check.
-        $failed = !$success && !$inProgress
-            && (($data['success'] ?? null) === false
-                || in_array($apiStatus, ['failed', 'rejected', 'error', 'invalid'], true));
+        $failed = !$success && !$inProgress && $classified === 'failed';
         $inProgress = $inProgress || (!$success && !$failed);
         $uiState = $success ? 'completed' : ($failed ? 'failed' : 'in_progress');
 
@@ -1100,19 +1107,15 @@ class NINController extends Controller
             return ['status' => false, 'message' => 'Legacy NIN API returned an invalid response.'];
         }
 
-        $statusVal = strtolower((string) ($json['status'] ?? ''));
-        $responseCode = (string) ($json['response_code'] ?? '');
-        $looksSuccessful = $statusVal === 'success' || $statusVal === 'true' || $responseCode === '00' || $responseCode === '0' || ($json['status'] ?? null) === true;
-
-        if (! $looksSuccessful) {
-            return ['status' => false, 'message' => $json['message'] ?? 'Legacy provider error'];
-        }
-
         $data = null;
         if (isset($json['data']) && is_array($json['data'])) {
             $data = $json['data'];
         } elseif (isset($json['user_data']) && is_array($json['user_data'])) {
             $data = $json['user_data'];
+        }
+
+        if (!\App\Services\Verification\EvidenceGate::identityEvidence($data ?? $json)) {
+            return ['status' => false, 'message' => is_string($json['message'] ?? null) ? $json['message'] : 'Identity record not found for the details provided.'];
         }
 
         return ['status' => true, 'data' => $data ?? $json, 'provider' => 'Legacy API'];

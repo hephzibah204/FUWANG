@@ -160,10 +160,21 @@ class DataVerifyClient
             ];
         }
 
+        $data = is_array($json['data'] ?? null) ? $json['data'] : (is_array($json['user_data'] ?? null) ? $json['user_data'] : $json);
+        $expectedNin = $mode === 'nin' ? (string) ($input['number'] ?? '') : null;
+        if (!\App\Services\Verification\EvidenceGate::identityEvidence($data, $expectedNin)) {
+            return [
+                'ok' => false,
+                'message' => 'Identity record not found for the details provided.',
+                'data' => $json,
+                'terminal' => true,
+            ];
+        }
+
         return [
             'ok' => true,
             'message' => (string) ($json['message'] ?? 'Verification successful'),
-            'data' => is_array($json['data'] ?? null) ? $json['data'] : (is_array($json['user_data'] ?? null) ? $json['user_data'] : $json),
+            'data' => $data,
         ];
     }
 
@@ -224,10 +235,19 @@ class DataVerifyClient
             ];
         }
 
+        $data = is_array($json['user_data'] ?? null) ? $json['user_data'] : $json;
+        if (!\App\Services\Verification\EvidenceGate::bvnEvidence($data, $bvn)) {
+            return [
+                'ok' => false,
+                'message' => 'BVN record not found for the details provided.',
+                'data' => $json,
+            ];
+        }
+
         return [
             'ok' => true,
             'message' => (string) ($json['message'] ?? 'BVN verified'),
-            'data' => is_array($json['user_data'] ?? null) ? $json['user_data'] : $json,
+            'data' => $data,
         ];
     }
 
@@ -320,10 +340,7 @@ class DataVerifyClient
             ];
         }
 
-        $statusVal = strtolower((string) ($json['status'] ?? ''));
-        $responseCode = (string) ($json['response_code'] ?? '');
-        $looksSuccessful = in_array($statusVal, ['success', 'true', 'pending', 'processing', 'ok', 'queued'], true)
-            || in_array($responseCode, ['00', '0', '01'], true);
+        $looksSuccessful = \App\Services\Verification\EvidenceGate::submitAccepted($json);
 
         if (!$looksSuccessful) {
             $message = (string) ($json['message'] ?? 'BVN retrieval submission failed.');
@@ -433,11 +450,13 @@ class DataVerifyClient
             ?? $json['bvn'] 
             ?? null;
 
-        // Check for Completed / Success
-        if (
-            in_array($statusVal, ['completed', 'successful', 'success', 'resolved'], true) 
-            || (!empty($retrievedBvn) && strlen(trim((string)$retrievedBvn)) === 11)
-        ) {
+        // Completed only with a real retrieved BVN: 11 digits.
+        // A success word alone, or any 11-character string, is not
+        // evidence and stays pending.
+        $bvnDigits = preg_replace('/\D/', '', (string) $retrievedBvn);
+        if (strlen($bvnDigits) === 11
+            && !in_array($statusVal, ['failed', 'declined', 'rejected', 'not_found', 'not found', 'unresolved'], true)) {
+            $retrievedBvn = $bvnDigits;
             return [
                 'ok' => true,
                 'status' => 'completed',
@@ -572,10 +591,15 @@ class DataVerifyClient
             ];
         }
 
-        $isAccepted = ($json['accepted'] ?? false) === true
-            || ($json['status'] ?? false) === true
-            || strtolower((string) ($json['status'] ?? '')) === 'success'
-            || strtolower((string) ($json['request_status'] ?? '')) === 'pending';
+        // Acceptance must be pollable by tracking ID and must not
+        // carry an explicit failure. A bare status:true with a
+        // failed request_status is a rejection, not acceptance.
+        $reqStatus = strtolower(trim((string) ($json['request_status'] ?? $json['data']['request_status'] ?? '')));
+        $isAccepted = !in_array($reqStatus, \App\Services\Verification\EvidenceGate::FAILURE_WORDS, true)
+            && (($json['accepted'] ?? false) === true
+                || in_array($reqStatus, \App\Services\Verification\EvidenceGate::PENDING_WORDS, true)
+                || !empty($json['transaction_id'])
+                || !empty($json['data']['transaction_id']));
 
         if (!$isAccepted) {
             $msg = (string) ($json['message'] ?? $json['detail'] ?? 'Personalization request rejected.');
@@ -688,11 +712,20 @@ class DataVerifyClient
             ?? 'pending'
         )));
 
-        $hasNin = !empty($json['nin']) || !empty($json['data']['nin']) || !empty($json['user_data']['nin']);
-        $hasPdf = !empty($json['pdf_base64']) || !empty($json['data']['pdf_base64']) || !empty($json['user_data']['pdf_base64']);
-
-        $isCompleted = in_array($rawReqStatus, ['completed', 'complete', 'successful', 'success', 'done', 'approved'], true) || ($hasNin && $hasPdf);
+        // Personalization is done only when a NEW tracking ID,
+        // different from the submitted one, has been generated.
+        // An echoed NIN, name or PDF, or a completed word while
+        // the request is still pending, is not completion.
+        $newTid = \App\Models\VerificationResult::extractNewTrackingId($json, $trackingId);
         $isFailed = in_array($rawReqStatus, ['failed', 'fail', 'rejected', 'error', 'record_not_found', 'not_found'], true);
+        $isCompleted = !$isFailed && !empty($newTid);
+        if (!$isCompleted && !$isFailed
+            && in_array($rawReqStatus, ['completed', 'complete', 'successful', 'success', 'done', 'approved'], true)) {
+            Log::warning('Provider claims personalization completed but issued no new tracking ID; keeping pending', [
+                'tracking_id' => $trackingId,
+                'request_status' => $rawReqStatus,
+            ]);
+        }
 
         $status = $isCompleted ? 'successful' : ($isFailed ? 'failed' : 'pending');
 
@@ -704,6 +737,7 @@ class DataVerifyClient
             'ok' => true,
             'status' => $status,
             'tracking_id' => $trackingId,
+            'new_tracking_id' => $newTid ? (string) $newTid : null,
             'transaction_id' => (string) ($json['transaction_id'] ?? $transactionId),
             'nin' => $resolvedNin ? (string) $resolvedNin : null,
             'user_data' => is_array($userData) ? $userData : null,
@@ -777,21 +811,7 @@ class DataVerifyClient
             ];
         }
 
-        $statusVal = strtolower((string) ($json['status'] ?? $json['data']['status'] ?? ''));
-        $responseCode = (string) ($json['response_code'] ?? $json['data']['response_code'] ?? '');
-        $isExplicitFailure = in_array($statusVal, ['failed', 'error', 'false', 'rejected'], true)
-            || ($json['status'] ?? null) === false
-            || ($json['success'] ?? null) === false;
-
-        $looksSuccessful = !$isExplicitFailure && (
-            in_array($statusVal, ['success', 'successful', 'true', 'pending', 'processing', 'ok', 'queued', 'completed', 'waiting_for_review'], true)
-            || ($json['status'] ?? null) === true
-            || ($json['success'] ?? null) === true
-            || in_array($responseCode, ['00', '0', '01'], true)
-            || !empty($json['transaction_id'])
-            || !empty($json['data']['transaction_id'])
-            || !empty($json['reference'])
-        );
+        $looksSuccessful = \App\Services\Verification\EvidenceGate::submitAccepted($json);
 
         if (!$looksSuccessful) {
             $msg = (string) ($json['message'] ?? $json['detail'] ?? 'IPE submission failed.');
@@ -1008,21 +1028,7 @@ class DataVerifyClient
             ];
         }
 
-        $statusVal = strtolower((string) ($json['status'] ?? $json['data']['status'] ?? ''));
-        $responseCode = (string) ($json['response_code'] ?? $json['data']['response_code'] ?? '');
-        $isExplicitFailure = in_array($statusVal, ['failed', 'error', 'false', 'rejected'], true)
-            || ($json['status'] ?? null) === false
-            || ($json['success'] ?? null) === false;
-
-        $looksSuccessful = !$isExplicitFailure && (
-            in_array($statusVal, ['success', 'successful', 'true', 'pending', 'processing', 'ok', 'queued', 'validated', 'completed'], true)
-            || ($json['status'] ?? null) === true
-            || ($json['success'] ?? null) === true
-            || in_array($responseCode, ['00', '0', '01'], true)
-            || !empty($json['transaction_id'])
-            || !empty($json['data']['transaction_id'])
-            || !empty($json['reference'])
-        );
+        $looksSuccessful = \App\Services\Verification\EvidenceGate::submitAccepted($json);
 
         if (!$looksSuccessful) {
             $msg = (string) ($json['message'] ?? $json['detail'] ?? 'Validation submission failed.');
@@ -1049,7 +1055,7 @@ class DataVerifyClient
             'ok' => true,
             'nin' => (string) ($json['nin'] ?? $nin),
             'transaction_id' => $txId ? (string) $txId : null,
-            'request_status' => (string) ($json['request_status'] ?? $statusVal ?: 'pending'),
+            'request_status' => (string) ($json['request_status'] ?? 'pending'),
             'price' => isset($json['price']) ? (float) $json['price'] : (isset($json['data']['price']) ? (float) $json['data']['price'] : null),
             'message' => (string) ($json['message'] ?? 'NIN submitted for validation successfully.'),
             'data' => $json,
@@ -1131,22 +1137,21 @@ class DataVerifyClient
             ];
         }
 
-        $rawReqStatus = strtolower((string) (
-            $json['request_status'] 
-            ?? $json['status'] 
-            ?? $json['data']['request_status'] 
-            ?? $json['data']['status'] 
+        // Twin of the fixed clearance bug: status:true / '1' /
+        // 'true' is transport noise. Only a terminal
+        // request_status finishes a validation; pending vetoes
+        // every bare success flag.
+        $rawReqStatus = strtolower(trim((string) (
+            $json['request_status']
+            ?? $json['data']['request_status']
             ?? ''
-        ));
-        $normalizedStatus = 'waiting_for_review';
-        if (in_array($rawReqStatus, ['validated', 'successful', 'success', 'completed', 'cleared', 'valid', '1', 'true'], true) || ($json['status'] ?? null) === true) {
-            $normalizedStatus = 'successful';
-        } elseif (in_array($rawReqStatus, ['failed', 'rejected', 'error', 'invalid', '0', 'false'], true) || ($json['status'] ?? null) === false) {
-            $normalizedStatus = 'failed';
-        }
+        )));
+        $classified = \App\Services\Verification\EvidenceGate::classifyJob($json);
+        $normalizedStatus = $classified === 'successful' ? 'successful'
+            : ($classified === 'failed' ? 'failed' : 'waiting_for_review');
 
         return [
-            'ok' => ($json['status'] ?? false) === true || $normalizedStatus === 'successful',
+            'ok' => $normalizedStatus !== 'waiting_for_review' || $rawReqStatus !== '',
             'request_status' => $rawReqStatus ?: 'pending',
             'status' => $normalizedStatus,
             'nin' => (string) ($json['nin'] ?? $nin),

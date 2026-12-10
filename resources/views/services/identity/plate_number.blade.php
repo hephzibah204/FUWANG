@@ -68,7 +68,7 @@
                                 <span id="res-plate-disp">-</span>
                             </div>
                             <h4 class="h6 font-weight-bold text-white mb-1" id="res-status">Verified Successfully</h4>
-                            <p class="x-small text-success mb-0" id="res-message">Valid and assigned to the vehicle</p>
+                            <p class="x-small text-success mb-0" id="res-message">Status unknown</p>
                         </div>
 
                         <div class="row g-3">

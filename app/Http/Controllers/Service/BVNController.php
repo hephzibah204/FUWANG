@@ -226,7 +226,12 @@ class BVNController extends Controller
                 }
 
                 // 4. Check Response and Apply Results
-                if ($response && $response['status']) {
+                if ($response && $response['status']
+                    && \App\Services\Verification\EvidenceGate::bvnEvidence(
+                        is_array($response['data'] ?? null) ? $response['data'] : [],
+                        (string) $request->number,
+                        in_array($mode, ['match', 'combi'], true)
+                    )) {
                     $data = $response['data'];
                     
                     // For BVN, try to extract photo and construct safe names
@@ -452,10 +457,17 @@ class BVNController extends Controller
             }
         }
 
-        if ($response && $response->successful() && (isset($response['status']) && $response['status'] === 'success' || isset($response['data']))) {
+        $json = $response ? $response->json() : null;
+        $statusWord = is_array($json) ? strtolower(trim((string) ($json['status'] ?? ''))) : '';
+        $explicitSuccess = is_array($json)
+            && (($json['status'] ?? null) === true || ($json['success'] ?? null) === true
+                || in_array($statusWord, ['success', 'successful', 'completed'], true))
+            && ($json['success'] ?? null) !== false;
+        if ($response && $response->successful() && $explicitSuccess
+            && \App\Services\Verification\EvidenceGate::bvnEvidence($json, (string) $request->number, in_array($mode, ['match', 'combi'], true))) {
             return [
                 'status' => true,
-                'data' => $response->json()['data'] ?? $response->json()
+                'data' => $json['data'] ?? $json
             ];
         }
 
@@ -567,16 +579,9 @@ class BVNController extends Controller
                 ];
             }
 
-            if (isset($resData['data']) && is_array($resData['data'])) {
-                return [
-                    'status' => true,
-                    'data' => $resData['data'],
-                ];
-            }
-
             return [
                 'status' => false,
-                'message' => $resData['message'] ?? 'Legacy BVN API returned an unrecognized response.',
+                'message' => $resData['message'] ?? 'BVN record not found for the details provided.',
             ];
         }
 

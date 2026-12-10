@@ -144,7 +144,7 @@
                                 <h3 class="h5 font-weight-bold text-white mb-0" id="res-company-name">Business Name</h3>
                                 <p class="x-small text-muted mb-0" id="res-rc">RC Number: -</p>
                             </div>
-                            <span id="res-status" class="ml-auto badge badge-success py-2 px-3">ACTIVE</span>
+                            <span id="res-status" class="ml-auto badge badge-warning py-2 px-3">UNKNOWN</span>
                         </div>
 
                         <div class="row mt-4 g-4">
@@ -309,7 +309,7 @@
                                 $('#res-address').text(data.address || 'N/A');
                                 $('#res-lga').text((data.lga || '') + ' ' + (data.city || ''));
                                 $('#res-state').text(data.state || 'N/A');
-                                $('#res-status').text(data.company_status || 'ACTIVE').removeClass('badge-success badge-warning').addClass(data.company_status == 'ACTIVE' ? 'badge-success' : 'badge-warning');
+                                $('#res-status').text(data.company_status || 'UNKNOWN').removeClass('badge-success badge-warning').addClass(data.company_status == 'ACTIVE' ? 'badge-success' : 'badge-warning');
 
                                 // Directors Logic
                                 let dirList = $('#directors-list');

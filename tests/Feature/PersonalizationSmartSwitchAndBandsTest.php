@@ -229,6 +229,9 @@ class PersonalizationSmartSwitchAndBandsTest extends TestCase
                 return Http::response([
                     'status' => true,
                     'request_status' => 'completed',
+                    // Completion evidence: a NEW tracking ID,
+                    // different from the submitted TRK-POLL-DV-01.
+                    'new_tracking_id' => 'TRK-NEW-DV-99',
                     'nin' => '99887766554',
                     'user_data' => [
                         'firstname' => 'FATIMA',

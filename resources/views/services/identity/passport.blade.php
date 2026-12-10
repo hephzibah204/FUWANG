@@ -117,7 +117,7 @@
                                 <div class="p-3 text-white border-bottom border-white-5 d-flex align-items-center" style="background: rgba(0,0,0,0.2);">
                                     <i class="fa-solid fa-passport mr-2 text-indigo"></i>
                                     <span class="x-small font-weight-bold uppercase tracking-widest">Passport Verification Record</span>
-                                    <span class="ml-auto badge badge-success x-small" id="res-status">VALID</span>
+                                    <span class="ml-auto badge badge-success x-small" id="res-status">UNKNOWN</span>
                                 </div>
                                 
                                 <div class="p-4">
@@ -330,6 +330,9 @@
                                 $('#res-dob').text(d.dob || 'N/A');
                                 $('#res-issued').text(d.issued_date || 'N/A');
                                 $('#res-expiry').text(d.expiry_date || 'N/A');
+                                var exp = d.expiry_date ? new Date(d.expiry_date) : null;
+                                var badge = d.status || (exp && !isNaN(exp) ? (exp >= new Date() ? 'VALID' : 'EXPIRED') : 'UNKNOWN');
+                                $('#res-status').text(String(badge).toUpperCase());
                                 $('#res-photo').attr('src', d.photo);
                                 $('#res-signature').attr('src', d.signature);
 

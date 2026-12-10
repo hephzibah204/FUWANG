@@ -141,8 +141,9 @@ class SmartSwitcherService
             try {
                 $res = $this->callProvider($provider, $request, $mode, $selfieMeta);
 
-                if (!empty($res['status']) && !empty($res['data'])) {
-                    // Provider succeeded! Mark healthy
+                if (!empty($res['status']) && !empty($res['data'])
+                    && $this->hasModeEvidence($mode, is_array($res['data']) ? $res['data'] : [], $request)) {
+                    // Provider succeeded with evidence. Mark healthy
                     $this->recordProviderSuccess($provider);
 
                     $normalizedData = $this->normalizeIdentityData(
@@ -211,7 +212,7 @@ class SmartSwitcherService
                 $attempted[] = 'Legacy DataVerify Center';
                 try {
                     $legacyRes = $this->callLegacyDataVerify($apiCenter, $apiKey, $request, $mode);
-                    if (!empty($legacyRes['status']) && !empty($legacyRes['data'])) {
+                    if (!empty($legacyRes['status']) && !empty($legacyRes['data']) && $this->hasModeEvidence($mode, is_array($legacyRes['data']) ? $legacyRes['data'] : [], $request)) {
                         $normalizedData = $this->normalizeIdentityData(
                             $legacyRes['data'],
                             $mode,
@@ -867,6 +868,37 @@ class SmartSwitcherService
     /**
      * Normalizes identity JSON shapes across all providers into Fuwa.NG's unified schema.
      */
+    /**
+     * Per-mode terminal evidence. An acknowledgement, a pending
+     * payload or another person's record is not a verification.
+     */
+    private function hasModeEvidence(string $mode, array $data, $request): bool
+    {
+        $flat = EvidenceGate::flatten($data);
+        $reqStatus = strtolower(trim((string) ($flat['request_status'] ?? '')));
+        $jobModes = ['validation', 'validation_status', 'clearance', 'clearance_status', 'personalization', 'personalization_status'];
+        if (!in_array($mode, $jobModes, true)
+            && (in_array($reqStatus, EvidenceGate::PENDING_WORDS, true)
+                || in_array($reqStatus, EvidenceGate::FAILURE_WORDS, true))) {
+            return false;
+        }
+
+        return match ($mode) {
+            'nin' => EvidenceGate::identityEvidence($data, (string) $request->input('number')),
+            'phone', 'demographic', 'tracking', 'tid', 'share_code' => EvidenceGate::identityEvidence($data),
+            // Job modes: an accepted submission may be pending,
+            // but an explicit failure is never a success. The
+            // record-level status is set by the job classifier,
+            // not by this transport result.
+            'validation', 'validation_status', 'clearance', 'clearance_status',
+            'personalization', 'personalization_status' =>
+                EvidenceGate::classifyJob($data) !== 'failed'
+                && !in_array($reqStatus, EvidenceGate::FAILURE_WORDS, true),
+            default => EvidenceGate::lookupEvidence(['status' => true, 'data' => $data])
+                || EvidenceGate::identityEvidence($data),
+        };
+    }
+
     public function normalizeIdentityData(array $raw, string $mode, ?string $inputNumber = null): array
     {
         $data = $raw;
@@ -885,7 +917,9 @@ class SmartSwitcherService
         $residenceAddress = $data['residence_address'] ?? $data['residence_AdressLine1'] ?? $data['residenceAddressLine1'] ?? $data['address'] ?? null;
         $residenceState = $data['residence_state'] ?? $data['residenceTown'] ?? $data['state_of_origin'] ?? null;
         $gender = !empty($data['gender']) ? strtoupper((string) $data['gender']) : (!empty($data['sex']) ? strtoupper((string) $data['sex']) : null);
-        $nin = $data['nin'] ?? $data['national_identity_number'] ?? $data['vnin'] ?? ($inputNumber && strlen($inputNumber) === 11 ? $inputNumber : null);
+        // Never synthesise the NIN from the request input: a phone
+        // number or echoed input printed as a NIN is a false slip.
+        $nin = $data['nin'] ?? $data['national_identity_number'] ?? $data['vnin'] ?? null;
         $photo = $data['photo'] ?? $data['image'] ?? $data['selfie'] ?? $data['picture'] ?? null;
 
         $normalized = array_merge($data, [

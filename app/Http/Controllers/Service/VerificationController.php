@@ -264,7 +264,10 @@ class VerificationController extends Controller
                     ];
                 }
 
-                if ($unifiedData) {
+                $hasLicenceEvidence = is_array($unifiedData)
+                    && trim((string) ($unifiedData['firstname'] ?? $unifiedData['first_name'] ?? '')) !== ''
+                    && trim((string) ($unifiedData['lastname'] ?? $unifiedData['surname'] ?? $unifiedData['last_name'] ?? '')) !== '';
+                if ($hasLicenceEvidence) {
                     $unifiedData['_meta'] = [
                         'provider_id' => $provider->id,
                         'verification_type' => $type?->type_key,
@@ -360,7 +363,7 @@ class VerificationController extends Controller
                 'idType' => $request->id_type,
             ]);
 
-            if ($response->successful() && isset($response['status']) && $response['status'] === 'success') {
+            if ($response->successful() && isset($response['status']) && $response['status'] === 'success' && \App\Services\Verification\EvidenceGate::lookupEvidence(is_array($response->json()) ? $response->json() : [])) {
                 $data = $response->json()['data'];
                 $result = $this->storeResult($user, 'biometric_verification', $request->id_number, $provider->name, $data);
                 $wallet->markTransactionSuccess($debit['txId']);
@@ -447,7 +450,7 @@ class VerificationController extends Controller
                 'customer_reference' => $customerReference,
             ]);
 
-            if ($response->successful() && isset($response['status']) && $response['status'] === true) {
+            if ($response->successful() && isset($response['status']) && $response['status'] === true && \App\Services\Verification\EvidenceGate::lookupEvidence(is_array($response->json()) ? $response->json() : [])) {
                 $data = $response->json()['data'];
                 $result = $this->storeResult($user, 'stamp_duty', $request->number, $provider->name, $data);
                 $wallet->markTransactionSuccess($debit['txId']);
@@ -528,7 +531,7 @@ class VerificationController extends Controller
                 'vehicle_number' => $request->vehicle_number,
             ]);
 
-            if ($response->successful() && isset($response['status']) && $response['status'] === true) {
+            if ($response->successful() && isset($response['status']) && $response['status'] === true && \App\Services\Verification\EvidenceGate::lookupEvidence(is_array($response->json()) ? $response->json() : [])) {
                 $data = $response->json()['data'];
                 $result = $this->storeResult($user, 'plate_number_verification', $request->vehicle_number, $provider->name, $data);
                 $wallet->markTransactionSuccess($debit['txId']);
@@ -656,7 +659,7 @@ class VerificationController extends Controller
                 }
             }
 
-            if ($response->successful() && isset($response['status']) && $response['status'] === true) {
+            if ($response->successful() && isset($response['status']) && $response['status'] === true && \App\Services\Verification\EvidenceGate::lookupEvidence(is_array($response->json()) ? $response->json() : [])) {
                 $data = $response->json()['data'];
                 if (is_array($data)) {
                     $data['_meta'] = [
@@ -747,7 +750,7 @@ class VerificationController extends Controller
                 'channel' => $request->channel,
             ]);
 
-            if ($response->successful() && isset($response['status']) && $response['status'] === true) {
+            if ($response->successful() && isset($response['status']) && $response['status'] === true && \App\Services\Verification\EvidenceGate::lookupEvidence(is_array($response->json()) ? $response->json() : [])) {
                 $data = $response->json()['data'];
                 $result = $this->storeResult($user, 'tin_verification', $request->number, $provider->name, $data);
                 $wallet->markTransactionSuccess($debit['txId']);
@@ -828,7 +831,7 @@ class VerificationController extends Controller
                 'image' => $request->image,
             ]);
 
-            if ($response->successful() && isset($response['status']) && $response['status'] === true) {
+            if ($response->successful() && isset($response['status']) && $response['status'] === true && \App\Services\Verification\EvidenceGate::lookupEvidence(is_array($response->json()) ? $response->json() : [])) {
                 $data = $response->json();
 
                 $result = $this->storeResult($user, 'nin_face_verification', $request->number, $provider->name, $data);
@@ -925,7 +928,7 @@ class VerificationController extends Controller
 
             $response = $http->post($endpoint, $payload);
 
-            if ($response->successful() && isset($response['status']) && $response['status'] === true) {
+            if ($response->successful() && isset($response['status']) && $response['status'] === true && \App\Services\Verification\EvidenceGate::lookupEvidence(is_array($response->json()) ? $response->json() : [])) {
                 $data = $response->json()['data'];
 
                 $identifier = $request->mode === 'ID' ? ($request->number ?? '') : ($request->dob ?? '');
@@ -1139,10 +1142,11 @@ class VerificationController extends Controller
 
                     if ($apiRes->successful()) {
                         $apiData = $apiRes->json();
-                        $apiStatus = strtolower((string) ($apiData['status'] ?? $apiData['data']['status'] ?? ''));
-                        $isSuccess = ($apiData['success'] ?? false) === true || in_array($apiStatus, ['successful', 'success', 'cleared', 'completed', 'valid', 'true', '1']);
-                        $isInProgress = ($apiData['in-progress'] ?? $apiData['in_progress'] ?? false) === true || in_array($apiStatus, ['sent', 'uploaded', 'pending', 'processing']);
-                        $isFailed = ($apiData['success'] ?? true) === false && !$isInProgress && in_array($apiStatus, ['failed', 'rejected', 'error', 'invalid', 'false', '0']);
+                        $classified = is_array($apiData)
+                            ? \App\Services\Verification\EvidenceGate::classifyJob($apiData) : 'pending';
+                        $isSuccess = $classified === 'successful';
+                        $isInProgress = $classified === 'pending';
+                        $isFailed = $classified === 'failed';
 
                         if ($existing) {
                             $exData['robosttech_last_status'] = $apiData;
@@ -1352,9 +1356,7 @@ class VerificationController extends Controller
                         $isAlreadyExists = is_array($data) && (
                             stripos($msg, 'already exist') !== false ||
                             stripos($msg, 'already submit') !== false ||
-                            stripos($msg, 'duplicate') !== false ||
-                            stripos($msg, 'in progress') !== false ||
-                            stripos($msg, 'pending') !== false
+                            stripos($msg, 'duplicate') !== false
                         );
 
                         if ($isAlreadyExists) {
@@ -1385,10 +1387,10 @@ class VerificationController extends Controller
                         ];
                     }
 
-                    $apiStatus = strtolower((string) ($data['status'] ?? $data['data']['status'] ?? 'waiting_for_review'));
-                    $isCompleted = in_array($apiStatus, ['validated', 'completed', 'valid'])
-                        || !empty($data['nin_data'])
-                        || (!empty($data['data']['firstname']) && !empty($data['data']['nin']));
+                    // Profile presence is not validation. Only a
+                    // terminal job state at submit completes it.
+                    $isCompleted = is_array($data)
+                        && \App\Services\Verification\EvidenceGate::classifyJob($data) === 'successful';
                     $initialStatus = $isCompleted ? 'successful' : 'waiting_for_review';
 
                     return [
@@ -1910,7 +1912,7 @@ class VerificationController extends Controller
                 }
                 $data = $subRes['data'] ?? [];
                 $newTid = \App\Models\VerificationResult::extractNewTrackingId($data, $trackingId);
-                $isSuccess = ($subRes['status'] ?? '') === 'successful' || !empty($newTid);
+                $isSuccess = !empty($newTid);
                 $initialStatus = $isSuccess ? 'successful' : 'waiting_for_review';
                 $providerName = $dvProvider?->name ?: 'DataVerify';
 
@@ -1972,9 +1974,7 @@ class VerificationController extends Controller
                         $isAlreadyExists = is_array($apiData) && (
                             stripos($rawErr, 'already exist') !== false ||
                             stripos($rawErr, 'already submit') !== false ||
-                            stripos($rawErr, 'duplicate') !== false ||
-                            stripos($rawErr, 'in progress') !== false ||
-                            stripos($rawErr, 'pending') !== false
+                            stripos($rawErr, 'duplicate') !== false
                         );
 
                         if ($isAlreadyExists) {
@@ -2006,9 +2006,8 @@ class VerificationController extends Controller
                         ];
                     }
 
-                    $apiStatus = strtolower((string) ($apiData['status'] ?? $apiData['data']['status'] ?? 'waiting_for_review'));
                     $newTid = \App\Models\VerificationResult::extractNewTrackingId($apiData, $trackingId);
-                    $isSuccess = in_array($apiStatus, ['cleared', 'completed', 'resolved']) || !empty($newTid);
+                    $isSuccess = !empty($newTid);
                     $initialStatus = $isSuccess ? 'successful' : 'waiting_for_review';
                     $providerName = $robostProvider?->name ?: 'Robosttech';
 
@@ -2460,15 +2459,12 @@ class VerificationController extends Controller
                         }
                         $resStatus = strtolower(trim((string) $rawReqStatus));
 
-                        $hasCompletedPayload = !empty($apiData['nin'])
-                            || !empty($apiData['data']['nin'])
-                            || !empty($apiData['user_data']['nin'])
-                            || !empty($apiData['pdf_base64'])
-                            || !empty($apiData['data']['pdf_base64'])
-                            || (!empty($apiData['user_data']) && is_array($apiData['user_data']) && (!empty($apiData['user_data']['firstname']) || !empty($apiData['user_data']['nin'])));
-
-                        $isCompleted = in_array($resStatus, ['completed', 'complete', 'successful', 'success', 'done', 'approved', 'active'], true) || $hasCompletedPayload;
+                        // Done only when a NEW tracking ID different
+                        // from the submitted one exists. Echoed NIN,
+                        // name or PDF overriding pending is not done.
+                        $newTid = \App\Models\VerificationResult::extractNewTrackingId(is_array($apiData) ? $apiData : [], $trackingId);
                         $isFailed = in_array($resStatus, ['failed', 'fail', 'rejected', 'error', 'record_not_found', 'not_found'], true);
+                        $isCompleted = !$isFailed && !empty($newTid);
 
                         $mergedData = array_merge($currentData, is_array($apiData) ? $apiData : []);
 
@@ -2819,7 +2815,7 @@ class VerificationController extends Controller
                 ]);
             }
 
-            if ($response->successful() && isset($response['status']) && $response['status'] === true) {
+            if ($response->successful() && isset($response['status']) && $response['status'] === true && \App\Services\Verification\EvidenceGate::lookupEvidence(is_array($response->json()) ? $response->json() : [])) {
                 $data = $response->json()['data'];
                 $result = $this->storeResult($user, 'passport_verification', $request->number ?? 'IMAGE_OCR', $provider->name, $data);
                 $wallet->markTransactionSuccess($debit['txId']);
@@ -3081,7 +3077,7 @@ class VerificationController extends Controller
                 'dob' => $request->dob,
             ]);
 
-            if ($response->successful() && isset($response['status']) && $response['status'] === 'success') {
+            if ($response->successful() && isset($response['status']) && $response['status'] === 'success' && \App\Services\Verification\EvidenceGate::lookupEvidence(is_array($response->json()) ? $response->json() : [])) {
                 $data = $response->json()['data'];
                 $result = $this->storeResult($user, 'voters_card_verification', $request->number, $provider->name, $data);
                 $wallet->markTransactionSuccess($debit['txId']);
@@ -3194,7 +3190,7 @@ class VerificationController extends Controller
                 ]
             ]);
 
-            if ($response->successful() && isset($response['status']) && $response['status'] === 'success') {
+            if ($response->successful() && isset($response['status']) && $response['status'] === 'success' && \App\Services\Verification\EvidenceGate::lookupEvidence(is_array($response->json()) ? $response->json() : [])) {
                 $result = $this->storeResult($user, 'address_verification', $reference, $provider->name, $response->json()['data'] ?? $response->json(), 'pending');
 
                 return response()->json(['status' => true, 'message' => 'Address verification submitted. Reference: ' . $reference, 'result_id' => $result->id]);
@@ -3232,7 +3228,7 @@ class VerificationController extends Controller
 
             $response = $http->get($url);
 
-            if ($response->successful() && isset($response['status']) && $response['status'] === 'success') {
+            if ($response->successful() && isset($response['status']) && $response['status'] === 'success' && \App\Services\Verification\EvidenceGate::lookupEvidence(is_array($response->json()) ? $response->json() : [])) {
                 $data = $response->json()['data'];
                 return view('services.identity.address_details', compact('data'));
             } else {
