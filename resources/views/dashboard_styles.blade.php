@@ -592,5 +592,17 @@
     html[data-theme="dark"] .hero-stats-row .h-stat:nth-child(3) { background: #202D44 !important; border: 1px solid rgba(255,255,255,0.14); }
     html[data-theme="dark"] .hero-stats-row .h-stat:nth-child(1) .h-stat-icon { color: #2DC4AF !important; }
     html[data-theme="dark"] .hero-stats-row .h-stat:nth-child(3) .h-stat-icon { color: #E8B74C !important; }
+
+    /* Sample round 7: dashboard service cards match suite cards */
+    .qa-card { background: #ffffff; border: 1px solid #E2E4E7; border-radius: 20px;
+        box-shadow: 0 8px 22px rgba(13,27,52,.06); padding: 18px 10px 14px; text-align: center; }
+    .qa-icon { background: transparent !important; font-size: 28px; color: #0D1B34; margin: 0 auto 8px; width: auto; height: auto; }
+    .quick-grid .qa-card:nth-child(3n+2) .qa-icon { color: #0E7C66; }
+    .quick-grid .qa-card:nth-child(3n) .qa-icon { color: #8A5A00; }
+    .qa-label { color: #0D1B34; font-weight: 750; font-size: 14px; }
+    html[data-theme="dark"] .qa-card { background: #202D44; border-color: rgba(255,255,255,.14); box-shadow: none; }
+    html[data-theme="dark"] .qa-icon { color: #2DC4AF; }
+    html[data-theme="dark"] .quick-grid .qa-card:nth-child(3n) .qa-icon { color: #E8B74C; }
+    html[data-theme="dark"] .qa-label { color: #ffffff; }
 </style>
 @endpush

@@ -210,7 +210,7 @@
 
                                 <!-- Output Type -->
                                 <div class="form-group mb-4" id="outputTypeGroup" style="{{ in_array(($initialMode ?? 'nin'), ['validation', 'validation_status'], true) ? 'display:none;' : '' }}">
-                                    <label class="font-weight-600 mb-2 small text-muted">Output Slip / Document Format</label>
+                                    <label class="font-weight-600 mb-2 small text-muted section-label"><i class="fa-solid fa-file-lines" aria-hidden="true"></i> Output Slip / Document Format</label>
                                     <div class="output-type-cards">
                                         <label class="output-card active" for="ot_premium">
                                             <input type="radio" id="ot_premium" name="output_type" value="premium_slip" class="d-none" checked>
@@ -267,7 +267,7 @@
 
                                 <!-- Purpose -->
                                 <div class="form-group mb-4">
-                                    <label for="purpose" class="font-weight-600 mb-2 small text-muted">Purpose of Verification</label>
+                                    <label for="purpose" class="font-weight-600 mb-2 small text-muted section-label"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Purpose of Verification</label>
                                     <div class="input-wrap">
                                         <i class="fa-solid fa-clipboard-list"></i>
                                         <select id="purpose" name="purpose" class="form-control">
@@ -298,7 +298,7 @@
                                 <!-- Provider / Advanced Routing (shown when multiple providers available) -->
                                 @if(isset($ninProviders) && $ninProviders->count() >= 1)
                                     <div class="form-group mb-4" id="providerSelectionGroup">
-                                        <label for="api_provider_id" class="font-weight-600 mb-2" id="provider-label">Select Network Band</label>
+                                        <label for="api_provider_id" class="font-weight-600 mb-2 section-label" id="provider-label"><i class="fa-solid fa-wifi" aria-hidden="true"></i> Select Network Band</label>
                                         <div class="input-wrap">
                                             <i class="fa-solid fa-server"></i>
                                             <select id="api_provider_id" name="api_provider_id" class="form-control" onchange="updateVerificationTypes()">

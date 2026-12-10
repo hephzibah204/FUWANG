@@ -25,14 +25,14 @@
 
     <div class="suite-list">
             <a class="suite-row" href="{{ route('services.nin') }}">
-                <span class="suite-main"><span class="suite-title">NIN Verification</span><span class="suite-desc">Check an 11-digit NIN and see the record.</span></span>
+                <span class="suite-icon" aria-hidden="true"><i class="fa-solid fa-id-card"></i></span><span class="suite-icon" aria-hidden="true"><i class="fa-solid fa-print"></i></span><span class="suite-icon" aria-hidden="true"><i class="fa-solid fa-file-circle-check"></i></span><span class="suite-icon" aria-hidden="true"><i class="fa-solid fa-users"></i></span><span class="suite-icon" aria-hidden="true"><i class="fa-solid fa-user-check"></i></span><span class="suite-icon" aria-hidden="true"><i class="fa-solid fa-camera"></i></span><span class="suite-icon" aria-hidden="true"><i class="fa-solid fa-phone"></i></span><span class="suite-icon" aria-hidden="true"><i class="fa-solid fa-magnifying-glass"></i></span><span class="suite-main"><span class="suite-title">NIN Verification</span><span class="suite-desc">Check an 11-digit NIN and see the record.</span></span>
                 <span class="suite-side">
                     @if(!empty($suitePrices['nin']['is_discounted']))
                         <span class="suite-price"><del>₦{{ number_format($suitePrices['nin']['standard'], 2) }}</del> ₦{{ number_format($suitePrices['nin']['effective'], 2) }}</span>
                     @else
                         <span class="suite-price">₦{{ number_format($suitePrices['nin']['effective'] ?? 200, 2) }}</span>
                     @endif
-                    <span class="suite-action">Open</span>
+                    <span class="suite-action">Open <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
                 </span>
             </a>
             <a class="suite-row" href="{{ route('services.nin') }}">
@@ -43,7 +43,7 @@
                     @else
                         <span class="suite-price">₦{{ number_format($suitePrices['nin']['effective'] ?? 200, 2) }}</span>
                     @endif
-                    <span class="suite-action">Print slip</span>
+                    <span class="suite-action">Print slip <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
                 </span>
             </a>
             <a class="suite-row" href="{{ route('services.validation') }}">
@@ -54,7 +54,7 @@
                     @else
                         <span class="suite-price">₦{{ number_format($suitePrices['validation']['effective'] ?? 700, 2) }}</span>
                     @endif
-                    <span class="suite-action">Validate</span>
+                    <span class="suite-action">Validate <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
                 </span>
             </a>
             <a class="suite-row" href="{{ route('services.personalization') }}">
@@ -65,7 +65,7 @@
                     @else
                         <span class="suite-price">₦{{ number_format($suitePrices['personalization']['effective'] ?? 200, 2) }}</span>
                     @endif
-                    <span class="suite-action">Personalise</span>
+                    <span class="suite-action">Personalise <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
                 </span>
             </a>
             <a class="suite-row" href="{{ route('services.clearance') }}">
@@ -76,7 +76,7 @@
                     @else
                         <span class="suite-price">₦{{ number_format($suitePrices['clearance']['effective'] ?? 800, 2) }}</span>
                     @endif
-                    <span class="suite-action">Clear error</span>
+                    <span class="suite-action">Clear error <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
                 </span>
             </a>
             <a class="suite-row" href="{{ route('services.nin_face') }}">
@@ -87,7 +87,7 @@
                     @else
                         <span class="suite-price">₦{{ number_format($suitePrices['selfie']['effective'] ?? 250, 2) }}</span>
                     @endif
-                    <span class="suite-action">Match face</span>
+                    <span class="suite-action">Match face <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
                 </span>
             </a>
             <a class="suite-row" href="{{ route('services.nin', ['mode' => 'phone']) }}">
@@ -98,7 +98,7 @@
                     @else
                         <span class="suite-price">₦{{ number_format($suitePrices['phone']['effective'] ?? 250, 2) }}</span>
                     @endif
-                    <span class="suite-action">Find by phone</span>
+                    <span class="suite-action">Find by phone <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
                 </span>
             </a>
             <a class="suite-row" href="{{ route('services.nin', ['mode' => 'tracking']) }}">
@@ -109,7 +109,7 @@
                     @else
                         <span class="suite-price">₦{{ number_format($suitePrices['tracking']['effective'] ?? 200, 2) }}</span>
                     @endif
-                    <span class="suite-action">Search</span>
+                    <span class="suite-action">Search <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
                 </span>
             </a>
     </div>
@@ -140,6 +140,32 @@
         .suite-page .suite-row{padding:16px 2px;}
         .suite-page .suite-title{font-size:16px;}
     }
+
+    /* Sample adaptation round 7: 2-col service cards, pill actions */
+    .suite-page{background:transparent!important; border:0!important; padding:0!important;}
+    .suite-page .suite-head{border-bottom:0; padding-bottom:6px;}
+    .suite-page .suite-list{border-top:0; display:grid; grid-template-columns:repeat(2,1fr); gap:14px;}
+    .suite-page .suite-row{flex-direction:column; align-items:center; text-align:center; gap:6px;
+        background:#ffffff; border:1px solid var(--fuwa-line); border-radius:22px; padding:20px 14px 16px;
+        box-shadow:0 8px 22px rgba(13,27,52,.06);}
+    .suite-page .suite-row:hover{background:#ffffff; border-color:var(--fuwa-teal);}
+    .suite-page .suite-icon{font-size:34px; line-height:1; color:var(--fuwa-navy);}
+    .suite-page .suite-row:nth-child(3n+2) .suite-icon{color:var(--fuwa-teal-ink);}
+    .suite-page .suite-row:nth-child(3n) .suite-icon{color:var(--fuwa-gold-ink);}
+    .suite-page .suite-title{font-size:16px; font-weight:800;}
+    .suite-page .suite-desc{display:none;}
+    .suite-page .suite-side{align-items:center; text-align:center; gap:10px; width:100%;}
+    .suite-page .suite-price{font-size:18px; font-weight:800;}
+    .suite-page .suite-action{display:flex; align-items:center; justify-content:center; gap:8px; width:100%;
+        background:var(--fuwa-navy); color:#ffffff; border-radius:999px; padding:10px 12px; font-size:14px; font-weight:750;}
+    .suite-page .suite-row:nth-child(3n+2) .suite-action{background:var(--fuwa-teal); color:var(--fuwa-navy);}
+    .suite-page .suite-row:nth-child(3n) .suite-action{background:var(--fuwa-gold); color:var(--fuwa-navy);}
+    html[data-theme="dark"] .suite-page .suite-row{background:#202D44; border-color:rgba(255,255,255,.14); box-shadow:none;}
+    html[data-theme="dark"] .suite-page .suite-title,html[data-theme="dark"] .suite-page .suite-price{color:#ffffff;}
+    html[data-theme="dark"] .suite-page .suite-icon{color:#2DC4AF;}
+    html[data-theme="dark"] .suite-page .suite-row:nth-child(3n) .suite-icon{color:#E8B74C;}
+    html[data-theme="dark"] .suite-page h1{color:#ffffff;}
+    @media (max-width:360px){.suite-page .suite-list{gap:10px;} .suite-page .suite-title{font-size:15px;}}
 </style>
 @endpush
 @endsection

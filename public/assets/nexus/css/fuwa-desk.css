@@ -422,3 +422,32 @@ html[data-theme="light"] body .top-header .action-btn,body.theme-light .top-head
   body .top-header .wallet-balance{padding:4px 8px;}
   body .top-header .wallet-balance h5{font-size:14px;}
 }
+
+/* Sample round 7: slip format cards + section labels + info note */
+body .service-page .section-label{display:flex; align-items:center; gap:9px; font-size:16px!important; font-weight:800; color:var(--fuwa-ink)!important;}
+body .service-page .section-label i{color:var(--fuwa-teal-ink); font-size:19px;}
+body .service-page .output-type-cards{grid-template-columns:repeat(2,1fr); gap:12px;}
+body .service-page .output-card-inner{position:relative; display:flex; align-items:center; gap:12px; min-height:88px;
+  border-radius:18px!important; padding:16px 14px; box-shadow:0 6px 18px rgba(13,27,52,.05)!important;}
+body .service-page .output-card-inner > i{font-size:28px; color:var(--fuwa-navy)!important; flex:none;}
+body .service-page .output-card-text strong{font-size:15px!important; font-weight:800;}
+body .service-page .output-card.active .output-card-inner,
+body .service-page .output-card input:checked + .output-card-inner{background:var(--fuwa-teal-tint)!important; border:2px solid var(--fuwa-teal-ink)!important;}
+body .service-page .output-card.active .output-card-inner::after,
+body .service-page .output-card input:checked + .output-card-inner::after{
+  content:"✓"; position:absolute; top:8px; right:8px; width:22px; height:22px; border-radius:50%;
+  background:var(--fuwa-teal); color:var(--fuwa-navy); font-size:13px; font-weight:900;
+  display:flex; align-items:center; justify-content:center;}
+body .service-page #provider-hint{background:var(--fuwa-teal-tint); border-radius:14px; padding:12px 14px; color:var(--fuwa-ink)!important; font-size:14px;}
+body .service-page #provider-hint i{color:var(--fuwa-teal-ink);}
+html[data-theme="dark"] body .service-page .section-label{color:var(--fuwa-white)!important;}
+html[data-theme="dark"] body .service-page .section-label i{color:var(--fuwa-teal);}
+html[data-theme="dark"] body .service-page .output-card-inner > i{color:var(--fuwa-teal)!important;}
+html[data-theme="dark"] body .service-page .output-card.active .output-card-inner,
+html[data-theme="dark"] body .service-page .output-card input:checked + .output-card-inner{background:var(--fuwa-navy-2)!important; border-color:var(--fuwa-teal)!important;}
+html[data-theme="dark"] body .service-page #provider-hint{background:var(--fuwa-navy); color:var(--fuwa-white)!important;}
+body .service-page .output-card-text strong,body .service-page .output-card-text small{display:block;}
+body .service-page .output-card-text small{margin-top:2px; line-height:1.35;}
+body .service-page .section-label{justify-content:flex-start; text-align:left;}
+body .service-page{border-top:1px solid var(--fuwa-line-2);}
+html[data-theme="dark"] body .service-page{border-top-color:rgba(255,255,255,.28);}
