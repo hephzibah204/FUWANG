@@ -649,9 +649,9 @@
                         <div class="mb-3 p-3 rounded-3" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08);">
                             <h6 class="text-warning fw-bold mb-2"><i class="fa-solid fa-building-columns me-2"></i>Official Bank Details:</h6>
                             <div class="row g-2 text-white small">
-                                <div class="col-md-4">Bank: <strong class="text-white">{{ $manualFunding->bank_name ?? 'Zenith Bank' }}</strong></div>
-                                <div class="col-md-4">Account No: <strong class="text-warning font-monospace fs-6">{{ $manualFunding->account_number ?? '1234567890' }}</strong></div>
-                                <div class="col-md-4">Account Name: <strong class="text-white">{{ $manualFunding->account_name ?? 'Fuwa Logistics Services' }}</strong></div>
+                                <div class="col-md-4">Bank: <strong class="text-white">{{ $manualFunding->bank_name ?? 'Wema Bank' }}</strong></div>
+                                <div class="col-md-4">Account No: <strong class="text-warning font-monospace fs-6">{{ $manualFunding->account_number ?? '0122845844' }}</strong></div>
+                                <div class="col-md-4">Account Name: <strong class="text-white">{{ $manualFunding->account_name ?? 'Fuwa Agribusiness' }}</strong></div>
                             </div>
                         </div>
 

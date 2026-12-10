@@ -61,9 +61,9 @@ class AgentLicenseController extends Controller
                 'promo_ends_at' => $promoEndsAt,
             ],
             'bank_details' => [
-                'bank_name' => $manualFunding?->bank_name ?? 'Zenith Bank',
-                'account_number' => $manualFunding?->account_number ?? '1234567890',
-                'account_name' => $manualFunding?->account_name ?? 'Fuwa Logistics Services',
+                'bank_name' => $manualFunding?->bank_name ?? 'Wema Bank',
+                'account_number' => $manualFunding?->account_number ?? '0122845844',
+                'account_name' => $manualFunding?->account_name ?? 'Fuwa Agribusiness',
             ],
         ]);
     }
