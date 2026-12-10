@@ -3,7 +3,8 @@
 @section('title', 'Document Validation | ' . config('app.name'))
 
 @section('content')
-<div class="service-page fade-in">
+@include('services.identity._desk_styles')
+<div class="service-page desk">
     @if(session('status'))
         <div class="alert alert-success mb-4">
             <strong>{{ session('status') }}</strong>
@@ -19,68 +20,66 @@
         </div>
     @endif
 
-    <!-- Service Header -->
-    <div class="service-header-card mb-4" style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(5, 150, 105, 0.05)); border-color: rgba(16, 185, 129, 0.2);">
-        <div class="sh-icon" style="background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3);">
-            <i class="fa-solid fa-file-shield"></i>
-        </div>
-        <div class="sh-text">
-            <h1 class="h4 fw-bold mb-1">Document &amp; NIN Validation</h1>
-            <p class="text-muted small mb-0">
-                Verify and validate official identity documents. You will get results in <strong class="text-success fw-bold">{{ ($validationMode ?? 'manual') !== 'manual' ? 'as soon as the record responds' : 'after manual review' }}</strong>.
-            </p>
-        </div>
-    </div>
+    <header class="desk-head">
+        <p class="desk-kicker">NIN services</p>
+        <h1>NIN validation</h1>
+        <p class="desk-lede">For a NIN that banks, SIM registration or other checks cannot find. Send the NIN and the problem you are seeing. We submit it for validation and tell you the outcome here.</p>
+        <dl class="desk-facts">
+            <div class="desk-fact"><dt>Fee</dt><dd>₦{{ number_format($price ?? 700, 2) }}</dd></div>
+            <div class="desk-fact"><dt>You need</dt><dd>The 11-digit NIN</dd></div>
+            <div class="desk-fact"><dt>You get</dt><dd>Validated, or refunded</dd></div>
+            <div class="desk-fact"><dt>Timing</dt><dd>{{ ($validationMode ?? 'manual') !== 'manual' ? 'Depends on the record' : 'Manual review' }}</dd></div>
+        </dl>
+    </header>
 
     <div class="row">
         <div class="col-lg-12">
             <div class="tab-strip mb-4">
-                <button class="s-tab active" onclick="switchMainPanel('verify', this)">Submit Validation</button>
+                <button class="s-tab active" onclick="switchMainPanel('verify', this)">New validation</button>
                 <button class="s-tab" onclick="switchMainPanel('status', this)">Check Status</button>
-                <button class="s-tab" onclick="switchMainPanel('vault', this)">Validation Vault ({{ $history->count() }})</button>
+                <button class="s-tab" onclick="switchMainPanel('vault', this)">History ({{ $history->count() }})</button>
             </div>
 
             <!-- Submit Panel -->
             <div id="panel-verify" class="main-panel active">
-                <div class="panel-card p-4 mb-4" id="searchPanel">
-                    <div class="d-flex align-items-center mb-4 pb-3 border-bottom border-white-5">
-                        <h2 class="h6 fw-bold m-0"><i class="fa-solid fa-magnifying-glass me-2 text-primary"></i> Validation Submission</h2>
-                        <span class="ms-auto badge badge-primary py-2 px-3 me-2">₦{{ number_format($price ?? 700, 2) }}</span>
-                        <span class="badge badge-outline-light py-2 px-3">Processing: {{ $providerLabel ?? 'Manual Reporting' }}</span>
-                    </div>
+                <div id="searchPanel">
+                    <h2 class="h5 fw-bold">Submit a NIN</h2>
+                    <p class="desk-note">Use the NIN exactly as issued. Pick the problem that matches what the bank or network told you.</p>
 
                     <form id="validationForm" action="{{ route('services.validation.verify') }}" method="POST">
                         @csrf
                         <input type="hidden" name="mode" value="submit">
                         <div class="row">
                             <div class="col-md-6 mb-3">
-                                <label for="number" class="font-weight-600 mb-2 small text-muted">Subject NIN Number</label>
+                                <label for="number" class="form-label">NIN</label>
                                 <div class="input-wrap">
                                     <i class="fa-solid fa-id-card"></i>
-                                    <input type="text" id="number" name="number" class="form-control" placeholder="Enter 11-digit NIN Number" maxlength="11" required>
+                                    <input type="text" id="number" name="number" class="form-control" placeholder="11 digits" inputmode="numeric" autocomplete="off" maxlength="11" required>
                                 </div>
                             </div>
                             <div class="col-md-6 mb-3">
-                                <label for="validation_reason" class="font-weight-600 mb-2 small text-muted">Validation Type / Category</label>
+                                <label for="validation_reason" class="form-label">Problem</label>
                                 <div class="input-wrap">
                                     <i class="fa-solid fa-tag"></i>
-                                    <select id="validation_reason" name="validation_reason" class="form-control" required style="padding-left: 45px; height: 50px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); color: #fff;">
-                                        <option value="no_record_found" selected>No Record Found on NIMC (no_record_found)</option>
-                                        <option value="sim_validation">SIM Card / Telco Link (sim_validation)</option>
-                                        <option value="bank_validation">Bank / BVN Link Validation (bank_validation)</option>
-                                        <option value="modification_validation">Data Modification Validation (modification_validation)</option>
-                                        <option value="photographic_error">Photographic Error Validation (photographic_error)</option>
+                                    <select id="validation_reason" name="validation_reason" class="form-control" required>
+                                        <option value="no_record_found" selected>No record found</option>
+                                        <option value="sim_validation">SIM registration cannot find it</option>
+                                        <option value="bank_validation">Bank or BVN link problem</option>
+                                        <option value="modification_validation">After a data modification</option>
+                                        <option value="photographic_error">Photographic error</option>
                                     </select>
                                 </div>
                             </div>
                             <div class="col-12 mb-3">
-                                <label for="remarks" class="font-weight-600 mb-2 small text-muted">Applicant Notes / Remarks (Optional)</label>
-                                <textarea name="remarks" id="remarks" rows="2" class="form-control" placeholder="Any additional notes or instructions..."></textarea>
+                                <label for="remarks" class="form-label">Note (optional)</label>
+                                <textarea name="remarks" id="remarks" rows="2" class="form-control" placeholder="Anything we should know"></textarea>
                             </div>
-                            <div class="col-12 mt-2 d-flex justify-content-end">
-                                <button type="submit" class="btn btn-primary btn-lg px-5 w-100 w-sm-auto" id="submit-btn" style="height: 50px;">
-                                    <i class="fa-solid fa-bolt me-2"></i> Submit for Validation (₦{{ number_format($price ?? 700, 2) }})
-                                </button>
+                            <div class="col-12">
+                                <div class="desk-fee">
+                                    <span class="amount">₦{{ number_format($price ?? 700, 2) }}</span>
+                                    <span class="hint">Charged from your wallet when you submit. Refunded if validation fails.</span>
+                                    <button type="submit" class="btn btn-primary px-4 ms-auto" id="submit-btn">Submit for validation</button>
+                                </div>
                             </div>
                         </div>
                     </form>
@@ -89,58 +88,49 @@
 
             <!-- Check Status Panel -->
             <div id="panel-status" class="main-panel" style="display: none;">
-                <div class="panel-card p-4 mb-4">
-                    <h2 class="h6 fw-bold mb-3 pb-2 border-bottom border-white-5"><i class="fa-solid fa-magnifying-glass-chart me-2 text-info"></i> Query Live Validation Status</h2>
-                    <p class="text-muted small mb-4">Check status for a submitted request using your NIN number or system Reference ID. Check the latest status of your request.</p>
+                <div>
+                    <h2 class="h5 fw-bold">Check a validation</h2>
+                    <p class="desk-note">Enter the NIN you submitted, or the reference from your history.</p>
 
                     <form id="statusForm" action="{{ route('services.validation.verify') }}" method="POST">
                         @csrf
                         <input type="hidden" name="mode" value="status">
                         <div class="row align-items-end">
                             <div class="col-md-8 mb-3">
-                                <label for="statusLookupInput" class="font-weight-600 mb-2 small text-muted">NIN Number or Reference ID</label>
+                                <label for="statusLookupInput" class="form-label">NIN or reference</label>
                                 <div class="input-wrap">
                                     <i class="fa-solid fa-hashtag"></i>
-                                    <input type="text" id="statusLookupInput" name="number" class="form-control font-monospace" placeholder="e.g. 11223344556 or VAL-XXXX" required>
+                                    <input type="text" id="statusLookupInput" name="number" class="form-control font-monospace" placeholder="NIN or VAL reference" required>
                                 </div>
                             </div>
                             <div class="col-md-4 mb-3">
-                                <button type="submit" class="btn btn-info btn-lg w-100 fw-bold" id="status-btn" style="height: 50px;">
-                                    <i class="fa-solid fa-rotate me-2"></i> Check Status
-                                </button>
+                                <button type="submit" class="btn btn-primary w-100" id="status-btn">Check status</button>
                             </div>
                         </div>
                     </form>
 
-                    <div id="statusResultCard" class="mt-4 p-4 rounded-3 border border-secondary" style="display: none; background: rgba(255,255,255,0.02);">
-                        <h5 class="text-white fw-bold mb-3 d-flex justify-content-between align-items-center">
-                            <span>Status Result</span>
+                    <div id="statusResultCard" class="desk-result" style="display: none;" aria-live="polite">
+                        <h3 class="d-flex justify-content-between align-items-center mb-3">
+                            <span>Result</span>
                             <span id="statusBadge" class="badge"></span>
                         </h5>
                         <div class="row g-3">
                             <div class="col-md-6 mb-2">
-                                <span class="text-muted small d-block">Reference ID</span>
-                                <strong id="statusRef" class="text-white font-monospace"></strong>
+                                <span class="desk-note d-block mb-0">Reference</span>
+                                <strong id="statusRef" class="font-monospace"></strong>
                             </div>
                             <div class="col-md-6 mb-2">
-                                <span class="text-muted small d-block">Subject NIN</span>
-                                <strong id="statusNin" class="text-warning font-monospace fs-5"></strong>
+                                <span class="desk-note d-block mb-0">NIN</span>
+                                <strong id="statusNin" class="font-monospace"></strong>
                             </div>
                             <div class="col-12 mb-3">
-                                <span class="text-muted small d-block">Resolution Note / Remarks</span>
-                                <p id="statusNote" class="text-white bg-dark p-3 rounded-2 border border-secondary mb-0"></p>
+                                <span class="desk-note d-block mb-0">Note</span>
+                                <p id="statusNote" class="mb-0"></p>
                             </div>
                             <div class="col-12" id="statusSlipAction" style="display: none;">
-                                <div class="p-3 rounded-3" style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3);">
-                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-                                        <div>
-                                            <strong class="text-success d-block"><i class="fa-solid fa-circle-check me-1"></i> NIN Successfully Validated on NIMC!</strong>
-                                            <small class="text-muted">Your NIN record is now active and ready for live verification &amp; slip printing.</small>
-                                        </div>
-                                        <a href="#" id="statusSlipBtn" class="btn btn-success btn-sm fw-bold px-3">
-                                            <i class="fa-solid fa-print me-1"></i> Retrieve &amp; Print Slip
-                                        </a>
-                                    </div>
+                                <div class="desk-newid d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                    <p class="mb-0">This NIN is validated. You can print a slip now.</p>
+                                    <a href="#" id="statusSlipBtn" class="btn btn-success px-3">Print slip</a>
                                 </div>
                             </div>
                         </div>
@@ -150,20 +140,18 @@
 
             <!-- Vault Panel -->
             <div id="panel-vault" class="main-panel col-lg-12" style="display: none;">
-                <div class="panel-card p-4">
-                    <div class="d-flex justify-content-between align-items-center mb-4">
-                        <h3 class="h6 fw-bold m-0"><i class="fa-solid fa-vault me-2 text-warning"></i> Validation History Vault</h3>
-                        <span class="small text-muted">Click <strong>Live Sync</strong> on any pending record to check its status</span>
-                    </div>
+                <div>
+                    <h2 class="h5 fw-bold">Your validations</h2>
+                    <p class="desk-note">Use Check status on a processing record to refresh it.</p>
                     <div class="table-responsive">
                         <table class="table admin-table align-middle">
                             <thead>
                                 <tr>
                                     <th>Reference</th>
-                                    <th>NIN Number</th>
-                                    <th>Category</th>
+                                    <th>NIN</th>
+                                    <th>Problem</th>
                                     <th>Status</th>
-                                    <th>Remarks / Note</th>
+                                    <th>Note</th>
                                     <th>Date</th>
                                     <th class="text-end">Action</th>
                                 </tr>
@@ -179,44 +167,38 @@
                                         $cardMeta = ['validation_reason' => $cat];
                                     @endphp
                                     <tr id="row-{{ $res->id }}">
-                                        <td><code class="text-primary">{{ $res->reference_id ?? ('VAL-' . $res->id) }}</code></td>
-                                        <td><span class="font-monospace text-warning fw-bold">{{ $res->identifier }}</span></td>
-                                        <td><span class="badge badge-secondary small">{{ $cat }}</span></td>
+                                        <td><code>{{ $res->reference_id ?? ('VAL-' . $res->id) }}</code></td>
+                                        <td><span class="font-monospace">{{ $res->identifier }}</span></td>
+                                        <td>{{ $cat }}</td>
                                         <td class="status-cell">
                                             @if($rowStatus === 'successful')
-                                                <span class="badge badge-success py-1 px-2.5"><i class="fa-solid fa-check me-1"></i> Validated</span>
+                                                <span class="badge badge-success">Validated</span>
                                             @elseif($rowStatus === 'failed')
-                                                <span class="badge badge-danger py-1 px-2.5"><i class="fa-solid fa-xmark me-1"></i> Failed (Refunded)</span>
+                                                <span class="badge badge-danger">Failed, refunded</span>
                                             @else
-                                                <span class="badge badge-warning text-dark py-1 px-2.5"><i class="fa-solid fa-clock me-1"></i> Under Review</span>
+                                                <span class="badge badge-warning">Processing</span>
                                             @endif
                                         </td>
                                         <td class="note-cell">
-                                            <span class="text-truncate d-inline-block small text-muted" style="max-width: 200px;" title="{{ $rowNote }}">
+                                            <span title="{{ $rowNote }}">
                                                 {{ $rowNote }}
                                             </span>
                                         </td>
-                                        <td><small class="text-muted">{{ $res->created_at->format('M d, Y H:i') }}</small></td>
+                                        <td>{{ $res->created_at->format('M d, Y H:i') }}</td>
                                         <td class="text-end">
                                             <div class="d-flex justify-content-end gap-1">
                                                 @if($rowStatus === 'successful')
-                                                    <a href="{{ route('services.nin', ['nin' => $res->identifier]) }}" class="btn btn-xs btn-outline-success fw-bold" title="Print Slip">
-                                                        <i class="fa-solid fa-print"></i> Slip
-                                                    </a>
+                                                    <a href="{{ route('services.nin', ['nin' => $res->identifier]) }}" class="btn btn-sm btn-outline-primary">Slip</a>
                                                 @elseif($rowStatus !== 'failed')
-                                                    <button class="btn btn-xs btn-outline-info fw-bold" onclick="syncRowStatus('{{ $res->identifier }}', {{ $res->id }}, this)" title="Check Live Status">
-                                                        <i class="fa-solid fa-rotate"></i> Sync
-                                                    </button>
+                                                    <button class="btn btn-sm btn-outline-primary" onclick="syncRowStatus('{{ $res->identifier }}', {{ $res->id }}, this)">Check status</button>
                                                 @endif
-                                                <button class="btn btn-xs btn-outline-light" onclick='openReportModal(@json($cardData), @json($cardMeta))' title="View Full Report">
-                                                    <i class="fa-solid fa-file-lines"></i>
-                                                </button>
+                                                <button class="btn btn-sm btn-outline-primary" onclick='openReportModal(@json($cardData), @json($cardMeta))'>View</button>
                                             </div>
                                         </td>
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="7" class="text-center py-4 text-muted small">No validation records found in your vault.</td>
+                                        <td colspan="7" class="py-4">Nothing submitted yet. Your validations will appear here.</td>
                                     </tr>
                                 @endforelse
                             </tbody>
@@ -226,55 +208,46 @@
             </div>
 
             <!-- Report Detail Modal -->
-            <div class="modal fade" id="reportModal" tabindex="-1" role="dialog" aria-hidden="true">
+            <div class="modal fade desk-modal" id="reportModal" tabindex="-1" role="dialog" aria-hidden="true">
                 <div class="modal-dialog modal-dialog-centered" role="document">
-                    <div class="modal-content bg-dark text-white border-secondary" style="border-radius: 16px;">
-                        <div class="modal-header border-secondary">
-                            <h5 class="modal-title fw-bold" id="modalTitle"><i class="fa-solid fa-file-shield text-success me-2"></i>Validation Report</h5>
-                            <button type="button" class="close text-white" data-bs-dismiss="modal" onclick="$('#reportModal').modal('hide')" aria-label="Close">
-                                <span aria-hidden="true">&times;</span>
-                            </button>
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title" id="modalTitle">Validation details</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" onclick="$('#reportModal').modal('hide')" aria-label="Close"></button>
                         </div>
                         <div class="modal-body p-4">
                             <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom border-secondary">
                                 <div>
-                                    <span class="small text-muted d-block">Reference ID</span>
-                                    <code id="modalRef" class="text-info fs-6"></code>
+                                    <span class="small d-block">Reference</span>
+                                    <code id="modalRef"></code>
                                 </div>
                                 <span id="modalBadge" class="badge"></span>
                             </div>
                             <div class="row g-3 mb-3">
                                 <div class="col-6">
-                                    <span class="small text-muted d-block">Subject NIN</span>
-                                    <strong id="modalNin" class="text-warning font-monospace fs-5"></strong>
+                                    <span class="small d-block">NIN</span>
+                                    <strong id="modalNin" class="font-monospace"></strong>
                                 </div>
                                 <div class="col-6">
-                                    <span class="small text-muted d-block">Category / Reason</span>
-                                    <strong id="modalCategory" class="text-white small"></strong>
+                                    <span class="small d-block">Problem</span>
+                                    <strong id="modalCategory"></strong>
                                 </div>
                                 <div class="col-6">
-                                    <span class="small text-muted d-block">Date Submitted</span>
-                                    <small id="modalDate" class="text-white"></small>
+                                    <span class="small d-block">Submitted</span>
+                                    <span id="modalDate"></span>
                                 </div>
                             </div>
                             <div class="mb-3">
-                                <span class="small text-muted d-block mb-1">Official Resolution / Admin Note:</span>
-                                <div id="modalNote" class="p-3 rounded-3 bg-black border border-secondary text-white small"></div>
+                                <span class="small d-block mb-1">Note</span>
+                                <p id="modalNote" class="mb-0"></p>
                             </div>
-                            <div id="modalValidatedAction" class="p-3 rounded-3 mt-3" style="display: none; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3);">
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <div>
-                                        <strong class="text-success small d-block">Validation Cleared on NIMC!</strong>
-                                        <small class="text-muted">You can now verify this NIN or print slips directly.</small>
-                                    </div>
-                                    <a href="#" id="modalSlipLink" class="btn btn-success btn-sm fw-bold">
-                                        <i class="fa-solid fa-print me-1"></i> Get Slip
-                                    </a>
-                                </div>
+                            <div id="modalValidatedAction" class="mt-3" style="display: none;">
+                                <p class="mb-2">This NIN is validated. You can print a slip now.</p>
+                                <a href="#" id="modalSlipLink" class="btn btn-success px-3">Print slip</a>
                             </div>
                         </div>
-                        <div class="modal-footer border-secondary">
-                            <button type="button" class="btn btn-outline-light btn-sm" onclick="$('#reportModal').modal('hide')">Close</button>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-outline-primary" onclick="$('#reportModal').modal('hide')">Close</button>
                         </div>
                     </div>
                 </div>
@@ -285,72 +258,7 @@
 @endsection
 
 @push('styles')
-<style>
-    .tab-strip { display: flex; gap: 0; border-bottom: 2px solid rgba(255,255,255,0.05); margin-bottom: 20px; }
-    .s-tab { padding: 12px 25px; background: none; border: none; color: var(--clr-text-muted); font-weight: 600; font-size: 0.85rem; cursor: pointer; border-bottom: 2px solid transparent; transition: 0.3s; }
-    .s-tab.active { color: #10b981; border-bottom-color: #10b981; }
-    .main-panel { display: none; }
-    .main-panel.active { display: block; }
-    .panel-card { background: var(--clr-bg-card); backdrop-filter: blur(25px); border: var(--border-glass); border-radius: 20px; }
-    .input-wrap { position: relative; display: flex; align-items: center; }
-    .input-wrap i { position: absolute; left: 16px; color: var(--clr-text-muted); }
-    .input-wrap .form-control { padding-left: 45px !important; height: 50px; }
-
-    @media (max-width: 768px) {
-        .service-header-card {
-            padding: 16px;
-            gap: 14px;
-            border-radius: 16px;
-        }
-        .sh-icon {
-            width: 48px;
-            height: 48px;
-            font-size: 1.25rem;
-            border-radius: 12px;
-        }
-        .sh-text h1 {
-            font-size: 1.25rem;
-        }
-        .sh-text p {
-            font-size: 0.85rem;
-        }
-        .panel-card {
-            padding: 16px !important;
-            border-radius: 16px;
-        }
-        .tab-strip {
-            background: rgba(255,255,255,0.04);
-            border-radius: 12px;
-            padding: 4px;
-            border: 1px solid rgba(255,255,255,0.08);
-            gap: 4px;
-        }
-        .s-tab {
-            flex: 1;
-            padding: 10px 4px;
-            text-align: center;
-            border-radius: 8px;
-            border: none !important;
-            font-size: 0.78rem;
-        }
-        .s-tab.active {
-            background: #10b981;
-            color: #ffffff;
-            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);
-        }
-        .table-responsive {
-            -webkit-overflow-scrolling: touch;
-        }
-        .admin-table th, .admin-table td {
-            padding: 10px 8px !important;
-            font-size: 0.8rem !important;
-        }
-        .admin-table .btn-xs {
-            padding: 4px 8px !important;
-            font-size: 0.75rem !important;
-        }
-    }
-</style>
+<style>.main-panel{display:none}.main-panel.active{display:block}.tab-strip{display:flex}</style>
 @endpush
 
 @push('scripts')
@@ -379,14 +287,14 @@
         let slipLink = $('#modalSlipLink');
 
         if (record.status === 'successful') {
-            badge.attr('class', 'badge badge-success px-2.5 py-1').html('<i class="fa-solid fa-check me-1"></i> Validated');
+            badge.attr('class','badge badge-success').text('Validated');
             slipLink.attr('href', '{{ route("services.nin") }}?nin=' + encodeURIComponent(record.identifier));
             slipAction.show();
         } else if (record.status === 'failed') {
-            badge.attr('class', 'badge badge-danger px-2.5 py-1').html('<i class="fa-solid fa-xmark me-1"></i> Failed (Refunded)');
+            badge.attr('class','badge badge-danger').text('Failed, refunded');
             slipAction.hide();
         } else {
-            badge.attr('class', 'badge badge-warning text-dark px-2.5 py-1').html('<i class="fa-solid fa-clock me-1"></i> Under Review');
+            badge.attr('class','badge badge-warning').text('Processing');
             slipAction.hide();
         }
 
@@ -418,9 +326,9 @@
                     let noteCell = row.find('.note-cell');
 
                     if (res.data.status === 'successful') {
-                        statusCell.html('<span class="badge badge-success py-1 px-2.5"><i class="fa-solid fa-check me-1"></i> Validated</span>');
+                        statusCell.html('<span class="badge badge-success">Validated</span>');
                         noteCell.html('<span class="text-truncate d-inline-block small text-muted" style="max-width: 200px;" title="' + (res.data.note || '') + '">' + (res.data.note || 'Validated') + '</span>');
-                        $btn.replaceWith('<a href="{{ route("services.nin") }}?nin=' + encodeURIComponent(nin) + '" class="btn btn-xs btn-outline-success fw-bold" title="Print Slip"><i class="fa-solid fa-print"></i> Slip</a>');
+                        $btn.replaceWith('<a href="{{ route("services.nin") }}?nin=' + encodeURIComponent(nin) + '" class="btn btn-sm btn-outline-primary">Slip</a>');
                         
                         Swal.fire({
                             toast: true,
@@ -433,7 +341,7 @@
                             color: '#fff'
                         });
                     } else if (res.data.status === 'failed') {
-                        statusCell.html('<span class="badge badge-danger py-1 px-2.5"><i class="fa-solid fa-xmark me-1"></i> Failed (Refunded)</span>');
+                        statusCell.html('<span class="badge badge-danger">Failed, refunded</span>');
                         noteCell.html('<span class="text-truncate d-inline-block small text-muted" style="max-width: 200px;" title="' + (res.data.note || '') + '">' + (res.data.note || 'Failed') + '</span>');
                         $btn.remove();
                         Swal.fire({
@@ -576,14 +484,14 @@
                         let slipBtn = $('#statusSlipBtn');
 
                         if (res.data.status === 'successful') {
-                            badge.attr('class', 'badge badge-success px-2.5 py-1').html('<i class="fa-solid fa-check me-1"></i> Validated');
+                            badge.attr('class','badge badge-success').text('Validated');
                             slipBtn.attr('href', '{{ route("services.nin") }}?nin=' + encodeURIComponent(res.data.nin));
                             slipAction.fadeIn();
                         } else if (res.data.status === 'failed') {
-                            badge.attr('class', 'badge badge-danger px-2.5 py-1').html('<i class="fa-solid fa-xmark me-1"></i> Failed / Refunded');
+                            badge.attr('class','badge badge-danger').text('Failed, refunded');
                             slipAction.hide();
                         } else {
-                            badge.attr('class', 'badge badge-warning text-dark px-2.5 py-1').html('<i class="fa-solid fa-clock me-1"></i> Under Review');
+                            badge.attr('class','badge badge-warning').text('Processing');
                             slipAction.hide();
                         }
 

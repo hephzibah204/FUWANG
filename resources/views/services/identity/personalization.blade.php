@@ -3,63 +3,60 @@
 @section('title', 'Personalization Services | ' . config('app.name'))
 
 @section('content')
-<div class="service-page fade-in">
-    <!-- Service Header -->
-    <div class="service-header-card mb-4" style="background: linear-gradient(135deg, rgba(139, 92, 246, 0.1), rgba(124, 58, 237, 0.05)); border-color: rgba(139, 92, 246, 0.2);">
-        <div class="sh-icon" style="background: rgba(139, 92, 246, 0.15); color: #8b5cf6; border: 1px solid rgba(139, 92, 246, 0.3);">
-            <i class="fa-solid fa-user-gear"></i>
-        </div>
-        <div class="sh-text">
-            <h1 class="h4 fw-bold mb-1">Personalization</h1>
-            <p class="text-muted small">Personalize NIMC tracking IDs to generate active identity records and printable NIN slips.</p>
-        </div>
-    </div>
+@include('services.identity._desk_styles')
+<div class="service-page desk">
+    <header class="desk-head">
+        <p class="desk-kicker">NIN services</p>
+        <h1>Personalization</h1>
+        <p class="desk-lede">Send a tracking ID for personalization. The tracking ID stays the same. When it completes, you get the printable NIN slip here.</p>
+        <dl class="desk-facts">
+            <div class="desk-fact"><dt>Fee</dt><dd>₦{{ number_format($price ?? 100, 2) }}</dd></div>
+            <div class="desk-fact"><dt>You need</dt><dd>NIMC tracking ID</dd></div>
+            <div class="desk-fact"><dt>You get</dt><dd>Printable NIN slip</dd></div>
+            <div class="desk-fact"><dt>Tracking ID</dt><dd>Stays the same</dd></div>
+        </dl>
+    </header>
 
     <div class="row">
         <div class="col-lg-12">
             <div class="tab-strip mb-4">
-                <button class="s-tab active" onclick="switchMainPanel('verify', this)">New Personalization</button>
-                <button class="s-tab" onclick="switchMainPanel('vault', this)">Personalization Vault ({{ $history->count() }})</button>
+                <button class="s-tab active" onclick="switchMainPanel('verify', this)">New request</button>
+                <button class="s-tab" onclick="switchMainPanel('vault', this)">History ({{ $history->count() }})</button>
             </div>
 
             <div id="panel-verify" class="main-panel active">
-                <div class="panel-card p-4 mb-4" id="searchPanel">
-                    <div class="d-flex align-items-center mb-4 pb-3 border-bottom border-white-5">
-                        <h2 class="h6 fw-bold m-0"><i class="fa-solid fa-magnifying-glass me-2 text-primary"></i> Submit Tracking ID for Personalization</h2>
-                        <span class="ms-auto badge badge-primary py-2 px-3">₦{{ number_format($price ?? 100, 2) }}</span>
-                    </div>
+                <div id="searchPanel">
+                    <h2 class="h5 fw-bold">Submit a tracking ID</h2>
+                    <p class="desk-note">Enter it exactly as printed on the enrolment slip.</p>
 
                     <form id="personalizationForm" action="{{ route('services.personalization.verify') }}" method="POST">
                         @csrf
                         <div class="row">
                             <div class="col-md-6 mb-4">
-                                <label for="tracking_id" class="font-weight-600 mb-2 small text-muted">NIMC Tracking ID</label>
+                                <label for="tracking_id" class="form-label">NIMC Tracking ID</label>
                                 <div class="input-wrap">
                                     <i class="fa-solid fa-hashtag"></i>
-                                    <input type="text" id="tracking_id" name="tracking_id" class="form-control" value="{{ request('tracking_id') ?? request('number') }}" placeholder="Enter NIMC Tracking ID (e.g., ABC12345XYZ)" required>
+                                    <input type="text" id="tracking_id" name="tracking_id" class="form-control" value="{{ request('tracking_id') ?? request('number') }}" placeholder="ABC12345XYZ" autocomplete="off" required>
                                 </div>
-                                <small class="text-muted mt-2 d-block">
-                                    <i class="fa-solid fa-circle-info me-1 text-primary"></i> Submitting a tracking ID sends it for personalization on NIMC records.
-                                </small>
                             </div>
                             <div class="col-md-6 mb-4">
-                                <label for="network_band" class="font-weight-600 mb-2 small text-muted">Network Routing Band</label>
+                                <label for="network_band" class="form-label">Route</label>
                                 <div class="input-wrap">
                                     <i class="fa-solid fa-server"></i>
                                     <select id="network_band" name="network_band" class="form-control">
-                                        <option value="auto" selected>✨ SmartSwitch & Auto Failover (Recommended)</option>
-                                        <option value="band_1">Band 1 (Primary Gateway)</option>
-                                        <option value="band_2">Band 2 (Alternative Gateway)</option>
+                                        <option value="auto" selected>Automatic (recommended)</option>
+                                        <option value="band_1">Band 1</option>
+                                        <option value="band_2">Band 2</option>
                                     </select>
                                 </div>
-                                <small class="text-muted mt-2 d-block">
-                                    <i class="fa-solid fa-bolt me-1 text-warning"></i> Choose Band 1, Band 2, or SmartSwitch for automated failover.
-                                </small>
+                                <small class="desk-note d-block mt-1">Automatic tries another route if the first one does not respond.</small>
                             </div>
-                            <div class="col-12 text-end mt-2 d-flex align-items-end justify-content-end">
-                                <button type="submit" class="btn btn-primary btn-lg px-5 w-100" id="submit-btn" style="height: 50px;">
-                                    <i class="fa-solid fa-bolt me-2"></i> Submit for Personalization
-                                </button>
+                            <div class="col-12">
+                                <div class="desk-fee">
+                                    <span class="amount">₦{{ number_format($price ?? 100, 2) }}</span>
+                                    <span class="hint">Charged from your wallet when you submit. Refunded if it fails.</span>
+                                    <button type="submit" class="btn btn-primary px-4 ms-auto" id="submit-btn">Submit for personalization</button>
+                                </div>
                             </div>
                         </div>
                     </form>
@@ -68,8 +65,8 @@
 
             <!-- Result Area -->
             <div class="col-lg-12" id="resultArea" style="display: none;">
-                <div class="panel-card p-4">
-                    <div id="resultContent" class="text-white">
+                <div>
+                    <div id="resultContent">
                         <!-- Dynamic Result & Printable NIN Slip rendered here -->
                     </div>
                 </div>
@@ -77,8 +74,9 @@
 
             <!-- Vault Panel -->
             <div id="panel-vault" class="main-panel col-lg-12" style="display: none;">
-                <div class="panel-card p-4">
-                    <h3 class="h6 fw-bold mb-4">Personalization History</h3>
+                <div>
+                    <h2 class="h5 fw-bold">Your requests</h2>
+                    <p class="desk-note">Completed requests keep their slip here.</p>
                     <div class="table-responsive">
                         <table class="table admin-table">
                             <thead>
@@ -102,37 +100,35 @@
                                         $safeResult['user_data'] = array_intersect_key($ud, array_flip($safeKeys));
                                     @endphp
                                     <tr>
-                                        <td><code class="text-primary">{{ $res->reference_id }}</code></td>
+                                        <td><code>{{ $res->reference_id }}</code></td>
                                         <td><strong>{{ $res->identifier }}</strong></td>
                                         <td>
                                             @if($isSucc)
-                                                <span class="badge badge-success px-2 py-1"><i class="fa-solid fa-circle-check me-1"></i> Completed</span>
+                                                <span class="badge badge-success">Completed</span>
                                             @elseif($isPend)
-                                                <span class="badge badge-warning px-2 py-1"><i class="fa-solid fa-spinner fa-spin me-1"></i> Processing</span>
+                                                <span class="badge badge-warning">Processing</span>
                                             @else
-                                                <span class="badge badge-danger px-2 py-1"><i class="fa-solid fa-circle-xmark me-1"></i> Failed</span>
+                                                <span class="badge badge-danger">Failed</span>
                                             @endif
                                         </td>
                                         <td>{{ $res->created_at->format('M d, Y H:i') }}</td>
                                         <td class="text-end">
-                                            <div class="btn-group btn-group-sm">
-                                                <button class="btn btn-outline-primary" onclick='viewResult(@json($safeResult), "{{ $res->reference_id }}", "{{ $res->identifier }}", "{{ $res->created_at->format('M d, Y H:i') }}", "{{ route('services.personalization.report', $res->id) }}", {{ $res->id }}, "{{ $res->canonical() ?? $res->status }}")'>
-                                                    <i class="fa fa-eye me-1"></i> View
+                                            <div class="d-flex flex-wrap gap-1 justify-content-end">
+                                                <button class="btn btn-sm btn-outline-primary" onclick='viewResult(@json($safeResult), "{{ $res->reference_id }}", "{{ $res->identifier }}", "{{ $res->created_at->format('M d, Y H:i') }}", "{{ route('services.personalization.report', $res->id) }}", {{ $res->id }}, "{{ $res->canonical() ?? $res->status }}")'>
+                                                    View
                                                 </button>
                                                 @if($isPend)
-                                                    <button class="btn btn-outline-warning" onclick='checkVaultItemStatus({{ $res->id }}, "{{ $res->identifier }}", this)' title="Check live status">
-                                                        <i class="fa-solid fa-arrows-rotate me-1"></i> Refresh
+                                                    <button class="btn btn-sm btn-outline-primary" onclick='checkVaultItemStatus({{ $res->id }}, "{{ $res->identifier }}", this)' title="Check live status">
+                                                        Check status
                                                     </button>
                                                 @endif
-                                                <a href="{{ route('services.personalization.report', $res->id) }}" class="btn btn-outline-info" target="_blank" title="View printable certificate & slip">
-                                                    <i class="fa-solid fa-file-invoice me-1"></i> Report
-                                                </a>
+                                                <a href="{{ route('services.personalization.report', $res->id) }}" class="btn btn-sm btn-outline-primary" target="_blank" rel="noopener">Report</a>
                                             </div>
                                         </td>
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="5" class="text-center py-4 text-muted small">No records found in vault.</td>
+                                        <td colspan="5" class="py-4">Nothing submitted yet. Your requests will appear here.</td>
                                     </tr>
                                 @endforelse
                             </tbody>
@@ -146,18 +142,7 @@
 @endsection
 
 @push('styles')
-<style>
-    .tab-strip { display: flex; gap: 0; border-bottom: 2px solid rgba(255,255,255,0.05); margin-bottom: 20px; }
-    .s-tab { padding: 12px 25px; background: none; border: none; color: var(--clr-text-muted); font-weight: 600; font-size: 0.85rem; cursor: pointer; border-bottom: 2px solid transparent; transition: 0.3s; }
-    .s-tab.active { color: #8b5cf6; border-bottom-color: #8b5cf6; }
-    .main-panel { display: none; }
-    .main-panel.active { display: block; }
-    .panel-card { background: var(--clr-bg-card); backdrop-filter: blur(25px); border: var(--border-glass); border-radius: 20px; }
-    .input-wrap { position: relative; display: flex; align-items: center; }
-    .input-wrap i { position: absolute; left: 16px; color: var(--clr-text-muted); }
-    .input-wrap .form-control { padding-left: 45px !important; height: 50px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); }
-    .btn-wide { padding-left: 40px; padding-right: 40px; border-radius: 12px; }
-
+<style>.main-panel{display:none}.main-panel.active{display:block}.tab-strip{display:flex}
     /* Printable Slip Styling inside Nexus Dark Theme */
     .slip-box {
         background: #ffffff;
@@ -215,82 +200,6 @@
         color: #047857;
     }
 
-    @media (max-width: 768px) {
-        .service-header-card {
-            padding: 16px;
-            gap: 14px;
-            border-radius: 16px;
-        }
-        .sh-icon {
-            width: 48px;
-            height: 48px;
-            font-size: 1.25rem;
-            border-radius: 12px;
-        }
-        .sh-text h1 {
-            font-size: 1.25rem;
-        }
-        .sh-text p {
-            font-size: 0.85rem;
-        }
-        .panel-card {
-            padding: 16px !important;
-            border-radius: 16px;
-        }
-        .tab-strip {
-            background: rgba(255,255,255,0.04);
-            border-radius: 12px;
-            padding: 4px;
-            border: 1px solid rgba(255,255,255,0.08);
-            gap: 4px;
-        }
-        .s-tab {
-            flex: 1;
-            padding: 10px 8px;
-            text-align: center;
-            border-radius: 8px;
-            border: none !important;
-            font-size: 0.82rem;
-        }
-        .s-tab.active {
-            background: #8b5cf6;
-            color: #ffffff;
-            box-shadow: 0 4px 12px rgba(139, 92, 246, 0.35);
-        }
-        .slip-box {
-            padding: 14px !important;
-            border-radius: 10px;
-        }
-        .slip-box-country {
-            font-size: 12px;
-        }
-        .slip-box-sub {
-            font-size: 9px;
-        }
-        .slip-photo-box {
-            width: 72px;
-            height: 86px;
-            margin: 0 auto 10px;
-        }
-        .slip-nin-digits {
-            font-size: clamp(14px, 4.5vw, 20px) !important;
-            letter-spacing: 1px !important;
-        }
-        .slip-nin-strip {
-            padding: 8px 10px !important;
-        }
-        .table-responsive {
-            -webkit-overflow-scrolling: touch;
-        }
-        .admin-table th, .admin-table td {
-            padding: 10px 8px !important;
-            font-size: 0.8rem !important;
-        }
-        .admin-table .btn {
-            padding: 4px 8px !important;
-            font-size: 0.75rem !important;
-        }
-    }
 </style>
 @endpush
 
@@ -315,7 +224,7 @@
                 title: msg,
                 showConfirmButton: false,
                 timer: 2000,
-                background: '#0f172a',
+                background: '#0d1b34',
                 color: '#fff'
             });
         });
@@ -346,22 +255,22 @@
                 if (resp.status) {
                     if (resp.is_completed || resp.request_status === 'completed') {
                         Swal.fire({
-                            title: 'Personalization Completed!',
+                            title: 'Personalization completed',
                             text: 'Your identity record and NIN slip are now ready.',
                             icon: 'success',
                             confirmButtonText: 'View Slip',
-                            confirmButtonColor: '#8b5cf6',
-                            background: '#0a0a0f',
+                            confirmButtonColor: '#0d1b34',
+                            background: '#0d1b34',
                             color: '#fff'
                         }).then(() => {
                             viewResult(resp.data, resp.reference_id, resp.tracking_id, 'Just now', resp.report_url, resp.result_id, 'successful');
                         });
                     } else if (resp.is_pending) {
                         Swal.fire({
-                            title: 'Still Processing',
+                            title: 'Still processing',
                             text: 'Your request was accepted and is still being processed.',
                             icon: 'info',
-                            background: '#0a0a0f',
+                            background: '#0d1b34',
                             color: '#fff'
                         });
                     } else {
@@ -369,17 +278,17 @@
                             title: 'Status Update',
                             text: resp.message || 'Processing status checked.',
                             icon: 'info',
-                            background: '#0a0a0f',
+                            background: '#0d1b34',
                             color: '#fff'
                         });
                     }
                 } else {
-                    Swal.fire({ title: 'Check Failed', text: resp.message, icon: 'error', background: '#0a0a0f', color: '#fff' });
+                    Swal.fire({ title: 'Check Failed', text: resp.message, icon: 'error', background: '#0d1b34', color: '#fff' });
                 }
             },
             error: function() {
                 $(btnEl).prop('disabled', false).html(original);
-                Swal.fire({ title: 'Error', text: 'Gateway timeout while checking status.', icon: 'error', background: '#0a0a0f', color: '#fff' });
+                Swal.fire({ title: 'Error', text: 'Gateway timeout while checking status.', icon: 'error', background: '#0d1b34', color: '#fff' });
             }
         });
     }
@@ -428,32 +337,25 @@
         if (isPending) {
             // Live Polling / Pending Card
             html = `
-                <div class="p-4 rounded-4 mb-4" style="background: linear-gradient(135deg, rgba(217, 119, 6, 0.12), rgba(180, 83, 9, 0.05)); border: 1px solid rgba(217, 119, 6, 0.35); box-shadow: 0 10px 30px -10px rgba(217, 119, 6, 0.2);">
+                <div class="desk-result">
                     <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3 pb-3 border-bottom border-white-10">
                         <div class="d-flex align-items-center gap-2">
-                            <span class="badge bg-warning text-dark px-3 py-1.5 fw-bold">
-                                <i class="fa-solid fa-spinner fa-spin me-1"></i> Processing Personalization
-                            </span>
-                            <span class="text-white-50 small">${dateDisplay}</span>
+                            <span class="badge badge-warning">Processing</span>
+                            <span class="desk-note mb-0">${dateDisplay}</span>
                         </div>
-                        <code class="text-warning fw-bold font-monospace fs-6">${ref}</code>
+                        <code class="font-monospace">${ref}</code>
                     </div>
 
-                    <div class="text-center py-4">
-                        <div style="font-size: 42px; color: #d97706; margin-bottom: 16px;">
-                            <i class="fa-solid fa-circle-notch fa-spin"></i>
-                        </div>
-                        <h4 class="text-white fw-bold mb-2">Ticket Accepted. Checking for Outcome</h4>
-                        <p class="text-white-50 mx-auto mb-4" style="max-width: 540px;" id="pollStatusMsg">
-                            Your tracking ID <strong>${tid}</strong> has been submitted. Personalization is in progress and your printable NIN slip will be generated when it completes. We are checking status automatically...
+                    <div class="py-3">
+                        <h3 class="mb-2">Submitted. Waiting for the outcome</h3>
+                        <p class="desk-note" id="pollStatusMsg">
+                            Your tracking ID <strong>${tid}</strong> has been submitted. Your printable NIN slip will appear here when it completes. This page checks on its own.
                         </p>
-                        <div class="d-flex justify-content-center gap-3 flex-wrap">
-                            <button type="button" class="btn btn-warning fw-bold px-4 py-2" id="manualPollBtn" onclick="pollStatusNow('${tid}', '${ref}', ${resId})">
-                                <i class="fa-solid fa-arrows-rotate me-1"></i> Check Status Now
+                        <div class="d-flex gap-2 flex-wrap">
+                            <button type="button" class="btn btn-primary px-4" id="manualPollBtn" onclick="pollStatusNow('${tid}', '${ref}', ${resId})">
+                                Check status now
                             </button>
-                            <button type="button" class="btn btn-outline-light px-3 py-2" onclick="resetPersonalization()">
-                                <i class="fa-solid fa-arrow-left me-1"></i> Submit Another
-                            </button>
+                            <button type="button" class="btn btn-outline-primary px-3" onclick="resetPersonalization()">Submit another</button>
                         </div>
                     </div>
                 </div>
@@ -466,46 +368,30 @@
 
         } else if (!isSuccess) {
             html = `
-                <div class="p-4 rounded-4 mb-4" style="background: rgba(220, 38, 38, 0.08); border: 1px solid rgba(220, 38, 38, 0.35);">
-                    <span class="badge bg-danger text-white px-3 py-1.5 fw-bold">Personalization Failed</span>
-                    <h4 class="text-white fw-bold mt-3 mb-2">This request could not be completed</h4>
-                    <p class="text-white-50 mb-4">No printable NIN slip was returned for <strong>${tid}</strong>. Check the tracking ID and submit again, or contact support with reference <code>${ref}</code>.</p>
-                    <button type="button" class="btn btn-outline-light px-3 py-2" onclick="resetPersonalization()">Submit Another</button>
+                <div class="desk-result">
+                    <span class="badge badge-danger">Failed</span>
+                    <h3 class="mt-2 mb-2">This request could not be completed</h3>
+                    <p class="desk-note">No printable NIN slip was returned for <strong>${tid}</strong>. Check the tracking ID and submit again, or contact support with reference <code>${ref}</code>.</p>
+                    <button type="button" class="btn btn-outline-primary px-3" onclick="resetPersonalization()">Submit another</button>
                 </div>
             `;
         } else {
             // SUCCESSFUL / COMPLETED VIEW WITH PRINTABLE NIN SLIP
             html = `
-                <div class="p-4 rounded-4 mb-4" style="background: linear-gradient(135deg, rgba(139, 92, 246, 0.12), rgba(16, 185, 129, 0.05)); border: 1px solid rgba(139, 92, 246, 0.35); box-shadow: 0 10px 30px -10px rgba(139, 92, 246, 0.2);">
+                <div class="desk-result">
                     <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3 pb-3 border-bottom border-white-10">
                         <div class="d-flex align-items-center gap-2">
-                            <span class="badge bg-success text-white px-3 py-1.5 fw-bold">
-                                <i class="fa-solid fa-circle-check me-1"></i> Personalization Completed
-                            </span>
-                            <span class="text-white-50 small">${dateDisplay}</span>
+                            <span class="badge badge-success">Completed</span>
+                            <span class="desk-note mb-0">${dateDisplay}</span>
                         </div>
-                        <code class="text-primary fw-bold font-monospace fs-6">${ref}</code>
+                        <code class="font-monospace">${ref}</code>
                     </div>
 
-                    <!-- Action Headline -->
-                    <div class="p-3 rounded-3 mb-4" style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25);">
-                        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
-                            <div>
-                                <small class="text-success d-block mb-1 fw-bold"><i class="fa-solid fa-circle-check me-1"></i> Personalization Confirmed:</small>
-                                <p class="mb-0 text-white font-weight-500 fs-6">Personalization completed. Your printable NIN slip is ready below.</p>
-                            </div>
-                            <div class="d-flex gap-2">
-                                ${regularSlipUrl ? `
-                                    <a href="${regularSlipUrl}" target="_blank" rel="noopener" class="btn btn-success btn-sm fw-bold">
-                                        <i class="fa-solid fa-print me-1"></i> Print Regular Slip
-                                    </a>
-                                ` : ''}
-                                ${premiumSlipUrl ? `
-                                    <a href="${premiumSlipUrl}" target="_blank" rel="noopener" class="btn btn-primary btn-sm fw-bold">
-                                        <i class="fa-solid fa-id-card me-1"></i> Print Premium ID
-                                    </a>
-                                ` : ''}
-                            </div>
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+                        <p class="mb-0">Your printable NIN slip is ready below.</p>
+                        <div class="d-flex gap-2 flex-wrap">
+                            ${regularSlipUrl ? `<a href="${regularSlipUrl}" target="_blank" rel="noopener" class="btn btn-success px-3">Print regular slip</a>` : ''}
+                            ${premiumSlipUrl ? `<a href="${premiumSlipUrl}" target="_blank" rel="noopener" class="btn btn-primary px-3">Print premium slip</a>` : ''}
                         </div>
                     </div>
 
@@ -623,7 +509,7 @@
             },
             success: function(resp) {
                 if (btn.length) {
-                    btn.prop('disabled', false).html('<i class="fa-solid fa-arrows-rotate me-1"></i> Check Status Now');
+                    btn.prop('disabled', false).html('Check status now');
                 }
 
                 if (resp.status) {
@@ -636,7 +522,7 @@
                             title: 'Personalization Completed! Loading NIN Slip...',
                             showConfirmButton: false,
                             timer: 2500,
-                            background: '#0f172a',
+                            background: '#0d1b34',
                             color: '#fff'
                         });
                         viewResult(resp.data, resp.reference_id, resp.tracking_id, 'Just now', resp.report_url, resp.result_id, 'successful');
@@ -650,7 +536,7 @@
             },
             error: function() {
                 if (btn.length) {
-                    btn.prop('disabled', false).html('<i class="fa-solid fa-arrows-rotate me-1"></i> Check Status Now');
+                    btn.prop('disabled', false).html('Check status now');
                 }
             }
         });
@@ -668,10 +554,10 @@
                 text: 'A fee of ₦{{ number_format($price, 2) }} will be charged on submission. Continue?',
                 icon: 'question',
                 showCancelButton: true,
-                confirmButtonColor: '#8b5cf6',
+                confirmButtonColor: '#0d1b34',
                 cancelButtonColor: '#64748b',
                 confirmButtonText: 'Yes, Personalize ID',
-                background: '#0a0a0f',
+                background: '#0d1b34',
                 color: '#fff'
             }).then((result) => {
                 if (result.isConfirmed) {
@@ -710,17 +596,17 @@
                                     title: response.message || (isDone ? 'Personalization Successful' : 'Ticket Accepted for Processing'),
                                     showConfirmButton: false,
                                     timer: 3000,
-                                    background: '#0f172a',
+                                    background: '#0d1b34',
                                     color: '#fff'
                                 });
                             } else {
-                                Swal.fire({ title: 'Personalization Failed', text: response.message, icon: 'error', background: '#0a0a0f', color: '#fff' });
+                                Swal.fire({ title: 'Personalization Failed', text: response.message, icon: 'error', background: '#0d1b34', color: '#fff' });
                             }
                         },
                         error: function(xhr) {
                             btn.prop('disabled', false).html(originalHtml);
                             let msg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Personalization service is currently busy.';
-                            Swal.fire({ title: 'Error', text: msg, icon: 'error', background: '#0a0a0f', color: '#fff' });
+                            Swal.fire({ title: 'Error', text: msg, icon: 'error', background: '#0d1b34', color: '#fff' });
                         }
                     });
                 }
