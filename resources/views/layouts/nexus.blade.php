@@ -496,13 +496,8 @@
     <!-- Top Horizontal Navigation -->
     <aside class="sidebar" id="sidebar" aria-label="Main Navigation" role="navigation">
         <div class="sidebar-header">
-            <a href="{{ url('/') }}" class="sidebar-logo text-decoration-none">
-                @if($siteLogo)
-                    <img src="{{ $siteLogo }}" alt="{{ $siteName }}" loading="lazy" decoding="async" style="max-height: 32px; margin-right: 8px;">
-                @else
-                    <i class="fa-solid fa-bolt"></i>
-                @endif
-                <span>{{ $siteName }}</span>
+            <a href="{{ url('/') }}" class="sidebar-logo text-decoration-none" aria-label="Fuwa.NG home">
+                <img src="{{ asset('images/logo-horizontal.png') }}" alt="Fuwa.NG" loading="lazy" decoding="async" style="height: 30px; width: auto;">
             </a>
         </div>
 
@@ -1002,9 +997,8 @@
                 <i class="fa-solid fa-bars" aria-hidden="true"></i>
             </button>
 
-            <a href="{{ route('dashboard') }}" class="topbar-logo d-lg-none" aria-label="{{ $siteName }} dashboard">
-                @if($siteLogo)<img src="{{ $siteLogo }}" alt="" loading="lazy" decoding="async">@endif
-                <span>fuwa<em>.ng</em></span>
+            <a href="{{ route('dashboard') }}" class="topbar-logo d-lg-none" aria-label="Fuwa.NG dashboard">
+                <img src="{{ asset('images/logo-horizontal.png') }}" alt="Fuwa.NG" loading="lazy" decoding="async">
             </a>
 
             <div class="topbar-search d-none d-lg-block flex-grow-1 mx-4">
