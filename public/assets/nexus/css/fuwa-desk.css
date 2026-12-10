@@ -716,3 +716,57 @@ body .sidebar .nav-item i,body .sidebar .nav-link i{font-size:16px;}
 body .dashboard-content .stat-card i,body .dashboard-content .dash-card > i{font-size:22px;}
 body .dashboard-content .agent-hero-card,body .dashboard-content .agent-license-banner{padding:18px 16px!important;}
 body .dashboard-content .agent-hero-name{font-size:clamp(19px,5.4vw,24px);}
+
+/* Round 12 auth/public header 2026-12-10 (owner login screenshot):
+   Google text invisible white-on-white, divider dark block, blue agent
+   link, WhatsApp over card. Logo alone in blades/layouts. */
+body .auth-divider,body .auth-divider-modern{display:flex; align-items:center; gap:14px;
+  margin:22px 0 16px; background:transparent!important; color:var(--fuwa-ink-2)!important;
+  font-size:12.5px; font-weight:650; letter-spacing:.08em; text-transform:uppercase; text-align:center;}
+body .auth-divider::before,body .auth-divider::after,
+body .auth-divider-modern::before,body .auth-divider-modern::after{content:""; flex:1; height:1px;
+  background:var(--fuwa-line-2)!important;}
+body .auth-divider span,body .auth-divider-modern span{background:transparent!important;
+  color:var(--fuwa-ink-2)!important; padding:0!important;}
+body .oauth-btn,body .btn-google-sso{display:flex; align-items:center; justify-content:center; gap:10px;
+  width:100%; min-height:50px; padding:12px 16px; border-radius:14px; text-decoration:none;
+  background:var(--fuwa-white)!important; color:var(--fuwa-navy)!important;
+  border:1px solid var(--fuwa-line-2)!important; font-weight:700; font-size:15px; box-shadow:none!important;}
+body .oauth-btn:hover,body .btn-google-sso:hover{background:var(--fuwa-paper-2)!important; color:var(--fuwa-navy)!important;}
+body .oauth-btn span,body .btn-google-sso span{color:var(--fuwa-navy)!important;}
+body .auth-switch,body .auth-switch-modern{color:var(--fuwa-ink-2)!important;}
+body .auth-switch a,body .auth-switch-modern a,body .auth-agent-link{color:var(--fuwa-teal-ink)!important;}
+body .auth-agent-row{border-top:1px solid var(--fuwa-line);}
+body .auth-agent-label{color:var(--fuwa-ink-2)!important;}
+body .auth-card .text-primary,body .auth-form-side .text-primary{color:var(--fuwa-teal-ink)!important;}
+body .auth-card .text-white-50,body .auth-form-side .text-white-50{color:var(--fuwa-ink-2)!important;}
+/* Public footer readable on light, brand links */
+body:not(.dashboard-body) footer .text-white-50{color:var(--fuwa-ink-2)!important;}
+body:not(.dashboard-body) footer a:hover{color:var(--fuwa-teal-ink)!important;}
+/* WhatsApp: public/auth have no bottom nav; keep clear of card */
+body:not(.dashboard-body) #wa-widget-btn{width:48px!important; height:48px!important;
+  bottom:calc(16px + env(safe-area-inset-bottom))!important; right:14px!important;}
+@media (max-width:991px){
+  body .auth-wrapper,body .auth-container{padding-bottom:88px;}
+}
+html[data-theme="dark"] body .auth-divider,html[data-theme="dark"] body .auth-divider-modern,
+html[data-theme="dark"] body .auth-divider span,html[data-theme="dark"] body .auth-divider-modern span,
+html[data-theme="dark"] body .auth-switch,html[data-theme="dark"] body .auth-switch-modern,
+html[data-theme="dark"] body .auth-agent-label{color:var(--fuwa-shell-muted)!important;}
+html[data-theme="dark"] body .auth-divider::before,html[data-theme="dark"] body .auth-divider::after,
+html[data-theme="dark"] body .auth-divider-modern::before,html[data-theme="dark"] body .auth-divider-modern::after{
+  background:rgba(255,255,255,.28)!important;}
+html[data-theme="dark"] body .oauth-btn,html[data-theme="dark"] body .btn-google-sso{
+  background:var(--fuwa-navy)!important; color:var(--fuwa-white)!important; border-color:rgba(255,255,255,.28)!important;}
+html[data-theme="dark"] body .oauth-btn span,html[data-theme="dark"] body .btn-google-sso span{color:var(--fuwa-white)!important;}
+html[data-theme="dark"] body .auth-switch a,html[data-theme="dark"] body .auth-switch-modern a,
+html[data-theme="dark"] body .auth-agent-link{color:var(--fuwa-teal)!important;}
+html[data-theme="dark"] body .auth-agent-row{border-top-color:rgba(255,255,255,.18);}
+html[data-theme="dark"] body:not(.dashboard-body) footer .text-white-50{color:var(--fuwa-shell-muted)!important;}
+html[data-theme="dark"] body .auth-card h1,html[data-theme="dark"] body .auth-card h2,
+html[data-theme="dark"] body .login-card h1,html[data-theme="dark"] body .login-card h2,
+html[data-theme="dark"] body .register-card h1,html[data-theme="dark"] body .register-card h2{color:var(--fuwa-white)!important;}
+html[data-theme="dark"] body .auth-card label,html[data-theme="dark"] body .auth-card .checkbox-label{color:var(--fuwa-white)!important;}
+html[data-theme="dark"] body .auth-sub,html[data-theme="dark"] body .auth-card .text-white-50{color:var(--fuwa-shell-muted)!important;}
+html[data-theme="dark"] body .auth-card .form-input,html[data-theme="dark"] body .auth-card .form-control{
+  background:var(--fuwa-navy)!important; border-color:rgba(255,255,255,.28)!important; color:var(--fuwa-white)!important;}

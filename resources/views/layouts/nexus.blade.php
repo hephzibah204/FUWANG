@@ -914,12 +914,7 @@
         <nav class="navbar navbar-expand-lg navbar-dark fixed-top public-nav py-3" style="background: rgba(13,27,52, 0.95); backdrop-filter: blur(15px); border-bottom: 1px solid rgba(255,255,255,0.05); z-index: 1050;">
             <div class="container">
                 <a class="navbar-brand fw-bold d-flex align-items-center" href="{{ url('/') }}">
-                    @if($siteLogo)
-                        <img src="{{ $siteLogo }}" alt="{{ $siteName }}" loading="lazy" decoding="async" style="height: 36px; width: 36px; object-fit: contain; margin-right: 10px;">
-                    @else
-                        <div class="brand-icon me-2" style="background: var(--clr-primary); width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center;"><i class="fa-solid fa-bolt text-white" style="font-size: 14px;"></i></div>
-                    @endif
-                    <span style="letter-spacing: 1px;">{{ $siteName }}</span>
+                    <img src="{{ asset('images/logo-horizontal.png') }}" alt="Fuwa.NG" loading="lazy" decoding="async" style="height: 28px; width: auto;">
                 </a>
                 <button class="navbar-toggler border-0" id="publicNavbarToggle" type="button" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
                     <i class="fa-solid fa-bars-staggered"></i>

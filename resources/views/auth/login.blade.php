@@ -17,8 +17,7 @@
             </div>
 
             <a href="/" class="auth-logo d-flex align-items-center">
-                <img src="{{ \App\Models\SystemSetting::get('site_logo_url', '/images/logo.png') }}" alt="{{ \App\Models\SystemSetting::get('site_name', 'Fuwa.NG') }}" style="height: 42px; width: 42px; object-fit: contain; margin-right: 12px;">
-                <span class="logo-text">Fuwa<span class="logo-accent">.NG</span></span>
+                <img src="{{ asset('images/logo-horizontal.png') }}" alt="Fuwa.NG" style="height: 30px; width: auto;">
             </a>
 
             <h1 class="brand-headline">Digital services in one place</h1>
@@ -143,9 +142,9 @@
                     Don't have an account? <a href="{{ route('register') }}">Create one free</a>
                 </p>
 
-                <div class="mt-3 pt-3 border-top border-secondary text-center">
-                    <span class="text-white-50 small">NIN Enrollment Agent?</span>
-                    <a href="{{ route('agent.register') }}?type=existing" class="text-primary fw-bold small ms-1 text-decoration-none">
+                <div class="mt-3 pt-3 text-center auth-agent-row">
+                    <span class="small auth-agent-label">NIN Enrollment Agent?</span>
+                    <a href="{{ route('agent.register') }}?type=existing" class="fw-bold small ms-1 text-decoration-none auth-agent-link">
                         <i class="fa-solid fa-id-card-clip me-1"></i>Sign in / Register as Agent
                     </a>
                 </div>

@@ -7,8 +7,7 @@
 <div class="auth-container">
     <div class="auth-brand">
         <a href="/" class="logo d-flex align-items-center mb-4 text-decoration-none">
-            <img src="{{ \App\Models\SystemSetting::get('site_logo_url', '/images/logo.png') }}" alt="{{ \App\Models\SystemSetting::get('site_name', 'Fuwa.NG') }}" style="height: 40px; width: 40px; object-fit: contain; margin-right: 10px;">
-            <span class="text-white fw-bold" style="font-size: 1.5rem;">Fuwa<span class="text-primary">.NG</span></span>
+            <img src="{{ asset('images/logo-horizontal.png') }}" alt="Fuwa.NG" style="height: 30px; width: auto;">
         </a>
         <h2>Recover access to your account</h2>
         <p>Enter your email and we’ll send a secure password reset link.</p>

@@ -165,12 +165,7 @@
     <aside class="sidebar" id="sidebar">
         <div class="sidebar-header">
             <div class="sidebar-logo">
-                @if($siteLogo)
-                    <img src="{{ $siteLogo }}" alt="{{ \App\Models\SystemSetting::get('site_name', 'Logo') }}" loading="lazy" decoding="async" style="max-height: 30px; margin-right: 10px;">
-                @else
-                    <i class="fa-solid fa-bolt"></i>
-                @endif
-                {{ \App\Models\SystemSetting::get('site_name', 'Fuwa.NG') }}
+                <img src="{{ asset('images/logo-horizontal.png') }}" alt="Fuwa.NG" loading="lazy" decoding="async" style="height: 28px; width: auto;">
             </div>
             <div class="sidebar-user">
                 <div class="sidebar-avatar" style="background: url('{{ asset('images/avatar-placeholder.png') }}') center/cover;"></div>

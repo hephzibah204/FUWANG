@@ -15,8 +15,7 @@
                     </div>
 
                     <a href="/" class="auth-logo-text d-inline-flex align-items-center text-decoration-none mb-4">
-                        <img src="{{ \App\Models\SystemSetting::get('site_logo_url', '/images/logo.png') }}" alt="{{ \App\Models\SystemSetting::get('site_name', 'Fuwa.NG') }}" style="height: 42px; width: 42px; object-fit: contain; margin-right: 12px;">
-                        <span class="logo-title">Fuwa<span class="text-primary">.NG</span></span>
+                        <img src="{{ asset('images/logo-horizontal.png') }}" alt="Fuwa.NG" style="height: 30px; width: auto;">
                     </a>
 
                     <h1 class="brand-heading mb-3">Powering your daily digital transactions.</h1>
@@ -64,7 +63,7 @@
                         <div class="d-lg-none mb-3">
                             <a href="/" class="auth-logo-text d-inline-block text-decoration-none">
                                 <span class="logo-icon"><i class="fa-solid fa-shield-halved"></i></span>
-                                <span class="logo-title">Fuwa<span class="text-primary">.NG</span></span>
+                                <img src="{{ asset('images/logo-horizontal.png') }}" alt="Fuwa.NG" style="height: 30px; width: auto;">
                             </a>
                         </div>
                         <h2 class="auth-title text-white fw-bold mb-1">Create your Account</h2>
@@ -218,7 +217,7 @@
 
                     <!-- Footer Link -->
                     <p class="auth-switch-modern text-center mt-4 mb-0">
-                        Already have an account? <a href="{{ route('login') }}" class="text-primary fw-bold text-decoration-none hover-underline">Sign in instead</a>
+                        Already have an account? <a href="{{ route('login') }}" class="fw-bold text-decoration-none auth-agent-link">Sign in instead</a>
                     </p>
                 </div>
             </div>
