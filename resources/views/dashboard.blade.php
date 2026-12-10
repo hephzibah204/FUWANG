@@ -27,7 +27,7 @@
         <div class="row align-items-center position-relative">
             <div class="col-lg-7 mb-4 mb-lg-0">
                 <div class="hero-welcome-text">
-                    <div class="d-flex align-items-center gap-2 mb-3">
+                    <div class="d-flex align-items-center gap-2 mb-3 hero-badges">
                         <span class="badge px-3 py-1 font-weight-medium rounded-pill" style="background: #E6F8F5; color: #0E7C66; font-size: 0.78rem;">
                             <i class="fa-solid fa-circle-user me-1"></i> {{ (Auth::user()->role ?? 'user') === 'admin' ? 'Administrator' : 'Personal Account' }}
                         </span>
@@ -67,7 +67,7 @@
                                     <i class="fa-solid fa-eye" id="balanceToggleIcon"></i>
                                 </button>
                             </div>
-                            <i class="fa-solid fa-wallet text-white-50" style="font-size: 1.15rem;"></i>
+                            <i class="fa-solid fa-wallet text-white-50" style="font-size: 1rem;"></i>
                         </div>
                         <div class="hw-amount mb-4" id="walletBalanceDisplay" data-actual-balance="₦{{ number_format($balance, 2) }}">
                             ₦{{ number_format($balance, 2) }}

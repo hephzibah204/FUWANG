@@ -9,7 +9,7 @@
 
 <div {{ $attributes->merge(['class' => 'h-stat']) }}>
     @if($icon)
-        <i class="fa-solid {{ $icon }} me-2" style="color: {{ $color }}; opacity: 0.6;"></i>
+        <i class="fa-solid {{ $icon }} h-stat-icon" style="color: {{ $color }}; opacity: 0.6;"></i>
     @endif
     <div class="h-stat-label">{{ $label }}</div>
     <div class="h-stat-val d-flex align-items-center">

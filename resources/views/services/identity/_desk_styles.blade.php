@@ -101,4 +101,27 @@
   .desk .nav-pills .nav-link{width:auto!important; text-align:left!important;}
   .desk .table{min-width:640px;}
 }
+
+/* Dark mode: same desk, navy surfaces, white/teal text (logo palette).
+   Token swap only; --white becomes the navy input surface so primary
+   buttons read white-on-navy inverted correctly. */
+html[data-theme="dark"] .desk{
+  --paper:#202D44; --paper-2:#0D1B34; --ink:#FFFFFF; --ink-2:#A3A8B2;
+  --line:rgba(255,255,255,.14); --line-2:rgba(255,255,255,.28);
+  --teal:#2DC4AF; --gold:#E8B74C; --hover:#0D1B34; --row-hover:#0D1B34;
+  --placeholder:#A3A8B2; --white:#0D1B34; --bad:#F97066; --warn:#E8B74C;
+  border-color:rgba(255,255,255,.28); border-top-color:var(--gold-soft);
+}
+html[data-theme="dark"] .desk .btn-primary,html[data-theme="dark"] .desk .btn-info{background:#2DC4AF!important; border-color:#2DC4AF!important; color:#0D1B34!important;}
+html[data-theme="dark"] .desk .btn-success{background:#2DC4AF!important; border-color:#2DC4AF!important; color:#0D1B34!important;}
+html[data-theme="dark"] .desk-modal .modal-content{background:#202D44!important; color:#FFFFFF!important; border-color:rgba(255,255,255,.28)!important;}
+html[data-theme="dark"] .desk-modal .modal-title{color:#FFFFFF;}
+html[data-theme="dark"] .desk-modal .btn-close{filter:invert(1)!important;}
+html[data-theme="dark"] .desk-modal .table{color:#FFFFFF!important;}
+html[data-theme="dark"] .desk-modal .table td{border-bottom-color:rgba(255,255,255,.14)!important;}
+html[data-theme="dark"] .desk-modal .text-muted,html[data-theme="dark"] .desk-modal .text-white-50{color:#A3A8B2!important;}
+html[data-theme="dark"] .desk-modal .text-white{color:#FFFFFF!important;}
+html[data-theme="dark"] .desk-modal .btn-info{background:#2DC4AF!important; border-color:#2DC4AF!important; color:#0D1B34!important;}
+html[data-theme="dark"] .desk-modal .btn-success{background:#2DC4AF!important; border-color:#2DC4AF!important; color:#0D1B34!important;}
+html[data-theme="dark"] .desk-modal .btn-outline-warning,html[data-theme="dark"] .desk-modal .btn-secondary{background:transparent!important; border-color:rgba(255,255,255,.28)!important; color:#FFFFFF!important;}
 </style>

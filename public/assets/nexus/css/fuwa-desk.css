@@ -249,3 +249,108 @@ body .dashboard-content .h-stat-val{color:var(--fuwa-ink)!important;}
 body .dashboard-content .hero-wallet-card{background:var(--fuwa-navy)!important; color:var(--fuwa-white)!important;}
 body .dashboard-content .hero-wallet-card .text-white-50{color:var(--fuwa-shell-muted)!important;}
 body .dashboard-content .hero-wallet-card .hw-amount{color:var(--fuwa-white)!important;}
+
+/* Size fixes 2026-12-10 (owner screenshot): proportionate icons/amounts,
+   badges fully below header. Header grows with content, never clips it. */
+body .top-header{height:auto!important; min-height:60px; flex-shrink:0; padding-top:8px; padding-bottom:8px;}
+body .dashboard-content{padding-top:24px;}
+body .top-header .action-btn{font-size:19px; line-height:1; padding:6px;}
+body .wallet-balance h5{font-size:17px; line-height:1.25;}
+body .nexus-mobile-bottom-nav .mobile-nav-link{font-size:11px; gap:2px;}
+body .nexus-mobile-bottom-nav .mobile-nav-link i{font-size:19px; line-height:1;}
+body .mobile-nav-highlight .highlight-icon{width:38px!important; height:38px!important;}
+body .mobile-nav-highlight .highlight-icon i{font-size:17px;}
+
+/* Dark mode (owner test 2026-12-10): light is default, toggle kept.
+   Navy surfaces, white/teal text, logo palette only. These rules carry
+   html[data-theme="dark"] so they beat the light rules above; dashboard
+   component colours also live in dashboard_styles (loads after this). */
+html[data-theme="dark"] body{background:var(--fuwa-navy)!important; color:var(--fuwa-white);}
+html[data-theme="dark"] body .dashboard-content,html[data-theme="dark"] body .main-content,html[data-theme="dark"] body main{background:var(--fuwa-navy)!important; color:var(--fuwa-white);}
+html[data-theme="dark"] body .dashboard-content .card,html[data-theme="dark"] body .dashboard-content .glass-card,
+html[data-theme="dark"] body .dashboard-content .panel-card,html[data-theme="dark"] body .dashboard-content .dash-card,
+html[data-theme="dark"] body .dashboard-content .stat-card{background:var(--fuwa-navy-2)!important; border-color:var(--fuwa-shell-line)!important; color:var(--fuwa-white)!important;}
+html[data-theme="dark"] body .dashboard-content h1,html[data-theme="dark"] body .dashboard-content h2,
+html[data-theme="dark"] body .dashboard-content h3,html[data-theme="dark"] body .dashboard-content h4,
+html[data-theme="dark"] body .dashboard-content h5,html[data-theme="dark"] body .dashboard-content h6{color:var(--fuwa-white)!important;}
+html[data-theme="dark"] body .dashboard-content .text-white{color:var(--fuwa-white)!important;}
+html[data-theme="dark"] body .dashboard-content .text-white-50,html[data-theme="dark"] body .dashboard-content .text-muted{color:var(--fuwa-shell-muted)!important;}
+html[data-theme="dark"] body .dashboard-content .welcome-hero{background:var(--fuwa-navy-2)!important; border-color:var(--fuwa-shell-line)!important; color:var(--fuwa-white)!important;}
+html[data-theme="dark"] body .dashboard-content .welcome-heading{color:var(--fuwa-white)!important;}
+html[data-theme="dark"] body .dashboard-content .welcome-subtext{color:var(--fuwa-shell-muted)!important;}
+html[data-theme="dark"] body .dashboard-content .h-stat{background:var(--fuwa-navy)!important; border-color:var(--fuwa-shell-line)!important;}
+html[data-theme="dark"] body .dashboard-content .h-stat-label{color:var(--fuwa-shell-muted)!important;}
+html[data-theme="dark"] body .dashboard-content .h-stat-val{color:var(--fuwa-white)!important;}
+html[data-theme="dark"] body .top-header{background:var(--fuwa-navy)!important; color:var(--fuwa-white);}
+html[data-theme="dark"] body .top-header .action-btn{color:var(--fuwa-shell-muted);}
+html[data-theme="dark"] body .top-header .action-btn:hover{color:var(--fuwa-teal);}
+html[data-theme="dark"] body .wallet-balance{color:var(--fuwa-white);}
+html[data-theme="dark"] body .wallet-balance h5{color:var(--fuwa-white);}
+html[data-theme="dark"] body .wallet-balance span{color:var(--fuwa-shell-muted)!important;}
+html[data-theme="dark"] body .nexus-mobile-bottom-nav{background:var(--fuwa-navy)!important;}
+html[data-theme="dark"] body .mobile-nav-link{color:var(--fuwa-shell-muted);}
+html[data-theme="dark"] body .mobile-nav-link.active,html[data-theme="dark"] body .mobile-nav-link:hover{color:var(--fuwa-teal);}
+/* Service pages in dark */
+html[data-theme="dark"] .service-page{background:var(--fuwa-navy-2); color:var(--fuwa-white); border-color:rgba(255,255,255,.28); border-top-color:var(--fuwa-gold);}
+html[data-theme="dark"] .service-page h1,html[data-theme="dark"] .service-page h2,html[data-theme="dark"] .service-page h3,
+html[data-theme="dark"] .service-page h4,html[data-theme="dark"] .service-page h5,html[data-theme="dark"] .service-page h6{color:var(--fuwa-white)!important;}
+html[data-theme="dark"] .service-page .text-white{color:var(--fuwa-white)!important;}
+html[data-theme="dark"] .service-page .text-muted,html[data-theme="dark"] .service-page .text-white-50{color:var(--fuwa-shell-muted)!important;}
+html[data-theme="dark"] .service-page .sh-text h1{color:var(--fuwa-white)!important;}
+html[data-theme="dark"] .service-page .sh-text p{color:var(--fuwa-shell-muted)!important;}
+html[data-theme="dark"] .service-page .service-header-card{border-bottom-color:var(--fuwa-shell-line)!important;}
+html[data-theme="dark"] .service-page label{color:var(--fuwa-white)!important;}
+html[data-theme="dark"] .service-page .form-control,html[data-theme="dark"] .service-page select.form-control,
+html[data-theme="dark"] .service-page textarea.form-control{background:var(--fuwa-navy)!important; border-color:rgba(255,255,255,.28)!important; color:var(--fuwa-white)!important;}
+html[data-theme="dark"] .service-page .form-control::placeholder{color:var(--fuwa-shell-muted);}
+html[data-theme="dark"] .service-page select option{background:var(--fuwa-navy); color:var(--fuwa-white);}
+html[data-theme="dark"] .service-page .btn-primary,html[data-theme="dark"] .service-page .btn-info{background:var(--fuwa-teal)!important; border-color:var(--fuwa-teal)!important; color:var(--fuwa-navy)!important;}
+html[data-theme="dark"] .service-page .btn-success{background:var(--fuwa-teal)!important; border-color:var(--fuwa-teal)!important; color:var(--fuwa-navy)!important;}
+html[data-theme="dark"] .service-page .btn-warning,html[data-theme="dark"] .service-page .btn-outline-primary,
+html[data-theme="dark"] .service-page .btn-outline-info,html[data-theme="dark"] .service-page .btn-outline-warning,
+html[data-theme="dark"] .service-page .btn-outline-success,html[data-theme="dark"] .service-page .btn-outline-light,
+html[data-theme="dark"] .service-page .btn-outline-danger,html[data-theme="dark"] .service-page .btn-outline-secondary,
+html[data-theme="dark"] .service-page .btn-secondary{background:transparent!important; border-color:rgba(255,255,255,.28)!important; color:var(--fuwa-white)!important;}
+html[data-theme="dark"] .service-page .btn-warning:hover,html[data-theme="dark"] .service-page .btn-outline-primary:hover,
+html[data-theme="dark"] .service-page .btn-outline-info:hover,html[data-theme="dark"] .service-page .btn-outline-warning:hover,
+html[data-theme="dark"] .service-page .btn-outline-success:hover{background:var(--fuwa-navy)!important; color:var(--fuwa-white)!important;}
+html[data-theme="dark"] .service-page .nav-pills,html[data-theme="dark"] .service-page .tab-strip{border-bottom-color:rgba(255,255,255,.28)!important;}
+html[data-theme="dark"] .service-page .nav-pills .nav-link,html[data-theme="dark"] .service-page .s-tab{color:var(--fuwa-shell-muted)!important;}
+html[data-theme="dark"] .service-page .nav-pills .nav-link.active,html[data-theme="dark"] .service-page .s-tab.active{color:var(--fuwa-white)!important; border-bottom-color:var(--fuwa-teal)!important;}
+html[data-theme="dark"] .service-page .table{color:var(--fuwa-white)!important;}
+html[data-theme="dark"] .service-page .table thead th{border-bottom-color:var(--fuwa-white)!important; color:var(--fuwa-white)!important;}
+html[data-theme="dark"] .service-page .table td{border-bottom-color:var(--fuwa-shell-line)!important;}
+html[data-theme="dark"] .service-page .table-hover tbody tr:hover td{background:var(--fuwa-navy)!important;}
+html[data-theme="dark"] .service-page code{color:var(--fuwa-white)!important;}
+html[data-theme="dark"] .service-page .alert{background:var(--fuwa-navy)!important; border-color:rgba(255,255,255,.28)!important; color:var(--fuwa-white)!important;}
+html[data-theme="dark"] .service-page .alert-success{border-left-color:var(--fuwa-teal)!important;}
+html[data-theme="dark"] .service-page [style*="linear-gradient"]{background:var(--fuwa-navy)!important;}
+html[data-theme="dark"] .service-page .service-card{background:var(--fuwa-navy)!important; border-color:var(--fuwa-shell-line)!important;}
+html[data-theme="dark"] body .service-page .output-card-inner{background:var(--fuwa-navy)!important; border-color:rgba(255,255,255,.28)!important; color:var(--fuwa-white)!important;}
+html[data-theme="dark"] body .service-page .output-card-text strong{color:var(--fuwa-white)!important;}
+html[data-theme="dark"] body .service-page .output-card-text small{color:var(--fuwa-shell-muted)!important;}
+html[data-theme="dark"] body .service-page .output-card-inner i{color:var(--fuwa-teal)!important;}
+html[data-theme="dark"] body .service-page .output-card.active .output-card-inner,
+html[data-theme="dark"] body .service-page .output-card input:checked + .output-card-inner{background:var(--fuwa-navy-2)!important; border:2px solid var(--fuwa-teal)!important;}
+html[data-theme="dark"] body .service-page .nin-tab,html[data-theme="dark"] body .service-page .amount-chip,
+html[data-theme="dark"] body .service-page .vtu-chip,html[data-theme="dark"] body .service-page .nexus-chip{background:var(--fuwa-navy)!important; border-color:rgba(255,255,255,.28)!important; color:var(--fuwa-shell-muted)!important;}
+html[data-theme="dark"] body .service-page .nin-tab.active,html[data-theme="dark"] body .service-page .amount-chip.active,
+html[data-theme="dark"] body .service-page .vtu-chip.active{background:var(--fuwa-navy-2)!important; border-color:var(--fuwa-teal)!important; color:var(--fuwa-white)!important;}
+html[data-theme="dark"] body .service-page .rg-cell,html[data-theme="dark"] body .service-page .result-card-nexus,
+html[data-theme="dark"] body .service-page .consent-box,html[data-theme="dark"] body .service-page .mode-info,
+html[data-theme="dark"] body .service-page .vtu-stat-box,html[data-theme="dark"] body .service-page .provider-box,
+html[data-theme="dark"] body .service-page .meter-type-box,html[data-theme="dark"] body .service-page .net-box,
+html[data-theme="dark"] body .service-page .pin-display-card,html[data-theme="dark"] body .service-page .conversion-ui,
+html[data-theme="dark"] body .service-page .rate-item{background:var(--fuwa-navy)!important; border-color:var(--fuwa-shell-line)!important; color:var(--fuwa-white)!important;}
+html[data-theme="dark"] body .service-page .rg-cell strong,html[data-theme="dark"] body .service-page .provider-name,
+html[data-theme="dark"] body .service-page .stat-number,html[data-theme="dark"] body .service-page .service-title,
+html[data-theme="dark"] body .service-page .edu-title,html[data-theme="dark"] body .service-page .bal-amount{color:var(--fuwa-white)!important;}
+html[data-theme="dark"] body .service-page .rg-cell span,html[data-theme="dark"] body .service-page .provider-tag,
+html[data-theme="dark"] body .service-page .stat-meta,html[data-theme="dark"] body .service-page .meter-type-sub,
+html[data-theme="dark"] body .service-page .service-desc,html[data-theme="dark"] body .service-page .edu-sub,
+html[data-theme="dark"] body .service-page .bal-label,html[data-theme="dark"] body .service-page .net-box span{color:var(--fuwa-shell-muted)!important;}
+html[data-theme="dark"] body .service-page .vtu-input,html[data-theme="dark"] body .service-page .vtu-form .form-control,
+html[data-theme="dark"] body .service-page .curr-selector-nexus{background:var(--fuwa-navy)!important; border-color:rgba(255,255,255,.28)!important; color:var(--fuwa-white)!important;}
+html[data-theme="dark"] .service-page a{color:var(--fuwa-teal);}
+html[data-theme="dark"] .service-page a:hover{color:var(--fuwa-white);}
+html[data-theme="dark"] body .modal-content{background:var(--fuwa-navy-2)!important; color:var(--fuwa-white)!important; border-color:rgba(255,255,255,.28)!important;}
