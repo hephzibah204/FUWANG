@@ -8,7 +8,7 @@
 @endphp
 <div class="container py-4">
     <!-- Top Welcome & Mode Switcher Bar -->
-    <div class="card border-0 rounded-4 p-4 mb-4 agent-hero-card" style="background: linear-gradient(135deg, rgba(30, 58, 138, 0.6), rgba(15, 23, 42, 0.8)); border: 1px solid rgba(59, 130, 246, 0.3) !important;">
+    <div class="card border-0 rounded-4 p-4 mb-4 agent-hero-card" style="background: #ffffff; border: 1px solid rgba(59, 130, 246, 0.3) !important;">
         <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 agent-hero-row">
             <div class="d-flex align-items-center gap-3 agent-hero-main">
                 <div class="position-relative agent-avatar-wrap">
@@ -54,7 +54,7 @@
 
     <!-- NIN License Status Banner -->
     @if(!$agent->isLicensePaid())
-        <div class="alert border-0 rounded-4 p-4 mb-4 d-flex align-items-center justify-content-between flex-wrap gap-3 agent-license-banner" style="background: linear-gradient(135deg, rgba(234, 179, 8, 0.2), rgba(180, 83, 9, 0.3)); border: 1px solid rgba(234, 179, 8, 0.4) !important;">
+        <div class="alert border-0 rounded-4 p-4 mb-4 d-flex align-items-center justify-content-between flex-wrap gap-3 agent-license-banner" style="background: #F2FBFA; border: 1px solid rgba(234, 179, 8, 0.4) !important;">
             <div class="d-flex align-items-center gap-3">
                 <div class="rounded-circle p-3 text-center" style="background: rgba(234, 179, 8, 0.3); width: 54px; height: 54px;">
                     <i class="fa-solid fa-certificate text-warning fa-xl"></i>
@@ -107,7 +107,7 @@
         </div>
     @else
         <!-- Already licensed: show holdings and allow buying additional licenses -->
-        <div class="alert border-0 rounded-4 p-4 mb-4 d-flex align-items-center justify-content-between flex-wrap gap-3 agent-license-banner" style="background: linear-gradient(135deg, rgba(34, 197, 94, 0.15), rgba(21, 128, 61, 0.25)); border: 1px solid rgba(34, 197, 94, 0.4) !important;">
+        <div class="alert border-0 rounded-4 p-4 mb-4 d-flex align-items-center justify-content-between flex-wrap gap-3 agent-license-banner" style="background: #E6F8F5; border: 1px solid rgba(34, 197, 94, 0.4) !important;">
             <div class="d-flex align-items-center gap-3">
                 <div class="rounded-circle p-3 text-center" style="background: rgba(34, 197, 94, 0.3); width: 54px; height: 54px;">
                     <i class="fa-solid fa-certificate text-success fa-xl"></i>
@@ -221,7 +221,7 @@
     <div class="row g-3 mb-4">
         <!-- Monthly Target & Quota Progress -->
         <div class="col-lg-7">
-            <div class="card border-0 rounded-4 p-4 h-100" style="background: linear-gradient(135deg, rgba(30, 58, 138, 0.25), rgba(15, 23, 42, 0.4)); border: 1px solid rgba(59, 130, 246, 0.25) !important;">
+            <div class="card border-0 rounded-4 p-4 h-100" style="background: #ffffff; border: 1px solid rgba(59, 130, 246, 0.25) !important;">
                 <div class="d-flex align-items-center justify-content-between mb-3">
                     <div>
                         <span class="badge {{ $tierInfo['badge'] }} px-3 py-1 font-monospace mb-1">{{ $tierInfo['name'] }}</span>
@@ -411,7 +411,7 @@
     <!-- Regional Coordinator & Field Operations Desk (Getting in touch) -->
     <div class="row g-3 mb-4">
         <div class="col-md-12">
-            <div class="card border-0 rounded-4 p-4" style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.12), rgba(15, 23, 42, 0.6)); border: 1px solid rgba(16, 185, 129, 0.3) !important;">
+            <div class="card border-0 rounded-4 p-4" style="background: #F2FBFA; border: 1px solid rgba(16, 185, 129, 0.3) !important;">
                 <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
                     <div class="d-flex align-items-center gap-3">
                         <div class="rounded-circle p-3 text-center" style="background: rgba(16, 185, 129, 0.2); width: 56px; height: 56px; display: flex; align-items: center; justify-content: center;">
@@ -442,7 +442,7 @@
     <!-- Developer API -->
     <div class="row g-3 mb-4">
         <div class="col-md-12">
-            <div class="card border-0 rounded-4 p-4" style="background: linear-gradient(135deg, rgba(30, 58, 138, 0.25), rgba(15, 23, 42, 0.6)); border: 1px solid rgba(59, 130, 246, 0.3) !important;">
+            <div class="card border-0 rounded-4 p-4" style="background: #ffffff; border: 1px solid rgba(59, 130, 246, 0.3) !important;">
                 <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
                     <div class="d-flex align-items-center gap-3">
                         <div class="rounded-circle p-3 text-center" style="background: rgba(59, 130, 246, 0.2); width: 56px; height: 56px; display: flex; align-items: center; justify-content: center;">
@@ -505,7 +505,7 @@
             </div>
             <div class="modal-body p-4">
                 <!-- Promo rate header -->
-                <div class="alert border-0 rounded-3 p-3 mb-4 d-flex align-items-center justify-content-between flex-wrap gap-2" style="background: linear-gradient(135deg, rgba(234, 179, 8, 0.15), rgba(180, 83, 9, 0.25)); border: 1px solid rgba(234, 179, 8, 0.4) !important;">
+                <div class="alert border-0 rounded-3 p-3 mb-4 d-flex align-items-center justify-content-between flex-wrap gap-2" style="background: #F2FBFA; border: 1px solid rgba(234, 179, 8, 0.4) !important;">
                     <div>
                         @if($isPromo ?? false)
                             <span class="badge bg-warning text-dark font-monospace fw-bold mb-1">PROMO RATE: ₦{{ number_format($effectiveFee, 2) }}</span>

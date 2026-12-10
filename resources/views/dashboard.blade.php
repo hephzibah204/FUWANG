@@ -6,9 +6,9 @@
 @include('dashboard_styles')
 <div class="nexus-dashboard">
     @if(Auth::user()->enrollmentAgent)
-        <div class="alert border-0 rounded-4 p-3 mb-4 d-flex align-items-center justify-content-between flex-wrap gap-3 shadow-sm" style="background: linear-gradient(135deg, rgba(37, 99, 235, 0.22), rgba(30, 64, 175, 0.32)); border: 1px solid rgba(59, 130, 246, 0.45) !important;">
+        <div class="alert border-0 rounded-4 p-3 mb-4 d-flex align-items-center justify-content-between flex-wrap gap-3 shadow-sm" style="background: #E6F8F5; border: 1px solid #C2C6CC !important;">
             <div class="d-flex align-items-center gap-3">
-                <div class="p-2 rounded-circle" style="background: rgba(37, 99, 235, 0.4); width: 42px; height: 42px; display: flex; align-items: center; justify-content: center;">
+                <div class="p-2 rounded-circle" style="background: #ffffff; width: 42px; height: 42px; display: flex; align-items: center; justify-content: center;">
                     <i class="fa-solid fa-id-card-clip fa-lg text-primary"></i>
                 </div>
                 <div>
@@ -16,7 +16,7 @@
                     <small class="text-white-50">You are logged into Agent <strong>{{ Auth::user()->enrollmentAgent->agent_code }}</strong>. Need your agency tools or enrollment terminals?</small>
                 </div>
             </div>
-            <a href="{{ route('agent.switch_mode', ['mode' => 'agency']) }}" class="btn btn-sm btn-primary rounded-pill px-4 py-2 fw-bold" style="background: linear-gradient(135deg, #2563eb, #1d4ed8); border: none; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.45);">
+            <a href="{{ route('agent.switch_mode', ['mode' => 'agency']) }}" class="btn btn-sm btn-primary rounded-pill px-4 py-2 fw-bold" style="background: #0D1B34; border: none;">
                 <i class="fa-solid fa-arrow-right-arrow-left me-1"></i> Switch to Agent Dashboard
             </a>
         </div>
@@ -28,7 +28,7 @@
             <div class="col-lg-7 mb-4 mb-lg-0">
                 <div class="hero-welcome-text">
                     <div class="d-flex align-items-center gap-2 mb-3">
-                        <span class="badge px-3 py-1 font-weight-medium rounded-pill" style="background: rgba(59, 130, 246, 0.1); color: var(--clr-primary, #3b82f6); font-size: 0.78rem;">
+                        <span class="badge px-3 py-1 font-weight-medium rounded-pill" style="background: #E6F8F5; color: #0E7C66; font-size: 0.78rem;">
                             <i class="fa-solid fa-circle-user me-1"></i> {{ (Auth::user()->role ?? 'user') === 'admin' ? 'Administrator' : 'Personal Account' }}
                         </span>
                         @if(!empty($hasTier2Kyc))
@@ -73,7 +73,7 @@
                             ₦{{ number_format($balance, 2) }}
                         </div>
                         <div class="hw-actions d-flex gap-2">
-                            <button class="btn flex-grow-1 fw-bold py-2" data-bs-toggle="modal" data-bs-target="#fundWalletModal" style="border-radius: 10px; background: #ffffff; color: #1e3a8a; border: none; font-size: 0.9rem;">
+                            <button class="btn flex-grow-1 fw-bold py-2" data-bs-toggle="modal" data-bs-target="#fundWalletModal" style="border-radius: 10px; background: #ffffff; color: #0D1B34; border: none; font-size: 0.9rem;">
                                 <i class="fa-solid fa-plus-circle me-1"></i> Fund Wallet
                             </button>
                             <a href="{{ route('wallet.fund') }}" class="btn btn-glass px-3 d-flex align-items-center justify-content-center" title="Virtual Accounts & Transfers">
@@ -95,11 +95,11 @@
         <div class="panel-card">
             <div class="panel-hdr mb-3">
                 <div class="d-flex align-items-center">
-                    <div class="me-3" style="width: 36px; height: 36px; border-radius: 8px; background: rgba(59, 130, 246, 0.1); color: var(--clr-primary, #3b82f6); display: flex; align-items: center; justify-content: center; font-size: 1.05rem;">
+                    <div class="me-3" style="width: 36px; height: 36px; border-radius: 8px; background: #E6F8F5; color: #0E7C66; display: flex; align-items: center; justify-content: center; font-size: 1.05rem;">
                         <i class="fa-solid fa-building-columns"></i>
                     </div>
                     <div>
-                        <h2 class="h6 fw-bold m-0" style="color: var(--clr-text-main, #f8fafc);">Dedicated Virtual Accounts</h2>
+                        <h2 class="h6 fw-bold m-0" style="color: #0D1B34;">Dedicated Virtual Accounts</h2>
                         <p class="small text-muted m-0">Transfer funds to any assigned account below for instant wallet crediting</p>
                     </div>
                 </div>
@@ -143,11 +143,11 @@
     <div class="dashboard-section service-group mb-4" data-category="identity" data-step="4" data-intro="This section provides quick access to our identity verification services.">
         <div class="section-hdr mb-3">
             <div class="d-flex align-items-center">
-                <div class="me-3" style="width: 32px; height: 32px; border-radius: 8px; background: rgba(59, 130, 246, 0.08); color: var(--clr-primary, #3b82f6); display: flex; align-items: center; justify-content: center; font-size: 0.95rem;">
+                <div class="me-3" style="width: 32px; height: 32px; border-radius: 8px; background: #E6F8F5; color: #0E7C66; display: flex; align-items: center; justify-content: center; font-size: 0.95rem;">
                     <i class="fa-solid fa-id-card"></i>
                 </div>
                 <div>
-                    <h2 class="h6 fw-bold m-0" style="color: var(--clr-text-main, #f8fafc);">Identity Proofing</h2>
+                    <h2 class="h6 fw-bold m-0" style="color: #0D1B34;">Identity Proofing</h2>
                     <p class="small text-muted m-0">Government & national ID verification suites</p>
                 </div>
             </div>
@@ -172,11 +172,11 @@
     <div class="dashboard-section service-group mb-4" data-category="verification">
         <div class="section-hdr mb-3">
             <div class="d-flex align-items-center">
-                <div class="me-3" style="width: 32px; height: 32px; border-radius: 8px; background: rgba(59, 130, 246, 0.08); color: var(--clr-primary, #3b82f6); display: flex; align-items: center; justify-content: center; font-size: 0.95rem;">
+                <div class="me-3" style="width: 32px; height: 32px; border-radius: 8px; background: #E6F8F5; color: #0E7C66; display: flex; align-items: center; justify-content: center; font-size: 0.95rem;">
                     <i class="fa-solid fa-shield-halved"></i>
                 </div>
                 <div>
-                    <h2 class="h6 fw-bold m-0" style="color: var(--clr-text-main, #f8fafc);">Corporate & Verification</h2>
+                    <h2 class="h6 fw-bold m-0" style="color: #0D1B34;">Corporate & Verification</h2>
                     <p class="small text-muted m-0">Enterprise validation, biometrics and registry authentication</p>
                 </div>
             </div>
@@ -194,11 +194,11 @@
     <div class="dashboard-section service-group mb-4" data-category="lifestyle">
         <div class="section-hdr mb-3">
             <div class="d-flex align-items-center">
-                <div class="me-3" style="width: 32px; height: 32px; border-radius: 8px; background: rgba(59, 130, 246, 0.08); color: var(--clr-primary, #3b82f6); display: flex; align-items: center; justify-content: center; font-size: 0.95rem;">
+                <div class="me-3" style="width: 32px; height: 32px; border-radius: 8px; background: #E6F8F5; color: #0E7C66; display: flex; align-items: center; justify-content: center; font-size: 0.95rem;">
                     <i class="fa-solid fa-bolt"></i>
                 </div>
                 <div>
-                    <h2 class="h6 fw-bold m-0" style="color: var(--clr-text-main, #f8fafc);">Utilities & Value Added</h2>
+                    <h2 class="h6 fw-bold m-0" style="color: #0D1B34;">Utilities & Value Added</h2>
                     <p class="small text-muted m-0">Airtime, utilities, legal tools and lifestyle services</p>
                 </div>
             </div>
@@ -291,7 +291,7 @@
                         <h3 class="h6 fw-bold m-0 text-white"><i class="fa-solid fa-bullhorn me-2 text-info"></i> Notice Board</h3>
                     </div>
                     @if($notification)
-                        <div class="broadcast-banner p-3 rounded-lg mb-3" style="background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.2); border-radius: 12px;">
+                        <div class="broadcast-banner p-3 rounded-lg mb-3" style="background: #E6F8F5; border: 1px solid #C2C6CC; border-radius: 12px;">
                             <div class="d-flex gap-2">
                                 <i class="fa-solid fa-circle-info text-primary mt-1"></i>
                                 <div>
@@ -309,12 +309,12 @@
                     
                     <div class="p-3 rounded-3 mt-auto" style="background: rgba(255, 255, 255, 0.02); border: 1px solid var(--dash-card-border); border-radius: 12px;">
                         <div class="d-flex justify-content-between align-items-center mb-1">
-                            <span class="small fw-bold" style="color: var(--clr-text-main, #f8fafc);">Referral Program</span>
+                            <span class="small fw-bold" style="color: #0D1B34;">Referral Program</span>
                             <span class="small text-muted">10% commission</span>
                         </div>
                         <p class="small text-muted mb-2" style="font-size: 0.75rem;">Earn commission on every verification funded by your invited referrals.</p>
                         <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
-                            <code class="text-primary fw-bold px-2 py-1 rounded" style="font-size: 0.85rem; background: rgba(59, 130, 246, 0.08);">{{ Auth::user()->referral_id }}</code>
+                            <code class="text-primary fw-bold px-2 py-1 rounded" style="font-size: 0.85rem; background: #E6F8F5;">{{ Auth::user()->referral_id }}</code>
                             <button class="btn btn-sm btn-primary py-1 px-3 ref-copy" data-referral-url="{{ url('/register?ref=' . urlencode((string) Auth::user()->referral_id)) }}" style="border-radius: 6px; font-weight: 600; font-size: 0.78rem;">
                                 <i class="fa-solid fa-copy me-1"></i> Copy
                             </button>
@@ -335,7 +335,7 @@
         <div class="modal-content border-0" style="background: rgba(15, 23, 42, 0.98); border: 1px solid rgba(255,255,255,0.12) !important; border-radius: 20px;">
             <div class="modal-header border-0 pb-0 pt-4 px-4">
                 <div class="d-flex align-items-center">
-                    <div class="section-icon me-3" style="width: 36px; height: 36px; border-radius: 10px; background: rgba(59, 130, 246, 0.2); color: #60a5fa; display: flex; align-items: center; justify-content: center;">
+                    <div class="section-icon me-3" style="width: 36px; height: 36px; border-radius: 10px; background: #C2C6CC; color: #0E7C66; display: flex; align-items: center; justify-content: center;">
                         <i class="fa-solid fa-wallet"></i>
                     </div>
                     <div>
@@ -386,7 +386,7 @@
                     </button>
                     <p class="text-muted small mb-3">Choose an alternative funding method below:</p>
                     <div class="d-grid gap-3">
-                        <button class="btn btn-outline-primary w-100 py-3 mb-2 text-start d-flex align-items-center" onclick="showAutoFundingAccounts()" style="border-radius: 12px; background: rgba(59, 130, 246, 0.05);">
+                        <button class="btn btn-outline-primary w-100 py-3 mb-2 text-start d-flex align-items-center" onclick="showAutoFundingAccounts()" style="border-radius: 12px; background: #F2FBFA;">
                             <i class="fa-solid fa-building-columns me-3 text-primary" style="font-size: 1.25rem;"></i>
                             <div>
                                 <div class="fw-bold text-white">Instant Dedicated Bank Accounts</div>
@@ -409,7 +409,7 @@
                         <i class="fa-solid fa-arrow-left me-1"></i> Back
                     </button>
 
-                    <div class="alert alert-info py-2 px-3 mb-3" style="background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.2); color: #93c5fd; border-radius: 10px;">
+                    <div class="alert alert-info py-2 px-3 mb-3" style="background: #E6F8F5; border: 1px solid #C2C6CC; color: #0D1B34; border-radius: 10px;">
                         <div class="small"><i class="fa-solid fa-circle-info me-1"></i> Transfer funds to any of the accounts below. Your wallet is credited after the payment is confirmed. If it has not reflected after confirmation, contact support with your payment reference.</div>
                     </div>
 
@@ -447,7 +447,7 @@
                         <i class="fa-solid fa-arrow-left me-1"></i> Back
                     </button>
                     
-                    <div class="alert alert-info p-3 mb-3" style="background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.2); color: #93c5fd; border-radius: 12px;">
+                    <div class="alert alert-info p-3 mb-3" style="background: #E6F8F5; border: 1px solid #C2C6CC; color: #0D1B34; border-radius: 12px;">
                         <span class="small d-block text-white-50 mb-1">Company Bank Details:</span>
                         <h5 id="mf-bank" class="mb-1 text-white fw-bold"><i class="fa fa-spinner fa-spin"></i></h5>
                         <h3 id="mf-acc" class="fw-bold text-white mb-1" style="letter-spacing: 1px;"><i class="fa fa-spinner fa-spin"></i></h3>

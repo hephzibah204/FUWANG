@@ -364,7 +364,7 @@
     .logo-icon-bg {
         width: 42px;
         height: 42px;
-        background: linear-gradient(135deg, var(--clr-primary, #3b82f6), #2563eb);
+        background: #0D1B34;
         border-radius: 12px;
         display: flex;
         align-items: center;
@@ -723,7 +723,7 @@
         font-size: 1rem;
         border-radius: 14px;
         font-weight: 700;
-        background: linear-gradient(135deg, var(--clr-primary, #3b82f6) 0%, #2563eb 100%) !important;
+        background: #0D1B34 !important;
         border: none !important;
         color: #ffffff !important;
         display: flex;
@@ -737,7 +737,7 @@
     .btn-full:hover {
         transform: translateY(-2px);
         box-shadow: 0 12px 25px rgba(59, 130, 246, 0.45);
-        background: linear-gradient(135deg, #4f46e5 0%, var(--clr-primary, #3b82f6) 100%) !important;
+        background: #0D1B34 !important;
     }
 
     .btn-full:disabled {

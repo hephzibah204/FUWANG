@@ -29,7 +29,7 @@
                 @csrf
                 <input type="hidden" name="remove_avatar" id="removeAvatarInput" value="0">
 
-                <div class="p-4 text-center profile-header-banner" style="background: linear-gradient(135deg, rgba(59, 130, 246, 0.15), rgba(139, 92, 246, 0.05)); border-bottom: var(--border-glass);">
+                <div class="p-4 text-center profile-header-banner" style="background: #E6F8F5; border-bottom: var(--border-glass);">
                     <div class="position-relative d-inline-block mx-auto mb-3">
                         <div id="avatarContainer" class="avatar-frame shadow-lg rounded-circle overflow-hidden d-flex align-items-center justify-content-center" style="width: 110px; height: 110px; border: 3px solid var(--clr-primary); background: linear-gradient(135deg, var(--clr-primary), var(--clr-primary-hover));">
                             @if($user->avatar_url)

@@ -10,7 +10,7 @@
     <div class="row justify-content-center">
         <div class="col-lg-10 fade-in">
             <!-- Onboarding Header -->
-            <div class="card border-0 rounded-4 p-4 mb-4" style="background: linear-gradient(135deg, rgba(30, 58, 138, 0.6), rgba(15, 23, 42, 0.8)); border: 1px solid rgba(59, 130, 246, 0.3) !important;">
+            <div class="card border-0 rounded-4 p-4 mb-4" style="background: #ffffff; border: 1px solid rgba(59, 130, 246, 0.3) !important;">
                 <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
                     <div>
                         <span class="badge mb-2 font-monospace" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3);">Phase 2: Agency Onboarding</span>
@@ -255,7 +255,7 @@
                 </div>
 
                 <!-- Licence fee banner -->
-                <div class="alert border-0 rounded-3 p-3 mb-4 d-flex align-items-center justify-content-between flex-wrap gap-2" style="background: linear-gradient(135deg, rgba(234, 179, 8, 0.15), rgba(180, 83, 9, 0.25)); border: 1px solid rgba(234, 179, 8, 0.4) !important;">
+                <div class="alert border-0 rounded-3 p-3 mb-4 d-flex align-items-center justify-content-between flex-wrap gap-2" style="background: #F2FBFA; border: 1px solid rgba(234, 179, 8, 0.4) !important;">
                     <div>
                         @if(!$licenseFeeAvailable)
                             <span class="badge bg-secondary font-monospace fw-bold mb-1">LICENCE FEE NOT SET</span>

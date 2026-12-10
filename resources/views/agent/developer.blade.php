@@ -30,7 +30,7 @@
     @endif
 
     <!-- Header -->
-    <div class="card border-0 rounded-4 p-4 mb-4" style="background: linear-gradient(135deg, rgba(30, 58, 138, 0.6), rgba(15, 23, 42, 0.8)); border: 1px solid rgba(59, 130, 246, 0.3) !important;">
+    <div class="card border-0 rounded-4 p-4 mb-4" style="background: #ffffff; border: 1px solid rgba(59, 130, 246, 0.3) !important;">
         <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
             <div class="d-flex align-items-center gap-3">
                 <div class="rounded-circle p-3 text-center" style="background: rgba(59, 130, 246, 0.2); width: 56px; height: 56px; display: flex; align-items: center; justify-content: center;">

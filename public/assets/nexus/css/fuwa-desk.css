@@ -225,7 +225,7 @@ body .service-page .btn a,body .service-page a.btn{color:inherit;}
    light paper/white with navy text everywhere. Navy remains only as the
    brand frame: sidebar, topbar, bottom nav. No dark/muddy content cards. */
 body{background:var(--fuwa-paper-2)!important; color:var(--fuwa-ink);}
-body .dashboard-content,body .main-content,body main{background:var(--fuwa-paper-2); color:var(--fuwa-ink);}
+body .dashboard-content,body .main-content,body main{background:var(--fuwa-paper-2)!important; color:var(--fuwa-ink);}
 body .dashboard-content .card,body .dashboard-content .glass-card,body .dashboard-content .panel-card,
 body .dashboard-content .dash-card,body .dashboard-content .stat-card{
   background:var(--fuwa-white)!important; border:1px solid var(--fuwa-line)!important; color:var(--fuwa-ink)!important;
@@ -236,3 +236,16 @@ body .dashboard-content .text-white{color:var(--fuwa-ink)!important;}
 body .dashboard-content .text-white-50,body .dashboard-content .text-muted{color:var(--fuwa-ink-2)!important;}
 body .dashboard-content .btn-primary,body .dashboard-content a.btn-primary{color:var(--fuwa-white)!important;}
 body .sidebar .text-white,body .top-header .text-white,body .nexus-mobile-bottom-nav .text-white{color:var(--fuwa-white)!important;}
+
+/* Dashboard hero/wallet safety net: dashboard_styles loads after this sheet
+   via @stack('styles'); source is light now, these keep it light even if a
+   stale compiled view or saved dark theme reaches the browser. */
+body .dashboard-content .welcome-hero{background:var(--fuwa-white)!important; border:1px solid var(--fuwa-line)!important; color:var(--fuwa-ink)!important;}
+body .dashboard-content .welcome-heading{color:var(--fuwa-ink)!important;}
+body .dashboard-content .welcome-subtext{color:var(--fuwa-ink-2)!important;}
+body .dashboard-content .h-stat{background:var(--fuwa-paper-2)!important; border:1px solid var(--fuwa-line)!important;}
+body .dashboard-content .h-stat-label{color:var(--fuwa-ink-2)!important;}
+body .dashboard-content .h-stat-val{color:var(--fuwa-ink)!important;}
+body .dashboard-content .hero-wallet-card{background:var(--fuwa-navy)!important; color:var(--fuwa-white)!important;}
+body .dashboard-content .hero-wallet-card .text-white-50{color:var(--fuwa-shell-muted)!important;}
+body .dashboard-content .hero-wallet-card .hw-amount{color:var(--fuwa-white)!important;}

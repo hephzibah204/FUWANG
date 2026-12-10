@@ -94,7 +94,7 @@
                 if (!savedTheme && localStorage.getItem('high-contrast') === 'true') {
                     savedTheme = 'light';
                 }
-                var theme = (savedTheme === 'light' || savedTheme === 'dark') ? savedTheme : 'dark';
+                var theme = (savedTheme === 'light' || savedTheme === 'dark') ? savedTheme : 'light';
                 document.documentElement.setAttribute('data-theme', theme);
                 if (theme === 'light') {
                     document.documentElement.classList.add('theme-light');

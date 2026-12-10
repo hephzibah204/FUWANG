@@ -644,7 +644,7 @@
         border-radius: 14px;
         font-size: 1.05rem;
         font-weight: 700;
-        background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+        background: #0D1B34;
         border: none;
         box-shadow: 0 8px 25px -5px rgba(59, 130, 246, 0.5);
         transition: all 0.3s ease;
@@ -653,7 +653,7 @@
     .btn-hero-submit:hover {
         transform: translateY(-2px);
         box-shadow: 0 12px 30px -5px rgba(59, 130, 246, 0.6);
-        background: linear-gradient(135deg, #60a5fa 0%, #3b82f6 100%);
+        background: #0E7C66;
     }
 
     .auth-divider-modern {
@@ -673,7 +673,7 @@
 
     .auth-divider-modern span {
         position: relative;
-        background: #0f172a;
+        background: #0D1B34;
         padding: 0 14px;
         font-size: 0.75rem;
         color: rgba(255, 255, 255, 0.4);

@@ -1,15 +1,15 @@
 @push('styles')
 <style>
     /* Global Dashboard Tokens */
+    /* Uniform light mode (owner ruling 2026-12-10): dashboard is light
+       regardless of saved theme. Logo palette only. This block loads via
+       @stack('styles') AFTER fuwa-desk.css, so it must be light at source;
+       a dark default here defeats the desk sheet. */
     :root {
-        --dash-card-bg: #0f172a;
-        --dash-card-border: rgba(255, 255, 255, 0.08);
-    }
-
-    [data-theme="light"],
-    body.theme-light {
         --dash-card-bg: #ffffff;
-        --dash-card-border: #e2e8f0;
+        --dash-card-border: #E2E4E7;
+        --clr-text-main: #0D1B34;
+        --clr-text-muted: #4A5467;
     }
 
     /* Welcome Hero Container */
@@ -17,7 +17,7 @@
         position: relative;
         padding: 1.75rem 2rem;
         background: var(--dash-card-bg);
-        border-radius: 16px;
+        border-radius: 6px;
         border: 1px solid var(--dash-card-border);
         overflow: hidden;
         box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
@@ -25,7 +25,7 @@
 
 
     .welcome-heading {
-        color: var(--clr-text-main, #f8fafc);
+        color: #0D1B34;
         font-weight: 700;
         letter-spacing: -0.3px;
         font-size: 1.55rem;
@@ -34,7 +34,7 @@
     }
 
     .welcome-subtext {
-        color: var(--clr-text-muted, #94a3b8);
+        color: #4A5467;
         font-size: 0.875rem;
         margin-bottom: 1.25rem;
         line-height: 1.4;
@@ -47,16 +47,16 @@
     }
 
     .h-stat {
-        background: rgba(255, 255, 255, 0.025);
+        background: #F2FBFA;
         border: 1px solid var(--dash-card-border);
-        border-radius: 10px;
+        border-radius: 6px;
         padding: 8px 14px;
         min-width: 120px;
     }
 
     .h-stat-label {
         font-size: 0.7rem;
-        color: var(--clr-text-muted, #94a3b8);
+        color: #4A5467;
         text-transform: uppercase;
         letter-spacing: 0.5px;
         margin-bottom: 2px;
@@ -66,14 +66,14 @@
     .h-stat-val {
         font-size: 1.05rem;
         font-weight: 700;
-        color: var(--clr-text-main, #f8fafc);
+        color: #0D1B34;
         font-variant-numeric: tabular-nums;
     }
 
     /* Professional Financial Wallet Card */
     .hero-wallet-card {
-        background: linear-gradient(135deg, #0D1B34 0%, #0E7C66 100%);
-        border-radius: 16px;
+        background: #0D1B34;
+        border-radius: 6px;
         padding: 1.5rem 1.75rem;
         position: relative;
         overflow: hidden;
@@ -120,7 +120,7 @@
         background: rgba(255, 255, 255, 0.1);
         color: #ffffff;
         border: 1px solid rgba(255, 255, 255, 0.15);
-        border-radius: 10px;
+        border-radius: 6px;
         font-weight: 600;
         transition: background 0.15s ease;
     }
@@ -134,7 +134,7 @@
     .va-highlight-card {
         background: var(--dash-card-bg);
         border: 1px solid var(--dash-card-border);
-        border-radius: 14px;
+        border-radius: 6px;
         padding: 1.25rem 1.5rem;
         position: relative;
         overflow: hidden;
@@ -147,35 +147,35 @@
         text-transform: uppercase;
         padding: 3px 8px;
         border-radius: 6px;
-        background: rgba(59, 130, 246, 0.1);
-        color: #60a5fa;
-        border: 1px solid rgba(59, 130, 246, 0.2);
+        background: #E6F8F5;
+        color: #0E7C66;
+        border: 1px solid #C2C6CC;
     }
 
     .va-num-display {
         font-size: 1.35rem;
         font-weight: 700;
         letter-spacing: 1.2px;
-        color: var(--clr-text-main, #f8fafc);
+        color: #0D1B34;
         font-variant-numeric: tabular-nums;
         font-family: inherit;
     }
 
     .va-copy-btn {
-        background: rgba(59, 130, 246, 0.12);
-        color: #3b82f6;
-        border: 1px solid rgba(59, 130, 246, 0.25);
+        background: #E6F8F5;
+        color: #0E7C66;
+        border: 1px solid #C2C6CC;
         border-radius: 8px;
         padding: 5px 12px;
         font-size: 0.78rem;
         font-weight: 600;
-        transition: all 0.15s ease;
+        transition: background-color 0.15s ease;
     }
 
     .va-copy-btn:hover {
-        background: #3b82f6;
+        background: #0E7C66;
         color: #ffffff;
-        border-color: #3b82f6;
+        border-color: #0E7C66;
     }
 
     /* Search & Category Filter Hub */
@@ -200,27 +200,28 @@
         left: 12px;
         top: 50%;
         transform: translateY(-50%);
-        color: var(--clr-text-muted, #94a3b8);
+        color: #4A5467;
         font-size: 0.85rem;
     }
 
     .service-search-box input {
         width: 100%;
-        background: rgba(255, 255, 255, 0.03);
+        background: #ffffff;
         border: 1px solid var(--dash-card-border);
-        border-radius: 10px;
+        border-radius: 6px;
         padding: 8px 12px 8px 34px;
-        color: var(--clr-text-main, #f8fafc);
+        color: #0D1B34;
         font-size: 0.85rem;
         transition: border-color 0.15s ease;
     }
 
     .service-search-box input:focus {
-        background: rgba(255, 255, 255, 0.05);
-        border-color: var(--clr-primary, #3b82f6);
+        background: #E6F8F5;
+        border-color: var(--clr-primary, #0E7C66);
         outline: none;
     }
 
+    .service-search-box input::placeholder { color: #6E7685; }
     .category-pills {
         display: flex;
         gap: 6px;
@@ -231,26 +232,26 @@
     .cat-pill {
         background: transparent;
         border: 1px solid var(--dash-card-border);
-        color: var(--clr-text-muted, #94a3b8);
+        color: #4A5467;
         padding: 6px 13px;
         border-radius: 8px;
         font-size: 0.78rem;
         font-weight: 500;
         cursor: pointer;
-        transition: all 0.15s ease;
+        transition: background-color 0.15s ease;
         white-space: nowrap;
         user-select: none;
     }
 
     .cat-pill:hover {
-        background: rgba(255, 255, 255, 0.04);
-        color: var(--clr-text-main, #f8fafc);
+        background: #E6F8F5;
+        color: #0D1B34;
     }
 
     .cat-pill.active {
-        background: #3b82f6;
+        background: #0D1B34;
         color: #ffffff;
-        border-color: #3b82f6;
+        border-color: #0D1B34;
     }
 
     /* Quick Grid & Service Cards */
@@ -261,9 +262,9 @@
     }
 
     .qa-card {
-        background: rgba(255, 255, 255, 0.02);
+        background: #ffffff;
         border: 1px solid var(--dash-card-border);
-        border-radius: 12px;
+        border-radius: 6px;
         padding: 14px 10px;
         text-align: center;
         transition: border-color 0.15s ease, background 0.15s ease;
@@ -276,8 +277,8 @@
     }
 
     .qa-card:hover {
-        background: rgba(255, 255, 255, 0.04);
-        border-color: rgba(59, 130, 246, 0.35);
+        background: #E6F8F5;
+        border-color: #2DC4AF;
         transform: none;
         box-shadow: none;
     }
@@ -291,19 +292,19 @@
         justify-content: center;
         margin: 0 auto 8px;
         font-size: 1.15rem;
-        background: rgba(59, 130, 246, 0.08);
-        color: #3b82f6;
+        background: #E6F8F5;
+        color: #0E7C66;
     }
 
     .qa-card:hover .qa-icon {
-        background: rgba(59, 130, 246, 0.14);
+        background: #E6F8F5;
         transform: none;
     }
 
     .qa-label {
         font-size: 0.8rem;
         font-weight: 500;
-        color: var(--clr-text-main, #e2e8f0);
+        color: #0D1B34;
         line-height: 1.25;
     }
 
@@ -324,7 +325,7 @@
     .panel-card {
         background: var(--dash-card-bg);
         border: 1px solid var(--dash-card-border);
-        border-radius: 16px;
+        border-radius: 6px;
         padding: 1.25rem 1.5rem;
         box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
     }
@@ -338,9 +339,9 @@
 
     /* Recent Transactions Styling */
     .txn-row-item {
-        background: rgba(255, 255, 255, 0.015);
+        background: #F2FBFA;
         border: 1px solid var(--dash-card-border);
-        border-radius: 10px;
+        border-radius: 6px;
         padding: 10px 14px;
         margin-bottom: 6px;
         display: flex;
@@ -351,8 +352,8 @@
     }
 
     .txn-row-item:hover {
-        background: rgba(255, 255, 255, 0.04);
-        border-color: rgba(255, 255, 255, 0.12);
+        background: #E6F8F5;
+        border-color: #C2C6CC;
         transform: none;
     }
 
@@ -368,21 +369,21 @@
     }
 
     .txn-icon.success {
-        background: rgba(16, 185, 129, 0.1);
-        color: #10b981;
-        border: 1px solid rgba(16, 185, 129, 0.2);
+        background: #E6F8F5;
+        color: #0E7C66;
+        border: 1px solid #2DC4AF;
     }
 
     .txn-icon.failed {
-        background: rgba(239, 68, 68, 0.1);
-        color: #ef4444;
-        border: 1px solid rgba(239, 68, 68, 0.2);
+        background: #F2FBFA;
+        color: #B42318;
+        border: 1px solid #B42318;
     }
 
     .txn-icon.pending {
-        background: rgba(245, 158, 11, 0.1);
-        color: #f59e0b;
-        border: 1px solid rgba(245, 158, 11, 0.2);
+        background: #F2FBFA;
+        color: #8A5A00;
+        border: 1px solid #E8B74C;
     }
 
     /* Mini Stat Items */
@@ -391,14 +392,14 @@
         align-items: center;
         gap: 12px;
         padding: 10px 12px;
-        background: rgba(255, 255, 255, 0.015);
+        background: #F2FBFA;
         border: 1px solid var(--dash-card-border);
-        border-radius: 10px;
+        border-radius: 6px;
         transition: background 0.15s ease;
     }
 
     .mini-stat-item:hover {
-        background: rgba(255, 255, 255, 0.035);
+        background: #E6F8F5;
         transform: none;
     }
 
@@ -408,7 +409,7 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        background: rgba(255, 255, 255, 0.04);
+        background: #E6F8F5;
         border-radius: 8px;
         font-size: 0.9rem;
     }
@@ -426,15 +427,15 @@
     }
 
     .kyc-verified {
-        background: rgba(16, 185, 129, 0.1);
-        color: #10b981;
-        border: 1px solid rgba(16, 185, 129, 0.25);
+        background: #E6F8F5;
+        color: #0E7C66;
+        border: 1px solid #2DC4AF;
     }
 
     .kyc-unverified {
-        background: rgba(245, 158, 11, 0.1);
-        color: #f59e0b;
-        border: 1px solid rgba(245, 158, 11, 0.25);
+        background: #F2FBFA;
+        color: #8A5A00;
+        border: 1px solid #E8B74C;
     }
 
     /* Responsive Queries */
