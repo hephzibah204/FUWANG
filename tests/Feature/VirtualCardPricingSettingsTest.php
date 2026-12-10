@@ -95,6 +95,18 @@ class VirtualCardPricingSettingsTest extends TestCase
                 'status' => 'success',
                 'message' => 'Card funded successfully.',
             ], 200),
+            // Funding is verified by reading the card back (P1-27).
+            'api.flutterwave.com/v3/virtual-cards/card_vc_001' => Http::response([
+                'status' => 'success',
+                'data' => [
+                    'id' => 'card_vc_001',
+                    'card_pan' => '4111222233334445',
+                    'expiration' => '01/30',
+                    'amount' => 10,
+                    'currency' => 'USD',
+                    'is_active' => true,
+                ],
+            ], 200),
         ]);
 
         $user = $this->createUserWithBalance(50000);

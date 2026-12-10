@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 
 class Broadcast extends Model
 {
@@ -28,6 +29,69 @@ class Broadcast extends Model
 
     public function creator()
     {
-        return $this->belongsTo(User::class, 'created_by'); // Assuming admin is a User or Admin model
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /**
+     * A broadcast is visible to an agent only when it has actually
+     * been dispatched, is due, and the agent is in its target group.
+     * Drafts, future-scheduled broadcasts and messages targeted at
+     * another status, state or single agent stay invisible (P1-44).
+     */
+    public function isVisibleToAgent(?EnrollmentAgent $agent): bool
+    {
+        if ($this->status !== 'sent' || !$this->sent_at || $this->sent_at->isFuture()) {
+            return false;
+        }
+        if ($this->scheduled_at && $this->scheduled_at->isFuture()) {
+            return false;
+        }
+        if (!in_array($this->target_audience, ['all', 'enrollment_agents'], true)) {
+            return false;
+        }
+        if (!$agent) {
+            return false;
+        }
+
+        $meta = is_array($this->meta) ? $this->meta : [];
+
+        if (!empty($meta['direct_agent_id'])) {
+            return (int) $meta['direct_agent_id'] === (int) $agent->id;
+        }
+
+        $targetStatus = $meta['target_status'] ?? null;
+        if ($targetStatus && $targetStatus !== 'all' && $targetStatus !== $agent->status) {
+            return false;
+        }
+
+        $targetState = $meta['target_state'] ?? null;
+        if ($targetState && $targetState !== 'all'
+            && strcasecmp((string) $targetState, (string) $agent->state) !== 0) {
+            return false;
+        }
+
+        return true;
+    }
+
+    public static function visibleToAgent(?EnrollmentAgent $agent, int $limit = 5): Collection
+    {
+        if (!$agent) {
+            return collect();
+        }
+
+        return static::query()
+            ->whereIn('target_audience', ['all', 'enrollment_agents'])
+            ->where('status', 'sent')
+            ->whereNotNull('sent_at')
+            ->where('sent_at', '<=', now())
+            ->where(function ($q) {
+                $q->whereNull('scheduled_at')->orWhere('scheduled_at', '<=', now());
+            })
+            ->latest()
+            ->take(100)
+            ->get()
+            ->filter(fn (Broadcast $broadcast) => $broadcast->isVisibleToAgent($agent))
+            ->take($limit)
+            ->values();
     }
 }

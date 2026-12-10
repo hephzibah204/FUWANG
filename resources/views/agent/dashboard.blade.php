@@ -633,8 +633,8 @@
                     <div class="tab-pane fade show active" id="dtab-paystack" role="tabpanel">
                         <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
                             <div>
-                                <h6 class="text-white fw-bold mb-1"><i class="fa-solid fa-bolt text-warning me-2"></i>Instant Accreditation via Paystack</h6>
-                                <p class="text-white-50 small mb-0">Pay with Debit Card, Transfer, USSD or Apple Pay. Accreditation activates immediately on confirmation.</p>
+                                <h6 class="text-white fw-bold mb-1"><i class="fa-solid fa-bolt text-warning me-2"></i>Pay Licence Fee Online</h6>
+                                <p class="text-white-50 small mb-0">Pay with Debit Card, Transfer, USSD or Apple Pay. Your licence is marked paid after payment is confirmed.</p>
                             </div>
                             <div>
                                 <button type="button" id="dashPaystackPayBtn" class="btn btn-primary rounded-pill px-4 py-2 fw-bold">

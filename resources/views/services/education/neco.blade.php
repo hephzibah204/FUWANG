@@ -186,14 +186,18 @@
                         method: 'POST',
                         data: $(this).serialize(),
                         success: function(response) {
-                            if (response.status) {
+                            const deliveredPin = ((response.pin || response.token) || '').toString().trim();
+                            if (response.status && deliveredPin && deliveredPin !== '-') {
                                 $('#necoForm').slideUp();
-                                $('#res-pin').text(response.pin || response.token || '-');
-                                $('#res-serial').text(response.serial || '-');
+                                $('#res-pin').text(deliveredPin);
+                                $('#res-serial').text(response.serial || 'Not provided');
                                 $('#resultArea').fadeIn();
                                 Swal.fire({ title: 'Success!', text: 'Token generated successfully!', icon: 'success', background: '#0a0a0f', color: '#fff' });
+                            } else if (response.pending) {
+                                Swal.fire({ title: 'Still Processing', text: response.message || 'Your order is being processed. It is not complete yet. Please do not place the order again.', icon: 'info', background: '#0a0a0f', color: '#fff' });
+                                btn.prop('disabled', false).html(originalBtnHtml);
                             } else {
-                                Swal.fire({ title: 'Transaction Failed', text: response.message, icon: 'error', background: '#0a0a0f', color: '#fff' });
+                                Swal.fire({ title: 'Transaction Failed', text: response.message || 'Your order could not be completed. No PIN was delivered.', icon: 'error', background: '#0a0a0f', color: '#fff' });
                                 btn.prop('disabled', false).html(originalBtnHtml);
                             }
                         },

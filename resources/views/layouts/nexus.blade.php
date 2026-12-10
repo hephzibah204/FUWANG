@@ -1047,6 +1047,11 @@
         @php $publicWrapperClass = trim($__env->yieldContent('public_wrapper_class')); @endphp
         @if($showDashboardChrome)
             <div class="dashboard-content fade-in">
+                @if(session('info'))
+                    <div class="alert alert-info" style="background: rgba(59, 130, 246, 0.12); border: 1px solid rgba(59, 130, 246, 0.25); color: #bfdbfe;">
+                        {!! session('info') !!}
+                    </div>
+                @endif
                 @if(session('error'))
                     <div class="alert alert-danger" style="background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.25); color: #fecaca;">
                         {!! session('error') !!}

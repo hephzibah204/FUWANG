@@ -3356,10 +3356,10 @@ class VerificationController extends Controller
                 Transaction::where('transaction_id', $id)->update(['status' => 'cancelled']);
                 return response()->json(['status' => true, 'message' => 'Verification cancelled successfully.']);
             } else {
-                return response()->json(['status' => false, 'message' => 'Failed to cancel verification or verification not found.']);
+                return response()->json(['status' => false, 'message' => 'Failed to cancel verification or verification not found.'], 422);
             }
         } catch (\Exception $e) {
-            return response()->json(['status' => false, 'message' => 'Gateway timeout.']);
+            return response()->json(['status' => false, 'message' => 'The cancellation could not be confirmed. Please check the status before trying again.'], 502);
         }
     }
 

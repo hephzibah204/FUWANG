@@ -30,7 +30,7 @@ class PaystackVirtualAccountProvider extends AbstractHttpProvider
         $cfg = $this->getGatewayConfig('paystack');
         $secret = PaymentProviderCredentials::paystack($cfg['apiCenter'])['secret_key'];
         if (! $secret) {
-            return new VirtualAccountCreationResult(false, gateway: 'paystack', message: 'Paystack is not configured');
+            return new VirtualAccountCreationResult(false, gateway: 'paystack', message: 'Bank transfer accounts are not available right now.');
         }
 
         $first = null;
@@ -65,7 +65,7 @@ class PaystackVirtualAccountProvider extends AbstractHttpProvider
             $dedicatedJson = $dedicatedRes->json();
             if (! $dedicatedRes->successful() || ! ($dedicatedJson['status'] ?? false)) {
                 Log::warning('Paystack dedicated account create failed', ['status' => $dedicatedRes->status(), 'body' => $dedicatedRes->body()]);
-                $msg = PaymentApiUserMessage::paystack(is_array($dedicatedJson) ? $dedicatedJson : null, 'Unable to create Paystack virtual account');
+                $msg = PaymentApiUserMessage::paystack(is_array($dedicatedJson) ? $dedicatedJson : null, 'Your bank transfer account could not be created. Please try again later.');
 
                 return new VirtualAccountCreationResult(false, gateway: 'paystack', message: $msg);
             }
@@ -76,8 +76,17 @@ class PaystackVirtualAccountProvider extends AbstractHttpProvider
             $accountName = $data['account_name'] ?? $data['accountName'] ?? null;
             $accountId = $data['id'] ?? null;
 
-            if (! $accountNumber) {
-                return new VirtualAccountCreationResult(false, gateway: 'paystack', message: 'Paystack virtual account missing account number');
+            if (! $accountNumber || trim((string) $accountNumber) === '') {
+                return new VirtualAccountCreationResult(false, gateway: 'paystack', message: 'Your bank transfer account is not ready yet. Please try again later.');
+            }
+            $status = $this->accountStatus(
+                $data['account_status'] ?? $data['status'] ?? (array_key_exists('active', $data) ? (bool) $data['active'] : null),
+                true,
+                (string) $accountNumber,
+                $bankName ? (string) $bankName : null
+            );
+            if ($status === 'failed') {
+                return new VirtualAccountCreationResult(false, gateway: 'paystack', message: 'Your bank transfer account could not be created. Please try again later.');
             }
 
             return new VirtualAccountCreationResult(
@@ -86,7 +95,7 @@ class PaystackVirtualAccountProvider extends AbstractHttpProvider
                 accountNumber: (string) $accountNumber,
                 bankName: $bankName ? (string) $bankName : null,
                 accountName: $accountName ? (string) $accountName : null,
-                status: 'active',
+                status: $status,
                 reference: $ref,
                 providerCustomerReference: (string) $customerCode,
                 providerAccountReference: $accountId ? (string) $accountId : null,
@@ -97,7 +106,7 @@ class PaystackVirtualAccountProvider extends AbstractHttpProvider
         } catch (\Throwable $e) {
             Log::error('Paystack virtual account exception', ['error' => $e->getMessage()]);
 
-            return new VirtualAccountCreationResult(false, gateway: 'paystack', message: 'Paystack virtual account is currently unavailable');
+            return new VirtualAccountCreationResult(false, gateway: 'paystack', message: 'Bank transfer accounts are not available right now.');
         }
     }
 
@@ -155,8 +164,8 @@ class PaystackVirtualAccountProvider extends AbstractHttpProvider
         ]);
 
         $hintJson = is_array($customerJson) ? $customerJson : null;
-        $msg = PaymentApiUserMessage::paystack($hintJson, 'Unable to create Paystack customer');
-        if ($msg === 'Unable to create Paystack customer' && is_array($listJson)) {
+        $msg = PaymentApiUserMessage::paystack($hintJson, 'Your bank transfer account could not be created. Please try again later.');
+        if ($msg === 'Your bank transfer account could not be created. Please try again later.' && is_array($listJson)) {
             $msg = PaymentApiUserMessage::paystack($listJson, $msg);
         }
 

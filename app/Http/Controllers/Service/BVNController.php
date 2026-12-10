@@ -762,7 +762,8 @@ class BVNController extends Controller
                 'provider_response' => $statusRes['data'] ?? [],
             ]);
 
-            // Save to Vault
+            // Save to Vault. Only claim it in the reply if it saved.
+            $savedToVault = false;
             try {
                 app(VerificationResultService::class)->create(
                     $user,
@@ -778,11 +779,12 @@ class BVNController extends Controller
                     'success',
                     'BVNRET'
                 );
+                $savedToVault = true;
             } catch (\Throwable $e) {
                 Log::warning('Failed creating vault record for BVN retrieval: ' . $e->getMessage());
             }
 
-            $successMsg = "BVN successfully retrieved: {$bvn}! It has also been saved to your vault.";
+            $successMsg = "BVN successfully retrieved: {$bvn}!" . ($savedToVault ? " It has also been saved to your vault." : " It could not be saved to your vault, so keep a copy of it.");
             if ($expectsJson) {
                 return response()->json([
                     'status' => true,

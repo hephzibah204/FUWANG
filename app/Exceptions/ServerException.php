@@ -10,7 +10,7 @@ class ServerException extends AppException
 
     public function __construct(
         string $message = 'Internal server error.',
-        string $userMessage = 'An unexpected server error occurred. Our team has been notified.',
+        string $userMessage = 'An unexpected server error occurred. Please try again, or contact support if it keeps happening.',
         int $code = 500,
         string $severity = 'critical',
         array $contextData = [],

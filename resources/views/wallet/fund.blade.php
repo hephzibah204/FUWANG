@@ -19,7 +19,7 @@
                     <div class="section-icon verification"><i class="fa-solid fa-credit-card"></i></div>
                     <div>
                         <div class="h5 mb-0 text-white">Card Funding</div>
-                        <div class="small text-white-50">Paystack, Flutterwave (and active gateways)</div>
+                        <div class="small text-white-50">Secure card checkout</div>
                     </div>
                 </div>
 
@@ -44,7 +44,7 @@
                     <div class="section-icon lifestyle"><i class="fa-solid fa-building-columns"></i></div>
                     <div>
                         <div class="h5 mb-0 text-white">Bank Transfer (Auto Funding)</div>
-                        <div class="small text-white-50">PayVessel / Monnify / PaymentPoint (if configured)</div>
+                        <div class="small text-white-50">Dedicated bank accounts for automatic wallet funding</div>
                     </div>
                 </div>
 
@@ -54,7 +54,7 @@
                 @if (! $hasTier2Identity)
                     <div class="alert mb-3 py-2 px-3 small" role="note" style="background: rgba(234, 179, 8, 0.08); border: 1px solid rgba(234, 179, 8, 0.28); color: #fde68a;">
                         <i class="fa-solid fa-id-card mr-1"></i>
-                        <strong>Monnify and Flutterwave</strong> require a <strong>successful account KYC BVN or NIN verification</strong> before dedicated bank numbers can be issued. Complete Tier 2 verification first, then use <strong>Load Accounts</strong>.
+                        Dedicated bank accounts require a <strong>successful account KYC BVN or NIN verification</strong> before bank numbers can be issued. Complete Tier 2 verification first, then use <strong>Load Accounts</strong>.
                         @if (\Illuminate\Support\Facades\Route::has('account.kyc.nin') || \Illuminate\Support\Facades\Route::has('account.kyc.bvn'))
                             <span class="d-block mt-2">
                                 @if (\Illuminate\Support\Facades\Route::has('account.kyc.nin'))
@@ -114,14 +114,23 @@
             return await res.json();
         }
 
+        function usableAccounts(accounts) {
+            return (Array.isArray(accounts) ? accounts : []).filter((a) =>
+                (a.status || '') === 'active' &&
+                (a.accountNumber || '').toString().trim() !== '' &&
+                (a.bank || '').toString().trim() !== ''
+            );
+        }
+
         function renderAccounts(accounts) {
-            if (!Array.isArray(accounts) || accounts.length === 0) {
+            accounts = usableAccounts(accounts);
+            if (accounts.length === 0) {
                 wrapEl.innerHTML = '';
-                statusEl.textContent = 'No auto-funding accounts available.';
+                statusEl.textContent = 'No bank transfer accounts are ready yet.';
                 return;
             }
 
-            statusEl.textContent = 'Use any of the accounts below. Transfer confirms automatically when supported by the provider.';
+            statusEl.textContent = 'Use any of the accounts below. Your wallet credits automatically after transfer.';
             const groups = {};
             accounts.forEach((a) => {
                 const key = a.provider_group || 'other';
@@ -134,13 +143,12 @@
             let html = '';
             order.forEach((k) => {
                 if (!groups[k] || groups[k].items.length === 0) return;
-                html += `<div class="small text-uppercase text-white-50 mt-2 mb-2" style="letter-spacing:1px;">${groups[k].label}</div>`;
+                html += `<div class="small text-uppercase text-white-50 mt-2 mb-2" style="letter-spacing:1px;">Bank transfer accounts</div>`;
                 groups[k].items.forEach((a) => {
                     const acct = (a.accountNumber || '').toString();
                     const bank = (a.bank || 'Bank').toString();
                     const name = (a.accountName || '').toString();
-                    const st = (a.status || '').toString();
-                    const badge = st ? `<span class="badge badge-pill ml-2" style="background: rgba(148, 163, 184, 0.15); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.25);">${st}</span>` : ``;
+                    const badge = ``;
                     html += `
                         <div class="alert alert-info mb-2" style="background: rgba(59, 130, 246, 0.06); border: 1px solid rgba(59, 130, 246, 0.18); color: #cbd5e1;">
                             <div class="small text-uppercase mb-1">${bank}${badge}</div>
@@ -178,13 +186,13 @@
                 try {
                     const res = await fetch('/payment/virtual-accounts', { headers: { 'Accept': 'application/json' } });
                     const json = await res.json();
-                    if (json && json.status && json.accounts) {
+                    if (json && json.status && usableAccounts(json.accounts).length > 0) {
                         renderAccounts(json.accounts);
-                        const pending = json.accounts.some((a) => (a.status || '') === 'pending');
-                        if (!pending) {
-                            clearInterval(pollTimer);
-                            pollTimer = null;
-                        }
+                        clearInterval(pollTimer);
+                        pollTimer = null;
+                    } else if (json && !json.pending) {
+                        clearInterval(pollTimer);
+                        pollTimer = null;
                     }
                 } catch {
                 }
@@ -213,14 +221,13 @@
             wrapEl.innerHTML = '';
             try {
                 const res = await csrfPost('/payment/auto-funding/ensure', {});
-                if (res && res.status && Array.isArray(res.accounts) && res.accounts.length > 0) {
+                if (res && res.status && usableAccounts(res.accounts).length > 0) {
                     renderAccounts(res.accounts);
-                    statusEl.textContent = 'Use any of the accounts below. Transfer confirms automatically when supported by the provider.';
-                    const pending = res.accounts.some((a) => (a.status || '') === 'pending');
-                    if (pending) {
-                        statusEl.textContent = 'Some accounts are activating. This page will update automatically.';
-                        pollAccountsUntilActive();
-                    }
+                    statusEl.textContent = 'Use any of the accounts below. Your wallet credits automatically after transfer.';
+                } else if (res && res.pending) {
+                    wrapEl.innerHTML = '';
+                    statusEl.textContent = 'Your bank transfer account is still being set up. It is not ready to receive transfers yet. This page will update automatically.';
+                    pollAccountsUntilActive();
                 } else {
                     statusEl.textContent = (res && res.message) ? res.message : 'Unable to load accounts.';
                 }

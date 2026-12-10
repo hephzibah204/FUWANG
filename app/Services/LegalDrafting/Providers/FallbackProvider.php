@@ -4,11 +4,16 @@ namespace App\Services\LegalDrafting\Providers;
 
 use App\Services\LegalDrafting\LegalDraftRequest;
 
+/**
+ * Placeholder used when no real drafting service is configured.
+ * It must never produce a document a customer can be charged for
+ * (P1-28), so it reports it cannot draft and throws if called.
+ */
 class FallbackProvider implements DraftingProvider
 {
     public function canDraft(): bool
     {
-        return true;
+        return false;
     }
 
     public function name(): string
@@ -18,10 +23,6 @@ class FallbackProvider implements DraftingProvider
 
     public function draftHtml(LegalDraftRequest $req): string
     {
-        $type = ucwords(str_replace('_', ' ', $req->documentType));
-        $category = $req->category ?: 'Miscellaneous';
-        $data = json_encode($req->formData, JSON_PRETTY_PRINT);
-        return "<h1>{$type}</h1><p><strong>Category:</strong> {$category}</p><p>AI drafting is not configured. Provided data:</p><pre>{$data}</pre>";
+        throw new \RuntimeException('Legal drafting is not available right now.');
     }
 }
-

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Service;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\CustomApi;
+use App\Models\InsurancePolicy;
 use App\Services\WalletService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
@@ -13,61 +14,103 @@ use Illuminate\Support\Facades\Log;
 class InsuranceController extends Controller
 {
     /**
-     * Display the Motor Insurance Index Page
+     * A provider counts as wired only with an active record and a
+     * real, non-sandbox endpoint. Anything else is not for sale
+     * (P1-29, D14).
      */
+    private function activeProvider(?int $providerId = null): ?CustomApi
+    {
+        $query = CustomApi::where('service_type', 'insurance_motor')->where('status', true);
+        $provider = $providerId ? $query->where('id', $providerId)->first() : $query->first();
+
+        if (!$provider || !$this->isRealEndpoint((string) $provider->endpoint)) {
+            return null;
+        }
+
+        return $provider;
+    }
+
+    private function isRealEndpoint(string $endpoint): bool
+    {
+        $endpoint = trim($endpoint);
+        if ($endpoint === '') {
+            return false;
+        }
+        $host = strtolower((string) parse_url($endpoint, PHP_URL_HOST));
+        if ($host === '' || str_contains($host, 'sandbox') || str_contains($host, 'test') || str_contains($host, 'localhost')) {
+            return false;
+        }
+        return str_starts_with($endpoint, 'https://');
+    }
+
+    private function unavailable()
+    {
+        return response()->json([
+            'status' => false,
+            'message' => 'Motor insurance is not available right now. You have not been charged. Please try again later.',
+        ]);
+    }
+
     public function motorIndex()
     {
         $insuranceProviders = CustomApi::where('service_type', 'insurance_motor')
                                 ->where('status', true)
-                                ->get();
+                                ->get()
+                                ->filter(fn ($p) => $this->isRealEndpoint((string) $p->endpoint))
+                                ->values();
+        $insuranceAvailable = $insuranceProviders->isNotEmpty();
 
-        return view('services.insurance.motor', compact('insuranceProviders'));
+        return view('services.insurance.motor', compact('insuranceProviders', 'insuranceAvailable'));
     }
 
     /**
-     * Proxy method to fetch VTpass Motor Options (Colors, Brands, etc.)
+     * Fetch motor options (colours, brands, and so on) from the
+     * configured provider. No hardcoded sandbox endpoint.
      */
     public function getMotorOptions(Request $request)
     {
-        $type = $request->query('type'); // color, brand, state, engine-capacity, model, lga
-        $id = $request->query('id'); // for model/{brandCode} or lga/{stateCode}
+        $type = $request->query('type');
+        $id = $request->query('id');
 
-        $provider = CustomApi::where('service_type', 'insurance_motor')->where('status', true)->first();
+        $provider = $this->activeProvider();
         if (!$provider) {
-            return response()->json(['status' => false, 'message' => 'No active Motor Insurance provider found.']);
+            return $this->unavailable();
         }
 
-        $endpoint = "https://sandbox.vtpass.com/api"; // Default to sandbox base
+        // Provider endpoint is the pay URL, for example
+        // https://example.com/api/pay. Options live under its base.
+        $base = preg_replace('#/pay/?$#', '', rtrim((string) $provider->endpoint, '/'));
         if ($type === 'variation') {
-            $url = "{$endpoint}/service-variations?serviceID=ui-insure";
-        } elseif (in_array($type, ['model', 'lga'])) {
-            $url = "{$endpoint}/universal-insurance/options/{$type}/{$id}";
+            $url = "{$base}/service-variations?serviceID=ui-insure";
+        } elseif (in_array($type, ['model', 'lga'], true)) {
+            $url = "{$base}/universal-insurance/options/{$type}/{$id}";
         } else {
-            $url = "{$endpoint}/universal-insurance/options/{$type}";
+            $url = "{$base}/universal-insurance/options/{$type}";
         }
 
         try {
-            $response = Http::withHeaders($provider->headers ?? [])->get($url);
-            if ($response->successful()) {
-                return response()->json([
-                    'status' => true,
-                    'data' => $response->json()['content'] ?? []
-                ]);
+            $response = Http::withHeaders($provider->headers ?? [])->timeout(30)->get($url);
+            $body = $response->json();
+            if ($response->successful() && is_array($body) && isset($body['content'])) {
+                return response()->json(['status' => true, 'data' => $body['content']]);
             }
-            return response()->json(['status' => false, 'message' => 'Failed to fetch options from provider.']);
-        } catch (\Exception $e) {
-            return response()->json(['status' => false, 'message' => $e->getMessage()]);
+            return response()->json(['status' => false, 'message' => 'We could not load the insurance options right now. Please try again.']);
+        } catch (\Throwable $e) {
+            Log::error('Insurance options fetch failed', ['error' => $e->getMessage()]);
+            return response()->json(['status' => false, 'message' => 'We could not load the insurance options right now. Please try again.']);
         }
     }
 
     /**
-     * Purchase Motor Insurance
+     * Purchase motor insurance. A success code alone is not cover
+     * (P1-29): certificate or policy evidence must come back and be
+     * saved before the customer is told they are insured.
      */
     public function buyMotorInsurance(Request $request)
     {
         $request->validate([
             'variation_code' => 'required',
-            'amount' => 'required|numeric',
+            'amount' => 'required|numeric|min:1',
             'phone' => 'required|digits:11',
             'email' => 'required|email',
             'insured_name' => 'required|string',
@@ -80,24 +123,19 @@ class InsuranceController extends Controller
             'year_of_make' => 'required|digits:4',
             'state' => 'required',
             'lga' => 'required',
-            'api_provider_id' => 'nullable|exists:custom_apis,id'
+            'api_provider_id' => 'nullable|exists:custom_apis,id',
         ]);
 
-        $user = Auth::user();
-        $totalAmount = $request->amount;
-
-        if ($request->filled('api_provider_id')) {
-            $provider = CustomApi::find($request->api_provider_id);
-        } else {
-            $provider = CustomApi::where('service_type', 'insurance_motor')->where('status', true)->first();
-        }
-
+        $provider = $this->activeProvider($request->filled('api_provider_id') ? (int) $request->api_provider_id : null);
         if (!$provider) {
-            return response()->json(['status' => false, 'message' => 'Insurance provider not available.']);
+            return $this->unavailable();
         }
+
+        $user = Auth::user();
+        $totalAmount = (float) $request->amount;
 
         $wallet = app(WalletService::class);
-        $debit = $wallet->debit($user, (float) $totalAmount, 'Motor Insurance', 'INS');
+        $debit = $wallet->debit($user, $totalAmount, 'Motor Insurance', 'INS');
         if (!$debit['ok']) {
             return response()->json(['status' => false, 'message' => $debit['message']]);
         }
@@ -127,22 +165,93 @@ class InsuranceController extends Controller
                     'email' => $request->email,
                 ]);
 
-            if ($response->successful() && isset($response['code']) && $response['code'] === '000') {
-                $data = $response->json();
-                $wallet->markTransactionSuccess($debit['txId']);
+            $data = $response->json();
+            $code = is_array($data) ? (string) ($data['code'] ?? '') : '';
 
-                return response()->json([
-                    'status' => true,
-                    'message' => 'Insurance purchased successfully!',
-                    'certUrl' => $data['certUrl'] ?? null,
-                    'reference' => $requestId
-                ]);
-            } else {
-                throw new \Exception('API Error: ' . ($response['response_description'] ?? 'Unknown Error'));
+            if (!$response->successful() || $code !== '000' || !is_array($data)) {
+                throw new \RuntimeException('Insurance purchase was not confirmed. Code: ' . $code);
             }
-        } catch (\Exception $e) {
-            $wallet->failAndRefund($user, (float) $totalAmount, 'Motor Insurance', $debit['txId']);
-            return response()->json(['status' => false, 'message' => 'Transaction failed: ' . $e->getMessage()]);
+
+            [$certUrl, $policyNumber] = $this->policyEvidence($data);
+            if ($certUrl === null && $policyNumber === null) {
+                // Code 000 with no certificate and no policy number
+                // is not proof of cover. Fail and refund.
+                throw new \RuntimeException('Insurance purchase returned no certificate or policy evidence.');
+            }
+
+            $policy = InsurancePolicy::create([
+                'user_id' => $user->id,
+                'reference' => $requestId,
+                'plate_number' => $request->plate_number,
+                'insured_name' => $request->insured_name,
+                'variation_code' => (string) $request->variation_code,
+                'amount' => $totalAmount,
+                'certificate_url' => $certUrl,
+                'policy_number' => $policyNumber,
+                'status' => 'active',
+                'provider_response' => $data,
+            ]);
+
+            $wallet->markTransactionSuccess($debit['txId']);
+
+            return response()->json([
+                'status' => true,
+                'message' => 'Insurance purchased successfully!',
+                'certUrl' => $policy->certificate_url,
+                'policy_number' => $policy->policy_number,
+                'reference' => $requestId,
+            ]);
+        } catch (\Throwable $e) {
+            Log::error('Motor insurance purchase failed', [
+                'reference' => $requestId,
+                'error' => $e->getMessage(),
+            ]);
+            $refund = $wallet->failAndRefundDetailed($user, $totalAmount, 'Motor Insurance', $debit['txId']);
+            return response()->json([
+                'status' => false,
+                'refunded' => $refund['ok'],
+                'message' => 'We could not complete your insurance purchase.' . ($refund['ok'] ? ' Your wallet has been refunded.' : ' Your refund could not be completed automatically. Please contact support.'),
+            ]);
         }
+    }
+
+    /**
+     * Pull certificate URL and policy number from the places the
+     * provider may put them. Empty strings count as missing.
+     *
+     * @return array{0: ?string, 1: ?string}
+     */
+    private function policyEvidence(array $data): array
+    {
+        $pick = function (array $keys) use ($data): ?string {
+            foreach ($keys as $key) {
+                $value = data_get($data, $key);
+                if (is_string($value) && trim($value) !== '') {
+                    return trim($value);
+                }
+                if (is_numeric($value) && (string) $value !== '') {
+                    return (string) $value;
+                }
+            }
+            return null;
+        };
+
+        $certUrl = $pick([
+            'certUrl', 'cert_url', 'certificate_url', 'certificateUrl',
+            'content.certUrl', 'content.cert_url', 'content.certificate_url',
+            'data.certUrl', 'data.certificate_url',
+        ]);
+        if ($certUrl !== null && !str_starts_with($certUrl, 'http://') && !str_starts_with($certUrl, 'https://')) {
+            $certUrl = null;
+        }
+
+        $policyNumber = $pick([
+            'policy_number', 'policyNumber', 'policy_no', 'policyNo',
+            'content.policy_number', 'content.policyNumber', 'content.policy_no',
+            'data.policy_number', 'data.policyNumber',
+            'content.transactions.policy_number',
+        ]);
+
+        return [$certUrl, $policyNumber];
     }
 }

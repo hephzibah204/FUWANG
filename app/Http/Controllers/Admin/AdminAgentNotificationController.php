@@ -63,32 +63,11 @@ class AdminAgentNotificationController extends Controller
         }
 
         $agents = $query->get();
-        $emailCount = 0;
 
-        if ($sendEmail) {
-            foreach ($agents as $agent) {
-                $recipientEmail = $agent->user?->email;
-                if (empty($recipientEmail) && !empty($agent->meta['email'])) {
-                    $recipientEmail = $agent->meta['email'];
-                }
-
-                if (!empty($recipientEmail) && filter_var($recipientEmail, FILTER_VALIDATE_EMAIL)) {
-                    try {
-                        Mail::to($recipientEmail)->send(new AgentBroadcastMail(
-                            $agent->full_name,
-                            $validated['subject'],
-                            $validated['message']
-                        ));
-                        $emailCount++;
-                    } catch (\Throwable $e) {
-                        Log::warning("Failed to dispatch broadcast email to agent {$agent->id} ({$recipientEmail}): " . $e->getMessage());
-                    }
-                }
-            }
-        }
-
-        // Create In-App Broadcast
-        Broadcast::create([
+        // Record the broadcast before any email is queued, so a
+        // failure part-way still leaves a record and a retry is a
+        // visible new broadcast, not a silent duplicate (P1-44).
+        $broadcast = Broadcast::create([
             'subject' => $validated['subject'],
             'message' => $validated['message'],
             'target_audience' => 'enrollment_agents',
@@ -100,14 +79,54 @@ class AdminAgentNotificationController extends Controller
                 'target_status' => $targetStatus,
                 'target_state' => $targetState,
                 'send_email' => $sendEmail,
-                'emails_delivered' => $emailCount,
+                'emails_queued' => 0,
+                'emails_failed_to_queue' => 0,
                 'agents_targeted' => $agents->count(),
             ],
         ]);
 
-        $feedback = "Broadcast posted to Agent Dashboard successfully!";
+        $queued = 0;
+        $failedToQueue = 0;
+
         if ($sendEmail) {
-            $feedback .= " Direct emails dispatched to {$emailCount} agent(s).";
+            foreach ($agents as $agent) {
+                $recipientEmail = $agent->user?->email;
+                if (empty($recipientEmail) && !empty($agent->meta['email'])) {
+                    $recipientEmail = $agent->meta['email'];
+                }
+
+                if (empty($recipientEmail) || !filter_var($recipientEmail, FILTER_VALIDATE_EMAIL)) {
+                    $failedToQueue++;
+                    continue;
+                }
+
+                try {
+                    Mail::to($recipientEmail)->queue(new AgentBroadcastMail(
+                        $agent->full_name,
+                        $validated['subject'],
+                        $validated['message']
+                    ));
+                    $queued++;
+                } catch (\Throwable $e) {
+                    $failedToQueue++;
+                    Log::warning("Failed to queue broadcast email to agent {$agent->id} ({$recipientEmail}): " . $e->getMessage());
+                }
+            }
+
+            // Queued is not delivered. The count only ever claims
+            // what was handed to the queue (P1-44).
+            $broadcast->update(['meta' => array_merge($broadcast->meta ?? [], [
+                'emails_queued' => $queued,
+                'emails_failed_to_queue' => $failedToQueue,
+            ])]);
+        }
+
+        $feedback = "Broadcast posted to the targeted agents' dashboards.";
+        if ($sendEmail) {
+            $feedback .= " Email queued for {$queued} agent(s).";
+            if ($failedToQueue > 0) {
+                $feedback .= " {$failedToQueue} agent(s) had no usable email address or could not be queued.";
+            }
         }
 
         return back()->with('success', $feedback);
@@ -124,21 +143,20 @@ class AdminAgentNotificationController extends Controller
         ]);
         $validated['message'] = \App\Support\RichText::sanitize($validated['message']);
 
-        $admin = Auth::guard('admin')->user();
         $sendEmail = !empty($validated['send_email']);
-        $emailSent = false;
+        $emailQueued = false;
         $recipientEmail = $agent->user?->email ?? ($agent->meta['email'] ?? null);
 
         if ($sendEmail && !empty($recipientEmail) && filter_var($recipientEmail, FILTER_VALIDATE_EMAIL)) {
             try {
-                Mail::to($recipientEmail)->send(new AgentBroadcastMail(
+                Mail::to($recipientEmail)->queue(new AgentBroadcastMail(
                     $agent->full_name,
                     $validated['subject'],
                     $validated['message']
                 ));
-                $emailSent = true;
+                $emailQueued = true;
             } catch (\Throwable $e) {
-                Log::warning("Failed to dispatch direct email to agent {$agent->id}: " . $e->getMessage());
+                Log::warning("Failed to queue direct email to agent {$agent->id}: " . $e->getMessage());
             }
         }
 
@@ -155,13 +173,15 @@ class AdminAgentNotificationController extends Controller
                 'agent_name' => $agent->full_name,
                 'target_status' => 'direct',
                 'send_email' => $sendEmail,
-                'email_sent' => $emailSent,
+                'email_queued' => $emailQueued,
             ],
         ]);
 
-        $msg = "Direct notification successfully sent to {$agent->full_name}.";
-        if ($emailSent) {
-            $msg .= " Email dispatched to {$recipientEmail}.";
+        $msg = "Direct notification posted to {$agent->full_name}'s dashboard.";
+        if ($sendEmail) {
+            $msg .= $emailQueued
+                ? " Email queued for {$recipientEmail}."
+                : " The email could not be queued.";
         }
 
         return back()->with('success', $msg);

@@ -47,7 +47,7 @@ class VTUController extends Controller
         $redirect = $fallbackRoute ? redirect()->route($fallbackRoute) : back();
 
         return $redirect
-            ->with($status ? 'success' : 'error', $message)
+            ->with(!empty($result['pending']) ? 'info' : ($status ? 'success' : 'error'), $message)
             ->with('vtu_result', is_array($result) ? $result : ['status' => $status, 'message' => $message])
             ->withInput();
     }
@@ -376,7 +376,8 @@ class VTUController extends Controller
             ]);
         }
 
-        $tx = $debitResult['tx'] ?? null;
+        $tx = $debitResult['transaction'] ?? null;
+        $quantity = (int) $request->quantity;
 
         // One refund path, exact debit, exactly once. Returns the
         // honest suffix for the customer message (P1-15, P2-10).
@@ -386,6 +387,27 @@ class VTUController extends Controller
             return $refund['ok']
                 ? ' Your wallet was refunded.'
                 : ' Your refund could not be completed automatically. Our team has been alerted; please contact support if it does not arrive shortly.';
+        };
+
+        // Partial delivery: refund the undelivered share exactly once.
+        // Returns the refund amount, or null when it could not be applied.
+        $refundShortfall = function (int $delivered) use ($walletService, $user, $unitCost, $quantity, $requestId): ?float {
+            $shortfall = $quantity - $delivered;
+            if ($shortfall <= 0) {
+                return 0.0;
+            }
+            $amount = round($unitCost * $shortfall, 2);
+            $result = $walletService->credit($user, $amount, 'Refund for undelivered PINs', $requestId.'-PIN-SHORTFALL-'.$shortfall);
+            return ($result['ok'] ?? false) ? $amount : null;
+        };
+        $pendingPins = function () use ($tx) {
+            if ($tx) $tx->update(['status' => 'pending']);
+            return response()->json([
+                'status' => false,
+                'pending' => true,
+                'async' => true,
+                'message' => 'Your PIN order is being processed. It is not complete yet. Please do not place the order again.',
+            ]);
         };
 
         // Try Datasub247 first if configured
@@ -411,26 +433,34 @@ class VTUController extends Controller
                 }
 
                 if ($res['status']) {
+                    $data = $res['data'] ?? [];
+                    $serials = array_values(array_filter(array_map('trim', explode(',', (string) ($data['serial'] ?? '')))));
+                    $pins = array_values(array_filter(array_map('trim', explode(',', (string) ($data['pin'] ?? ''))), fn ($pin) => $pin !== '-'));
+                    $delivered = count($pins);
+
+                    if ($delivered === 0) {
+                        // A success word with no PIN is not delivery.
+                        return $pendingPins();
+                    }
+                    $refundAmount = $refundShortfall($delivered);
+                    if ($refundAmount === null) {
+                        return $pendingPins();
+                    }
                     if ($tx) $tx->update(['status' => 'success']);
                     $walletService->markTransactionSuccess($requestId);
-
-                    $data = $res['data'] ?? [];
-                    $serials = array_filter(array_map('trim', explode(',', (string) ($data['serial'] ?? ''))));
-                    $pins = array_filter(array_map('trim', explode(',', (string) ($data['pin'] ?? ''))));
 
                     $netMap = ['01' => 'MTN', '02' => 'GLO', '04' => 'AIRTEL', '03' => '9MOBILE', '1' => 'MTN', '2' => 'GLO', '3' => 'AIRTEL', '4' => '9MOBILE'];
                     $netLabel = $netMap[$request->network] ?? 'VTU';
 
                     $formatted = [];
-                    $pinCount = count($pins);
-                    for ($i = 0; $i < $pinCount; $i++) {
+                    for ($i = 0; $i < $delivered; $i++) {
                         $formatted[] = [
                             'mobilenetwork' => $netLabel,
                             'amount' => $unitCost,
                             'productname' => $request->pin_type === 'data' ? ($data['dataplan'] ?? 'Data Bundle') : ('₦' . $unitCost),
-                            'sno' => $serials[$i] ?? ($requestId . '-' . ($i + 1)),
-                            'serial' => $serials[$i] ?? ($requestId . '-' . ($i + 1)),
-                            'pin' => $pins[$i] ?? '',
+                            'sno' => $serials[$i] ?? null,
+                            'serial' => $serials[$i] ?? null,
+                            'pin' => $pins[$i],
                             'load_pin' => $data['load_pin'] ?? ($request->pin_type === 'data' ? '*131*PIN#' : '*555*PIN#'),
                             'check_balance' => $data['check_balance'] ?? '*556#',
                         ];
@@ -438,7 +468,9 @@ class VTUController extends Controller
 
                     return response()->json([
                         'status' => true,
-                        'message' => 'PINs generated successfully.',
+                        'message' => $delivered < $quantity
+                            ? 'Only '.$delivered.' of '.$quantity.' PINs were delivered. '.number_format($refundAmount, 2).' was refunded to your wallet for the rest.'
+                            : 'PINs generated successfully.',
                         'pins' => $formatted,
                         'async' => false,
                     ]);
@@ -465,17 +497,37 @@ class VTUController extends Controller
                 $data = $response->json();
 
                 // Check for errors
-                if (isset($data['status']) && in_array($data['status'], ['API_ERROR', 'INVALID_CREDENTIALS', 'MISSING_CREDENTIALS', 'INVALID_DATAPLAN', 'MISSING_DATAPLAN'])) {
+                if (isset($data['status']) && in_array(strtoupper((string) $data['status']), ['API_ERROR', 'INVALID_CREDENTIALS', 'MISSING_CREDENTIALS', 'INVALID_DATAPLAN', 'MISSING_DATAPLAN', 'ORDER_FAILED', 'FAILED', 'FAILURE'], true)) {
                     return response()->json(['status' => false, 'message' => 'Unable to generate PINs.' . $refundPins()]);
                 }
 
-                if (isset($data['status']) && $data['status'] === 'ORDER_RECEIVED') {
+                $dataPins = $this->usablePinEntries($data['TXN_EPIN_DATABUNDLE'] ?? null);
+                if ($dataPins) {
+                    $refundAmount = $refundShortfall(count($dataPins));
+                    if ($refundAmount === null) {
+                        return $pendingPins();
+                    }
                     if ($tx) $tx->update(['status' => 'success']);
-
+                    $walletService->markTransactionSuccess($requestId);
                     return response()->json([
                         'status' => true,
-                        'message' => 'Data PIN order received successfully. They are being processed.',
-                        'order_id' => $data['orderid'],
+                        'message' => count($dataPins) < $quantity
+                            ? 'Only '.count($dataPins).' of '.$quantity.' PINs were delivered. '.number_format($refundAmount, 2).' was refunded to your wallet for the rest.'
+                            : 'PINs generated successfully.',
+                        'pins' => $dataPins,
+                        'async' => false,
+                    ]);
+                }
+
+                if (isset($data['status']) && strtoupper((string) $data['status']) === 'ORDER_RECEIVED') {
+                    // Received is not delivered. Stay pending until the
+                    // PINs arrive; a later failure refunds the debit.
+                    if ($tx) $tx->update(['status' => 'pending']);
+                    return response()->json([
+                        'status' => false,
+                        'pending' => true,
+                        'message' => 'Your data PIN order has been received and is being processed. It is not complete yet.',
+                        'order_id' => $data['orderid'] ?? null,
                         'async' => true,
                     ]);
                 }
@@ -491,17 +543,27 @@ class VTUController extends Controller
                 ]);
                 $data = $response->json();
 
-                if (isset($data['status']) && $data['status'] === 'API_ERROR') {
+                if (isset($data['status']) && in_array(strtoupper((string) $data['status']), ['API_ERROR', 'INVALID_CREDENTIALS', 'MISSING_CREDENTIALS', 'ORDER_FAILED', 'FAILED', 'FAILURE'], true)) {
                     return response()->json(['status' => false, 'message' => 'Unable to generate PINs.' . $refundPins()]);
                 }
 
                 if (isset($data['TXN_EPIN']) && is_array($data['TXN_EPIN'])) {
+                    $airtimePins = $this->usablePinEntries($data['TXN_EPIN']);
+                    if (!$airtimePins) {
+                        return response()->json(['status' => false, 'message' => 'No PINs were delivered.' . $refundPins()]);
+                    }
+                    $refundAmount = $refundShortfall(count($airtimePins));
+                    if ($refundAmount === null) {
+                        return $pendingPins();
+                    }
                     if ($tx) $tx->update(['status' => 'success']);
-
+                    $walletService->markTransactionSuccess($requestId);
                     return response()->json([
                         'status' => true,
-                        'message' => 'Pins generated successfully.',
-                        'pins' => $data['TXN_EPIN'],
+                        'message' => count($airtimePins) < $quantity
+                            ? 'Only '.count($airtimePins).' of '.$quantity.' PINs were delivered. '.number_format($refundAmount, 2).' was refunded to your wallet for the rest.'
+                            : 'PINs generated successfully.',
+                        'pins' => $airtimePins,
                         'async' => false,
                     ]);
                 }
@@ -512,6 +574,21 @@ class VTUController extends Controller
 
         // If provider responded without expected payload, refund and fail safely
         return response()->json(['status' => false, 'message' => 'Failed to generate pins.' . $refundPins()]);
+    }
+
+    /**
+     * PIN entries carrying a real PIN value. Blank or serial-only
+     * entries never count as delivered.
+     */
+    protected function usablePinEntries($pins): array
+    {
+        if (!is_array($pins)) {
+            return [];
+        }
+        return array_values(array_filter($pins, function ($entry) {
+            $pin = is_array($entry) ? ($entry['pin'] ?? $entry['epin'] ?? '') : $entry;
+            return is_scalar($pin) && trim((string) $pin) !== '' && trim((string) $pin) !== '-';
+        }));
     }
 
     public function queryRechargeOrder(Request $request)
@@ -525,7 +602,7 @@ class VTUController extends Controller
         $apiKey = $apiCenter->clubkonnect_apikey ?? null;
 
         if (! $userId || ! $apiKey) {
-            return response()->json(['status' => false, 'message' => 'Provider not configured']);
+            return response()->json(['status' => false, 'message' => 'PIN ordering is not available right now.']);
         }
 
         $response = Http::get('https://www.nellobytesystems.com/APIQueryV1.asp', [
@@ -535,20 +612,45 @@ class VTUController extends Controller
         ]);
 
         $data = $response->json();
+        $data = is_array($data) ? $data : [];
+        $pins = $this->usablePinEntries($data['TXN_EPIN_DATABUNDLE'] ?? $data['TXN_EPIN'] ?? null);
+        $providerStatus = strtoupper((string) ($data['status'] ?? ''));
+        $failed = in_array($providerStatus, ['API_ERROR', 'INVALID_CREDENTIALS', 'MISSING_CREDENTIALS', 'ORDER_FAILED', 'FAILED', 'FAILURE'], true);
 
-        if (isset($data['TXN_EPIN_DATABUNDLE']) && is_array($data['TXN_EPIN_DATABUNDLE'])) {
-            // Update transaction status
-            Transaction::where('provider_reference', $request->order_id)->update(['status' => 'success']);
+        // Settle the linked order so a later failure refunds the debit
+        // and a short delivery refunds the difference.
+        $vtuTx = VtuTransaction::where('provider_reference', $request->order_id)
+            ->orWhere('transaction_id', $request->order_id)
+            ->first();
+        if ($vtuTx && Auth::id() && (int) $vtuTx->user_id === (int) Auth::id() && $vtuTx->status === 'pending') {
+            $state = $pins ? 'success' : ($failed ? 'failed' : 'pending');
+            $vtuTx = app(\App\Services\VtuSettlementService::class)->settle($vtuTx, $state, $data + ['pins' => $pins]);
+            if ($vtuTx->status === 'failed') {
+                return response()->json(['status' => false, 'message' => 'This PIN order could not be completed. Your wallet has been refunded.']);
+            }
+            if ($vtuTx->status === 'pending' && !$pins) {
+                return response()->json(['status' => false, 'pending' => true, 'message' => 'This PIN order is still being processed. It is not complete yet.']);
+            }
+        }
 
+        if ($pins) {
             return response()->json([
                 'status' => true,
-                'pins' => $data['TXN_EPIN_DATABUNDLE'],
+                'pins' => $pins,
+            ]);
+        }
+
+        if ($failed) {
+            return response()->json([
+                'status' => false,
+                'message' => 'This PIN order could not be completed.',
             ]);
         }
 
         return response()->json([
             'status' => false,
-            'message' => 'Order is still processing or failed',
+            'pending' => true,
+            'message' => 'This PIN order is still being processed. It is not complete yet.',
         ]);
     }
 

@@ -145,7 +145,7 @@ class AgentOnboardingController extends Controller
             $agent->update($updates);
         }
 
-        return back()->with('success', 'Profile photo & KYC documents updated successfully. Uploading a clear profile photo activates your agent account.');
+        return back()->with('success', 'Profile photo and KYC documents updated. Your account still needs admin approval before it is activated.');
     }
 
     public function acceptCompliance(Request $request)

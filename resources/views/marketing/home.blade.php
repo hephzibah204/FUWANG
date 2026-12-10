@@ -464,56 +464,6 @@
         </div>
     </section>
 
-    {{-- 5. AUTHENTIC ENTERPRISE TESTIMONIALS --}}
-    <section class="hm-section hm-section--muted" aria-labelledby="proofTitle">
-        <div class="container">
-            <div class="hm-section-head">
-                <h2 class="hm-section-h2" id="proofTitle">Operational feedback from real teams</h2>
-                <p class="hm-section-p">How Nigerian businesses rely on Fuwa.NG for everyday compliance and dispatch.</p>
-            </div>
-
-            <div class="hm-proof-grid">
-                <figure class="hm-proof-card">
-                    <blockquote>
-                        “Switching our customer onboarding to Fuwa dropped our verification drop-off by 38%. The instant NIMC response with pre-rendered premium slips eliminated manual reviews entirely.”
-                    </blockquote>
-                    <div class="hm-proof-author">
-                        <img src="{{ $assetPrefix . \App\Support\TestimonialAvatars::webPath('Chioma|Operations|Fintech') }}" alt="Chioma Adeyemi" class="hm-proof-avatar" width="40" height="40" loading="lazy">
-                        <div>
-                            <div class="hm-proof-name">Chioma Adeyemi</div>
-                            <div class="hm-proof-role">Head of Operations — Regulated Lagos Fintech</div>
-                        </div>
-                    </div>
-                </figure>
-
-                <figure class="hm-proof-card">
-                    <blockquote>
-                        “Our inter-state parcel waybills and customer QR tracking run completely through Fuwa’s logistics API. We went from endless dispute calls to zero lost packages across our South-West hubs.”
-                    </blockquote>
-                    <div class="hm-proof-author">
-                        <img src="{{ $assetPrefix . \App\Support\TestimonialAvatars::webPath('Yusuf|Logistics|Dispatch') }}" alt="Yusuf Ibrahim" class="hm-proof-avatar" width="40" height="40" loading="lazy">
-                        <div>
-                            <div class="hm-proof-name">Yusuf Ibrahim</div>
-                            <div class="hm-proof-role">Logistics Director — Nationwide Courier Network</div>
-                        </div>
-                    </div>
-                </figure>
-
-                <figure class="hm-proof-card">
-                    <blockquote>
-                        “The ability to fund one master wallet and let our field agents perform on-site BVN matches and airtime top-ups from mobile has simplified our daily branch accounting completely.”
-                    </blockquote>
-                    <div class="hm-proof-author">
-                        <img src="{{ $assetPrefix . \App\Support\TestimonialAvatars::webPath('Amaka|Agency|Banking') }}" alt="Amaka" class="hm-proof-avatar" width="40" height="40" loading="lazy">
-                        <div>
-                            <div class="hm-proof-name">Amaka Okafor</div>
-                            <div class="hm-proof-role">Agency Banking Lead — Micro-finance Group</div>
-                        </div>
-                    </div>
-                </figure>
-            </div>
-        </div>
-    </section>
 
     {{-- 6. MINIMALIST FINAL CONVERSION BANNER --}}
     <section class="hm-section" aria-label="Get started banner">

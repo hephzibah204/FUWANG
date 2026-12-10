@@ -11,7 +11,7 @@
             <span class="text-white font-weight-bold" style="font-size: 1.5rem;">Fuwa<span class="text-primary">.NG</span></span>
         </a>
         <h2>Confirm your email</h2>
-        <p>We sent a verification link to <strong class="text-white">{{ Auth::user()->email }}</strong>. Click the link in that email to unlock your dashboard and full account access.</p>
+        <p>A verification link is emailed to <strong class="text-white">{{ Auth::user()->email }}</strong> when you register or request a new one below. Click the link in that email to unlock your dashboard and full account access.</p>
         <div class="brand-features">
             <div class="brand-feat"><i class="fa-solid fa-envelope-circle-check"></i> Check inbox &amp; spam</div>
             <div class="brand-feat"><i class="fa-solid fa-link"></i> Link expires for your security</div>

@@ -139,7 +139,7 @@
                             <span class="font-monospace text-warning font-weight-bold fs-4">{{ $userReg->access_code }}</span>
                         </div>
 
-                        <p class="text-white-50 text-2xs mb-0">We sent confirmation details to <strong>{{ $userReg->email }}</strong>.</p>
+                        <p class="text-white-50 text-2xs mb-0">Keep your access code safe. It is shown here whenever you sign in.</p>
                     </div>
                 @elseif(!$webinar->isSeatsAvailable())
                     <div class="text-center py-4">
@@ -154,8 +154,8 @@
                         <p class="text-muted small">Live registration for this event is closed.</p>
                     </div>
                 @else
-                    <h3 class="h5 text-white font-weight-bold mb-1">Reserve Your Free Seat</h3>
-                    <p class="text-muted small mb-4">Fill out the quick form below to get instant pass access & calendar invite.</p>
+                    <h3 class="h5 text-white font-weight-bold mb-1">Reserve Your Seat</h3>
+                    <p class="text-muted small mb-4">Fill out the form below to reserve your seat and get your access code.</p>
 
                     <form action="{{ route('webinars.register', $webinar->slug) }}" method="POST">
                         @csrf

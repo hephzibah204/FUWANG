@@ -27,10 +27,18 @@ class WalletTransactionMail extends Mailable implements ShouldQueue
     public function envelope(): Envelope
     {
         $site = (string) SystemSetting::get('site_name', config('app.name'));
-        $direction = $this->amountDelta >= 0 ? 'credit' : 'debit';
+        $status = strtolower((string) $this->transaction->status);
+        $moneyMoved = in_array($status, ['success', 'refunded'], true)
+            && abs($this->amountDelta) > 0.004;
+
+        if (!$moneyMoved) {
+            return new Envelope(subject: $site . ' - Wallet transaction update');
+        }
+
+        $direction = $this->amountDelta > 0 ? 'credit' : 'debit';
 
         return new Envelope(
-            subject: $site . ' – Wallet ' . $direction . ' (₦' . number_format(abs($this->amountDelta), 2) . ')',
+            subject: $site . ' - Wallet ' . $direction . ' (NGN ' . number_format(abs($this->amountDelta), 2) . ')',
         );
     }
 

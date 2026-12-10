@@ -207,7 +207,7 @@ class FundingController extends Controller
         }
 
         if (!$apiKey || !$secretKey || !$businessId || !$endpoint) {
-            return response()->json(['status' => false, 'message' => 'PalmPay gateway is not configured.']);
+            return response()->json(['status' => false, 'message' => 'Bank transfer accounts are not available right now.']);
         }
 
         $payload = [
@@ -232,16 +232,24 @@ class FundingController extends Controller
                     'status' => $res->status(),
                     'body' => $res->body(),
                 ]);
-                return response()->json(['status' => false, 'message' => 'PalmPay gateway error.']);
+                return response()->json(['status' => false, 'message' => 'Your bank transfer account could not be created. Please try again later.']);
             }
 
             if (($data['status'] ?? null) !== 'success') {
-                return response()->json(['status' => false, 'message' => $data['message'] ?? 'Unable to generate PalmPay account.']);
+                return response()->json(['status' => false, 'message' => 'Your bank transfer account could not be created. Please try again later.']);
             }
 
             $accountNumber = $data['bankAccounts'][0]['accountNumber'] ?? null;
-            if (!$accountNumber) {
-                return response()->json(['status' => false, 'message' => 'PalmPay returned no account number.']);
+            if (!$accountNumber || trim((string) $accountNumber) === '') {
+                return response()->json(['status' => false, 'message' => 'Your bank transfer account is not ready yet. Please try again later.']);
+            }
+            $accountStatus = strtolower(trim((string) ($data['bankAccounts'][0]['accountStatus'] ?? $data['bankAccounts'][0]['status'] ?? '')));
+            if ($accountStatus !== '' && !in_array($accountStatus, ['active', 'enabled', 'approved', 'live'], true)) {
+                return response()->json([
+                    'status' => false,
+                    'pending' => true,
+                    'message' => 'Your bank transfer account is still being set up. It is not ready to receive transfers yet.',
+                ]);
             }
 
             BankDetail::updateOrCreate(
@@ -251,12 +259,12 @@ class FundingController extends Controller
 
             return response()->json([
                 'status' => true,
-                'message' => 'PalmPay account generated successfully.',
+                'message' => 'Your bank transfer account is ready.',
                 'accountNumber' => (string) $accountNumber,
             ]);
         } catch (\Throwable $e) {
             Log::error('PalmPay reserve account exception', ['error' => $e->getMessage()]);
-            return response()->json(['status' => false, 'message' => 'PalmPay gateway is currently unavailable.']);
+            return response()->json(['status' => false, 'message' => 'Bank transfer accounts are not available right now.']);
         }
     }
 
@@ -266,29 +274,25 @@ class FundingController extends Controller
 
         $result = app(VirtualAccountService::class)->ensureAccounts($user, false);
 
-        if (!empty($result['accounts'])) {
-            return response()->json([
-                'status' => true,
-                'accounts' => $result['accounts'],
-                'providers' => $result['providers'],
-            ]);
-        }
-
-        return response()->json([
-            'status' => false,
-            'message' => $this->autoFundingFailureMessage($result['providers'] ?? []),
-            'providers' => $result['providers'] ?? [],
-        ]);
+        return response()->json($this->autoFundingResponse($result));
     }
 
     public function listVirtualAccounts(Request $request)
     {
         $user = Auth::user();
-
-        $accounts = app(VirtualAccountService::class)->presentAccounts($user);
+        $service = app(VirtualAccountService::class);
+        $accounts = $service->presentAccounts($user);
+        $pending = $service->hasPendingAccounts($user);
 
         return response()->json([
-            'status' => true,
+            // Success only when an account can receive transfers now.
+            'status' => $accounts !== [],
+            'pending' => $pending,
+            'message' => $accounts !== []
+                ? 'Your bank transfer accounts are ready.'
+                : ($pending
+                    ? 'Your bank transfer account is still being set up. It is not ready to receive transfers yet.'
+                    : 'No bank transfer accounts are ready yet.'),
             'accounts' => $accounts,
         ]);
     }
@@ -302,48 +306,52 @@ class FundingController extends Controller
 
         $result = app(VirtualAccountService::class)->ensureAccounts($user, true);
 
-        if (!empty($result['accounts'])) {
-            return response()->json([
-                'status' => true,
-                'accounts' => $result['accounts'],
-                'providers' => $result['providers'],
-            ]);
-        }
+        // A regenerated row that is still pending or blank is not success.
+        return response()->json($this->autoFundingResponse($result));
+    }
 
-        return response()->json([
-            'status' => false,
-            'message' => $this->autoFundingFailureMessage($result['providers'] ?? []),
-            'providers' => $result['providers'] ?? [],
-        ]);
+    private function autoFundingResponse(array $result): array
+    {
+        $accounts = $result['accounts'] ?? [];
+        $pending = (bool) ($result['pending'] ?? false);
+        $ready = ($result['status'] ?? false) && $accounts !== [];
+
+        return [
+            'status' => $ready,
+            'pending' => $pending,
+            'message' => $ready
+                ? 'Your bank transfer accounts are ready.'
+                : ($pending
+                    ? 'Your bank transfer account is still being set up. It is not ready to receive transfers yet.'
+                    : $this->autoFundingFailureMessage($result['providers'] ?? [])),
+            'accounts' => $accounts,
+        ];
     }
 
     /**
-     * Human-readable reason when ensureAccounts returns no rows (for API + support).
+     * Plain customer reason when no usable account exists. Provider
+     * names and setup details stay internal.
      */
     private function autoFundingFailureMessage(array $providers): string
     {
-        $lines = [];
-        foreach ($providers as $name => $row) {
-            if (! is_array($row)) {
+        $messages = [];
+        foreach ($providers as $row) {
+            if (!is_array($row) || ($row['ok'] ?? false)) {
                 continue;
             }
-            $msg = $row['message'] ?? null;
-            if (($row['skipped'] ?? false) && ($row['ok'] ?? false)) {
-                continue;
-            }
-            if (($row['ok'] ?? false) && ! ($row['skipped'] ?? false)) {
-                continue;
-            }
-            if ($msg) {
-                $lines[] = ucfirst((string) $name) . ': ' . $msg;
-            } else {
-                $lines[] = ucfirst((string) $name) . ': failed';
+            $msg = trim((string) ($row['message'] ?? ''));
+            if ($msg !== '') {
+                $messages[] = $msg;
             }
         }
-
-        $summary = $lines !== [] ? implode(' ', $lines) : 'No provider returned an account.';
-
-        return 'No auto-funding accounts available. ' . $summary
-            . ' Set PayVessel (endpoint + API key), Monnify (API key + secret + contract code), and/or Flutterwave secret in Admin → API Keys or .env; then run “Load Accounts” again.';
+        $messages = array_values(array_unique($messages));
+        if ($messages === []) {
+            return 'Bank transfer accounts are not ready yet. Please try again later or use another funding method.';
+        }
+        $text = implode(' ', $messages);
+        foreach (['PayVessel', 'Payvessel', 'Monnify', 'Flutterwave', 'Paystack', 'PalmPay', 'Palmpay', 'PaymentPoint', 'Paymentpoint'] as $name) {
+            $text = str_ireplace($name, 'bank transfer', $text);
+        }
+        return $text;
     }
 }

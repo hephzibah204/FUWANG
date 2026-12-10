@@ -132,7 +132,7 @@
                                         @endif
                                         @if(!empty($item->meta['send_email']))
                                             <span class="badge bg-success/20 text-success border border-success/30 rounded-pill">
-                                                <i class="fa-solid fa-envelope me-1"></i>{{ $item->meta['emails_delivered'] ?? 0 }} Emails Sent
+                                                <i class="fa-solid fa-envelope me-1"></i>{{ $item->meta['emails_queued'] ?? $item->meta['emails_delivered'] ?? 0 }} Emails Queued
                                             </span>
                                         @endif
                                     </div>

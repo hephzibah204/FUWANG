@@ -31,7 +31,7 @@ class PayvesselVirtualAccountProvider extends AbstractHttpProvider
         $businessId = $p['business_id'];
 
         if (!$endpoint || !$apiKey) {
-            return new VirtualAccountCreationResult(false, gateway: 'payvessel', message: 'PayVessel is not configured');
+            return new VirtualAccountCreationResult(false, gateway: 'payvessel', message: 'Bank transfer accounts are not available right now.');
         }
 
         $payload = [
@@ -55,7 +55,7 @@ class PayvesselVirtualAccountProvider extends AbstractHttpProvider
             $json = $res->json();
             if (!$res->successful()) {
                 Log::warning('PayVessel reserve account failed', ['status' => $res->status(), 'body' => $res->body()]);
-                return new VirtualAccountCreationResult(false, gateway: 'payvessel', message: 'PayVessel gateway error');
+                return new VirtualAccountCreationResult(false, gateway: 'payvessel', message: 'Your bank transfer account could not be created. Please try again later.');
             }
 
             $acct = $json['data']['accountNumber']
@@ -71,30 +71,45 @@ class PayvesselVirtualAccountProvider extends AbstractHttpProvider
                 ?? $json['account_name']
                 ?? null;
 
-            if (!$acct) {
-                return new VirtualAccountCreationResult(false, gateway: 'payvessel', message: $json['message'] ?? 'PayVessel response not recognized');
+            if (!$acct || trim((string) $acct) === '') {
+                return new VirtualAccountCreationResult(false, gateway: 'payvessel', message: 'Your bank transfer account is not ready yet. Please try again later.');
             }
 
-            $detail = \App\Models\BankDetail::firstOrCreate(['email' => $user->email], [
-                'account_name' => $acctName ? (string) $acctName : ($user->fullname ?? $user->email),
-            ]);
-            $detail->psb9 = (string) $acct;
-            $detail->save();
+            $bankName = trim((string) ($json['data']['bankName'] ?? $json['data']['bank_name'] ?? $json['bankAccounts'][0]['bankName'] ?? '9PSB'));
+            $explicitStatus = $json['data']['accountStatus'] ?? $json['data']['status'] ?? $json['bankAccounts'][0]['status'] ?? $json['accountStatus'] ?? null;
+            $bodyStatus = $json['status'] ?? null;
+            if ($explicitStatus === null && is_string($bodyStatus) && !in_array(strtolower($bodyStatus), ['success', 'successful', 'active', 'true'], true)) {
+                // A non-success body status is the provider status:
+                // pending stays pending, failure is not an account.
+                $explicitStatus = $bodyStatus;
+            }
+            $status = $this->accountStatus($explicitStatus, true, (string) $acct, $bankName);
+            if ($status === 'failed') {
+                return new VirtualAccountCreationResult(false, gateway: 'payvessel', message: 'Your bank transfer account could not be created. Please try again later.');
+            }
+
+            if ($status === 'active') {
+                $detail = \App\Models\BankDetail::firstOrCreate(['email' => $user->email], [
+                    'account_name' => $acctName ? (string) $acctName : ($user->fullname ?? $user->email),
+                ]);
+                $detail->psb9 = (string) $acct;
+                $detail->save();
+            }
 
             return new VirtualAccountCreationResult(
                 true,
                 gateway: 'payvessel',
                 accountNumber: (string) $acct,
-                bankName: '9PSB / PayVessel',
+                bankName: $bankName !== '' ? $bankName : null,
                 accountName: $acctName ? (string) $acctName : null,
-                status: 'active',
+                status: $status,
                 meta: [
                     'business_id' => $businessId,
                 ],
             );
         } catch (\Throwable $e) {
             Log::error('PayVessel virtual account exception', ['error' => $e->getMessage()]);
-            return new VirtualAccountCreationResult(false, gateway: 'payvessel', message: 'PayVessel unavailable');
+            return new VirtualAccountCreationResult(false, gateway: 'payvessel', message: 'Bank transfer accounts are not available right now.');
         }
     }
 

@@ -73,41 +73,96 @@ class PublicWebinarController extends Controller
                 ->with('info', "You are already registered for this webinar! Your Pass Code is: {$existing->access_code}");
         }
 
-        $amountToPay = (float) ($webinar->is_free ? 0 : ($webinar->price ?? 0));
+        $amountToPay = (float) ($webinar->price ?? 0);
         $user = Auth::user();
 
-        if ($amountToPay > 0) {
-            if (!$user) {
-                return redirect()->route('login')
-                    ->with('info', 'Please sign in to register for paid webinars.');
-            }
-
-            $wallet = app(\App\Services\WalletService::class);
-            $debit = $wallet->debit($user, $amountToPay, 'Webinar: ' . $webinar->title);
-            if (!$debit['ok']) {
-                return back()->with('error', 'Insufficient wallet balance. This webinar requires ₦' . number_format($amountToPay, 2) . '. Please top up your wallet.');
-            }
+        if ($amountToPay > 0 && !$user) {
+            return redirect()->route('login')
+                ->with('info', 'Please sign in to register for paid webinars.');
         }
 
-        $registration = WebinarRegistration::create([
-            'webinar_id' => $webinar->id,
-            'user_id' => $user?->id,
-            'full_name' => $validated['full_name'],
-            'email' => $validated['email'],
-            'phone_number' => $validated['phone_number'] ?? null,
-            'organization' => $validated['organization'] ?? null,
-            'status' => 'confirmed',
-            'amount_paid' => $amountToPay,
-        ]);
+        // Debit and registration happen together. If registration
+        // fails after the debit, the debit is refunded before the
+        // customer is told anything (P1-45).
+        $wallet = app(\App\Services\WalletService::class);
+        $debitTxId = null;
 
         try {
-            \Illuminate\Support\Facades\Mail::to($registration->email)
-                ->send(new \App\Mail\WebinarRegistrationConfirmation($registration));
+            $registration = \Illuminate\Support\Facades\DB::transaction(function () use ($webinar, $validated, $user, $amountToPay, $wallet, &$debitTxId) {
+                if ($amountToPay > 0) {
+                    $debit = $wallet->debit($user, $amountToPay, 'Webinar: ' . $webinar->title);
+                    if (!$debit['ok']) {
+                        throw new \RuntimeException('debit_failed:' . ($debit['message'] ?? 'Payment could not be taken from your wallet.'));
+                    }
+                    $debitTxId = $debit['txId'];
+                }
+
+                $registration = WebinarRegistration::create([
+                    'webinar_id' => $webinar->id,
+                    'user_id' => $user?->id,
+                    'full_name' => $validated['full_name'],
+                    'email' => $validated['email'],
+                    'phone_number' => $validated['phone_number'] ?? null,
+                    'organization' => $validated['organization'] ?? null,
+                    'status' => 'confirmed',
+                    'amount_paid' => $amountToPay,
+                ]);
+
+                if ($debitTxId) {
+                    $wallet->markTransactionSuccess($debitTxId);
+                }
+
+                return $registration;
+            });
+        } catch (\RuntimeException $e) {
+            if (str_starts_with($e->getMessage(), 'debit_failed:')) {
+                return back()->with('error', substr($e->getMessage(), strlen('debit_failed:')) . ' This webinar costs ₦' . number_format($amountToPay, 2) . '.');
+            }
+            return $this->registrationFailed($wallet, $user, $amountToPay, $webinar, $debitTxId, $e);
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::error('Failed to send webinar registration email: ' . $e->getMessage());
+            return $this->registrationFailed($wallet, $user, $amountToPay, $webinar, $debitTxId, $e);
         }
 
+        $emailQueued = false;
+        try {
+            \Illuminate\Support\Facades\Mail::to($registration->email)
+                ->queue(new \App\Mail\WebinarRegistrationConfirmation($registration));
+            $emailQueued = true;
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Failed to queue webinar registration email: ' . $e->getMessage());
+        }
+
+        $message = "Registration confirmed. Your access pass code is {$registration->access_code}.";
+        $message .= $emailQueued
+            ? ' A confirmation email is on its way to ' . $registration->email . '.'
+            : ' We could not email your confirmation, so keep this access code safe.';
+
         return redirect()->route('webinars.show', $webinar->slug)
-            ->with('success', "Registration Successful! Your Access Pass Code is {$registration->access_code}. A confirmation email has been sent.");
+            ->with('success', $message);
+    }
+
+    private function registrationFailed($wallet, $user, float $amountToPay, Webinar $webinar, ?string $debitTxId, \Throwable $e)
+    {
+        \Illuminate\Support\Facades\Log::error('Webinar registration failed: ' . $e->getMessage());
+
+        if ($amountToPay > 0 && $user && $debitTxId) {
+            // The DB transaction rolled the debit back with the failed
+            // registration. If a debit row still exists (it should
+            // not), refund it through the one refund path and only
+            // claim the refund when it verifiably posted.
+            $debitStillExists = \App\Models\Transaction::where('transaction_id', $debitTxId)
+                ->where('status', '!=', 'refunded')
+                ->exists();
+            if ($debitStillExists) {
+                $refunded = $wallet->failAndRefund($user, $amountToPay, 'Webinar: ' . $webinar->title, $debitTxId);
+                if (!$refunded) {
+                    return back()->with('error', 'Registration could not be completed and your refund needs manual attention. Please contact support with reference ' . $debitTxId . '.');
+                }
+                return back()->with('error', 'Registration could not be completed. Your payment has been refunded to your wallet.');
+            }
+            return back()->with('error', 'Registration could not be completed. You have not been charged.');
+        }
+
+        return back()->with('error', 'Registration could not be completed. Please try again.');
     }
 }

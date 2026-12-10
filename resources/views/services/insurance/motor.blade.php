@@ -11,13 +11,19 @@
         </div>
         <div class="sh-text">
             <h1 class="h4 font-weight-bold mb-1">Third Party Motor Insurance</h1>
-            <p class="text-muted small">Universal Insurance coverage for your vehicle. Fast & Easy.</p>
+            <p class="text-muted small">Third party cover for your vehicle.</p>
         </div>
         <div class="sh-badges ml-auto d-none d-md-flex">
-            <span class="badge-accent"><i class="fa-solid fa-file-contract text-primary"></i> Instant Certificate</span>
-            <span class="badge-accent"><i class="fa-solid fa-shield-heart text-success"></i> Universal Insurance</span>
+            <span class="badge-accent"><i class="fa-solid fa-file-contract text-primary"></i> Certificate After Purchase</span>
+            <span class="badge-accent"><i class="fa-solid fa-shield-heart text-success"></i> Motor Cover</span>
         </div>
     </div>
+
+    @if(isset($insuranceAvailable) && !$insuranceAvailable)
+        <div class="alert alert-warning mb-4" role="alert">
+            Motor insurance is not available right now. You cannot buy a policy here until it is back, and you will not be charged.
+        </div>
+    @endif
 
     <form id="insuranceForm" action="{{ route('services.insurance.motor.buy') }}" method="POST">
         @csrf
@@ -163,23 +169,23 @@
 
                     @if(isset($insuranceProviders) && $insuranceProviders->count() > 1)
                     <div class="form-group mb-4">
-                        <label class="small text-muted font-weight-600 mb-2">API Provider</label>
+                        <label class="small text-muted font-weight-600 mb-2">Insurance Option</label>
                         <select name="api_provider_id" class="form-control">
                             @foreach($insuranceProviders as $prov)
-                                <option value="{{ $prov->id }}">{{ $prov->name }}</option>
+                                <option value="{{ $prov->id }}">Option {{ $loop->iteration }}</option>
                             @endforeach
                         </select>
                     </div>
                     @endif
 
-                    <button type="submit" class="btn btn-primary btn-lg w-100" id="submit-btn" style="height: 60px;">
+                    <button type="submit" class="btn btn-primary btn-lg w-100" id="submit-btn" style="height: 60px;" @if(isset($insuranceAvailable) && !$insuranceAvailable) disabled @endif>
                         <i class="fa-solid fa-shield-check mr-2"></i> Purchase Insurance
                     </button>
 
                     <div class="mt-4 p-3 rounded bg-info-soft border-info-20">
                         <div class="d-flex align-items-center">
                             <i class="fa-solid fa-circle-info text-info mr-3"></i>
-                            <p class="small text-muted m-0">Your certificate will be ready for download immediately after payment.</p>
+                            <p class="small text-muted m-0">Your certificate link or policy number is shown after a successful purchase. Keep it safe.</p>
                         </div>
                     </div>
                 </div>
@@ -274,7 +280,7 @@
                                     title: 'Policy Issued!',
                                     text: 'Your motor insurance policy has been registered.',
                                     icon: 'success',
-                                    footer: `<a href="${response.certUrl}" target="_blank" class="btn btn-primary w-100">Download Certificate</a>`,
+                                    footer: response.certUrl ? `<a href="${response.certUrl}" target="_blank" class="btn btn-primary w-100">Download Certificate</a>` : (response.policy_number ? `<p class="small mb-0">Policy number: ${response.policy_number}</p>` : ''),
                                     background: '#0a0a0f',
                                     color: '#fff'
                                 }).then(() => {

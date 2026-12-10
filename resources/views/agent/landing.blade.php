@@ -1,12 +1,12 @@
 @extends('layouts.nexus')
 
 @section('title', 'Licensed NIN Registration Agent Portal | Hardware & Onboarding - ' . config('app.name'))
-@section('meta_description', 'Accredited NIN enrollment partner portal. Hardware specifications, licensing requirements, and agent registration in Nigeria.')
+@section('meta_description', 'NIN enrollment agent portal. Hardware specifications, licensing requirements, and agent registration in Nigeria.')
 @section('meta_keywords', 'nin enrollment agent, nimc agent registration, start nin registration business, nin agent hardware, nimc license agent, fuwa ng agents')
 @section('canonical', route('agent.landing'))
 
 @section('og_title', 'Licensed NIN Registration Agent Portal - Fuwa.NG')
-@section('og_description', 'Operate an accredited NIN enrollment center in Nigeria. Verified hardware support, instant slip processing, and NIMC compliance.')
+@section('og_description', 'Operate a NIN enrollment center in Nigeria. Hardware specifications, licensing requirements, and agent registration.')
 @section('og_type', 'website')
 @section('public_wrapper_class', 'none')
 @section('is_public_page', 'true')
@@ -633,7 +633,7 @@
                 <div class="mb-3">
                     <span class="agent-badge-partner">
                         <span class="agent-live-dot"></span>
-                        NIMC Accredited Ecosystem Partner
+                        Fuwa.NG Agent Network
                     </span>
                     @if($isPromoActive)
                         <a href="#fuwaLaunchPromoSection" id="fuwaHeroPromoBadge" class="badge agent-badge-danger ms-2 text-decoration-none">
@@ -647,7 +647,7 @@
                 </h1>
 
                 <p class="agent-hero-lead mb-4">
-                    Join accredited operators powering Nigeria's digital identity network. Connect compliant biometric hardware, issue verified NIN slips, and access real-time NIMC synchronization.
+                    Register as a NIN enrollment agent. Connect your biometric hardware and manage enrollments from your agent dashboard.
                 </p>
 
                 <!-- Action Group -->
@@ -757,41 +757,14 @@
                         </div>
 
                         <div class="agent-terminal-footer d-flex align-items-center justify-content-between">
-                            <span><i class="fa-solid fa-shield-halved text-success me-1"></i> NIMC Ecosystem Protocol</span>
-                            <span class="font-monospace">Latency: 48ms</span>
+                            <span><i class="fa-solid fa-shield-halved text-success me-1"></i> Agent Network</span>
+                            
                         </div>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Quick Stats Grid -->
-        <div class="row g-3 mb-5 pb-3">
-            <div class="col-6 col-md-3">
-                <div class="agent-stat-card">
-                    <div class="agent-stat-num">250+</div>
-                    <div class="agent-stat-label">Active Enrollment Agents</div>
-                </div>
-            </div>
-            <div class="col-6 col-md-3">
-                <div class="agent-stat-card">
-                    <div class="agent-stat-num">99.9%</div>
-                    <div class="agent-stat-label">Gateway Availability</div>
-                </div>
-            </div>
-            <div class="col-6 col-md-3">
-                <div class="agent-stat-card">
-                    <div class="agent-stat-num">100%</div>
-                    <div class="agent-stat-label">NIMC Compliant Architecture</div>
-                </div>
-            </div>
-            <div class="col-6 col-md-3">
-                <div class="agent-stat-card">
-                    <div class="agent-stat-num">24–48h</div>
-                    <div class="agent-stat-label">Standard Onboarding Window</div>
-                </div>
-            </div>
-        </div>
 
         @if($isPromoActive)
         <!-- FUWA.NG Launch Promo Section -->
@@ -812,7 +785,7 @@
                             Become a Fuwa.NG Enrollment Agent
                         </h2>
                         <p class="agent-promo-sub mb-4">
-                            Offer official NIN and BVN enrolment services in your location as part of an accredited identity network.
+                            Offer NIN and BVN enrolment services in your location through the Fuwa.NG agent network.
                         </p>
 
                         <!-- Pricing Breakdown -->

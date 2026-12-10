@@ -45,7 +45,7 @@ final class UserKycIdentifiers
     {
         $rows = VerificationResult::query()
             ->where('user_id', $user->id)
-            ->where('status', 'success')
+            ->whereIn('status', VerificationResult::SUCCESS_ALIASES)
             ->whereIn('service_type', array_merge(self::BVN_SERVICE_TYPES, self::NIN_SERVICE_TYPES))
             ->orderByDesc('id')
             ->limit(30)
@@ -91,7 +91,7 @@ final class UserKycIdentifiers
     {
         $rows = VerificationResult::query()
             ->where('user_id', $user->id)
-            ->where('status', 'success')
+            ->whereIn('status', VerificationResult::SUCCESS_ALIASES)
             ->whereIn('service_type', self::BVN_SERVICE_TYPES)
             ->orderByDesc('id')
             ->limit(25)
@@ -119,7 +119,7 @@ final class UserKycIdentifiers
     {
         $rows = VerificationResult::query()
             ->where('user_id', $user->id)
-            ->where('status', 'success')
+            ->whereIn('status', VerificationResult::SUCCESS_ALIASES)
             ->whereIn('service_type', self::NIN_SERVICE_TYPES)
             ->orderByDesc('id')
             ->limit(25)

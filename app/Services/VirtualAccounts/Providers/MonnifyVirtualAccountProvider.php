@@ -36,7 +36,7 @@ class MonnifyVirtualAccountProvider extends AbstractHttpProvider
         $reserveEndpoint = $m['endpoint_reserve'];
 
         if (! $apiKey || ! $secretKey || ! $contractCode) {
-            return new VirtualAccountCreationResult(false, gateway: 'monnify', message: 'Monnify is not configured');
+            return new VirtualAccountCreationResult(false, gateway: 'monnify', message: 'Bank transfer accounts are not available right now.');
         }
 
         $identity = UserKycIdentifiers::preferredPaymentIdentity($user);
@@ -44,7 +44,7 @@ class MonnifyVirtualAccountProvider extends AbstractHttpProvider
             return new VirtualAccountCreationResult(
                 false,
                 gateway: 'monnify',
-                message: 'Monnify requires a verified BVN or NIN. Complete identity verification (BVN or NIN) and try Load Accounts again.'
+                message: 'Complete identity verification (BVN or NIN) and try Load Accounts again.'
             );
         }
 
@@ -59,7 +59,7 @@ class MonnifyVirtualAccountProvider extends AbstractHttpProvider
             $authJson = $authRes->json();
             if (! $authRes->successful() || (isset($authJson['requestSuccessful']) && $authJson['requestSuccessful'] === false)) {
                 Log::warning('Monnify auth failed', ['status' => $authRes->status(), 'body' => $authRes->body()]);
-                $msg = PaymentApiUserMessage::monnify(is_array($authJson) ? $authJson : null, 'Monnify auth failed');
+                $msg = PaymentApiUserMessage::monnify(is_array($authJson) ? $authJson : null, 'Bank transfer accounts are not available right now.');
 
                 return new VirtualAccountCreationResult(false, gateway: 'monnify', message: $msg);
             }
@@ -68,7 +68,7 @@ class MonnifyVirtualAccountProvider extends AbstractHttpProvider
                 ? ($authJson['responseBody']['accessToken'] ?? $authJson['responseBody']['token'] ?? null)
                 : null;
             if (! $token) {
-                return new VirtualAccountCreationResult(false, gateway: 'monnify', message: 'Monnify token missing');
+                return new VirtualAccountCreationResult(false, gateway: 'monnify', message: 'Bank transfer accounts are not available right now.');
             }
 
             $payload = [
@@ -91,45 +91,53 @@ class MonnifyVirtualAccountProvider extends AbstractHttpProvider
             $reserveJson = $reserveRes->json();
             if (! $reserveRes->successful() || (isset($reserveJson['requestSuccessful']) && $reserveJson['requestSuccessful'] === false)) {
                 Log::warning('Monnify reserve failed', ['status' => $reserveRes->status(), 'body' => $reserveRes->body()]);
-                $msg = PaymentApiUserMessage::monnify(is_array($reserveJson) ? $reserveJson : null, 'Monnify reserve failed');
+                $msg = PaymentApiUserMessage::monnify(is_array($reserveJson) ? $reserveJson : null, 'Your bank transfer account could not be created. Please try again later.');
 
                 return new VirtualAccountCreationResult(false, gateway: 'monnify', message: $msg);
             }
 
             if (! is_array($reserveJson)) {
-                return new VirtualAccountCreationResult(false, gateway: 'monnify', message: 'Monnify reserve failed');
+                return new VirtualAccountCreationResult(false, gateway: 'monnify', message: 'Your bank transfer account could not be created. Please try again later.');
             }
             $body = $reserveJson['responseBody'] ?? $reserveJson['data'] ?? $reserveJson;
             $accounts = $body['accounts'] ?? $body['bankAccounts'] ?? $body['reservedAccounts'] ?? [];
-            $firstAccount = null;
-            
+            // The provider-reported status decides usability. An
+            // account the provider still calls pending is stored as
+            // pending and never presented as ready to pay into.
+            $bodyStatus = $body['status'] ?? $body['accountStatus'] ?? null;
+            $chosen = null;
+
             foreach ((array) $accounts as $acc) {
-                $acctNumber = (string) ($acc['accountNumber'] ?? $acc['account_number'] ?? '');
-                $bankName = (string) ($acc['bankName'] ?? $acc['bank'] ?? 'Monnify');
+                if (!is_array($acc)) {
+                    continue;
+                }
+                $acctNumber = trim((string) ($acc['accountNumber'] ?? $acc['account_number'] ?? ''));
+                $bankName = trim((string) ($acc['bankName'] ?? $acc['bank'] ?? ''));
                 $acctName = (string) ($body['accountName'] ?? $payload['accountName']);
-                if ($acctNumber !== '') {
-                    if (!$firstAccount) {
-                        $firstAccount = $acc;
-                    }
+                if ($acctNumber === '') {
+                    continue;
+                }
+                $status = $this->accountStatus($acc['status'] ?? $acc['accountStatus'] ?? $bodyStatus, true, $acctNumber, $bankName);
 
-                    VirtualAccount::updateOrCreate(
-                        [
-                            'user_id' => $user->id,
-                            'gateway' => 'monnify',
-                            'account_number' => $acctNumber,
-                        ],
-                        [
-                            'bank_name' => $bankName,
-                            'account_name' => $acctName,
-                            'currency' => 'NGN',
-                            'status' => 'active',
-                            'reference' => $accountReference,
-                            'provider_account_reference' => $body['accountReference'] ?? $accountReference,
-                            'activated_at' => now(),
-                            'last_synced_at' => now(),
-                        ]
-                    );
+                VirtualAccount::updateOrCreate(
+                    [
+                        'user_id' => $user->id,
+                        'gateway' => 'monnify',
+                        'account_number' => $acctNumber,
+                    ],
+                    [
+                        'bank_name' => $bankName !== '' ? $bankName : null,
+                        'account_name' => $acctName,
+                        'currency' => 'NGN',
+                        'status' => $status,
+                        'reference' => $accountReference,
+                        'provider_account_reference' => $body['accountReference'] ?? $accountReference,
+                        'activated_at' => $status === 'active' ? now() : null,
+                        'last_synced_at' => now(),
+                    ]
+                );
 
+                if ($status === 'active') {
                     $detail = \App\Models\BankDetail::firstOrCreate(['email' => $user->email], [
                         'account_name' => $acctName,
                         'account_reference' => $accountReference,
@@ -146,24 +154,30 @@ class MonnifyVirtualAccountProvider extends AbstractHttpProvider
                     $detail->account_reference = $accountReference;
                     $detail->save();
                 }
+
+                $candidate = [
+                    'accountNumber' => $acctNumber,
+                    'bankName' => $bankName !== '' ? $bankName : null,
+                    'accountName' => $acctName,
+                    'status' => $status,
+                ];
+                // Prefer the first usable account for the result.
+                if ($chosen === null || ($chosen['status'] !== 'active' && $status === 'active')) {
+                    $chosen = $candidate;
+                }
             }
 
-            if (! $firstAccount) {
-                return new VirtualAccountCreationResult(false, gateway: 'monnify', message: 'Monnify returned no bank accounts');
+            if ($chosen === null) {
+                return new VirtualAccountCreationResult(false, gateway: 'monnify', message: 'Your bank transfer account is not ready yet. Please try again later.');
             }
-
-            $bankName = (string) ($firstAccount['bankName'] ?? $firstAccount['bank'] ?? 'Monnify');
-            $acctNumber = (string) ($firstAccount['accountNumber'] ?? $firstAccount['account_number'] ?? '');
-            $acctName = (string) ($body['accountName'] ?? $payload['accountName']);
-            $status = (string) ($body['status'] ?? 'active');
 
             return new VirtualAccountCreationResult(
                 true,
                 gateway: 'monnify',
-                accountNumber: $acctNumber,
-                bankName: $bankName,
-                accountName: $acctName,
-                status: strtolower($status) === 'active' ? 'active' : 'pending',
+                accountNumber: $chosen['accountNumber'],
+                bankName: $chosen['bankName'],
+                accountName: $chosen['accountName'],
+                status: $chosen['status'],
                 reference: $accountReference,
                 providerAccountReference: $body['accountReference'] ?? $accountReference,
                 meta: [
@@ -175,7 +189,7 @@ class MonnifyVirtualAccountProvider extends AbstractHttpProvider
         } catch (\Throwable $e) {
             Log::error('Monnify virtual account exception', ['error' => $e->getMessage()]);
 
-            return new VirtualAccountCreationResult(false, gateway: 'monnify', message: 'Monnify is currently unavailable');
+            return new VirtualAccountCreationResult(false, gateway: 'monnify', message: 'Bank transfer accounts are not available right now.');
         }
     }
 

@@ -32,8 +32,9 @@ class LegalHubController extends Controller
         });
 
         $myDocuments = LegalDocument::where('user_id', Auth::id())->latest()->get();
+        $draftingAvailable = app(LegalDraftingService::class)->isAvailable();
 
-        return view('services.legal-hub', compact('docTypes', 'myDocuments'));
+        return view('services.legal-hub', compact('docTypes', 'myDocuments', 'draftingAvailable'));
     }
 
     /**
@@ -70,7 +71,7 @@ class LegalHubController extends Controller
             'You are a legal drafting AI specializing in Nigerian Law.'
         ));
         if (!($res['ok'] ?? false)) {
-            return response()->json(['status' => false, 'message' => $res['message'] ?? 'AI drafting unavailable.']);
+            return response()->json(['status' => false, 'message' => $res['message'] ?? 'Legal drafting is not available right now. You have not been charged.']);
         }
         $content = (string) $res['html'];
 
@@ -108,47 +109,71 @@ class LegalHubController extends Controller
         $user = Auth::user();
         $price = $doc->price;
 
+        // A placeholder or empty draft must never be sold as a
+        // finished document (P1-28). Refuse before any debit.
+        if (trim((string) $doc->content) === '' || str_contains((string) $doc->content, 'AI drafting is not configured')) {
+            return response()->json(['status' => false, 'message' => 'This draft is not ready to finalize. You have not been charged. Please generate a new draft.']);
+        }
+
+        // Certified means a real stamp is on the document. Without a
+        // stamp file on disk there is nothing to certify with, so
+        // refuse before any debit.
+        $pricing = app(LegalPricingService::class);
+        $stampPath = $pricing->stampAssetPath();
+        if (!$stampPath || !is_file($stampPath)) {
+            return response()->json(['status' => false, 'message' => 'Document finalization is not available right now. You have not been charged. Please try again later.']);
+        }
+
         // Finalize Document
         $finalRef = str_replace('DFT-', 'NX-LEG-', $doc->reference_id);
         $wallet = app(WalletService::class);
-        $debit = $wallet->debit($user, (float) $price, 'Legal Hub: ' . $doc->document_name, 'LEG', $finalRef);
+        // A refunded first attempt keeps its transaction id, so a
+        // retry needs a fresh one or the debit is refused as a repeat.
+        $txId = \App\Models\Transaction::where('transaction_id', $finalRef)->exists()
+            ? $finalRef . '-' . strtoupper(Str::random(4))
+            : $finalRef;
+        $debit = $wallet->debit($user, (float) $price, 'Legal Hub: ' . $doc->document_name, 'LEG', $txId);
         if (!$debit['ok']) {
             return response()->json(['status' => false, 'message' => $debit['message']]);
         }
 
-        $doc->reference_id = $finalRef;
-        $fileName = $doc->reference_id . '.pdf';
+        $fileName = $finalRef . '.pdf';
         $filePath = 'legal_docs/' . $fileName;
 
         try {
-            $pricing = app(LegalPricingService::class);
-            // Render PDF with stamp (No watermark for final)
             $pdf = Pdf::loadView('pdf.legal_document', [
                 'content' => $doc->content,
-                'reference' => $doc->reference_id,
+                'reference' => $finalRef,
                 'date' => $doc->created_at->format('F j, Y'),
                 'is_final' => true,
-                'stamp_url' => $pricing->stampAssetPath()
+                'stamp_url' => $stampPath,
             ]);
-            
-            Storage::disk('public')->put($filePath, $pdf->output());
 
+            $stored = Storage::disk('public')->put($filePath, $pdf->output());
+            if ($stored !== true || !Storage::disk('public')->exists($filePath)) {
+                throw new \RuntimeException('The finalized document could not be saved.');
+            }
+
+            // Only now, with the stamped file verified on disk, may
+            // the document be called completed, stamped or certified.
             $doc->update([
+                'reference_id' => $finalRef,
                 'file_path' => $filePath,
                 'status' => 'completed',
-                'is_stamped' => true
+                'is_stamped' => true,
             ]);
 
-            $wallet->markTransactionSuccess($finalRef);
+            $wallet->markTransactionSuccess($txId);
 
             return response()->json([
                 'status' => true,
                 'message' => 'Document finalized and certified.',
-                'download_url' => Storage::url($filePath)
+                'download_url' => Storage::url($filePath),
             ]);
-        } catch (\Exception $e) {
-            $wallet->failAndRefund($user, (float) $price, 'Legal Hub: ' . $doc->document_name, $finalRef);
-            return response()->json(['status' => false, 'message' => 'Error finalizing document: ' . $e->getMessage()]);
+        } catch (\Throwable $e) {
+            Storage::disk('public')->delete($filePath);
+            $refund = $wallet->failAndRefundDetailed($user, (float) $price, 'Legal Hub: ' . $doc->document_name, $txId);
+            return response()->json(['status' => false, 'refunded' => $refund['ok'], 'message' => 'We could not finalize your document.' . ($refund['ok'] ? ' Your wallet has been refunded.' : ' Your refund could not be completed automatically. Please contact support.')]);
         }
     }
 }

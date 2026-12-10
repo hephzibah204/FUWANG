@@ -17,6 +17,12 @@
         </div>
     </div>
 
+    @if(isset($draftingAvailable) && !$draftingAvailable)
+        <div class="alert alert-warning mb-4" role="alert">
+            Legal drafting is not available right now. You cannot generate or pay for a new document until it is back. Your existing documents below are not affected.
+        </div>
+    @endif
+
     <div class="row">
         <div class="col-lg-8">
             <div class="panel-card p-4">

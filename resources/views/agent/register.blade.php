@@ -14,11 +14,11 @@
         <!-- Header Section -->
         <div class="text-center mb-4">
             <div class="status-pill mb-3">
-                <span class="status-dot"></span> NIMC Accredited Enrollment Ecosystem Partner
+                <span class="status-dot"></span> Fuwa.NG Agent Network
             </div>
             <h1 class="brand-headline mb-2">NIN Enrollment Agent Registration</h1>
             <p class="text-muted lead mb-4" style="max-width: 680px; margin: 0 auto; font-size: 0.95rem;">
-                Accredited National Identification Number (NIN) agent registration. Fast-tracked verification, bank-grade encryption, and real-time synchronization.
+                National Identification Number (NIN) agent registration.
             </p>
             
             <div class="d-inline-flex gap-2 mb-4">

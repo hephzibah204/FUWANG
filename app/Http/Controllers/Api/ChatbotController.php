@@ -42,7 +42,7 @@ class ChatbotController extends Controller
             return response()->json([
                 'status' => true,
                 'session_id' => $sessionId,
-                'message' => 'An agent will be with you shortly. You have been transferred to a human agent.',
+                'message' => 'Your request for a human agent has been recorded as a support ticket. Support will follow up on that ticket. No agent has joined this chat.',
             ]);
         }
 
@@ -101,6 +101,6 @@ class ChatbotController extends Controller
             'message' => "User requested human agent. \n\nReason: " . $request->reason . "\n\nChat History: \n" . json_encode($session->conversation_history, JSON_PRETTY_PRINT),
         ]);
 
-        return response()->json(['status' => true, 'message' => 'Transferred to a human agent.']);
+        return response()->json(['status' => true, 'message' => 'Support ticket created. Support will follow up on that ticket. No agent has joined this chat yet.']);
     }
 }

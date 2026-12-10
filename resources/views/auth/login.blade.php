@@ -13,7 +13,7 @@
         <!-- Branding Side -->
         <div class="auth-brand">
             <div class="status-pill">
-                <span class="status-dot"></span> All Systems Operational
+                <span class="status-dot"></span> Fuwa.NG
             </div>
 
             <a href="/" class="auth-logo d-flex align-items-center">
@@ -21,49 +21,32 @@
                 <span class="logo-text">Fuwa<span class="logo-accent">.NG</span></span>
             </a>
 
-            <h1 class="brand-headline">Nigeria's Most Trusted Digital Services Hub</h1>
+            <h1 class="brand-headline">Digital services in one place</h1>
             <p class="brand-subtext">Unified verification, VTU billing, agency banking, notary services, and digital auctions — crafted for speed and security.</p>
 
             <div class="brand-features">
                 <div class="brand-feat-card">
                     <div class="feat-icon"><i class="fa-solid fa-shield-halved"></i></div>
                     <div class="feat-info">
-                        <strong>Bank-Grade Security</strong>
-                        <span>256-bit encryption & multi-layered protection</span>
+                        <strong>Account Security</strong>
+                        <span>Sign in with your password and keep it private</span>
                     </div>
                 </div>
 
                 <div class="brand-feat-card">
                     <div class="feat-icon"><i class="fa-solid fa-bolt"></i></div>
                     <div class="feat-info">
-                        <strong>Real-Time Settlement</strong>
-                        <span>Sub-second automated execution for all operations</span>
+                        <strong>Wallet Payments</strong>
+                        <span>Fund your wallet and pay for services from your balance</span>
                     </div>
                 </div>
 
                 <div class="brand-feat-card">
                     <div class="feat-icon"><i class="fa-solid fa-headset"></i></div>
                     <div class="feat-info">
-                        <strong>24/7 Priority Support</strong>
-                        <span>Dedicated customer assistance available anytime</span>
+                        <strong>Support</strong>
+                        <span>Raise a ticket from your dashboard if you need help</span>
                     </div>
-                </div>
-            </div>
-
-            <div class="brand-stats-row">
-                <div class="stat-item">
-                    <span class="stat-val">50K+</span>
-                    <span class="stat-lbl">Active Users</span>
-                </div>
-                <div class="stat-divider"></div>
-                <div class="stat-item">
-                    <span class="stat-val">99.9%</span>
-                    <span class="stat-lbl">API Uptime</span>
-                </div>
-                <div class="stat-divider"></div>
-                <div class="stat-item">
-                    <span class="stat-val">&lt; 1s</span>
-                    <span class="stat-lbl">Response Time</span>
                 </div>
             </div>
         </div>

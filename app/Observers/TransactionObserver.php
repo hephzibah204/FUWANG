@@ -33,6 +33,21 @@ class TransactionObserver
             return;
         }
 
+        // Refunds get exactly one notice: the dedicated refund email
+        // from WalletService::notifyWalletRefund(). The observer used
+        // to add two more (the refund credit, then the original debit
+        // flipping to refunded), so customers got three (P1-31).
+        $orderType = Str::lower((string) $transaction->order_type);
+        $txId = (string) $transaction->transaction_id;
+        $isRefund = $status === 'refunded'
+            || str_starts_with($orderType, 'refund')
+            || str_ends_with($txId, '-RF')
+            || str_starts_with($txId, 'REF-')
+            || str_starts_with($txId, 'RF-');
+        if ($isRefund) {
+            return;
+        }
+
         if ($originalStatus !== null) {
             $orig = Str::lower($originalStatus);
             if ($orig !== '' && $orig === $status) {

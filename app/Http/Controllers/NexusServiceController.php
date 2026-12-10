@@ -142,7 +142,8 @@ class NexusServiceController extends Controller
                 });
             });
         $myRequests = NotaryRequest::where('user_id', Auth::id())->latest()->get();
-        return view('services.notary', compact('docTypes', 'myRequests'));
+        $draftingAvailable = app(\App\Services\LegalDrafting\LegalDraftingService::class)->isAvailable();
+        return view('services.notary', compact('docTypes', 'myRequests', 'draftingAvailable'));
     }
 
     public function notarySubmit(Request $request)
@@ -163,13 +164,18 @@ class NexusServiceController extends Controller
         // Use dynamic price from SystemSetting if available, else from notary_settings table
         $fee = app(LegalPricingService::class)->priceFor((string) $request->document_type, $setting ? (float) $setting->price : 5000);
 
-        $generatedContent = app(\App\Services\LegalDrafting\LegalDraftingService::class)
+        $draft = app(\App\Services\LegalDrafting\LegalDraftingService::class)
             ->draftHtml(new \App\Services\LegalDrafting\LegalDraftRequest(
                 $docType,
                 (string) ($setting->category ?? 'General'),
                 (array) $request->form_data,
                 'You are a legal drafting AI specializing in Nigerian Law.'
-            ))['html'] ?? '';
+            ));
+        if (!($draft['ok'] ?? false) || trim((string) ($draft['html'] ?? '')) === '') {
+            // No real draft, no record, no charge (P1-28).
+            return response()->json(['status' => false, 'message' => $draft['message'] ?? 'Legal drafting is not available right now. You have not been charged.']);
+        }
+        $generatedContent = (string) $draft['html'];
 
         // Create the request record
         $ref = 'NTR-' . strtoupper(bin2hex(random_bytes(4)));
@@ -185,7 +191,12 @@ class NexusServiceController extends Controller
         ]);
 
         // Generate the DRAFT PDF with watermark
-        $draftPath = $this->generateLegalPdf($notaryRequest, true);
+        try {
+            $draftPath = $this->generateLegalPdf($notaryRequest, true);
+        } catch (\Throwable $e) {
+            $notaryRequest->delete();
+            return response()->json(['status' => false, 'message' => 'We could not prepare your draft document. You have not been charged. Please try again.']);
+        }
         $notaryRequest->update(['draft_pdf_path' => $draftPath]);
 
         return response()->json([
@@ -205,8 +216,14 @@ class NexusServiceController extends Controller
         
         $notaryRequest = \App\Models\NotaryRequest::findOrFail($request->request_id);
         
+        if ($notaryRequest->user_id !== Auth::id()) {
+            abort(403);
+        }
         if ($notaryRequest->status !== 'draft') {
             return response()->json(['status' => false, 'message' => 'This request is already processed or paid.']);
+        }
+        if (trim((string) $notaryRequest->generated_content) === '' || str_contains((string) $notaryRequest->generated_content, 'AI drafting is not configured')) {
+            return response()->json(['status' => false, 'message' => 'This draft is not ready to pay for. You have not been charged. Please generate a new draft.']);
         }
 
         $setting = DB::table('notary_settings')->where('document_type', $notaryRequest->document_type)->first();
@@ -215,8 +232,19 @@ class NexusServiceController extends Controller
         }
         $fee = (float) app(LegalPricingService::class)->priceFor((string) ($setting->document_type ?? $notaryRequest->document_type), $setting ? (float) $setting->price : 5000);
 
+        $requiresStamp = (bool) ($setting->requires_court_stamp ?? false);
+        if (!$requiresStamp) {
+            // Completed here means stamped by us. Without a stamp
+            // file there is nothing to certify with, so refuse
+            // before any debit (P1-28).
+            $stampPath = app(LegalPricingService::class)->stampAssetPath();
+            if (!$stampPath || !is_file($stampPath)) {
+                return response()->json(['status' => false, 'message' => 'Document finalization is not available right now. You have not been charged. Please try again later.']);
+            }
+        }
+
         $result = $this->deductAndLog(
-            'Notary – ' . ucwords(str_replace('_', ' ', $notaryRequest->document_type)),
+            'Notary: ' . ucwords(str_replace('_', ' ', $notaryRequest->document_type)),
             $fee,
             ['transaction_id' => $notaryRequest->reference]
         );
@@ -225,23 +253,29 @@ class NexusServiceController extends Controller
             return response()->json(['status' => false, 'message' => $result['message']]);
         }
 
-        $requiresStamp = (bool) ($setting->requires_court_stamp ?? false);
         $nextStatus = $requiresStamp ? 'pending_stamp' : 'completed';
-        
-        $notaryRequest->update([
-            'status' => $nextStatus,
-            'amount_paid' => $fee,
-        ]);
 
-        // If completed (internal e-stamp), we generate the final document
-        if ($nextStatus === 'completed') {
-            $finalPath = $this->generateLegalPdf($notaryRequest, false);
-            $notaryRequest->update(['final_pdf_path' => $finalPath, 'stamped_at' => now()]);
+        try {
+            $finalPath = null;
+            if ($nextStatus === 'completed') {
+                // Stamped and saved first. Only a verified final
+                // file may be called completed or stamped.
+                $finalPath = $this->generateLegalPdf($notaryRequest, false);
+            }
+            $notaryRequest->update([
+                'status' => $nextStatus,
+                'amount_paid' => $fee,
+                'final_pdf_path' => $finalPath,
+                'stamped_at' => $nextStatus === 'completed' ? now() : null,
+            ]);
+        } catch (\Throwable $e) {
+            $refund = app(WalletService::class)->failAndRefundDetailed(Auth::user(), $fee, 'Notary document failed', $notaryRequest->reference);
+            return response()->json(['status' => false, 'refunded' => $refund['ok'], 'message' => 'We could not finalize your document.' . ($refund['ok'] ? ' Your wallet has been refunded.' : ' Your refund could not be completed automatically. Please contact support.')]);
         }
 
         return response()->json([
             'status'  => true,
-            'message' => 'Payment successful. Your document is being processed.',
+            'message' => $nextStatus === 'completed' ? 'Payment successful. Your final document is ready.' : 'Payment successful. Your document is awaiting its stamp.',
             'balance' => number_format($result['balance'], 2),
             'final_url' => $nextStatus === 'completed' ? Storage::url($notaryRequest->final_pdf_path) : null,
         ]);
@@ -259,12 +293,16 @@ class NexusServiceController extends Controller
         }
 
         $pricing = app(LegalPricingService::class);
+        $stampPath = $pricing->stampAssetPath();
+        if (!$isDraft && (!$stampPath || !is_file($stampPath))) {
+            throw new \RuntimeException('No stamp is available for the final document.');
+        }
         $data = [
             'reference' => $request->reference,
             'date'      => now()->format('F d, Y - H:i'),
             'content'   => $request->generated_content,
             'isDraft'   => $isDraft,
-            'stamp_path' => $pricing->stampAssetPath(),
+            'stamp_path' => $stampPath,
             'signature_path' => null,
             'signature_text' => $pricing->signatureText(),
         ];
@@ -275,7 +313,10 @@ class NexusServiceController extends Controller
         $filename = $request->reference . '.pdf';
         $path = $folder . '/' . $filename;
 
-        Storage::disk('public')->put($path, $pdf->output());
+        $stored = Storage::disk('public')->put($path, $pdf->output());
+        if ($stored !== true || !Storage::disk('public')->exists($path)) {
+            throw new \RuntimeException('The document could not be saved.');
+        }
 
         return $path;
     }
@@ -366,7 +407,10 @@ class NexusServiceController extends Controller
 
         $pdf = Pdf::loadView('pdf.ticket', $data);
         $path = 'tickets/' . $ticket->reference . '.pdf';
-        Storage::disk('public')->put($path, $pdf->output());
+        $stored = Storage::disk('public')->put($path, $pdf->output());
+        if ($stored !== true || !Storage::disk('public')->exists($path)) {
+            throw new \RuntimeException('The document could not be saved.');
+        }
 
         return $path;
     }
@@ -380,12 +424,65 @@ class NexusServiceController extends Controller
         return view('services.virtual-cards', compact('myCards'));
     }
 
+    /**
+     * Idempotency guard for card money actions (P1-27). A repeated
+     * submit with the same key, or the same payload within a short
+     * window when no key is sent, replays the first result instead
+     * of debiting again. Returns [cacheKey, replayResponse|null].
+     */
+    private function cardIdempotency(Request $request, string $action, array $payload): array
+    {
+        $explicit = trim((string) ($request->header('Idempotency-Key') ?: $request->input('idempotency_key', '')));
+        $fingerprint = $explicit !== ''
+            ? hash('sha256', $action . '|' . $explicit)
+            : hash('sha256', $action . '|' . json_encode($payload));
+        $cacheKey = 'vcard:idem:' . Auth::id() . ':' . $fingerprint;
+
+        $existing = \Illuminate\Support\Facades\Cache::get($cacheKey);
+        if (is_array($existing)) {
+            $existing['duplicate'] = true;
+            return [$cacheKey, response()->json($existing)];
+        }
+
+        // Mark as in progress before any debit so a double click
+        // that arrives mid-request cannot debit a second time.
+        \Illuminate\Support\Facades\Cache::put($cacheKey, [
+            'status' => false,
+            'message' => 'This request is already being processed. Please wait a moment and check your cards before trying again.',
+        ], 180);
+
+        return [$cacheKey, null];
+    }
+
+    private function cardIdempotencyForget(string $cacheKey): void
+    {
+        \Illuminate\Support\Facades\Cache::forget($cacheKey);
+    }
+
+    private function cardIdempotencyStore(string $cacheKey, array $response): void
+    {
+        // Never keep a card CVV in cache for replay.
+        if (isset($response['card']['cvv'])) {
+            $response['card']['cvv'] = null;
+        }
+        \Illuminate\Support\Facades\Cache::put($cacheKey, $response, 180);
+    }
+
     public function createVirtualCard(Request $request, VirtualCardService $cardService)
     {
         $request->validate([
             'card_type'   => 'required|string|in:usd,gbp,eur',
             'initial_load'=> 'required|numeric|min:10',
+            'idempotency_key' => 'nullable|string|max:128',
         ]);
+
+        [$idemKey, $replay] = $this->cardIdempotency($request, 'create', [
+            'card_type' => $request->card_type,
+            'initial_load' => (float) $request->initial_load,
+        ]);
+        if ($replay) {
+            return $replay;
+        }
 
         $creationFee = (float) SystemSetting::get(
             'virtual_card_creation_fee_ngn',
@@ -406,48 +503,79 @@ class NexusServiceController extends Controller
         );
 
         if (!$result['ok']) {
+            $this->cardIdempotencyForget($idemKey);
             return response()->json(['status' => false, 'message' => $result['message']]);
         }
 
-        // Call the Virtual Card Service (Real API Integration)
-        $billingName = $user->fullname ?? $user->username ?? 'FUWA User';
-        $providerRes = $cardService->createCard($user, $request->card_type, $request->initial_load, $billingName);
+        // Not a success until the card is verified active and funded.
+        Transaction::where('transaction_id', $result['txId'])->update(['status' => 'pending']);
 
-        if (!$providerRes['ok']) {
-            // Refund the user if card creation fails
+        $billingName = $user->fullname ?? $user->username ?? 'FUWA User';
+        $providerRes = $cardService->createCard($user, $request->card_type, (float) $request->initial_load, $billingName);
+        $cardData = $providerRes['data'] ?? null;
+
+        $verified = ($providerRes['ok'] ?? false) && is_array($cardData)
+            && !empty($cardData['card_id'])
+            && strtoupper((string) ($cardData['currency'] ?? '')) === strtoupper($request->card_type)
+            && ($cardData['status'] ?? null) === 'active'
+            && is_numeric($cardData['balance'] ?? null)
+            && (float) $cardData['balance'] >= (float) $request->initial_load - 0.01;
+
+        if (!$verified) {
+            if (!empty($providerRes['ambiguous']) || !empty($cardData['card_id'])) {
+                // A card may exist. Do not refund blindly and do not
+                // tell the user it failed outright. It stays pending
+                // for reconciliation (P1-27).
+                Log::error('Virtual card creation needs reconciliation', [
+                    'tx' => $result['txId'],
+                    'user_id' => $user->id,
+                ]);
+                $pending = [
+                    'status' => false,
+                    'pending' => true,
+                    'message' => 'We could not confirm your card yet, so we have not charged you twice or refunded yet. Please do not try again. Contact support with reference ' . $result['txId'] . ' if your card does not appear shortly.',
+                    'ref' => $result['txId'],
+                ];
+                $this->cardIdempotencyStore($idemKey, $pending);
+                return response()->json($pending);
+            }
+
             $refund = app(WalletService::class)->failAndRefundDetailed($user, $total, 'Virtual Card Creation Failed', $result['txId']);
-            return response()->json(['status' => false, 'refunded' => $refund['ok'], 'message' => $providerRes['message'] . ($refund['ok'] ? ' Your wallet has been refunded.' : ' Your refund could not be completed automatically. Our team has been alerted; please contact support if it does not arrive shortly.')]);
+            $this->cardIdempotencyForget($idemKey);
+            return response()->json(['status' => false, 'refunded' => $refund['ok'], 'message' => ($providerRes['message'] ?? 'We could not create your virtual card.') . ($refund['ok'] ? ' Your wallet has been refunded.' : ' Your refund could not be completed automatically. Please contact support with reference ' . $result['txId'] . '.')]);
         }
 
-        $cardData = $providerRes['data'];
-
-        // Persist the card
         $card = VirtualCard::create([
             'user_id' => $user->id,
             'card_name' => 'Main ' . strtoupper($request->card_type) . ' Card',
             'card_number' => $cardData['card_number'],
             'expiry_date' => $cardData['expiry'],
             'cvv' => $cardData['cvv'],
-            'currency' => $cardData['currency'],
-            'balance' => $cardData['balance'],
-            'status' => $cardData['status'],
+            'currency' => strtoupper((string) $cardData['currency']),
+            'balance' => (float) $cardData['balance'],
+            'status' => 'active',
             'reference' => $result['txId'],
-            'provider_card_id' => $cardData['card_id'] ?? null,
+            'provider_card_id' => $cardData['card_id'],
         ]);
 
-        return response()->json([
+        Transaction::where('transaction_id', $result['txId'])->update(['status' => 'success']);
+
+        $response = [
             'status'      => true,
             'message'     => 'Virtual card created successfully!',
             'card'        => [
                 'number'    => $card->card_number,
                 'expiry'    => $card->expiry_date,
-                'cvv'       => $cardData['cvv'], // Returned once, never stored
+                'cvv'       => $cardData['cvv'],
                 'currency'  => $card->currency,
                 'balance'   => $card->balance,
             ],
             'wallet_balance' => number_format($result['balance'], 2),
             'ref'         => $card->reference,
-        ]);
+        ];
+        $this->cardIdempotencyStore($idemKey, $response);
+
+        return response()->json($response);
     }
 
     public function fundVirtualCard(Request $request, VirtualCardService $cardService)
@@ -455,49 +583,101 @@ class NexusServiceController extends Controller
         $request->validate([
             'card_ref'   => 'required|string',
             'amount'     => 'required|numeric|min:10',
-            'currency'   => 'required|string|in:usd,gbp,eur',
+            // Accepted for older clients but never used for pricing.
+            // The card currency decides the rate (P1-27).
+            'currency'   => 'nullable|string|in:usd,gbp,eur',
+            'idempotency_key' => 'nullable|string|max:128',
         ]);
 
         $card = VirtualCard::where('reference', $request->card_ref)->where('user_id', Auth::id())->firstOrFail();
 
+        // Refuse before any debit when there is nothing real to fund.
+        if (empty($card->provider_card_id)) {
+            return response()->json(['status' => false, 'message' => 'This card cannot be funded right now. You have not been charged. Please contact support.']);
+        }
+        if (($card->status ?? null) !== 'active') {
+            return response()->json(['status' => false, 'message' => 'This card is not active, so it cannot be funded. You have not been charged.']);
+        }
+
+        $cardCurrency = strtolower((string) $card->currency);
         $rate  = [
             'usd' => (float) SystemSetting::get('virtual_card_fx_rate_usd', SystemSetting::get('fx_rate_usd', 1550)),
             'gbp' => (float) SystemSetting::get('virtual_card_fx_rate_gbp', SystemSetting::get('fx_rate_gbp', 1950)),
             'eur' => (float) SystemSetting::get('virtual_card_fx_rate_eur', SystemSetting::get('fx_rate_eur', 1700)),
         ];
-        $ngnAmount = (float) $request->amount * ($rate[$request->currency] ?? $rate['usd']);
+        if (!isset($rate[$cardCurrency])) {
+            return response()->json(['status' => false, 'message' => 'This card currency cannot be funded right now. You have not been charged.']);
+        }
+
+        [$idemKey, $replay] = $this->cardIdempotency($request, 'fund', [
+            'card_ref' => $request->card_ref,
+            'amount' => (float) $request->amount,
+            'card_currency' => $cardCurrency,
+        ]);
+        if ($replay) {
+            return $replay;
+        }
+
+        $ngnAmount = (float) $request->amount * $rate[$cardCurrency];
         $fee = (float) SystemSetting::get('virtual_card_funding_fee_ngn', 100);
         $total = $ngnAmount + $fee;
 
         $user = Auth::user();
         $result = $this->deductAndLog(
-            'Virtual Card Funding (' . strtoupper($request->currency) . ')',
+            'Virtual Card Funding (' . strtoupper($cardCurrency) . ')',
             $total
         );
 
         if (!$result['ok']) {
+            $this->cardIdempotencyForget($idemKey);
             return response()->json(['status' => false, 'message' => $result['message']]);
         }
 
-        // Fund via Provider
-        if ($card->provider_card_id) {
-            $providerRes = $cardService->fundCard($card->provider_card_id, $request->amount);
-            if (!$providerRes['ok']) {
-                $refund = app(WalletService::class)->failAndRefundDetailed($user, $total, 'Card Funding Failed', $result['txId']);
-                return response()->json(['status' => false, 'refunded' => $refund['ok'], 'message' => $providerRes['message'] . ($refund['ok'] ? ' Your wallet has been refunded.' : ' Your refund could not be completed automatically. Our team has been alerted; please contact support if it does not arrive shortly.')]);
+        Transaction::where('transaction_id', $result['txId'])->update(['status' => 'pending']);
+
+        $expectedBalance = (float) $card->balance + (float) $request->amount;
+        $providerRes = $cardService->fundCard($card->provider_card_id, (float) $request->amount, $expectedBalance, strtoupper($cardCurrency));
+
+        if (!($providerRes['ok'] ?? false)) {
+            if (!empty($providerRes['ambiguous'])) {
+                Log::error('Virtual card funding needs reconciliation', [
+                    'tx' => $result['txId'],
+                    'user_id' => $user->id,
+                    'card_id' => $card->id,
+                ]);
+                $pending = [
+                    'status' => false,
+                    'pending' => true,
+                    'message' => 'We could not confirm your card funding yet, so we have not refunded yet. Please do not try again. Contact support with reference ' . $result['txId'] . ' if your card balance does not update shortly.',
+                    'ref' => $result['txId'],
+                ];
+                $this->cardIdempotencyStore($idemKey, $pending);
+                return response()->json($pending);
             }
+
+            $refund = app(WalletService::class)->failAndRefundDetailed($user, $total, 'Card Funding Failed', $result['txId']);
+            $this->cardIdempotencyForget($idemKey);
+            return response()->json(['status' => false, 'refunded' => $refund['ok'], 'message' => ($providerRes['message'] ?? 'We could not fund your virtual card.') . ($refund['ok'] ? ' Your wallet has been refunded.' : ' Your refund could not be completed automatically. Please contact support with reference ' . $result['txId'] . '.')]);
         }
 
-        $card->balance += $request->amount;
+        // Local balance comes from the verified card balance, never
+        // from adding the request amount blindly.
+        $card->balance = (float) ($providerRes['new_balance'] ?? $expectedBalance);
         $card->save();
 
-        return response()->json([
+        Transaction::where('transaction_id', $result['txId'])->update(['status' => 'success']);
+
+        $response = [
             'status'  => true,
             'message' => 'Card funded successfully!',
-            'funded'  => $request->amount . ' ' . strtoupper($request->currency),
+            'funded'  => $request->amount . ' ' . strtoupper($cardCurrency),
+            'card_balance' => $card->balance,
             'balance' => number_format($result['balance'], 2),
             'ref'     => $result['txId'],
-        ]);
+        ];
+        $this->cardIdempotencyStore($idemKey, $response);
+
+        return response()->json($response);
     }
 
     // ─────────────────────────────────────────────
@@ -714,7 +894,9 @@ class NexusServiceController extends Controller
             'tax_amount' => $vat,
             'total_amount' => $total,
             'due_date' => $request->due_date,
-            'status' => 'sent',
+            // No email is sent to the client here, so the invoice is
+            // only 'created' until the owner sends the PDF (P1-30).
+            'status' => 'created',
             'invoice_number' => 'INV-' . strtoupper(bin2hex(random_bytes(3))),
         ]);
 
@@ -724,7 +906,8 @@ class NexusServiceController extends Controller
 
         return response()->json([
             'status'       => true,
-            'message'      => 'Invoice created successfully!',
+            'message'      => 'Invoice created. It has not been emailed to your client.',
+            'emailed'      => false,
             'invoice_no'   => $invoice->invoice_number,
             'subtotal'     => number_format($subtotal, 2),
             'vat'          => number_format($vat, 2),
@@ -756,7 +939,10 @@ class NexusServiceController extends Controller
 
         $pdf = Pdf::loadView('pdf.invoice', $data);
         $path = 'invoices/' . $invoice->invoice_number . '.pdf';
-        Storage::disk('public')->put($path, $pdf->output());
+        $stored = Storage::disk('public')->put($path, $pdf->output());
+        if ($stored !== true || !Storage::disk('public')->exists($path)) {
+            throw new \RuntimeException('The document could not be saved.');
+        }
 
         return $path;
     }

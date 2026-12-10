@@ -410,7 +410,7 @@
                     </button>
 
                     <div class="alert alert-info py-2 px-3 mb-3" style="background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.2); color: #93c5fd; border-radius: 10px;">
-                        <div class="small"><i class="fa-solid fa-circle-info mr-1"></i> Transfer funds to any of the accounts below. Your wallet will credit automatically within seconds.</div>
+                        <div class="small"><i class="fa-solid fa-circle-info mr-1"></i> Transfer funds to any of the accounts below. Your wallet is credited after the payment is confirmed. If it has not reflected after confirmation, contact support with your payment reference.</div>
                     </div>
 
                     @php
@@ -663,14 +663,12 @@
     function loadVirtualAccounts() {
         $.get("{{ route('payment.virtual_accounts.list') }}")
             .done(function(res) {
-                if (res.status && res.accounts && res.accounts.length > 0) {
+                if (res.status && usableAutoFundingAccounts(res.accounts).length > 0) {
                     const html = renderGroupedAutoFundingAccounts(res.accounts);
                     $('#dashboardVirtualAccounts').html(html);
-
-                    const pending = res.accounts.some(a => (a.status || '') === 'pending');
-                    if (pending) {
-                        startDashboardVaPoll();
-                    }
+                } else if (res.pending) {
+                    $('#dashboardVirtualAccounts').html('<div class="text-center p-3 text-muted small">Your bank transfer account is still being set up. It is not ready to receive transfers yet.</div>');
+                    startDashboardVaPoll();
                 } else {
                     $('#dashboardVirtualAccounts').html(`
                         <div class="text-center p-4 rounded-lg" style="background: rgba(255,255,255,0.02); border: 1px dashed rgba(255,255,255,0.08);">
@@ -704,13 +702,13 @@
         dashboardVaPollTimer = setInterval(function() {
             $.get("{{ route('payment.virtual_accounts.list') }}")
                 .done(function(res) {
-                    if (res.status && res.accounts && res.accounts.length > 0) {
+                    if (res.status && usableAutoFundingAccounts(res.accounts).length > 0) {
                         $('#dashboardVirtualAccounts').html(renderGroupedAutoFundingAccounts(res.accounts));
-                        const pending = res.accounts.some(a => (a.status || '') === 'pending');
-                        if (!pending) {
-                            clearInterval(dashboardVaPollTimer);
-                            dashboardVaPollTimer = null;
-                        }
+                        clearInterval(dashboardVaPollTimer);
+                        dashboardVaPollTimer = null;
+                    } else if (!res.pending) {
+                        clearInterval(dashboardVaPollTimer);
+                        dashboardVaPollTimer = null;
                     }
                 });
         }, 5000);
@@ -780,7 +778,19 @@
         }
     }
 
+    function usableAutoFundingAccounts(accounts) {
+        return (Array.isArray(accounts) ? accounts : []).filter(a =>
+            (a.status || '') === 'active' &&
+            (a.accountNumber || '').toString().trim() !== '' &&
+            (a.bank || '').toString().trim() !== ''
+        );
+    }
+
     function renderGroupedAutoFundingAccounts(accounts) {
+        accounts = usableAutoFundingAccounts(accounts);
+        if (accounts.length === 0) {
+            return '<div class="text-center p-3 text-muted small">Your bank transfer account is still being set up. It is not ready to receive transfers yet.</div>';
+        }
         const groups = {};
         accounts.forEach(a => {
             const gKey = a.provider_group || 'other';
@@ -798,8 +808,7 @@
                 const acct = (a.accountNumber || '').toString();
                 const bank = (a.bank || 'Bank').toString();
                 const name = (a.accountName || '').toString();
-                const st = (a.status || '').toString();
-                const badge = st === 'pending' ? `<span class="badge badge-warning ml-2">Generating</span>` : ``;
+                const badge = ``;
 
                 html += `
                     <div class="col-md-6 mb-3">
@@ -819,7 +828,7 @@
                                 ${name ? `<div class="small text-white-50 text-uppercase font-weight-bold mt-1" style="font-size: 0.75rem;">${name}</div>` : ``}
                             </div>
                             <div class="x-small text-muted border-top border-secondary pt-2" style="font-size: 0.7rem;">
-                                <i class="fa-solid fa-bolt mr-1 text-warning"></i> Automated instant credit on transfer
+                                <i class="fa-solid fa-bolt mr-1 text-warning"></i> Credit after payment confirmation
                             </div>
                         </div>
                     </div>
@@ -840,13 +849,11 @@
 
         $.post("{{ route('payment.auto_funding.ensure') }}", {_token: "{{ csrf_token() }}"})
             .done(function(res) {
-                if(res.status && res.accounts && res.accounts.length > 0) {
+                if(res.status && usableAutoFundingAccounts(res.accounts).length > 0) {
                     $('#autoFundingAccounts').html(renderGroupedAutoFundingAccounts(res.accounts));
-
-                    const pending = res.accounts.some(a => (a.status || '') === 'pending');
-                    if (pending) {
-                        startAutoFundingPoll();
-                    }
+                } else if (res.pending) {
+                    $('#autoFundingAccounts').html('<div class="text-center p-3 text-muted small">Your bank transfer account is still being set up. It is not ready to receive transfers yet.</div>');
+                    startAutoFundingPoll();
                 } else {
                     const msg = res.message || 'Auto funding accounts are not ready yet. Please use Manual Bank Transfer or Card checkout.';
                     $('#autoFundingAccounts').html(`<div class="text-center p-3 text-muted small">${msg}</div>`);
@@ -863,13 +870,13 @@
         autoFundingPollTimer = setInterval(function() {
             $.get("{{ route('payment.virtual_accounts.list') }}")
                 .done(function(res) {
-                    if (res.status && res.accounts && res.accounts.length > 0) {
+                    if (res.status && usableAutoFundingAccounts(res.accounts).length > 0) {
                         $('#autoFundingAccounts').html(renderGroupedAutoFundingAccounts(res.accounts));
-                        const pending = res.accounts.some(a => (a.status || '') === 'pending');
-                        if (!pending) {
-                            clearInterval(autoFundingPollTimer);
-                            autoFundingPollTimer = null;
-                        }
+                        clearInterval(autoFundingPollTimer);
+                        autoFundingPollTimer = null;
+                    } else if (!res.pending) {
+                        clearInterval(autoFundingPollTimer);
+                        autoFundingPollTimer = null;
                     }
                 });
         }, 5000);
@@ -890,16 +897,19 @@
             $('#autoFundingAccounts').html('<div class="text-center p-3 opacity-75"><i class="fa fa-spinner fa-spin"></i> Regenerating...</div>');
             $.post("{{ route('payment.auto_funding.regenerate') }}", {_token: "{{ csrf_token() }}"})
                 .done(function(res) {
-                    if (res.status && res.accounts && res.accounts.length > 0) {
+                    if (res.status && usableAutoFundingAccounts(res.accounts).length > 0) {
                         $('#autoFundingAccounts').html(renderGroupedAutoFundingAccounts(res.accounts));
                         Swal.fire({
                             title: 'Done',
-                            text: 'Accounts regenerated successfully.',
+                            text: 'Your bank transfer accounts are ready.',
                             icon: 'success',
                             background: '#0f172a',
                             color: '#fff',
                             confirmButtonColor: '#3b82f6'
                         });
+                    } else if (res.pending) {
+                        $('#autoFundingAccounts').html('<div class="text-center p-3 text-muted small">Your bank transfer account is still being set up. It is not ready to receive transfers yet.</div>');
+                        startAutoFundingPoll();
                     } else {
                         $('#autoFundingAccounts').html(`<div class="text-center p-3 text-muted small">${res.message || 'Could not regenerate accounts.'}</div>`);
                     }

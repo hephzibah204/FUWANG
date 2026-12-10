@@ -61,7 +61,7 @@ class ClubkonnectPrintingService
         $params[$data ? 'DataPlan' : 'Value'] = $payload['plan_type'];
         try {
             $response = Http::timeout(45)->get('https://www.nellobytesystems.com/'.($data ? 'APIDatabundleEPINV1.asp' : 'APIEPINV1.asp'), $params);
-            $result = $this->result($response->successful() ? (array) $response->json() : []);
+            $result = $this->result($response->successful() ? (array) $response->json() : [], max(1, (int) ($payload['quantity'] ?? 1)));
             $result['reference'] = (string) ($result['data']['orderid'] ?? $reference);
             return $result;
         } catch (\Throwable $e) { return ['status' => false, 'pending' => true, 'data' => []]; }
@@ -73,13 +73,31 @@ class ClubkonnectPrintingService
             return $this->result($response->successful() ? (array) $response->json() : []);
         } catch (\Throwable $e) { return ['status' => false, 'pending' => true, 'data' => []]; }
     }
-    private function result(array $json): array
+    private function result(array $json, ?int $quantity = null): array
     {
         $pins = $json['TXN_EPIN'] ?? $json['TXN_EPIN_DATABUNDLE'] ?? null;
-        if (is_array($pins) && $pins) {
-            return ['status' => true, 'data' => $json + ['status' => 'success', 'pins' => $pins, '_provider' => 'clubkonnect']];
+        // Only entries carrying a real PIN value count as delivered.
+        // Blank or serial-only entries are not delivery, and a short
+        // list is left for settlement to refund the difference.
+        $delivered = is_array($pins) ? array_values(array_filter($pins, function ($entry) {
+            $pin = is_array($entry) ? ($entry['pin'] ?? $entry['epin'] ?? '') : $entry;
+            return is_scalar($pin) && trim((string) $pin) !== '' && trim((string) $pin) !== '-';
+        })) : [];
+        if ($delivered) {
+            $data = $json + ['status' => 'success', 'pins' => $delivered, '_provider' => 'clubkonnect'];
+            $data['_pin_count'] = count($delivered);
+            if ($quantity !== null) {
+                $data['_pin_quantity'] = $quantity;
+            }
+            return ['status' => true, 'data' => $data];
         }
-        $failed = in_array($json['status'] ?? '', ['API_ERROR', 'INVALID_CREDENTIALS', 'MISSING_CREDENTIALS', 'INVALID_DATAPLAN', 'MISSING_DATAPLAN'], true);
+        $providerStatus = strtoupper((string) ($json['status'] ?? ''));
+        if ($providerStatus === 'ORDER_RECEIVED') {
+            // Received is not delivered. The order stays pending until
+            // PINs arrive, and a later failure refunds the debit.
+            return ['status' => false, 'pending' => true, 'data' => $json + ['status' => 'pending', '_provider' => 'clubkonnect']];
+        }
+        $failed = in_array($providerStatus, ['API_ERROR', 'INVALID_CREDENTIALS', 'MISSING_CREDENTIALS', 'INVALID_DATAPLAN', 'MISSING_DATAPLAN', 'ORDER_FAILED', 'FAILED', 'FAILURE'], true);
         return ['status' => false, 'pending' => !$failed, 'data' => $json + ['_provider' => 'clubkonnect']];
     }
 }

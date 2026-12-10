@@ -95,7 +95,7 @@ class MonnifyService
         if (!$token) {
             return [
                 'ok' => false,
-                'message' => 'Unable to authenticate with Monnify'
+                'message' => 'Bank transfer accounts are not available right now.'
             ];
         }
 
@@ -177,7 +177,7 @@ class MonnifyService
         if (!$token) {
             return [
                 'ok' => false,
-                'message' => 'Unable to authenticate with Monnify'
+                'message' => 'Bank transfer accounts are not available right now.'
             ];
         }
 
@@ -279,7 +279,7 @@ class MonnifyService
         if (!$token) {
             return [
                 'ok' => false,
-                'message' => 'Unable to authenticate with Monnify'
+                'message' => 'Bank transfer accounts are not available right now.'
             ];
         }
 
@@ -300,25 +300,47 @@ class MonnifyService
 
             if ($response->successful()) {
                 $data = $response->json();
-                $accounts = $data['responseBody']['accounts'] ?? [];
-                
-                if (!empty($accounts)) {
+                $body = is_array($data) ? ($data['responseBody'] ?? $data['data'] ?? []) : [];
+                $accounts = is_array($body) ? ($body['accounts'] ?? $body['bankAccounts'] ?? []) : [];
+                $bodyStatus = strtolower(trim((string) ($body['status'] ?? $body['accountStatus'] ?? '')));
+                $requestOk = !is_array($data) || ($data['requestSuccessful'] ?? true) !== false;
+
+                $usable = [];
+                foreach ((array) $accounts as $account) {
+                    if (!is_array($account)) {
+                        continue;
+                    }
+                    $number = trim((string) ($account['accountNumber'] ?? $account['account_number'] ?? ''));
+                    $bank = trim((string) ($account['bankName'] ?? $account['bank'] ?? ''));
+                    $accountStatus = strtolower(trim((string) ($account['status'] ?? $account['accountStatus'] ?? $bodyStatus)));
+                    if ($number === '' || $bank === '' || !in_array($accountStatus, ['active', 'enabled', 'approved', 'live'], true)) {
+                        continue;
+                    }
+                    $usable[] = [
+                        'bank_name' => $bank,
+                        'bank_code' => $account['bankCode'] ?? '',
+                        'account_number' => $number,
+                        'account_name' => $account['accountName'] ?? $body['accountName'] ?? '',
+                        'status' => 'active',
+                    ];
+                }
+
+                if ($requestOk && $usable !== []) {
                     return [
                         'ok' => true,
-                        'message' => 'Reserved accounts generated successfully',
+                        'message' => 'Your bank transfer accounts are ready.',
                         'data' => [
                             'reference' => $reference,
-                            'accounts' => array_map(function ($account) {
-                                return [
-                                    'bank_name' => $account['bankName'] ?? '',
-                                    'bank_code' => $account['bankCode'] ?? '',
-                                    'account_number' => $account['accountNumber'] ?? '',
-                                    'account_name' => $account['accountName'] ?? ''
-                                ];
-                            }, $accounts)
+                            'accounts' => $usable,
                         ]
                     ];
                 }
+
+                return [
+                    'ok' => false,
+                    'pending' => $requestOk && $accounts !== [],
+                    'message' => 'Your bank transfer account is not ready yet. Please try again later.',
+                ];
             }
 
             Log::error('Monnify reserved account generation failed', [
@@ -329,7 +351,7 @@ class MonnifyService
 
             return [
                 'ok' => false,
-                'message' => 'Failed to generate reserved accounts'
+                'message' => 'Your bank transfer account could not be created. Please try again later.'
             ];
         } catch (\Exception $e) {
             Log::error('Monnify reserved account exception', [
@@ -339,7 +361,7 @@ class MonnifyService
 
             return [
                 'ok' => false,
-                'message' => 'An error occurred while generating accounts'
+                'message' => 'Bank transfer accounts are not available right now.'
             ];
         }
     }

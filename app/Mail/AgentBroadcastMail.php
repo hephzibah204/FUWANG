@@ -3,12 +3,13 @@
 namespace App\Mail;
 
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
-class AgentBroadcastMail extends Mailable
+class AgentBroadcastMail extends Mailable implements ShouldQueue
 {
     use Queueable, SerializesModels;
 
@@ -57,7 +58,7 @@ class AgentBroadcastMail extends Mailable
                     </div>
                     
                     <hr style='border: none; border-top: 1px solid rgba(255,255,255,0.1); margin: 25px 0;'>
-                    <p style='color: #64748b; font-size: 12px; text-align: center; margin: 0;'>NIMC Accredited Partner Platform — Fuwa.NG Agency Network</p>
+                    <p style='color: #64748b; font-size: 12px; text-align: center; margin: 0;'>Fuwa.NG Agency Network</p>
                 </div>
             "
         );

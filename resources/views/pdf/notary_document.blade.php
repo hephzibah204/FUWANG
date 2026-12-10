@@ -52,11 +52,10 @@
             {!! $content !!}
         </div>
 
-        @if(!$isDraft)
+        @php($isCertified = !$isDraft && !empty($stamp_path) && file_exists($stamp_path))
+        @if($isCertified)
             <div class="stamp-container">
-                @if($stamp_path)
-                    <img src="{{ public_path($stamp_path) }}" class="org-stamp">
-                @endif
+                <img src="{{ $stamp_path }}" class="org-stamp">
                 <p style="font-size: 10px; color: #333; margin-top: 5px;">
                     Digitally Signed & Sealed<br>
                     {{ $date }}
@@ -79,8 +78,12 @@
             <div class="sig-block">Authorized Signatory / Notary</div>
         </div>
         <div class="meta-info">
-            This document was generated and certified by {{ config('app.name') }} Notary Services. 
-            Verification ID: {{ $reference }}. Visit {{ config('app.url') }}/verify to validate.
+            @if(!empty($isCertified))
+                This document was generated and certified by {{ config('app.name') }} Notary Services.
+                Verification ID: {{ $reference }}. Visit {{ config('app.url') }}/verify to validate.
+            @else
+                Draft document. This document has not been certified.
+            @endif
         </div>
     </div>
 </body>

@@ -7,10 +7,8 @@ use Illuminate\Http\Request;
 use App\Models\Broadcast;
 use App\Models\User;
 use App\Models\SystemSetting;
-use App\Notifications\GeneralBroadcast; // We will need to create this notification
+use App\Services\BroadcastDispatcher;
 use App\Support\RichText;
-use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Facades\DB;
 
 class BroadcastController extends Controller
 {
@@ -51,86 +49,25 @@ class BroadcastController extends Controller
         ]);
 
         if (!$request->scheduled_at && $request->has('send_now')) {
-            $this->sendBroadcast($broadcast);
-            return redirect()->route('admin.broadcasts.index')->with('success', 'Broadcast sent successfully.');
+            $result = app(BroadcastDispatcher::class)->dispatch($broadcast);
+            return redirect()->route('admin.broadcasts.index')
+                ->with($result['ok'] ? 'success' : 'error', $result['message']);
         }
 
-        return redirect()->route('admin.broadcasts.index')->with('success', 'Broadcast saved successfully.');
+        $message = $request->scheduled_at
+            ? 'Broadcast scheduled. It will be dispatched automatically at the scheduled time.'
+            : 'Broadcast saved as a draft. It is not visible to anyone until you send it.';
+
+        return redirect()->route('admin.broadcasts.index')->with('success', $message);
     }
 
     public function send(Broadcast $broadcast)
     {
-        if ($broadcast->status === 'sent') {
-            return back()->with('error', 'Broadcast already sent.');
-        }
+        $result = app(BroadcastDispatcher::class)->dispatch($broadcast);
 
-        $this->sendBroadcast($broadcast);
-        return back()->with('success', 'Broadcast sent successfully.');
+        return back()->with($result['ok'] ? 'success' : 'error', $result['message']);
     }
 
-    private function sendBroadcast(Broadcast $broadcast)
-    {
-        // Determine audience
-        $query = User::query();
-
-        switch ($broadcast->target_audience) {
-            case 'enrollment_agents':
-                $query->whereHas('enrollmentAgent', function ($q) {
-                    $q->where('status', 'approved');
-                });
-                break;
-            case 'active':
-                $query->where('updated_at', '>=', now()->subDays(30));
-                break;
-            case 'inactive':
-                $query->where('updated_at', '<', now()->subDays(30));
-                break;
-            case 'vip':
-                // VIP / High Value (fixed 2026-11-28: this case previously
-                // applied NO filter, so VIP broadcasts went to everyone).
-                // A user is VIP when they hold a paid agent license OR
-                // their total successful wallet funding (fundings rows are
-                // only written for completed credits) reaches the
-                // threshold in the broadcast_vip_min_funding setting.
-                // Integer binding matters: a float binds as text under
-                // SQLite and SUM(amount) >= '50000' then never matches.
-                $threshold = (int) round((float) SystemSetting::get('broadcast_vip_min_funding', 50000));
-                $bigFunderEmails = DB::table('fundings')
-                    ->select('email')
-                    ->groupBy('email')
-                    ->havingRaw('SUM(amount) >= ?', [$threshold])
-                    ->pluck('email');
-                $query->where(function ($q) use ($bigFunderEmails) {
-                    $q->whereHas('enrollmentAgent', function ($a) {
-                        $a->where('license_status', 'paid');
-                    })->orWhereIn('email', $bigFunderEmails);
-                });
-                break;
-            case 'all':
-            default:
-                // No filter
-                break;
-        }
-
-        // Process in chunks to avoid memory issues
-        // In production, this should be a queued Job
-        // For this implementation, we'll dispatch a notification directly for demonstration.
-        // For large user bases, use: BroadcastJob::dispatch($broadcast);
-        
-        $query->chunk(100, function ($users) use ($broadcast) {
-            Notification::send($users, new GeneralBroadcast($broadcast));
-        });
-        
-        $count = $query->count();
-        
-        // Mark as sent
-        $broadcast->update([
-            'status' => 'sent',
-            'sent_at' => now(),
-            'meta' => array_merge($broadcast->meta ?? [], ['recipient_count' => $count])
-        ]);
-    }
-    
     public function destroy(Broadcast $broadcast)
     {
         $broadcast->delete();

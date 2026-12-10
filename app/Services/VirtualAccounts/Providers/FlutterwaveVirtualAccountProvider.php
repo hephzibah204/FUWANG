@@ -30,7 +30,7 @@ class FlutterwaveVirtualAccountProvider extends AbstractHttpProvider
     {
         $secret = PaymentProviderCredentials::flutterwave($this->getGatewayConfig('flutterwave')['apiCenter'])['secret_key'];
         if (! $secret) {
-            return new VirtualAccountCreationResult(false, gateway: 'flutterwave', message: 'Flutterwave is not configured');
+            return new VirtualAccountCreationResult(false, gateway: 'flutterwave', message: 'Bank transfer accounts are not available right now.');
         }
 
         $identity = UserKycIdentifiers::preferredPaymentIdentity($user);
@@ -38,7 +38,7 @@ class FlutterwaveVirtualAccountProvider extends AbstractHttpProvider
             return new VirtualAccountCreationResult(
                 false,
                 gateway: 'flutterwave',
-                message: 'Flutterwave requires a verified BVN or NIN for a permanent account. Complete identity verification (BVN or NIN), then try Load Accounts again.'
+                message: 'Complete identity verification (BVN or NIN), then try Load Accounts again.'
             );
         }
 
@@ -79,7 +79,7 @@ class FlutterwaveVirtualAccountProvider extends AbstractHttpProvider
             $ok = $res->successful() && is_array($json) && (($json['status'] ?? '') === 'success');
             if (! $ok) {
                 Log::warning('Flutterwave virtual account create failed', ['status' => $res->status(), 'body' => $res->body()]);
-                $msg = PaymentApiUserMessage::flutterwave(is_array($json) ? $json : null, 'Unable to create Flutterwave virtual account');
+                $msg = PaymentApiUserMessage::flutterwave(is_array($json) ? $json : null, 'Your bank transfer account could not be created. Please try again later.');
 
                 return new VirtualAccountCreationResult(false, gateway: 'flutterwave', message: $msg);
             }
@@ -91,11 +91,19 @@ class FlutterwaveVirtualAccountProvider extends AbstractHttpProvider
             $responseCode = (string) ($data['response_code'] ?? $data['responseCode'] ?? '');
             $orderRef = $data['order_ref'] ?? $data['orderRef'] ?? null;
 
-            if (! $accountNumber) {
-                return new VirtualAccountCreationResult(false, gateway: 'flutterwave', message: 'Flutterwave returned no account number');
+            if (! $accountNumber || trim((string) $accountNumber) === '') {
+                return new VirtualAccountCreationResult(false, gateway: 'flutterwave', message: 'Your bank transfer account is not ready yet. Please try again later.');
             }
 
-            $status = 'active';
+            $status = $this->accountStatus(
+                $data['account_status'] ?? $data['accountStatus'] ?? $data['status'] ?? (array_key_exists('active', $data) ? (bool) $data['active'] : null),
+                true,
+                (string) $accountNumber,
+                $bankName ? (string) $bankName : null
+            );
+            if ($status === 'failed') {
+                return new VirtualAccountCreationResult(false, gateway: 'flutterwave', message: 'Your bank transfer account could not be created. Please try again later.');
+            }
 
             return new VirtualAccountCreationResult(
                 true,
@@ -114,7 +122,7 @@ class FlutterwaveVirtualAccountProvider extends AbstractHttpProvider
         } catch (\Throwable $e) {
             Log::error('Flutterwave virtual account exception', ['error' => $e->getMessage()]);
 
-            return new VirtualAccountCreationResult(false, gateway: 'flutterwave', message: 'Flutterwave virtual account is currently unavailable');
+            return new VirtualAccountCreationResult(false, gateway: 'flutterwave', message: 'Bank transfer accounts are not available right now.');
         }
     }
 

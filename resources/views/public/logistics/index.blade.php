@@ -348,75 +348,7 @@
     </div>
 </div>
 
-<!-- Social Proof / Grounded Testimonials -->
-<div class="glass-card p-4 mb-5">
-    <div class="row align-items-center mb-4">
-        <div class="col-md-8">
-            <h4 class="font-weight-bold mb-1" style="font-size: 1.25rem;">Built for merchants, businesses and individuals</h4>
-            <p class="small mb-0" style="color: var(--text-secondary);">Read verified experiences from high-volume online stores and interstate shippers.</p>
-        </div>
-        <div class="col-md-4 text-md-right mt-2 mt-md-0">
-            <span class="small font-monospace" style="color: var(--po-primary);">
-                <i class="fa fa-shield-check mr-1"></i> Verified Custody Network
-            </span>
-        </div>
-    </div>
 
-    <div class="row">
-        <div class="col-md-4 mb-3">
-            <div class="p-3 rounded h-100" style="background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-glass-subtle);">
-                <div class="d-flex align-items-center mb-2">
-                    <div class="rounded-circle d-flex align-items-center justify-content-center mr-2 font-weight-bold" style="width: 32px; height: 32px; background: rgba(245, 158, 11, 0.15); color: var(--po-primary); font-size: 0.8rem;">
-                        TA
-                    </div>
-                    <div>
-                        <div class="font-weight-bold" style="font-size: 0.88rem;">Tunde A.</div>
-                        <div class="small" style="color: var(--text-muted); font-size: 0.75rem;">Fashion Retailer &bull; Ikeja, Lagos</div>
-                    </div>
-                </div>
-                <p class="small mb-0" style="color: var(--text-secondary); line-height: 1.5;">
-                    &ldquo;Generating waybills with instant tracking links saved our customer care hours. Packages to Abuja and Kano arrive predictably in 24 hours.&rdquo;
-                </p>
-            </div>
-        </div>
-
-        <div class="col-md-4 mb-3">
-            <div class="p-3 rounded h-100" style="background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-glass-subtle);">
-                <div class="d-flex align-items-center mb-2">
-                    <div class="rounded-circle d-flex align-items-center justify-content-center mr-2 font-weight-bold" style="width: 32px; height: 32px; background: rgba(245, 158, 11, 0.15); color: var(--po-primary); font-size: 0.8rem;">
-                        FO
-                    </div>
-                    <div>
-                        <div class="font-weight-bold" style="font-size: 0.88rem;">Fatima O.</div>
-                        <div class="small" style="color: var(--text-muted); font-size: 0.75rem;">Wholesale Electronics &bull; Onitsha</div>
-                    </div>
-                </div>
-                <p class="small mb-0" style="color: var(--text-secondary); line-height: 1.5;">
-                    &ldquo;We ship heavy commercial crates interstate weekly. The wallet billing and automatic manifest reconciliation keep our logistics completely auditable.&rdquo;
-                </p>
-            </div>
-        </div>
-
-        <div class="col-md-4 mb-3">
-            <div class="p-3 rounded h-100" style="background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-glass-subtle);">
-                <div class="d-flex align-items-center mb-2">
-                    <div class="rounded-circle d-flex align-items-center justify-content-center mr-2 font-weight-bold" style="width: 32px; height: 32px; background: rgba(245, 158, 11, 0.15); color: var(--po-primary); font-size: 0.8rem;">
-                        CE
-                    </div>
-                    <div>
-                        <div class="font-weight-bold" style="font-size: 0.88rem;">Chukwuemeka E.</div>
-                        <div class="small" style="color: var(--text-muted); font-size: 0.75rem;">Individual Shipper &bull; Abuja</div>
-                    </div>
-                </div>
-                <p class="small mb-0" style="color: var(--text-secondary); line-height: 1.5;">
-                    &ldquo;Tracked an urgent original legal document from Lagos to Garki, Abuja. Delivery was confirmed by SMS with zero delay.&rdquo;
-                </p>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Closing Call to Action -->
 <div class="glass-card p-4" style="background: #0d121f; border: 1px solid rgba(245, 158, 11, 0.2) !important;">
     <div class="d-flex flex-wrap justify-content-between align-items-center">
         <div class="mb-3 mb-md-0">

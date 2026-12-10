@@ -42,6 +42,10 @@
                                     <span class="badge badge-success">Sent</span>
                                 @elseif($broadcast->status === 'scheduled')
                                     <span class="badge badge-warning">Scheduled</span>
+                                @elseif($broadcast->status === 'sending')
+                                    <span class="badge badge-info">Dispatching</span>
+                                @elseif($broadcast->status === 'failed')
+                                    <span class="badge badge-danger">Failed</span>
                                 @else
                                     <span class="badge badge-secondary">Draft</span>
                                 @endif
@@ -58,7 +62,7 @@
                                 </div>
                             </td>
                             <td class="border-0 p-3 align-middle text-right">
-                                @if($broadcast->status !== 'sent')
+                                @if(in_array($broadcast->status, ['draft', 'scheduled'], true))
                                     <form action="{{ route('admin.broadcasts.send', $broadcast->id) }}" method="POST" class="d-inline-block" onsubmit="return confirm('Send this broadcast now?');">
                                         @csrf
                                         <button type="submit" class="btn btn-sm btn-outline-success mr-1" title="Send Now">

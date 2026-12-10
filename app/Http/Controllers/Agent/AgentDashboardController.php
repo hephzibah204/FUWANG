@@ -33,11 +33,10 @@ class AgentDashboardController extends Controller
             ->orderByDesc('total_enrollments')
             ->first();
 
-        // Agent targeted broadcasts
-        $broadcasts = Broadcast::whereIn('target_audience', ['all', 'enrollment_agents'])
-            ->latest()
-            ->take(5)
-            ->get();
+        // Only dispatched, due broadcasts targeted at this agent.
+        // Drafts, future-scheduled and other agents' targeted
+        // messages stay invisible (P1-44).
+        $broadcasts = Broadcast::visibleToAgent($agent, 5);
 
         // 1. Performance Quotas & Tier Incentives
         $monthlyTarget = (int) \App\Models\SystemSetting::get('agent_monthly_target', 100);

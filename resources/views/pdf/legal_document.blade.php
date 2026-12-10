@@ -76,19 +76,22 @@
         {!! $content !!}
     </div>
 
-    @if(isset($is_final) && $is_final)
+    @php($isCertified = isset($is_final) && $is_final && !empty($stamp_url) && file_exists($stamp_url))
+    @if($isCertified)
     <div class="stamp-box">
-        @if(!empty($stamp_url) && file_exists($stamp_url))
-            <img src="data:image/png;base64,{{ base64_encode(file_get_contents($stamp_url)) }}" class="stamp-img">
-        @endif
+        <img src="data:image/png;base64,{{ base64_encode(file_get_contents($stamp_url)) }}" class="stamp-img">
         <div style="font-size: 10px; margin-top: 5px; color: #4f46e5; font-weight: bold;">CERTIFIED DIGITAL SEAL</div>
         <div style="font-size: 8px; color: #666;">Fuwa.NG Legal Hub</div>
     </div>
     @endif
 
     <div class="footer">
-        <p>This document was electronically generated and certified via the Fuwa.NG AI Legal Hub.</p>
-        <p>Verification Link: {{ url('/verify-document/' . $reference) }}</p>
+        @if($isCertified)
+            <p>This document was electronically generated and certified via the Fuwa.NG AI Legal Hub.</p>
+            <p>Verification Link: {{ url('/verify-document/' . $reference) }}</p>
+        @else
+            <p>Draft document. This document has not been certified.</p>
+        @endif
     </div>
 </body>
 </html>

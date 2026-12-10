@@ -41,7 +41,7 @@
         </div>
 
         <p style="color: #64748b; font-size: 12px; text-align: center; margin: 25px 0 0;">
-            NIMC Accredited Partner Platform &bull; Fuwa.NG Agency Network
+            Fuwa.NG Agency Network
         </p>
     </div>
 @endsection

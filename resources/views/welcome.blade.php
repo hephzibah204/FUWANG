@@ -11,7 +11,7 @@
                 <div class="col-lg-7 text-left fade-in-up">
                     <div class="hero-badge mb-4">
                         <span class="badge-dot"></span>
-                        <span class="badge-text">Trusted by 10,000+ Businesses Nationwide</span>
+                        <span class="badge-text">Identity, legal and financial services</span>
                     </div>
                     <h1 class="hero-title display-3 font-weight-bold mb-4">
                         Verify <span class="text-gradient">Identities</span>.<br>
@@ -34,20 +34,6 @@
                                 <i class="fa-solid fa-right-to-bracket mr-2"></i> Member Login
                             </a>
                         @endauth
-                    </div>
-                    <div class="hero-stats mt-5 d-flex gap-5">
-                        <div class="stat-item">
-                            <div class="stat-num">99.9%</div>
-                            <div class="stat-desc">Uptime API</div>
-                        </div>
-                        <div class="stat-item">
-                            <div class="stat-num">50+</div>
-                            <div class="stat-desc">Services</div>
-                        </div>
-                        <div class="stat-item">
-                            <div class="stat-num">24/7</div>
-                            <div class="stat-desc">Support</div>
-                        </div>
                     </div>
                 </div>
                 <div class="col-lg-5 d-none d-lg-block">

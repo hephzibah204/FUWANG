@@ -121,7 +121,7 @@
                 <ul class="list-unstyled">
                     <li class="d-flex gap-3 mb-4">
                         <div class="rounded-circle bg-primary-soft d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; min-width: 32px; font-size: 12px; font-weight: 800; color: var(--clr-primary);">1</div>
-                        <div class="small text-muted">Enter the recipient's phone number carefully. VTPass sends a copy to this number.</div>
+                        <div class="small text-muted">Enter the recipient's phone number carefully. A copy is sent to this number.</div>
                     </li>
                     <li class="d-flex gap-3 mb-4">
                         <div class="rounded-circle bg-primary-soft d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; min-width: 32px; font-size: 12px; font-weight: 800; color: var(--clr-primary);">2</div>
@@ -223,10 +223,11 @@
                         method: 'POST',
                         data: $(this).serialize(),
                         success: function(response) {
-                            if (response.status) {
+                            const deliveredPin = (response.pin || '').toString().trim();
+                            if (response.status && deliveredPin && deliveredPin !== '-') {
                                 $('#waecForm').slideUp();
-                                $('#res-pin').text(response.pin);
-                                $('#res-serial').text(response.serial);
+                                $('#res-pin').text(deliveredPin);
+                                $('#res-serial').text(response.serial || 'Not provided');
                                 $('#resultArea').fadeIn();
                                 
                                 Swal.fire({
@@ -236,6 +237,9 @@
                                     background: '#0a0a0f',
                                     color: '#fff'
                                 });
+                                                        } else if (response.pending) {
+                                Swal.fire({ title: 'Still Processing', text: response.message || 'Your order is being processed. It is not complete yet. Please do not place the order again.', icon: 'info', background: '#0a0a0f', color: '#fff' });
+                                btn.prop('disabled', false).html(originalBtnHtml);
                             } else {
                                 Swal.fire({
                                     title: 'Transaction Failed',

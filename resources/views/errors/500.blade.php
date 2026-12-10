@@ -10,7 +10,7 @@
         </div>
         <h2 class="h3 mb-3 text-dark">Internal Server Error</h2>
         <p class="text-muted mb-5 lead" style="max-width: 500px; margin: 0 auto;">
-            Oops, something went wrong on our end. Our team has been notified and we are working to fix the issue.
+            Something went wrong on our end. Please try again. If it keeps happening, contact support and tell them what you were doing when it failed.
         </p>
         <div class="d-flex justify-content-center gap-3">
             <button onclick="window.history.back()" class="btn btn-outline-secondary btn-lg rounded-pill px-4 shadow-sm transition-all mr-3" style="transition: all 0.3s ease;">

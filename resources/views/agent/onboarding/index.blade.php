@@ -242,7 +242,9 @@
                         <p class="text-white-50 small mb-0">Accredit your station hardware and operational enrollment license.</p>
                     </div>
                     <div>
-                        @if($agent->isLicensePaid())
+                        @if($agent->license_status === 'waived')
+                            <span class="badge bg-success px-3 py-2 rounded-pill fs-6"><i class="fa-solid fa-check-circle me-1"></i>NIN License Fee Waived</span>
+                        @elseif($agent->isLicensePaid())
                             <span class="badge bg-success px-3 py-2 rounded-pill fs-6"><i class="fa-solid fa-check-circle me-1"></i>NIN License Paid & Verified</span>
                         @elseif($agent->isLicensePendingReview())
                             <span class="badge bg-warning text-dark px-3 py-2 rounded-pill fs-6"><i class="fa-solid fa-clock me-1"></i>Payment Proof Under Review</span>
@@ -273,8 +275,12 @@
 
                 @if($agent->isLicensePaid())
                     <div class="alert alert-success border-0 rounded-3 p-4 mb-0" style="background: rgba(34, 197, 94, 0.15); color: #bbf7d0;">
-                        <h6 class="fw-bold mb-2"><i class="fa-solid fa-circle-check me-2"></i>Official Accredited NIN License Active</h6>
+                        <h6 class="fw-bold mb-2"><i class="fa-solid fa-circle-check me-2"></i>{{ $agent->license_status === 'waived' ? 'NIN License Fee Waived' : 'NIN License Active' }}</h6>
+                        @if($agent->license_status === 'waived')
+                        <p class="mb-2 small">Your licence fee was waived by an administrator. No licence fee payment was made or verified.</p>
+                        @else
                         <p class="mb-2 small">Your station has been officially accredited. License fee of <strong>₦{{ number_format((float)$agent->license_fee_paid, 2) }}</strong> was verified via <strong>{{ strtoupper(str_replace('_', ' ', $agent->license_payment_method ?? 'VERIFIED')) }}</strong>.</p>
+                        @endif
                         @if($agent->license_payment_reference)
                             <div class="small">Reference ID: <code class="text-white font-monospace">{{ $agent->license_payment_reference }}</code></div>
                         @endif
@@ -324,8 +330,8 @@
                         <div class="tab-pane fade show active" id="tab-paystack" role="tabpanel">
                             <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
                                 <div>
-                                    <h6 class="text-white fw-bold mb-1"><i class="fa-solid fa-bolt text-warning me-2"></i>Instant Online Activation via Paystack</h6>
-                                    <p class="text-white-50 small mb-0">Pay using ATM Debit Card, Bank Transfer, USSD, or Apple Pay. Your NIN license is accredited automatically immediately upon payment confirmation.</p>
+                                    <h6 class="text-white fw-bold mb-1"><i class="fa-solid fa-bolt text-warning me-2"></i>Online Payment</h6>
+                                    <p class="text-white-50 small mb-0">Pay using ATM Debit Card, Bank Transfer, USSD, or Apple Pay. Your licence is marked paid after payment is confirmed.</p>
                                 </div>
                                 <div>
                                     <button type="button" id="paystackPayBtn" class="btn btn-primary rounded-pill px-4 py-2 fw-bold">

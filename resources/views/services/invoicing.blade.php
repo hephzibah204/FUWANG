@@ -32,7 +32,7 @@
                         <div class="d-flex justify-content-between mb-3 align-items-center">
                             <h6 class="m-0 font-weight-bold opacity-50 small uppercase">Transaction Vault</h6>
                             <div class="badge-pill bg-dark border border-secondary py-1 px-3">
-                                <span class="small">Total Sent: ₦{{ number_format($invoices->sum('total_amount'), 2) }}</span>
+                                <span class="small">Total Invoiced: ₦{{ number_format($invoices->sum('total_amount'), 2) }}</span>
                             </div>
                         </div>
 
@@ -120,7 +120,7 @@
                             </div>
 
                             <button type="submit" class="btn btn-primary btn-lg w-100" style="background: linear-gradient(135deg, #d97706, #f59e0b);">
-                                <i class="fa-solid fa-paper-plane mr-2"></i> Create & Send Invoice
+                                <i class="fa-solid fa-file-invoice mr-2"></i> Create Invoice
                             </button>
                         </form>
                     </div>
@@ -149,8 +149,8 @@
 
             <div class="stat-card" style="background: rgba(245, 158, 11, 0.05); border: 1px solid rgba(245, 158, 11, 0.2);">
                 <div class="stat-icon" style="color: #f59e0b;"><i class="fa-solid fa-money-bill-trend-up"></i></div>
-                <div class="stat-val">₦2.4M</div>
-                <div class="stat-label">Projected Revenue</div>
+                <div class="stat-val">₦{{ number_format($invoices->sum('total_amount'), 2) }}</div>
+                <div class="stat-label">Total Invoiced</div>
             </div>
         </div>
     </div>
@@ -201,9 +201,9 @@
             success: function(res) {
                 if(res.status) {
                     Swal.fire({
-                        title: 'Invoice Sent!',
+                        title: 'Invoice Created',
                         html: `
-                            <p class="text-muted">Invoice <strong>${res.invoice_no}</strong> for <strong>${res.client}</strong> has been generated.</p>
+                            <p class="text-muted">Invoice <strong>${res.invoice_no}</strong> for <strong>${res.client}</strong> has been created. It has not been emailed to your client. Download the PDF and send it to them.</p>
                             <div class="mt-3">
                                 <a href="${res.pdf_url}" target="_blank" class="btn btn-primary btn-block mb-2"><i class="fa-solid fa-file-pdf mr-2"></i> Download Invoice PDF</a>
                                 <button class="btn btn-outline-secondary btn-block" onclick="location.reload()">Back to List</button>
@@ -214,12 +214,12 @@
                     });
                 } else {
                     Swal.fire('Error', res.message, 'error');
-                    btn.prop('disabled', false).html('<i class="fa-solid fa-paper-plane mr-2"></i> Create & Send Invoice');
+                    btn.prop('disabled', false).html('<i class="fa-solid fa-paper-plane mr-2"></i> Create Invoice');
                 }
             },
             error: function(xhr) {
                 Swal.fire('Error', xhr.responseJSON?.message || 'Network error', 'error');
-                btn.prop('disabled', false).html('<i class="fa-solid fa-paper-plane mr-2"></i> Create & Send Invoice');
+                btn.prop('disabled', false).html('<i class="fa-solid fa-paper-plane mr-2"></i> Create Invoice');
             }
         });
     }
