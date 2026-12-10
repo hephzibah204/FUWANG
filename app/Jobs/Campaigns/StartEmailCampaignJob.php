@@ -14,7 +14,6 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Bus;
-use Throwable;
 
 class StartEmailCampaignJob implements ShouldQueue
 {
@@ -33,24 +32,30 @@ class StartEmailCampaignJob implements ShouldQueue
         if (!$campaign) {
             return;
         }
-        if (in_array($campaign->status, ['sending', 'sent'], true)) {
+
+        // Claim the campaign once. A second start (double click,
+        // job retry after queueing) must not delete recipients or
+        // queue a second copy of every email.
+        $claimed = EmailCampaign::query()
+            ->whereKey($campaign->id)
+            ->whereIn('status', ['draft', 'failed', 'queued'])
+            ->update([
+                'status' => 'sending',
+                'recipient_count' => 0,
+                'delivered_count' => 0,
+                'failed_count' => 0,
+                'sent_at' => null,
+            ]);
+        if ($claimed === 0) {
             return;
         }
-
-        $campaign->update([
-            'status' => 'sending',
-            'recipient_count' => 0,
-            'delivered_count' => 0,
-            'failed_count' => 0,
-            'sent_at' => null,
-        ]);
+        $campaign->refresh();
 
         EmailCampaignRecipient::query()->where('email_campaign_id', $campaign->id)->delete();
 
         $users = $this->buildAudienceQuery($campaign)->whereNotNull('email');
 
-        $inserted = 0;
-        $users->select(['id', 'email'])->chunkById(1000, function ($chunk) use ($campaign, &$inserted) {
+        $users->select(['id', 'email'])->chunkById(1000, function ($chunk) use ($campaign) {
             $rows = [];
             foreach ($chunk as $u) {
                 $rows[] = [
@@ -65,43 +70,74 @@ class StartEmailCampaignJob implements ShouldQueue
             }
             if (!empty($rows)) {
                 EmailCampaignRecipient::query()->insertOrIgnore($rows);
-                $inserted += count($rows);
             }
         });
 
-        $campaign->update(['recipient_count' => $inserted]);
+        // Recipient count is the rows that actually exist, not the
+        // rows we attempted to insert.
+        $recipientCount = EmailCampaignRecipient::query()
+            ->where('email_campaign_id', $campaign->id)
+            ->count();
+        $campaign->update(['recipient_count' => $recipientCount]);
 
-        $batch = Bus::batch([])
-            ->name('Email Campaign #' . $campaign->id)
+        if ($recipientCount === 0) {
+            // Nothing was sent to anyone. That is a failure to
+            // report, not a sent campaign.
+            $campaign->update(['status' => 'failed', 'sent_at' => null]);
+            return;
+        }
+
+        // Build every recipient job before dispatching the batch,
+        // so an empty batch can never complete and mark the
+        // campaign sent before the sends are even queued.
+        $jobs = [];
+        EmailCampaignRecipient::query()
+            ->where('email_campaign_id', $campaign->id)
+            ->where('status', 'pending')
+            ->orderBy('id')
+            ->chunkById(500, function ($recipients) use (&$jobs, $campaign) {
+                foreach ($recipients as $r) {
+                    $jobs[] = new SendEmailCampaignRecipientJob($campaign->id, $r->id);
+                }
+            });
+
+        $campaignId = $campaign->id;
+        $batch = Bus::batch($jobs)
+            ->name('Email Campaign #' . $campaignId)
             ->onQueue('email-campaigns')
-            ->then(function (Batch $b) use ($campaign) {
-                EmailCampaign::where('id', $campaign->id)->update([
-                    'status' => 'sent',
-                    'sent_at' => now(),
-                ]);
-            })
-            ->catch(function (Batch $b, Throwable $e) use ($campaign) {
-                EmailCampaign::where('id', $campaign->id)->update([
-                    'status' => 'failed',
+            ->allowFailures()
+            ->finally(function (Batch $b) use ($campaignId) {
+                // The batch has drained. Counts and status come
+                // from the recipient rows the send jobs actually
+                // updated, never from the recipient total (P1-33).
+                // "Sent" requires every recipient proven sent; any
+                // failure leaves the campaign failed with the true
+                // delivered/failed counts beside it, so the admin
+                // can retry the failed recipients.
+                $delivered = EmailCampaignRecipient::query()
+                    ->where('email_campaign_id', $campaignId)
+                    ->where('status', 'sent')
+                    ->count();
+                $failed = EmailCampaignRecipient::query()
+                    ->where('email_campaign_id', $campaignId)
+                    ->where('status', 'failed')
+                    ->count();
+                $total = EmailCampaignRecipient::query()
+                    ->where('email_campaign_id', $campaignId)
+                    ->count();
+                $allSent = $total > 0 && $delivered === $total && $failed === 0;
+
+                EmailCampaign::where('id', $campaignId)->update([
+                    'status' => $allSent ? 'sent' : 'failed',
+                    'recipient_count' => $total,
+                    'delivered_count' => $delivered,
+                    'failed_count' => $failed,
+                    'sent_at' => $allSent ? now() : null,
                 ]);
             })
             ->dispatch();
 
         $campaign->update(['batch_id' => $batch->id]);
-
-        EmailCampaignRecipient::query()
-            ->where('email_campaign_id', $campaign->id)
-            ->where('status', 'pending')
-            ->orderBy('id')
-            ->chunkById(500, function ($recipients) use ($batch, $campaign) {
-                $jobs = [];
-                foreach ($recipients as $r) {
-                    $jobs[] = new SendEmailCampaignRecipientJob($campaign->id, $r->id);
-                }
-                if (!empty($jobs)) {
-                    $batch->add($jobs);
-                }
-            });
     }
 
     private function buildAudienceQuery(EmailCampaign $campaign): Builder

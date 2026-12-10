@@ -9,11 +9,11 @@
         <div class="sh-icon" style="background: linear-gradient(135deg, #4f46e5, #6366f1); color: #fff;"><i class="fa-solid fa-credit-card"></i></div>
         <div class="sh-text">
             <h1>Virtual Cards</h1>
-            <p>Instant USD and NGN cards for global payments. Shop anywhere, securely.</p>
+            <p>USD and NGN cards for global payments. Cards are issued after a successful purchase and provider approval.</p>
         </div>
         <div class="sh-badges ml-auto d-none d-md-flex">
             <span class="badge-accent"><i class="fa-solid fa-shield-halved"></i> 3D Secure</span>
-            <span class="badge-accent"><i class="fa-solid fa-bolt"></i> Instant Issuance</span>
+            <span class="badge-accent"><i class="fa-solid fa-bolt"></i> Issued After Purchase</span>
         </div>
     </div>
 
@@ -135,7 +135,7 @@
                 <h3 class="h6 font-weight-bold mb-3 d-flex align-items-center">
                     <i class="fa-solid fa-shield-heart text-primary mr-2"></i> card Security
                 </h3>
-                <p class="small text-muted">Block cards instantly if lost. Use dynamic CVV for added protection on untrusted sites.</p>
+                <p class="small text-muted">Block a card from your dashboard if it is lost. Use dynamic CVV for added protection on untrusted sites.</p>
                 <hr class="border-secondary opacity-10">
                 <div class="d-flex justify-content-between align-items-center small mb-3">
                     <span>Active Fraud Guard</span>

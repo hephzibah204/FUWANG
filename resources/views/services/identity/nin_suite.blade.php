@@ -157,7 +157,7 @@
                         <i class="fa-solid fa-user-check"></i>
                     </div>
                     <h5 class="suite-title">IPE Clearance</h5>
-                    <p class="suite-desc d-none d-sm-block">Resolve Internal Processing Errors without NIN.</p>
+                    <p class="suite-desc d-none d-sm-block">Resolve In-processing Errors without NIN.</p>
                     <div class="suite-price mb-2">
                         @if(!empty($suitePrices['clearance']['is_discounted']))
                             <del class="text-muted small me-1">₦{{ number_format($suitePrices['clearance']['standard'], 2) }}</del>

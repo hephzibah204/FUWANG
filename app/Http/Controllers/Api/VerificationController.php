@@ -3,12 +3,15 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\ApiCenter;
 use App\Models\CustomApi;
 use App\Models\VerificationResult;
 use App\Services\DataVerify\DataVerifyClient;
 use App\Services\PaidActionService;
 use App\Services\Vuvaa\VuvaaClient;
+use App\Services\Verification\SmartSwitcherService;
 use App\Services\VerificationResultService;
+use App\Support\NetworkBandResolver;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -53,7 +56,7 @@ class VerificationController extends Controller
         }
 
         if (count($activeProviders) === 0) {
-            return response()->json(['status' => false, 'message' => 'No active provider for NIN verification.'], 503);
+            return response()->json(['status' => false, 'message' => 'NIN verification is temporarily unavailable. Please try again shortly.'], 503);
         }
 
         // Use custom price for user if set, or global developer api nin price setting
@@ -80,14 +83,15 @@ class VerificationController extends Controller
                         if ($result['status']) {
                             return $result;
                         }
-                        $errMsg = (string) ($result['message'] ?? 'Unknown error');
-                        $errors[] = $provider->name . ': ' . $errMsg;
+                        $errMsg = (string) ($result['message'] ?? 'Verification failed.');
+                        $errors[] = $errMsg;
+                        Log::warning('API NIN verification attempt failed.', ['provider' => $provider->name, 'error' => $errMsg]);
 
                         // Terminal identity error: halt failover to avoid API overcharge.
                         $isTerminal = $this->isTerminalIdentityError($errMsg);
                         if ($isTerminal) {
                             Log::info("API Provider {$provider->name} returned terminal result: '{$errMsg}'. Halting failover to prevent API overcharge.");
-                            throw new \RuntimeException($errMsg);
+                            throw new \RuntimeException($this->safeMessage($errMsg));
                         }
                     } catch (\Throwable $e) {
                         $msg = $e->getMessage();
@@ -95,26 +99,29 @@ class VerificationController extends Controller
                         if (str_contains($lower, 'curl error') || str_contains($lower, 'could not resolve host') || str_contains($lower, 'connection timed out') || str_contains($lower, 'failed to connect')) {
                             $msg = 'Provider service temporarily unavailable.';
                         }
-                        $errors[] = $provider->name . ': ' . $msg;
+                        $errors[] = $msg;
                         Log::warning("API Provider failover: {$provider->name} failed.", ['error' => $e->getMessage()]);
 
                         if ($this->isTerminalIdentityError($msg)) {
-                            throw $e;
+                            throw new \RuntimeException($this->safeMessage($msg));
                         }
                     }
                 }
 
-                // Prioritize user/data errors if present
+                // Prioritize user/data errors if present. Provider
+                // names and raw errors stay in the log; the caller
+                // only ever sees plain copy about their own record.
+                Log::warning('API NIN verification failed on every route.', ['errors' => $errors]);
                 $prioritized = null;
                 foreach ($errors as $err) {
                     $lowerErr = strtolower($err);
                     if (str_contains($lowerErr, 'invalid nin') || str_contains($lowerErr, 'not found') || str_contains($lowerErr, 'no record')) {
-                        $prioritized = str_contains($err, ': ') ? explode(': ', $err, 2)[1] : $err;
+                        $prioritized = $err;
                         break;
                     }
                 }
 
-                throw new \RuntimeException($prioritized ?: ('All verification providers failed: ' . implode(' | ', $errors)));
+                throw new \RuntimeException($this->safeMessage($prioritized ?: ($errors[0] ?? null), 'Verification is temporarily unavailable. Please try again shortly.'));
             });
 
             if (!$paid['ok']) {
@@ -138,25 +145,26 @@ class VerificationController extends Controller
                 return ['status' => false, 'message' => 'Verification is temporarily unavailable. Please try again shortly.'];
             }
             if ($request->mode !== 'nin') {
-                return ['status' => false, 'message' => 'Provider does not support this mode.'];
+                return ['status' => false, 'message' => 'This verification mode is not available. Please try another mode.'];
             }
 
             $client = new VuvaaClient($provider);
             $result = $client->verifyNin((string) $request->number);
             if (!$result['ok']) {
-                return ['status' => false, 'message' => (string) ($result['message'] ?? 'Verification failed.')];
+                Log::warning('API NIN verification attempt failed.', ['provider' => $provider->name, 'error' => $result['message'] ?? null]);
+                return ['status' => false, 'message' => $this->safeMessage($result['message'] ?? null)];
             }
 
             $data = $result['data'];
-            $vr = app(VerificationResultService::class)->create($user, 'nin_verification', (string) $request->number, (string) $provider->name, $data, 'success');
+            $vr = app(VerificationResultService::class)->create($user, 'nin_verification', (string) $request->number, (string) $provider->name, $data, 'successful');
 
             return [
                 'status' => true,
-                'message' => 'NIN verified',
+                'message' => 'NIN verified.',
                 'result_id' => $vr->id,
                 'reference_id' => $vr->reference_id,
                 'slip_url' => URL::temporarySignedRoute('services.nin.slip', now()->addDays(7), ['id' => $vr->id, 'type' => 'premium_slip']),
-                'data' => $data,
+                'data' => $this->sanitizeResultData($data),
             ];
         }
 
@@ -169,18 +177,19 @@ class VerificationController extends Controller
                     ?: ($data['nin'] ?? null) 
                     ?: trim(($request->firstname ?? '') . ' ' . ($request->lastname ?? ''))
                 );
-                $vr = app(VerificationResultService::class)->create($user, 'nin_verification', $identifier, (string) $provider->name, $data, 'success');
+                $vr = app(VerificationResultService::class)->create($user, 'nin_verification', $identifier, (string) $provider->name, $data, 'successful');
 
                 return [
                     'status' => true,
-                    'message' => $robost['message'] ?? 'NIN verified',
+                    'message' => 'NIN verified.',
                     'result_id' => $vr->id,
                     'reference_id' => $vr->reference_id,
                     'slip_url' => URL::temporarySignedRoute('services.nin.slip', now()->addDays(7), ['id' => $vr->id, 'type' => 'premium_slip']),
-                    'data' => $data,
+                    'data' => $this->sanitizeResultData($data),
                 ];
             }
-            return ['status' => false, 'message' => (string) ($robost['message'] ?? 'Verification failed.')];
+            Log::warning('API NIN verification attempt failed.', ['provider' => $provider->name, 'error' => $robost['message'] ?? null]);
+            return ['status' => false, 'message' => $this->safeMessage($robost['message'] ?? null)];
         }
 
         if (DataVerifyClient::isDataVerifyProvider($provider)) {
@@ -194,18 +203,19 @@ class VerificationController extends Controller
             ]);
             if ($dataverify['ok']) {
                 $data = $dataverify['data'] ?? [];
-                $vr = app(VerificationResultService::class)->create($user, 'nin_verification', (string) $request->number, (string) $provider->name, $data, 'success');
+                $vr = app(VerificationResultService::class)->create($user, 'nin_verification', (string) $request->number, (string) $provider->name, $data, 'successful');
 
                 return [
                     'status' => true,
-                    'message' => $dataverify['message'] ?? 'NIN verified',
+                    'message' => 'NIN verified.',
                     'result_id' => $vr->id,
                     'reference_id' => $vr->reference_id,
                     'slip_url' => URL::temporarySignedRoute('services.nin.slip', now()->addDays(7), ['id' => $vr->id, 'type' => 'premium_slip']),
-                    'data' => $data,
+                    'data' => $this->sanitizeResultData($data),
                 ];
             }
-            return ['status' => false, 'message' => (string) ($dataverify['message'] ?? 'Verification failed.')];
+            Log::warning('API NIN verification attempt failed.', ['provider' => $provider->name, 'error' => $dataverify['message'] ?? null]);
+            return ['status' => false, 'message' => $this->safeMessage($dataverify['message'] ?? null)];
         }
 
         // Generic Provider logic
@@ -226,18 +236,19 @@ class VerificationController extends Controller
         $resStatus = $resJson['status'] ?? null;
         if ($response->successful() && ($resStatus === 'success' || $resStatus === true) && \App\Services\Verification\EvidenceGate::lookupEvidence(is_array($response->json()) ? $response->json() : [])) {
             $data = $response->json()['data'] ?? $response->json();
-            $vr = app(VerificationResultService::class)->create($user, 'nin_verification', (string) $request->number, (string) $provider->name, $data, 'success');
+            $vr = app(VerificationResultService::class)->create($user, 'nin_verification', (string) $request->number, (string) $provider->name, $data, 'successful');
             return [
                 'status' => true,
-                'message' => 'NIN verified',
+                'message' => 'NIN verified.',
                 'result_id' => $vr->id,
                 'reference_id' => $vr->reference_id,
                 'slip_url' => URL::temporarySignedRoute('services.nin.slip', now()->addDays(7), ['id' => $vr->id, 'type' => 'premium_slip']),
-                'data' => $data,
+                'data' => $this->sanitizeResultData(is_array($data) ? $data : []),
             ];
         }
 
-        return ['status' => false, 'message' => (string) ($response['message'] ?? 'Verification failed.')];
+        Log::warning('API NIN verification attempt failed.', ['provider' => $provider->name, 'error' => $resJson['message'] ?? $resJson['detail'] ?? null]);
+        return ['status' => false, 'message' => $this->safeMessage($resJson['message'] ?? $resJson['detail'] ?? null)];
     }
 
     private function pickProviderForMode(string $mode): ?CustomApi
@@ -393,7 +404,7 @@ class VerificationController extends Controller
             : CustomApi::where('service_type', 'bvn_verification')->where('status', true)->first();
 
         if (!$provider || !$provider->status) {
-            return response()->json(['status' => false, 'message' => 'No active provider for BVN verification.'], 503);
+            return response()->json(['status' => false, 'message' => 'BVN verification is temporarily unavailable. Please try again shortly.'], 503);
         }
 
         $providerContext = [
@@ -432,19 +443,20 @@ class VerificationController extends Controller
                             (string) $request->number,
                             (string) $provider->name,
                             $data,
-                            'success'
+                            'successful'
                         );
 
                         return [
                             'status' => true,
-                            'message' => $result['message'] ?? 'BVN verified',
+                            'message' => 'BVN verified.',
                             'result_id' => $stored->id,
                             'reference_id' => $stored->reference_id,
-                            'data' => $data,
+                            'data' => $this->sanitizeResultData($data),
                         ];
                     }
 
-                    $message = (string) ($result['message'] ?? 'Verification failed.');
+                    Log::warning('API BVN verification attempt failed.', ['provider' => $provider->name, 'error' => $result['message'] ?? null]);
+                    $message = $this->safeMessage($result['message'] ?? null);
                     app(VerificationResultService::class)->create(
                         $user,
                         'bvn_verification',
@@ -475,18 +487,19 @@ class VerificationController extends Controller
                         (string) $request->number,
                         (string) $provider->name,
                         $data,
-                        'success'
+                        'successful'
                     );
                     return [
                         'status' => true,
-                        'message' => 'BVN verified',
+                        'message' => 'BVN verified.',
                         'result_id' => $result->id,
                         'reference_id' => $result->reference_id,
-                        'data' => $data,
+                        'data' => $this->sanitizeResultData(is_array($data) ? $data : []),
                     ];
                 }
 
-                $message = (string) ($response['message'] ?? 'Verification failed.');
+                Log::warning('API BVN verification attempt failed.', ['provider' => $provider->name, 'error' => $response['message'] ?? $response['detail'] ?? null]);
+                $message = $this->safeMessage($response['message'] ?? $response['detail'] ?? null);
                 app(VerificationResultService::class)->create(
                     $user,
                     'bvn_verification',
@@ -498,15 +511,17 @@ class VerificationController extends Controller
 
                 throw new \RuntimeException($message);
             } catch (\Exception $e) {
+                Log::warning('API BVN verification failed.', ['provider' => $provider->name, 'error' => $e->getMessage()]);
+                $message = $this->safeMessage($e->getMessage());
                 app(VerificationResultService::class)->create(
                     $user,
                     'bvn_verification',
                     (string) $request->number,
                     (string) $provider->name,
-                    ['error' => $e->getMessage()],
+                    ['error' => $message],
                     'failed'
                 );
-                throw $e;
+                throw new \RuntimeException($message);
             }
         });
 
@@ -538,7 +553,18 @@ class VerificationController extends Controller
 
         return response()->json([
             'status' => true,
-            'data' => $result,
+            'data' => [
+                'id' => $result->id,
+                'service_type' => $result->service_type,
+                'identifier' => $result->identifier,
+                'provider_name' => $this->bandLabel($result->getRawOriginal('provider_name') ?? $result->provider_name),
+                'status' => VerificationResult::canonicalStatus($result->status) ?? $result->status,
+                'reference_id' => $result->reference_id,
+                'resolved_new_tracking_id' => $result->resolved_new_tracking_id,
+                'result' => $this->sanitizeResultData(is_array($result->response_data) ? $result->response_data : []),
+                'created_at' => $result->created_at,
+                'updated_at' => $result->updated_at,
+            ],
         ]);
     }
 
@@ -589,11 +615,10 @@ class VerificationController extends Controller
                 'reference_id' => $existing->reference_id,
                 'data' => [
                     'tracking_id' => $existing->identifier,
+                    'new_tracking_id' => $existing->resolved_new_tracking_id,
                     'reference_id' => $existing->reference_id,
-                    'status' => $existing->status,
+                    'status' => VerificationResult::canonicalStatus($existing->status) ?? $existing->status,
                     'category' => data_get($existing->response_data, 'category', 'Improcessing Error'),
-                    'admin_note' => $existing->admin_note,
-                    'details' => $existing->response_data,
                 ],
             ]);
         }
@@ -660,7 +685,7 @@ class VerificationController extends Controller
                                     'provider_name' => 'Robosttech',
                                     'status' => $initialStatus,
                                     'reference_id' => $referenceId,
-                                    'admin_note' => $apiData['message'] ?? 'Submitted to Robosttech clearance gateway.',
+                                    'admin_note' => 'Submitted successfully.',
                                     'response_data' => $payload,
                                 ]);
 
@@ -709,7 +734,7 @@ class VerificationController extends Controller
                             'provider_name' => 'DataVerify',
                             'status' => $initialStatus,
                             'reference_id' => $referenceId,
-                            'admin_note' => $dvRes['message'] ?? 'Submitted to DataVerify.',
+                            'admin_note' => 'Submitted successfully.',
                             'response_data' => $payload,
                         ]);
 
@@ -824,9 +849,8 @@ class VerificationController extends Controller
                 'data' => [
                     'nin' => $existing->identifier,
                     'reference_id' => $existing->reference_id,
-                    'status' => $existing->status,
-                    'admin_note' => $existing->admin_note,
-                    'details' => $existing->response_data,
+                    'status' => VerificationResult::canonicalStatus($existing->status) ?? $existing->status,
+                    'validation_reason' => data_get($existing->response_data, 'validation_reason'),
                 ],
             ]);
         }
@@ -879,7 +903,7 @@ class VerificationController extends Controller
                                     'provider_name' => 'Robosttech',
                                     'status' => $initialStatus,
                                     'reference_id' => $referenceId,
-                                    'admin_note' => $apiData['message'] ?? 'Validation submitted to Robosttech.',
+                                    'admin_note' => 'Submitted successfully.',
                                     'response_data' => [
                                         'nin' => $ninNumber,
                                         'validation_reason' => $reason,
@@ -922,7 +946,7 @@ class VerificationController extends Controller
                                 'provider_name' => 'DataVerify',
                                 'status' => 'waiting_for_review',
                                 'reference_id' => $referenceId,
-                                'admin_note' => $subRes['message'] ?: 'Validation submitted to provider.',
+                                'admin_note' => 'Submitted successfully.',
                                 'response_data' => [
                                     'nin' => $ninNumber,
                                     'validation_reason' => $reason,
@@ -959,7 +983,7 @@ class VerificationController extends Controller
                     'provider_name' => 'ADMIN_MANUAL',
                     'status' => 'waiting_for_review',
                     'reference_id' => $referenceId,
-                    'admin_note' => 'Validation request received and queued for review.',
+                    'admin_note' => 'Queued for review.',
                     'response_data' => [
                         'nin' => $ninNumber,
                         'validation_reason' => $reason,
@@ -992,20 +1016,74 @@ class VerificationController extends Controller
         }
     }
 
+    /**
+     * User-facing route label. Reuses the canonical band mapping
+     * (NetworkBandResolver, the same one behind the
+     * VerificationResult provider_name accessor); manual records
+     * get a neutral label instead of an internal code.
+     */
+    private function bandLabel(mixed $provider): string
+    {
+        $normalized = strtolower(trim((string) ($provider instanceof CustomApi
+            ? ($provider->provider_identifier ?: $provider->name)
+            : $provider)));
+        if (in_array($normalized, ['admin_manual', 'admin manual', 'manual', 'manual_review', 'manual review'], true)) {
+            return 'Manual review';
+        }
+
+        return NetworkBandResolver::resolve($provider);
+    }
+
+    /**
+     * Plain customer copy for any provider-origin wording. Raw
+     * detail is logged by the caller, never returned.
+     */
+    private function safeMessage(mixed $raw, string $fallback = 'Verification failed. Please try again shortly.'): string
+    {
+        $switcher = app(SmartSwitcherService::class);
+
+        return $switcher->customerSafeMessage($switcher->extractProviderMessage($raw, $fallback));
+    }
+
+    /**
+     * Allowlist pass over result data before it leaves the API.
+     * Identity result fields are the product and stay; provider
+     * internals, balances, costs and raw payload wrappers go.
+     * Any provider_name that survives is shown as its band label.
+     */
+    private function sanitizeResultData(array $data): array
+    {
+        $drop = [
+            'admin_note', 'response_data', 'api_response', 'raw_response',
+            'raw', 'details', 'provider_identifier', 'provider_id',
+            'provider_endpoint', 'endpoint', 'api_key', 'balance',
+            'wallet_balance', 'provider_balance', 'cost', 'provider_cost',
+            'unit_cost', 'amount_paid', 'wallet_transaction_id',
+            'transaction_id', 'failover_from', 'primary_attempted',
+        ];
+
+        $clean = [];
+        foreach ($data as $key => $value) {
+            $lowerKey = strtolower((string) $key);
+            if (in_array($lowerKey, $drop, true)) {
+                continue;
+            }
+            if (in_array($lowerKey, ['provider_name', 'provider', 'network_band', 'band'], true)) {
+                $clean[$key] = $this->bandLabel(is_scalar($value) ? (string) $value : '');
+                continue;
+            }
+            if (in_array($lowerKey, ['message', 'error', 'detail'], true) && !is_array($value)) {
+                $clean[$key] = $this->safeMessage($value);
+                continue;
+            }
+            $clean[$key] = is_array($value) ? $this->sanitizeResultData($value) : $value;
+        }
+
+        return $clean;
+    }
+
     private function isTerminalIdentityError(string $message): bool
     {
-        $lower = strtolower($message);
-        $patterns = [
-            'invalid nin', 'nin not found', 'record not found', 'no record found',
-            'record does not exist', 'identity not found', 'data not found',
-            'user not found', 'not found in database', 'invalid bvn', 'bvn not found',
-            'invalid phone', 'phone not found', 'unregistered', 'does not exist'
-        ];
-        foreach ($patterns as $p) {
-            if (str_contains($lower, $p)) {
-                return true;
-            }
-        }
-        return false;
+        return SmartSwitcherService::classifyProviderError($message)['terminal'];
     }
 }

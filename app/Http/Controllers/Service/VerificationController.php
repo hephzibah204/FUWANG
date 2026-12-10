@@ -32,6 +32,9 @@ class VerificationController extends Controller
             abort(403);
         }
 
+        $result->response_data = $this->customerPayload(is_array($result->response_data) ? $result->response_data : []);
+        $result->admin_note = $this->plainStatusNote($result->status, 'Completed successfully.', 'This request was not successful.', 'This request is being processed.');
+        $result->forceFill(['provider_name' => '']);
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.verification_report', compact('result'));
         
         return $pdf->download('Verification_Report_' . $result->reference_id . '.pdf');
@@ -40,7 +43,7 @@ class VerificationController extends Controller
     /**
      * Helper to store verification results for persistence and PDF reporting
      */
-    private function storeResult($user, $serviceType, $identifier, $providerName, $responseData, $status = 'success')
+    private function storeResult($user, $serviceType, $identifier, $providerName, $responseData, $status = 'successful')
     {
         return app(VerificationResultService::class)->create(
             $user,
@@ -50,6 +53,43 @@ class VerificationController extends Controller
             $responseData,
             (string) $status
         );
+    }
+
+    /** Plain customer wording for any provider or engine error. */
+    private function customerSafeMessage(mixed $raw, string $fallback = 'Verification is temporarily unavailable. Please try again shortly.'): string
+    {
+        $switcher = app(\App\Services\Verification\SmartSwitcherService::class);
+        return $switcher->customerSafeMessage($switcher->extractProviderMessage($raw, $fallback));
+    }
+
+    /** Strip supplier and internal keys from a customer payload. */
+    private function customerPayload(mixed $data): mixed
+    {
+        if (!is_array($data)) {
+            return $data;
+        }
+        $blocked = ['admin_note','provider','provider_name','provider_id','_provider','network_band','band','service_mode','api_response','provider_last_status','robosttech_last_status','dataverify_last_status','_meta','wallet_transaction_id','_transaction_id','transaction_id','amount_paid','balance','provider_balance','wallet_balance','units','wallet_units','validation_units','smart_failover','primary_attempted','failover_reason','failure_reason','primary_failure_reason','submit_failed','refunded_amount','user_email','user_phone'];
+        $out = [];
+        foreach ($data as $key => $value) {
+            $k = strtolower((string) $key);
+            if (in_array($k, $blocked, true) || str_starts_with($k, '_')) {
+                continue;
+            }
+            if (is_string($value) && preg_match('/robosttech|dataverify|vuvaa|verifyme|prembly|qoreid/i', $value)) {
+                continue;
+            }
+            $out[$key] = $this->customerPayload($value);
+        }
+        return $out;
+    }
+
+    private function plainStatusNote(?string $status, string $done, string $failed, string $pending): string
+    {
+        return match (VerificationResult::canonicalStatus($status)) {
+            VerificationResult::STATUS_SUCCESSFUL => $done,
+            VerificationResult::STATUS_FAILED => $failed,
+            default => $pending,
+        };
     }
 
     /**
@@ -280,7 +320,7 @@ class VerificationController extends Controller
                     return response()->json([
                         'status' => true,
                         'message' => 'Verification Successful',
-                        'data' => $unifiedData,
+                        'data' => $this->customerPayload($unifiedData),
                         'result_id' => $result->id
                     ]);
                 } else {
@@ -292,7 +332,7 @@ class VerificationController extends Controller
         } catch (\Exception $e) {
             $wallet->failAndRefund($user, (float) $price, 'Driver License Verification', $debit['txId']);
 
-            return response()->json(['status' => false, 'message' => $e->getMessage()]);
+            return response()->json(['status' => false, 'message' => $this->customerSafeMessage($e->getMessage())]);
         }
     }
 
@@ -371,7 +411,7 @@ class VerificationController extends Controller
                 return response()->json([
                     'status' => true,
                     'message' => 'Biometric Verification Successful',
-                    'data' => $data,
+                    'data' => $this->customerPayload($data),
                     'result_id' => $result->id
                 ]);
             } else {
@@ -381,7 +421,7 @@ class VerificationController extends Controller
         } catch (\Exception $e) {
             $wallet->failAndRefund($user, (float) $price, 'Biometric Identity Verification', $debit['txId']);
 
-            return response()->json(['status' => false, 'message' => $e->getMessage()]);
+            return response()->json(['status' => false, 'message' => $this->customerSafeMessage($e->getMessage())]);
         }
     }
 
@@ -458,7 +498,7 @@ class VerificationController extends Controller
                 return response()->json([
                     'status' => true,
                     'message' => 'Verification Successful',
-                    'data' => $data,
+                    'data' => $this->customerPayload($data),
                     'result_id' => $result->id
                 ]);
             } else {
@@ -467,7 +507,7 @@ class VerificationController extends Controller
         } catch (\Exception $e) {
             $wallet->failAndRefund($user, (float) $price, 'Stamp Duty Verification', $debit['txId']);
 
-            return response()->json(['status' => false, 'message' => $e->getMessage()]);
+            return response()->json(['status' => false, 'message' => $this->customerSafeMessage($e->getMessage())]);
         }
     }
 
@@ -538,8 +578,8 @@ class VerificationController extends Controller
 
                 return response()->json([
                     'status' => true,
-                    'message' => $response->json()['message'] ?? 'Verification Successful',
-                    'data' => $data,
+                    'message' => 'Verification Successful',
+                    'data' => $this->customerPayload($data),
                     'result_id' => $result->id
                 ]);
             } else {
@@ -548,7 +588,7 @@ class VerificationController extends Controller
         } catch (\Exception $e) {
             $wallet->failAndRefund($user, (float) $price, 'Plate Number Verification', $debit['txId']);
 
-            return response()->json(['status' => false, 'message' => $e->getMessage()]);
+            return response()->json(['status' => false, 'message' => $this->customerSafeMessage($e->getMessage())]);
         }
     }
 
@@ -675,7 +715,7 @@ class VerificationController extends Controller
                 return response()->json([
                     'status' => true,
                     'message' => 'CAC Record Verified',
-                    'data' => $data,
+                    'data' => $this->customerPayload($data),
                     'result_id' => $result->id
                 ]);
             } else {
@@ -684,7 +724,7 @@ class VerificationController extends Controller
         } catch (\Exception $e) {
             $wallet->failAndRefund($user, (float) $price, 'CAC Business Verification', $debit['txId']);
 
-            return response()->json(['status' => false, 'message' => $e->getMessage()]);
+            return response()->json(['status' => false, 'message' => $this->customerSafeMessage($e->getMessage())]);
         }
     }
 
@@ -758,7 +798,7 @@ class VerificationController extends Controller
                 return response()->json([
                     'status' => true,
                     'message' => 'TIN Record Verified',
-                    'data' => $data,
+                    'data' => $this->customerPayload($data),
                     'result_id' => $result->id
                 ]);
             } else {
@@ -766,7 +806,7 @@ class VerificationController extends Controller
             }
         } catch (\Exception $e) {
             $wallet->failAndRefund($user, (float) $price, 'TIN Identification Verification', $debit['txId']);
-            return response()->json(['status' => false, 'message' => $e->getMessage()]);
+            return response()->json(['status' => false, 'message' => $this->customerSafeMessage($e->getMessage())]);
         }
     }
 
@@ -839,9 +879,9 @@ class VerificationController extends Controller
 
                 return response()->json([
                     'status' => true,
-                    'message' => $data['detail'] ?? 'Verification Successful',
-                    'face_data' => $data['face_data'] ?? null,
-                    'nin_data' => $data['nin_data'] ?? null,
+                    'message' => 'Verification Successful',
+                    'face_data' => $this->customerPayload($data['face_data'] ?? null),
+                    'nin_data' => $this->customerPayload($data['nin_data'] ?? null),
                     'result_id' => $result->id
                 ]);
             } else {
@@ -850,7 +890,7 @@ class VerificationController extends Controller
         } catch (\Exception $e) {
             $wallet->failAndRefund($user, (float) $price, 'NIN with Face Verification', $debit['txId']);
 
-            return response()->json(['status' => false, 'message' => $e->getMessage()]);
+            return response()->json(['status' => false, 'message' => $this->customerSafeMessage($e->getMessage())]);
         }
     }
 
@@ -938,7 +978,7 @@ class VerificationController extends Controller
                 return response()->json([
                     'status' => true,
                     'message' => 'Credit Check Successful',
-                    'data' => $data,
+                    'data' => $this->customerPayload($data),
                     'result_id' => $result->id
                 ]);
             } else {
@@ -947,7 +987,7 @@ class VerificationController extends Controller
         } catch (\Exception $e) {
             $wallet->failAndRefund($user, (float) $price, 'Credit Bureau Advance Report', $debit['txId']);
 
-            return response()->json(['status' => false, 'message' => $e->getMessage()]);
+            return response()->json(['status' => false, 'message' => $this->customerSafeMessage($e->getMessage())]);
         }
     }
 
@@ -981,13 +1021,7 @@ class VerificationController extends Controller
         $price = \App\Services\Pricing\PriceResolverService::resolve(Auth::user(), 'validation_price', 700);
         $validationMode = \App\Models\SystemSetting::get('nin_validation_mode', 'auto');
         $activeProvider = $this->preferredValidationProvider();
-        if ($validationMode === 'manual') {
-            $providerLabel = 'Manual Reporting';
-        } elseif (in_array($validationMode, ['auto', 'api'], true)) {
-            $providerLabel = 'Auto (' . ($activeProvider?->display_band ?: 'Smart Routing') . ')';
-        } else {
-            $providerLabel = $activeProvider?->display_band ?: 'Smart Routing';
-        }
+        $providerLabel = $validationMode === 'manual' ? 'Manual Reporting' : 'Automated';
 
         return view('services.identity.validation', compact('history', 'price', 'providerLabel', 'validationMode'));
     }
@@ -1051,7 +1085,7 @@ class VerificationController extends Controller
                     ]);
                 }
 
-                $readableStatus = match($existing->status) {
+                $readableStatus = match($existing->canonical()) {
                     'successful' => 'Validated / Successful',
                     'failed' => 'Rejected / Failed',
                     default => 'Under Review / In Progress'
@@ -1063,15 +1097,14 @@ class VerificationController extends Controller
                     'data' => [
                         'nin' => $existing->identifier,
                         'reference_id' => $existing->reference_id,
-                        'status' => $existing->status,
+                        'status' => $existing->canonical() ?? $existing->status,
                         'status_label' => $readableStatus,
-                        'can_print_slip' => ($existing->status === 'successful'),
+                        'can_print_slip' => $existing->isSuccessful(),
                         'slip_page_url' => route('services.nin', ['nin' => $existing->identifier]),
                         'validation_reason' => $exData['validation_reason'] ?? 'NIN Validation',
-                        'admin_note' => $existing->admin_note ?: 'Your application is currently being reviewed by the admin team.',
+                        'note' => $this->plainStatusNote($existing->status, 'Validated successfully.', 'Validation was not successful.', 'Your application is currently being reviewed.'),
                         'submitted_at' => $existing->created_at->format('M d, Y H:i:s'),
                         'updated_at' => $existing->updated_at->format('M d, Y H:i:s'),
-                        'details' => $exData,
                     ],
                     'result_id' => $existing->id
                 ]);
@@ -1098,10 +1131,10 @@ class VerificationController extends Controller
                         $exData['dataverify_last_status'] = $statusRes['data'];
                         if ($statusRes['status'] === 'successful') {
                             $existing->status = 'successful';
-                            $existing->admin_note = $statusRes['message'] ?: 'Record found and validated successfully on NIMC database.';
+                            $existing->admin_note = 'Validated successfully.';
                         } elseif ($statusRes['status'] === 'failed') {
                             $existing->status = 'failed';
-                            $existing->admin_note = $statusRes['error_detail'] ?: $statusRes['message'] ?: 'Validation Failed on NIMC Database.';
+                            $existing->admin_note = 'Validation was not successful.';
                             if (empty($exData['refunded']) && (int) $existing->user_id === (int) $user->id) {
                                 $refundAmount = (float) ($exData['amount_paid'] ?? VerificationPrice::first()->validation_price ?? 700);
                                 $wallet = app(WalletService::class);
@@ -1152,9 +1185,9 @@ class VerificationController extends Controller
                             $exData['robosttech_last_status'] = $apiData;
                             if ($isSuccess) {
                                 $existing->status = 'successful';
-                                $existing->admin_note = $apiData['message'] ?? 'Validated via Robosttech API.';
+                                $existing->admin_note = 'Validated successfully.';
                             } elseif ($isFailed) {
-                                $existing->admin_note = $apiData['message'] ?? 'Rejected via Robosttech API.';
+                                $existing->admin_note = 'Validation was not successful.';
                                 // Owner ruling 2026-12-08: switch to the
                                 // alternate provider before calling it failed.
                                 if (app(\App\Services\Verification\ProviderFailoverService::class)->tryFailover($existing)) {
@@ -1203,7 +1236,7 @@ class VerificationController extends Controller
                 ]);
             }
 
-            $readableStatus = match($existing->status) {
+            $readableStatus = match($existing->canonical()) {
                 'successful' => 'Validated / Successful',
                 'failed' => 'Rejected / Failed',
                 default => 'Under Review / In Progress'
@@ -1217,15 +1250,14 @@ class VerificationController extends Controller
                 'data' => [
                     'nin' => $existing->identifier,
                     'reference_id' => $existing->reference_id,
-                    'status' => $existing->status,
+                    'status' => $existing->canonical() ?? $existing->status,
                     'status_label' => $readableStatus,
-                    'can_print_slip' => ($existing->status === 'successful'),
+                    'can_print_slip' => $existing->isSuccessful(),
                     'slip_page_url' => route('services.nin', ['nin' => $existing->identifier]),
                     'validation_reason' => $existingData['validation_reason'] ?? 'NIN Validation',
-                    'admin_note' => $existing->admin_note ?: 'Your application is currently being processed by the validation provider. Check back in less than 24 hours.',
+                    'note' => $this->plainStatusNote($existing->status, 'Validated successfully.', 'Validation was not successful.', 'Your application is currently being processed. Check back in less than 24 hours.'),
                     'submitted_at' => $existing->created_at->format('M d, Y H:i:s'),
                     'updated_at' => $existing->updated_at->format('M d, Y H:i:s'),
-                    'details' => $existingData,
                 ],
                 'result_id' => $existing->id
             ]);
@@ -1297,7 +1329,7 @@ class VerificationController extends Controller
                         'ok' => true,
                         'provider_name' => $providerName,
                         'status' => 'waiting_for_review',
-                        'admin_note' => $data['message'] ?? 'Submitted to DataVerify validation team (processing).',
+                        'admin_note' => 'Validation submitted and being processed.',
                         'data' => $data,
                         'response_data' => [
                             'nin' => $ninNumber,
@@ -1367,7 +1399,7 @@ class VerificationController extends Controller
                                 'ok' => true,
                                 'provider_name' => $providerName,
                                 'status' => 'waiting_for_review',
-                                'admin_note' => $msg . ' (Validation registered with Robosttech, awaiting status update).',
+                                'admin_note' => 'Validation already submitted and being processed.',
                                 'data' => $data ?: [],
                                 'response_data' => [
                                     'nin' => $ninNumber,
@@ -1400,7 +1432,7 @@ class VerificationController extends Controller
                         'ok' => true,
                         'provider_name' => $providerName,
                         'status' => $initialStatus,
-                        'admin_note' => $data['message'] ?? 'Submitted to validation API.',
+                        'admin_note' => 'Validation submitted and being processed.',
                         'data' => $data,
                         'response_data' => [
                             'nin' => $ninNumber,
@@ -1476,7 +1508,7 @@ class VerificationController extends Controller
                         'provider_name' => 'Failed Submission',
                         'status' => 'failed',
                         'reference_id' => $referenceId,
-                        'admin_note' => 'Submission failed before a provider response was received: ' . ($primaryFailure ?: $errorMsg),
+                        'admin_note' => 'Submission failed before processing.',
                         'response_data' => [
                             'nin' => $ninNumber,
                             'validation_reason' => $reason,
@@ -1519,8 +1551,8 @@ class VerificationController extends Controller
                             'nin' => $ninNumber,
                             'reference_id' => $referenceId,
                             'status' => $initialStatus,
-                            'status_label' => $initialStatus === 'successful' ? 'Validated / Successful' : 'Processing via Provider Queue',
-                            'admin_note' => $attempt['admin_note'],
+                            'status_label' => $initialStatus === 'successful' ? 'Validated / Successful' : 'Processing',
+                            'note' => $this->plainStatusNote($initialStatus, 'Validated successfully.', 'Validation was not successful.', 'Your validation is being processed.'),
                         ],
                         'result_id' => $result->id,
                         'reference_id' => $result->reference_id,
@@ -1530,7 +1562,7 @@ class VerificationController extends Controller
                 return redirect()
                     ->route('services.validation')
                     ->with('status', 'Validation Submitted Successfully')
-                    ->with('validation_result', $data)
+                    ->with('validation_result', $this->customerPayload($data))
                     ->with('validation_result_id', $result->id)
                     ->with('validation_reference_id', $result->reference_id);
             } else {
@@ -1554,7 +1586,7 @@ class VerificationController extends Controller
                     'provider_name' => 'ADMIN_MANUAL',
                     'status' => 'waiting_for_review',
                     'reference_id' => $referenceId,
-                    'admin_note' => 'Awaiting admin vetting and validation. Results typically available in less than 24 hours.',
+                    'admin_note' => 'Validation submitted and being processed.',
                     'response_data' => $resPayload,
                 ]);
 
@@ -1564,13 +1596,12 @@ class VerificationController extends Controller
                     return response()->json([
                         'status' => true,
                         'message' => 'Validation request submitted successfully. You will see results under Validation Vault in less than 24 hours.',
-                        'provider' => 'ADMIN_MANUAL',
-                        'data' => [
+                                                'data' => [
                             'nin' => $ninNumber,
                             'reference_id' => $referenceId,
                             'status' => 'waiting_for_review',
-                            'status_label' => 'Under Review by Admin',
-                            'admin_note' => 'Awaiting admin vetting and validation. Results typically available in less than 24 hours.',
+                            'status_label' => 'Under Review',
+                            'note' => 'Your validation is being processed. Results are typically available in less than 24 hours.',
                         ],
                         'result_id' => $result->id,
                         'reference_id' => $result->reference_id,
@@ -1580,7 +1611,6 @@ class VerificationController extends Controller
                 return redirect()
                     ->route('services.validation')
                     ->with('status', 'Validation request submitted successfully. Check Validation Vault in less than 24 hours.')
-                    ->with('validation_provider', 'ADMIN_MANUAL')
                     ->with('validation_result_id', $result->id)
                     ->with('validation_reference_id', $result->reference_id);
             }
@@ -1597,11 +1627,11 @@ class VerificationController extends Controller
             if ($expectsJson) {
                 return response()->json([
                     'status' => false,
-                    'message' => 'Failed to process validation: ' . $e->getMessage(),
+                    'message' => $this->customerSafeMessage($e->getMessage(), 'We could not process this validation. Please try again shortly.'),
                 ]);
             }
 
-            return back()->withErrors(['number' => $e->getMessage()])->withInput();
+            return back()->withErrors(['number' => $this->customerSafeMessage($e->getMessage(), 'We could not process this validation. Please try again shortly.')])->withInput();
         }
     }
 
@@ -1664,7 +1694,7 @@ class VerificationController extends Controller
         $mode = $request->input('mode', 'submit');
         $user = Auth::user();
         $trackingId = trim((string) ($request->input('tracking_id') ?: $request->input('number')));
-        $category = trim((string) $request->input('category', 'Improcessing Error'));
+        $category = trim((string) $request->input('category', 'In-processing Error'));
         $ipeClearanceMode = \App\Models\SystemSetting::get('ipe_clearance_mode', 'auto');
         if ($ipeClearanceMode === 'api') {
             $ipeClearanceMode = 'auto';
@@ -1720,10 +1750,10 @@ class VerificationController extends Controller
                                 if (!empty($dvRes['new_nin'])) {
                                     $exData['new_nin'] = $dvRes['new_nin'];
                                 }
-                                $existing->admin_note = $dvRes['message'] ?: 'Cleared successfully via DataVerify verification.';
+                                $existing->admin_note = 'Cleared successfully.';
                             } elseif ($dvRes['status'] === 'failed') {
                                 $existing->status = 'failed';
-                                $existing->admin_note = $dvRes['message'] ?: 'Clearance rejected by DataVerify.';
+                                $existing->admin_note = 'Clearance was not successful.';
                                 if (empty($exData['refunded']) && (int) $existing->user_id === (int) $user->id) {
                                     $refundAmount = (float) ($exData['amount_paid'] ?? VerificationPrice::first()->ipe_clearance_price ?? 700);
                                     $wallet = app(WalletService::class);
@@ -1787,9 +1817,9 @@ class VerificationController extends Controller
                             if (!empty($newTid)) {
                                 $existing->status = 'successful';
                                 $exData['new_tracking_id'] = $newTid;
-                                $existing->admin_note = $apiData['message'] ?? 'Cleared successfully via verification desk.';
+                                $existing->admin_note = 'Cleared successfully.';
                             } elseif (in_array($apiStatus, ['failed', 'rejected'])) {
-                                $existing->admin_note = $apiData['message'] ?? 'Clearance rejected during verification.';
+                                $existing->admin_note = 'Clearance was not successful.';
                                 if (app(\App\Services\Verification\ProviderFailoverService::class)->tryFailover($existing)) {
                                     $existing->refresh();
                                     $exData = $existing->response_data ?? [];
@@ -1838,7 +1868,7 @@ class VerificationController extends Controller
                 return back()->with('error', 'No clearance request found with Tracking ID: ' . $trackingId . '. Please verify the ID or submit a new request.')->withInput();
             }
 
-            $readableStatus = match($existing->status) {
+            $readableStatus = match($existing->canonical()) {
                 'successful' => 'Cleared / Successful',
                 'failed' => 'Rejected / Failed',
                 default => 'Processing Application'
@@ -1860,13 +1890,12 @@ class VerificationController extends Controller
                     'new_tracking_id' => $resolvedNewTid,
                     'nin' => $existingData['nin'] ?? null,
                     'reference_id' => $existing->reference_id,
-                    'status' => $existing->status,
+                    'status' => $existing->canonical() ?? $existing->status,
                     'status_label' => $readableStatus,
-                    'category' => $existingData['category'] ?? 'Improcessing Error',
-                    'admin_note' => $existing->admin_note ?: 'Your application is currently being processed. Check back in less than 24 hours.',
+                    'category' => $existingData['category'] ?? 'In-processing Error',
+                    'note' => $this->plainStatusNote($existing->status, 'Cleared successfully.', 'Clearance was not successful.', 'Your application is currently being processed. Check back in less than 24 hours.'),
                     'submitted_at' => $existing->created_at->format('M d, Y H:i:s'),
                     'updated_at' => $existing->updated_at->format('M d, Y H:i:s'),
-                    'details' => $existingData,
                     'report_url' => route('services.clearance.report', $existing->id),
                 ],
                 'result_id' => $existing->id
@@ -1922,7 +1951,7 @@ class VerificationController extends Controller
                     'provider_name' => $providerName,
                     'status' => $initialStatus,
                     'new_tracking_id' => $newTid,
-                    'admin_note' => $subRes['message'] ?? 'Submitted to DataVerify. Processing in progress.',
+                    'admin_note' => 'Clearance submitted and being processed.',
                     'data' => $data,
                     'response_data' => [
                         'tracking_id' => $trackingId,
@@ -1984,7 +2013,7 @@ class VerificationController extends Controller
                                 'provider_name' => $robostProvider?->name ?: 'Robosttech',
                                 'status' => 'waiting_for_review',
                                 'new_tracking_id' => \App\Models\VerificationResult::extractNewTrackingId($apiData, $trackingId),
-                                'admin_note' => $rawErr . ' (Clearance registered with Robosttech, awaiting status update).',
+                                'admin_note' => 'Clearance already submitted and being processed.',
                                 'data' => $apiData ?: [],
                                 'response_data' => [
                                     'tracking_id' => $trackingId,
@@ -2017,7 +2046,7 @@ class VerificationController extends Controller
                         'provider_name' => $providerName,
                         'status' => $initialStatus,
                         'new_tracking_id' => $newTid,
-                        'admin_note' => $apiData['message'] ?? 'Submitted successfully. Verification is in progress.',
+                        'admin_note' => 'Clearance submitted and being processed.',
                         'data' => $apiData,
                         'response_data' => [
                             'tracking_id' => $trackingId,
@@ -2095,12 +2124,12 @@ class VerificationController extends Controller
                 $executeAttempt = function (string $providerKey) use ($executeDataVerify, $executeRobosttech, $hasDv, $hasRobost) {
                     if ($providerKey === 'dataverify') {
                         if (!$hasDv) {
-                            return ['ok' => false, 'message' => 'Band 1 credentials not configured.'];
+                            return ['ok' => false, 'message' => 'Verification is temporarily unavailable. Please try again shortly.'];
                         }
                         return $executeDataVerify();
                     } else {
                         if (!$hasRobost) {
-                            return ['ok' => false, 'message' => 'Band 2 credentials not configured.'];
+                            return ['ok' => false, 'message' => 'Verification is temporarily unavailable. Please try again shortly.'];
                         }
                         return $executeRobosttech();
                     }
@@ -2111,7 +2140,7 @@ class VerificationController extends Controller
                     $attempt = $executeAttempt($primary);
                 } catch (\Throwable $e) {
                     Log::warning("Primary IPE clearance provider ({$primary}) attempt threw exception: " . $e->getMessage());
-                    $attempt = ['ok' => false, 'message' => $e->getMessage()];
+                    $attempt = ['ok' => false, 'message' => $this->customerSafeMessage($e->getMessage())];
                 }
 
                 // 2. Smart Failover: If primary failed, seamlessly try secondary
@@ -2151,7 +2180,7 @@ class VerificationController extends Controller
                         'provider_name' => 'Failed Submission',
                         'status' => 'failed',
                         'reference_id' => $referenceId,
-                        'admin_note' => 'Submission failed before a provider response was received: ' . ($failoverReason ?: $errorMsg),
+                        'admin_note' => 'Submission failed before processing.',
                         'response_data' => [
                             'tracking_id' => $trackingId,
                             'category' => $category,
@@ -2180,7 +2209,6 @@ class VerificationController extends Controller
                     $resPayload['smart_failover'] = true;
                     $resPayload['primary_attempted'] = ($primary === 'dataverify') ? 'Band 1' : 'Band 2';
                     $resPayload['failover_reason'] = preg_replace('/robosttech|dataverify|vuvaa/i', 'Gateway', (string) $failoverReason);
-                    $attempt['admin_note'] .= ' (Auto-routed via Smart Failover to ' . $resPayload['network_band'] . ')';
                 }
 
                 $result = VerificationResult::updateOrCreate(['reference_id' => $referenceId], [
@@ -2211,7 +2239,7 @@ class VerificationController extends Controller
                         'category' => $category,
                         'status' => $initialStatus,
                         'status_label' => ($initialStatus === 'successful') ? 'Cleared / Successful' : 'Processing Application',
-                        'admin_note' => $attempt['admin_note'],
+                        'note' => $this->plainStatusNote($initialStatus, 'Cleared successfully.', 'Clearance was not successful.', 'Your clearance is being processed.'),
                         'new_tracking_id' => $newTid,
                         'report_url' => route('services.clearance.report', $result->id),
                     ],
@@ -2239,7 +2267,7 @@ class VerificationController extends Controller
                     'provider_name' => 'ADMIN_MANUAL',
                     'status' => 'waiting_for_review',
                     'reference_id' => $referenceId,
-                    'admin_note' => 'Awaiting vetting and clearance. Results typically available in less than 24 hours.',
+                    'admin_note' => 'Clearance submitted and being processed.',
                     'response_data' => $payload,
                 ]);
 
@@ -2260,7 +2288,7 @@ class VerificationController extends Controller
                         'category' => $category,
                         'status' => 'waiting_for_review',
                         'status_label' => 'Under Review',
-                        'admin_note' => 'Awaiting vetting and clearance. Results typically available in less than 24 hours.',
+                        'note' => 'Your clearance is being processed. Results are typically available in less than 24 hours.',
                     ],
                     'result_id' => $result->id
                 ]);
@@ -2275,11 +2303,11 @@ class VerificationController extends Controller
                 $failedSubmitRecord->response_data = $failedData;
                 $failedSubmitRecord->save();
             }
-            $msg = preg_replace('/robosttech|dataverify|vuvaa/i', 'Gateway', $e->getMessage());
+            $msg = $this->customerSafeMessage($e->getMessage(), 'We could not process this submission. Please try again shortly.');
             if ($wantsJson) {
-                return response()->json(['status' => false, 'message' => 'Failed to process submission: ' . $msg]);
+                return response()->json(['status' => false, 'message' => $msg]);
             }
-            return back()->with('error', 'Failed to process submission: ' . $msg)->withInput();
+            return back()->with('error', $msg)->withInput();
         }
     }
 
@@ -2412,13 +2440,13 @@ class VerificationController extends Controller
 
                         if ($dvRes['status'] === 'successful') {
                             $result->status = 'successful';
-                            $result->admin_note = $dvRes['message'] ?: 'Personalization completed via DataVerify (Band 2).';
+                            $result->admin_note = 'Personalization completed.';
                         } elseif ($dvRes['status'] === 'failed') {
                             $result->status = 'failed';
-                            $result->admin_note = $dvRes['message'] ?: 'Personalization rejected on DataVerify.';
+                            $result->admin_note = 'Personalization was not successful.';
                         } else {
                             $result->status = 'pending';
-                            $result->admin_note = $dvRes['message'] ?: 'Personalization in progress via DataVerify (Band 2).';
+                            $result->admin_note = 'Personalization is in progress.';
                         }
                         $result->response_data = $mergedData;
                         $result->save();
@@ -2492,13 +2520,13 @@ class VerificationController extends Controller
 
                         if ($isCompleted) {
                             $result->status = 'successful';
-                            $result->admin_note = $apiData['message'] ?? 'Personalization completed via Robosttech (Band 1).';
+                            $result->admin_note = 'Personalization completed.';
                         } elseif ($isFailed) {
                             $result->status = 'failed';
-                            $result->admin_note = $apiData['message'] ?? 'Personalization request failed or record not found.';
+                            $result->admin_note = 'Personalization was not successful.';
                         } else {
                             $result->status = 'pending';
-                            $result->admin_note = $apiData['message'] ?? 'Personalization in progress via Robosttech (Band 1).';
+                            $result->admin_note = 'Personalization is in progress.';
                         }
 
                         $result->response_data = $mergedData;
@@ -2551,18 +2579,18 @@ class VerificationController extends Controller
             }
 
             $currentData = is_array($result->response_data) ? $result->response_data : [];
-            $cleanMsg = preg_replace('/robosttech|dataverify|vuvaa/i', 'Gateway', (string) ($result->admin_note ?? ($result->status === 'successful' ? 'Personalization completed.' : 'Personalization in progress.'))) . $refundNote;
+            $cleanMsg = $this->plainStatusNote($result->status, 'Personalization completed.', 'Personalization was not successful.', 'Personalization is in progress.') . $refundNote;
 
             return response()->json([
                 'status' => true,
-                'request_status' => $result->status === 'successful' ? 'completed' : ($result->status === 'failed' ? 'failed' : 'pending'),
-                'is_completed' => $result->status === 'successful',
+                'request_status' => $result->isSuccessful() ? 'completed' : ($result->isFailed() ? 'failed' : 'pending'),
+                'is_completed' => $result->isSuccessful(),
                 'is_pending' => in_array($result->status, ['pending', 'waiting_for_review', 'processing']),
-                'is_failed' => $result->status === 'failed',
+                'is_failed' => $result->isFailed(),
                 'message' => $cleanMsg,
                 'nin' => $currentData['nin'] ?? null,
-                'user_data' => $currentData['user_data'] ?? null,
-                'data' => $currentData,
+                'user_data' => $this->customerPayload($currentData['user_data'] ?? null),
+                'data' => $this->customerPayload($currentData),
                 'result_id' => $result->id,
                 'reference_id' => $result->reference_id,
                 'tracking_id' => $trackingId,
@@ -2652,7 +2680,7 @@ class VerificationController extends Controller
                         'is_pending' => $initialStatus === 'pending',
                         'is_failed' => $initialStatus === 'failed',
                         'data' => $data,
-                        'admin_note' => $data['message'] ?? ($isCompleted ? 'Personalization completed.' : 'Personalization ticket accepted for processing.'),
+                        'admin_note' => $isCompleted ? 'Personalization completed.' : 'Personalization submitted and being processed.',
                     ];
                 }
 
@@ -2688,7 +2716,7 @@ class VerificationController extends Controller
                     'is_pending' => true,
                     'is_failed' => false,
                     'data' => $data,
-                    'admin_note' => $subRes['message'] ?: 'Personalization ticket accepted for processing by DataVerify (Band 2).',
+                    'admin_note' => 'Personalization submitted and being processed.',
                 ];
             };
 
@@ -2773,7 +2801,7 @@ class VerificationController extends Controller
                 $wallet->markTransactionSuccess($debit['txId']);
 
                 $reportUrl = route('services.personalization.report', $result->id);
-                $cleanMsg = preg_replace('/robosttech|dataverify|vuvaa/i', 'Gateway', (string) $result->admin_note);
+                $cleanMsg = $this->plainStatusNote($initialStatus, 'Personalization completed.', 'Personalization was not successful.', 'Personalization request submitted successfully. It is now being processed.');
 
                 return response()->json([
                     'status' => true,
@@ -2782,7 +2810,7 @@ class VerificationController extends Controller
                     'is_pending' => $initialStatus === 'pending',
                     'is_failed' => $initialStatus === 'failed',
                     'message' => $cleanMsg,
-                    'data' => $data,
+                    'data' => $this->customerPayload($data),
                     'result_id' => $result->id,
                     'reference_id' => $result->reference_id,
                     'tracking_id' => $trackingId,
@@ -2797,19 +2825,11 @@ class VerificationController extends Controller
             }
 
             $failMsg = $attempt['message'] ?? null;
-            if (!is_string($failMsg) || $failMsg === '') {
-                $failMsg = 'Personalization submission failed on all available network bands.';
-            }
-            $cleanMsg = preg_replace('/robosttech|dataverify|vuvaa/i', 'Gateway', $failMsg);
-            throw new \Exception($cleanMsg);
+            throw new \Exception($this->customerSafeMessage(is_string($failMsg) ? $failMsg : '', 'Personalization submission failed. Please try again shortly.'));
         } catch (\Throwable $e) {
             $refund = $wallet->failAndRefundDetailed($user, (float) $price, 'Personalization', $debit['txId']);
-            $msg = preg_replace('/robosttech|dataverify|vuvaa/i', 'Gateway', $e->getMessage());
-            // Never show raw engine errors to the customer.
-            if (preg_match('/array to string|undefined (array key|variable|index)|call to a member function|typeerror|syntax error/i', $msg)) {
-                Log::error('Personalization submission engine error: ' . $e->getMessage());
-                $msg = 'Personalization setup failed.';
-            }
+            Log::warning('Personalization submission failed', ['error' => $e->getMessage()]);
+            $msg = $this->customerSafeMessage($e->getMessage(), 'Personalization submission failed. Please try again shortly.');
             $msg .= $refund['ok']
                 ? ' Your wallet has been refunded; please try again or contact support.'
                 : ' Your refund could not be completed automatically. Our team has been alerted; please contact support if it does not arrive shortly.';
@@ -2882,7 +2902,7 @@ class VerificationController extends Controller
                 return response()->json([
                     'status' => true,
                     'message' => 'Passport Record Verified',
-                    'data' => $data,
+                    'data' => $this->customerPayload($data),
                     'result_id' => $result->id
                 ]);
             } else {
@@ -2891,7 +2911,7 @@ class VerificationController extends Controller
         } catch (\Exception $e) {
             $wallet->failAndRefund($user, (float) $price, 'International Passport Verification', $debit['txId']);
 
-            return response()->json(['status' => false, 'message' => $e->getMessage()]);
+            return response()->json(['status' => false, 'message' => $this->customerSafeMessage($e->getMessage())]);
         }
     }
 
@@ -3144,7 +3164,7 @@ class VerificationController extends Controller
                 return response()->json([
                     'status' => true,
                     'message' => 'Voters Card Verified',
-                    'data' => $data,
+                    'data' => $this->customerPayload($data),
                     'result_id' => $result->id
                 ]);
             } else {
@@ -3152,7 +3172,7 @@ class VerificationController extends Controller
             }
         } catch (\Exception $e) {
             $wallet->failAndRefund($user, (float) $price, 'Voters Card Verification', $debit['txId']);
-            return response()->json(['status' => false, 'message' => $e->getMessage()]);
+            return response()->json(['status' => false, 'message' => $this->customerSafeMessage($e->getMessage())]);
         }
     }
 
@@ -3258,7 +3278,7 @@ class VerificationController extends Controller
             }
         } catch (\Exception $e) {
             $wallet->failAndRefund($user, (float) $price, 'Address Verification (Submitted)', $reference);
-            return response()->json(['status' => false, 'message' => $e->getMessage()]);
+            return response()->json(['status' => false, 'message' => $this->customerSafeMessage($e->getMessage())]);
         }
     }
 
@@ -3270,7 +3290,7 @@ class VerificationController extends Controller
         $provider = CustomApi::where('service_type', 'address_verification')->where('status', true)->first();
         
         if (!$provider) {
-            return redirect()->back()->with('error', 'Address verification provider not configured.');
+            return redirect()->back()->with('error', 'Address verification is temporarily unavailable. Please try again shortly.');
         }
 
         $endpoint = rtrim($provider->endpoint, '/');
@@ -3289,6 +3309,7 @@ class VerificationController extends Controller
 
             if ($response->successful() && isset($response['status']) && $response['status'] === 'success' && \App\Services\Verification\EvidenceGate::lookupEvidence(is_array($response->json()) ? $response->json() : [])) {
                 $data = $response->json()['data'];
+                $data = $this->customerPayload($data);
                 return view('services.identity.address_details', compact('data'));
             } else {
                 return redirect()->back()->with('error', 'Could not retrieve verification details.');
@@ -3308,7 +3329,7 @@ class VerificationController extends Controller
 
         $provider = CustomApi::where('service_type', 'address_verification')->where('status', true)->first();
         if (!$provider) {
-            throw new \App\Exceptions\ServiceNotConfiguredException('Provider not configured.');
+            throw new \App\Exceptions\ServiceNotConfiguredException('Verification is temporarily unavailable. Please try again shortly.');
         }
 
         $endpoint = rtrim($provider->endpoint, '/');
@@ -3322,7 +3343,7 @@ class VerificationController extends Controller
             $response = $http->get($url);
 
             if ($response->successful()) {
-                return response()->json($response->json());
+                return response()->json($this->customerPayload($response->json()));
             } else {
                 return response()->json(['status' => false, 'message' => 'Failed to fetch verifications.']);
             }
@@ -3338,7 +3359,7 @@ class VerificationController extends Controller
     {
         $provider = CustomApi::where('service_type', 'address_verification')->where('status', true)->first();
         if (!$provider) {
-            throw new \App\Exceptions\ServiceNotConfiguredException('Provider not configured.');
+            throw new \App\Exceptions\ServiceNotConfiguredException('Verification is temporarily unavailable. Please try again shortly.');
         }
 
         $endpoint = rtrim($provider->endpoint, '/');
@@ -3378,7 +3399,7 @@ class VerificationController extends Controller
 
         $provider = CustomApi::where('service_type', 'address_verification')->where('status', true)->first();
         if (!$provider) {
-            return response()->json(['status' => false, 'message' => 'Provider not configured.']);
+            return response()->json(['status' => false, 'message' => 'Verification is temporarily unavailable. Please try again shortly.']);
         }
 
         $endpoint = rtrim($provider->endpoint, '/') . '/marketplace';
@@ -3391,7 +3412,7 @@ class VerificationController extends Controller
             $response = $http->post($endpoint, $request->only(['maxAddressAge', 'lastname', 'firstname', 'idNumber', 'idType']));
 
             if ($response->successful()) {
-                return response()->json($response->json());
+                return response()->json($this->customerPayload($response->json()));
             } else {
                 return response()->json(['status' => false, 'message' => 'Address not found for this identity within specified period.']);
             }
@@ -3467,7 +3488,7 @@ class VerificationController extends Controller
         if ($result) {
             $payload = $request->input('data') ?? $request->all();
             $result->update([
-                'status' => $txStatus === 'success' ? 'success' : 'pending',
+                'status' => $txStatus === 'success' ? 'successful' : 'pending',
                 'response_data' => $payload,
             ]);
         }

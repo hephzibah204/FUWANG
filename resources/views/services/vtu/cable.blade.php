@@ -7,12 +7,12 @@
     <!-- Service Header -->
     <x-nexus.service-header
         title="Cable TV Subscription"
-        subtitle="Instant renewal and activation for GOtv, DStv, and StarTimes decoders."
+        subtitle="Renewal and activation for GOtv, DStv, and StarTimes decoders, processed promptly after payment. Activation depends on the provider."
         icon="fa-solid fa-tv"
         icon-class="cable-bg"
     >
         <x-slot name="badges">
-            <span class="badge-accent"><i class="fa-solid fa-bolt"></i> Instant Activation</span>
+            <span class="badge-accent"><i class="fa-solid fa-bolt"></i> Fast Activation</span>
             <span class="badge-accent"><i class="fa-solid fa-shield-halved"></i> IUC Pre-Verified</span>
             <span class="badge-accent"><i class="fa-solid fa-clock"></i> 24/7 Gateway</span>
         </x-slot>

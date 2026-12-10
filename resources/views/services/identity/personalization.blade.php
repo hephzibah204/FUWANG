@@ -93,8 +93,13 @@
                             <tbody>
                                 @forelse($history as $res)
                                     @php
-                                        $isSucc = in_array(strtolower((string)$res->status), ['successful', 'success', 'cleared', 'active', 'completed']);
-                                        $isPend = in_array(strtolower((string)$res->status), ['pending', 'waiting_for_review', 'processing']);
+                                        $isSucc = $res->isSuccessful();
+                                        $isPend = $res->isPendingLike();
+                                        $rd = is_array($res->response_data) ? $res->response_data : [];
+                                        $ud = is_array($rd['user_data'] ?? null) ? $rd['user_data'] : [];
+                                        $safeKeys = ['nin','firstname','first_name','lastname','last_name','surname','middlename','middle_name','birthdate','dob','gender','sex','photo','image','telephoneno','phone'];
+                                        $safeResult = array_intersect_key($rd, array_flip($safeKeys));
+                                        $safeResult['user_data'] = array_intersect_key($ud, array_flip($safeKeys));
                                     @endphp
                                     <tr>
                                         <td><code class="text-primary">{{ $res->reference_id }}</code></td>
@@ -111,11 +116,11 @@
                                         <td>{{ $res->created_at->format('M d, Y H:i') }}</td>
                                         <td class="text-right">
                                             <div class="btn-group btn-group-sm">
-                                                <button class="btn btn-outline-primary" onclick='viewResult(@json($res->response_data), "{{ $res->reference_id }}", "{{ $res->identifier }}", "{{ $res->created_at->format('M d, Y H:i') }}", "{{ route('services.personalization.report', $res->id) }}", {{ $res->id }}, "{{ $res->status }}")'>
+                                                <button class="btn btn-outline-primary" onclick='viewResult(@json($safeResult), "{{ $res->reference_id }}", "{{ $res->identifier }}", "{{ $res->created_at->format('M d, Y H:i') }}", "{{ route('services.personalization.report', $res->id) }}", {{ $res->id }}, "{{ $res->canonical() ?? $res->status }}")'>
                                                     <i class="fa fa-eye mr-1"></i> View
                                                 </button>
                                                 @if($isPend)
-                                                    <button class="btn btn-outline-warning" onclick='checkVaultItemStatus({{ $res->id }}, "{{ $res->identifier }}", this)' title="Check live status from provider">
+                                                    <button class="btn btn-outline-warning" onclick='checkVaultItemStatus({{ $res->id }}, "{{ $res->identifier }}", this)' title="Check live status">
                                                         <i class="fa-solid fa-arrows-rotate mr-1"></i> Refresh
                                                     </button>
                                                 @endif
@@ -354,7 +359,7 @@
                     } else if (resp.is_pending) {
                         Swal.fire({
                             title: 'Still Processing',
-                            text: 'Your request was accepted and is still being processed on the NIMC gateway.',
+                            text: 'Your request was accepted and is still being processed.',
                             icon: 'info',
                             background: '#0a0a0f',
                             color: '#fff'
@@ -400,8 +405,8 @@
         let firstname = userData?.firstname || userData?.first_name || data?.firstname || '';
         let lastname = userData?.lastname || userData?.last_name || userData?.surname || data?.lastname || '';
         let middlename = userData?.middlename || userData?.middle_name || data?.middlename || '';
-        let dob = userData?.birthdate || userData?.dob || data?.dob || '—';
-        let gender = userData?.gender || userData?.sex || data?.gender || '—';
+        let dob = userData?.birthdate || userData?.dob || data?.dob || 'N/A';
+        let gender = userData?.gender || userData?.sex || data?.gender || 'N/A';
         let photo = userData?.photo || userData?.image || data?.photo || null;
 
         // An echoed NIN never completes a pending or failed
@@ -438,7 +443,7 @@
                         <div style="font-size: 42px; color: #d97706; margin-bottom: 16px;">
                             <i class="fa-solid fa-circle-notch fa-spin"></i>
                         </div>
-                        <h4 class="text-white font-weight-bold mb-2">Ticket Accepted — Polling for Outcome</h4>
+                        <h4 class="text-white font-weight-bold mb-2">Ticket Accepted. Checking for Outcome</h4>
                         <p class="text-white-50 mx-auto mb-4" style="max-width: 540px;" id="pollStatusMsg">
                             Your tracking ID <strong>${tid}</strong> has been submitted. Personalization is in progress and your printable NIN slip will be generated when it completes. We are checking status automatically...
                         </p>
@@ -521,11 +526,11 @@
                                 <div class="row g-2">
                                     <div class="col-sm-6">
                                         <small class="text-muted d-block font-weight-bold text-uppercase" style="font-size: 10px;">Surname / Nom</small>
-                                        <span class="font-weight-bold text-dark fs-6">${(lastname || '—').toUpperCase()}</span>
+                                        <span class="font-weight-bold text-dark fs-6">${(lastname || 'N/A').toUpperCase()}</span>
                                     </div>
                                     <div class="col-sm-6">
                                         <small class="text-muted d-block font-weight-bold text-uppercase" style="font-size: 10px;">Given Names / Prénoms</small>
-                                        <span class="font-weight-bold text-dark fs-6">${(`${firstname} ${middlename}`.trim() || '—').toUpperCase()}</span>
+                                        <span class="font-weight-bold text-dark fs-6">${(`${firstname} ${middlename}`.trim() || 'N/A').toUpperCase()}</span>
                                     </div>
                                     <div class="col-sm-4 mt-2">
                                         <small class="text-muted d-block font-weight-bold text-uppercase" style="font-size: 10px;">Date of Birth</small>
@@ -639,7 +644,7 @@
                         if (activePollInterval) clearInterval(activePollInterval);
                         $('#pollStatusMsg').html('<span class="text-danger">Personalization request failed on gateway: ' + (resp.message || 'Record not found.') + '</span>');
                     } else {
-                        $('#pollStatusMsg').html(`Last checked: <strong>${new Date().toLocaleTimeString()}</strong> — Status is still processing on NIMC gateway...`);
+                        $('#pollStatusMsg').html(`Last checked: <strong>${new Date().toLocaleTimeString()}</strong>. Status is still processing...`);
                     }
                 }
             },

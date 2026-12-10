@@ -14,7 +14,7 @@
             <p class="text-muted small">Purchase WASSCE / GCE e-PINs for examination enrollment.</p>
         </div>
         <div class="sh-badges ml-auto d-none d-md-flex">
-            <span class="badge-accent"><i class="fa-solid fa-bolt text-warning"></i> Instant Token</span>
+            <span class="badge-accent"><i class="fa-solid fa-bolt text-warning"></i> Registration Token</span>
             <span class="badge-accent"><i class="fa-solid fa-shield-halved text-primary"></i> Secure Gateway</span>
         </div>
     </div>

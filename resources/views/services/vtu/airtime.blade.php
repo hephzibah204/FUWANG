@@ -7,12 +7,12 @@
     <!-- Service Header -->
     <x-nexus.service-header
         title="Airtime Top-up"
-        subtitle="Instant airtime top-up for all major Nigerian networks with automated delivery."
+        subtitle="Airtime top-up for all major Nigerian networks, processed promptly after payment. Delivery depends on the network."
         icon="fa-solid fa-mobile-screen-button"
         icon-class="vtu-bg"
     >
         <x-slot name="badges">
-            <span class="badge-accent"><i class="fa-solid fa-bolt"></i> Instant</span>
+            <span class="badge-accent"><i class="fa-solid fa-bolt"></i> Fast Processing</span>
             <span class="badge-accent"><i class="fa-solid fa-gift"></i> {{ (float) \App\Models\SystemSetting::get('vtu_airtime_discount_percent', 2.0) }}% Cashback</span>
         </x-slot>
     </x-nexus.service-header>

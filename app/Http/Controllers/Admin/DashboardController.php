@@ -445,29 +445,90 @@ class DashboardController extends Controller
             ->limit($limit)
             ->get();
 
+        // Count only what this run actually did (P1-33). An event
+        // that resolves against a credit that already existed, a
+        // manual credit, or a licence payment is not "credited to
+        // wallet" by this reprocess, and an ignored or still-pending
+        // event is not a failure.
         $credited = 0;
+        $alreadyProcessed = 0;
         $skippedManual = 0;
+        $resolvedNoCredit = 0;
+        $ignored = 0;
+        $stillPending = 0;
         $failed = 0;
         $details = [];
 
+        // The credit may be recorded under the event reference or
+        // the intent reference carried in the payload. Check both,
+        // before and after, so "credited now" means a credit row
+        // appeared during this run.
+        $creditExists = function ($event): bool {
+            if (!Schema::hasTable('transactions')) {
+                return false;
+            }
+            $payload = is_array($event->payload) ? $event->payload : [];
+            $data = is_array($payload['data'] ?? null) ? $payload['data'] : [];
+            $metadata = is_array($data['metadata'] ?? null) ? $data['metadata'] : [];
+            $references = array_values(array_unique(array_filter(array_map(
+                fn ($r) => trim((string) $r),
+                [
+                    $event->reference,
+                    $data['reference'] ?? null,
+                    $metadata['intent_reference'] ?? null,
+                    $metadata['reference'] ?? null,
+                    $data['trxref'] ?? null,
+                ]
+            ))));
+            if (empty($references)) {
+                return false;
+            }
+            return DB::table('transactions')
+                ->whereIn('transaction_id', $references)
+                ->where('status', 'success')
+                ->whereColumn('balance_after', '>', 'balance_before')
+                ->exists();
+        };
+
         foreach ($events as $event) {
+            $hadCreditBefore = $creditExists($event);
             try {
                 \App\Jobs\ProcessPaymentWebhookEvent::dispatchSync($event->id);
                 $event->refresh();
+                $hasCreditAfter = $creditExists($event);
                 if ($event->processing_status === 'succeeded') {
                     if (str_contains((string) $event->processing_error, 'Resolved via existing manual credit')) {
                         $skippedManual++;
-                    } else {
+                        $outcome = 'already_credited_manually';
+                    } elseif ($hasCreditAfter && !$hadCreditBefore) {
                         $credited++;
+                        $outcome = 'credited_now';
+                    } elseif ($hasCreditAfter && $hadCreditBefore) {
+                        $alreadyProcessed++;
+                        $outcome = 'already_processed';
+                    } else {
+                        // Resolved without a wallet credit in this
+                        // run, e.g. a licence payment. Say so; do
+                        // not count it as money credited.
+                        $resolvedNoCredit++;
+                        $outcome = 'resolved_without_wallet_credit';
                     }
+                } elseif ($event->processing_status === 'ignored') {
+                    $ignored++;
+                    $outcome = 'ignored';
+                } elseif (in_array($event->processing_status, ['pending', 'processing'], true)) {
+                    $stillPending++;
+                    $outcome = 'still_pending';
                 } else {
                     $failed++;
+                    $outcome = 'failed';
                 }
                 $details[] = [
                     'id' => $event->id,
                     'provider' => $event->provider,
                     'reference' => $event->reference,
                     'status' => $event->processing_status,
+                    'outcome' => $outcome,
                     'error' => $event->processing_error,
                 ];
             } catch (\Throwable $e) {
@@ -477,14 +538,19 @@ class DashboardController extends Controller
                     'provider' => $event->provider,
                     'reference' => $event->reference,
                     'status' => 'failed',
+                    'outcome' => 'failed',
                     'error' => $e->getMessage(),
                 ];
             }
         }
 
         $parts = [];
-        if ($credited > 0) $parts[] = "{$credited} credited to wallet";
+        if ($credited > 0) $parts[] = "{$credited} credited to wallet now";
+        if ($alreadyProcessed > 0) $parts[] = "{$alreadyProcessed} already processed before this run (not credited again)";
         if ($skippedManual > 0) $parts[] = "{$skippedManual} skipped (already credited manually)";
+        if ($resolvedNoCredit > 0) $parts[] = "{$resolvedNoCredit} resolved without a wallet credit";
+        if ($ignored > 0) $parts[] = "{$ignored} ignored";
+        if ($stillPending > 0) $parts[] = "{$stillPending} still pending";
         if ($failed > 0) $parts[] = "{$failed} uncredited/failed";
 
         $summary = !empty($parts) ? implode(', ', $parts) : "No changes applied";
@@ -492,17 +558,21 @@ class DashboardController extends Controller
 
         if ($request->wantsJson()) {
             return response()->json([
-                'status' => true,
+                'status' => $failed === 0,
                 'message' => $msg,
                 'total' => $events->count(),
                 'credited' => $credited,
+                'already_processed' => $alreadyProcessed,
                 'skipped_manual' => $skippedManual,
+                'resolved_without_wallet_credit' => $resolvedNoCredit,
+                'ignored' => $ignored,
+                'still_pending' => $stillPending,
                 'failed' => $failed,
                 'items' => $details,
             ]);
         }
 
-        return back()->with('success', $msg);
+        return back()->with($failed > 0 ? 'error' : 'success', $msg);
     }
 
     public function providerBalances(Request $request)

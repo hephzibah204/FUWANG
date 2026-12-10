@@ -10,6 +10,7 @@ use App\Models\CustomApi;
 use App\Models\VerificationPrice;
 use App\Models\VerificationResult;
 use App\Services\DataVerify\DataVerifyClient;
+use App\Services\Verification\SmartSwitcherService;
 use App\Services\PaidActionService;
 use App\Services\VerificationResultService;
 use Illuminate\Support\Facades\Auth;
@@ -207,7 +208,13 @@ class BVNController extends Controller
                     // Call Modern Custom Provider
                     $response = $this->callCustomProvider($provider, $request, $mode);
                     if (!$response['status']) {
-                        $isTerminal = $this->isTerminalIdentityError((string) ($response['message'] ?? ''));
+                        $classification = SmartSwitcherService::classifyProviderError(
+                            $response['message'] ?? '',
+                            isset($response['http_status']) ? (int) $response['http_status'] : null,
+                            $response['response_code'] ?? null,
+                            !empty($response['terminal'])
+                        );
+                        $isTerminal = $classification['terminal'];
                         $isDataVerifyAlready = DataVerifyClient::isDataVerifyProvider($provider);
 
                         if (!$isTerminal && !$isDataVerifyAlready) {
@@ -259,12 +266,12 @@ class BVNController extends Controller
                     ];
                 }
 
-                $rawMsg = (string) ($response['message'] ?? 'Identity record not found.');
-                $lower = strtolower($rawMsg);
-                if (str_contains($lower, 'curl error') || str_contains($lower, 'could not resolve host') || str_contains($lower, 'connection timed out') || str_contains($lower, 'failed to connect') || str_contains($lower, 'sqlstate')) {
-                    $rawMsg = 'Verification service is temporarily unavailable. Please try again shortly.';
-                }
-                throw new \Exception($rawMsg);
+                $switcher = app(SmartSwitcherService::class);
+                $rawMsg = $switcher->extractProviderMessage($response['message'] ?? null, 'Identity record not found.');
+                // One shared gate: technical faults, supplier names
+                // and internals never reach the customer; a plain
+                // result about their own record still does.
+                throw new \Exception($switcher->customerSafeMessage($rawMsg));
             });
 
             if (!$paid['ok']) {
@@ -376,6 +383,9 @@ class BVNController extends Controller
                 'status' => $result['ok'],
                 'data' => $result['data'],
                 'message' => $result['message'],
+                'terminal' => !empty($result['terminal']),
+                'http_status' => $result['http_status'] ?? null,
+                'response_code' => $result['response_code'] ?? null,
             ];
         }
 
@@ -473,7 +483,12 @@ class BVNController extends Controller
 
         return [
             'status' => false,
-            'message' => $response['message'] ?? 'Provider Error'
+            'message' => app(SmartSwitcherService::class)->extractProviderMessage(
+                is_array($json) ? ($json['message'] ?? $json['error'] ?? $json['detail'] ?? null) : null,
+                'Verification failed'
+            ),
+            'http_status' => $response ? $response->status() : null,
+            'response_code' => is_array($json) ? ($json['response_code'] ?? $json['code'] ?? null) : null,
         ];
     }
 
@@ -581,13 +596,24 @@ class BVNController extends Controller
 
             return [
                 'status' => false,
-                'message' => $resData['message'] ?? 'BVN record not found for the details provided.',
+                'message' => app(SmartSwitcherService::class)->extractProviderMessage(
+                    is_array($resData) ? ($resData['message'] ?? $resData['error'] ?? null) : null,
+                    'BVN record not found for the details provided.'
+                ),
+                'http_status' => $http->status(),
+                'response_code' => is_array($resData) ? ($resData['response_code'] ?? $resData['code'] ?? null) : null,
             ];
         }
 
+        $resData = $http->json();
         return [
             'status' => false,
-            'message' => 'Legacy BVN API returned an error: ' . $http->status(),
+            'message' => app(SmartSwitcherService::class)->extractProviderMessage(
+                is_array($resData) ? ($resData['message'] ?? $resData['error'] ?? null) : null,
+                'Verification failed. HTTP ' . $http->status()
+            ),
+            'http_status' => $http->status(),
+            'response_code' => is_array($resData) ? ($resData['response_code'] ?? $resData['code'] ?? null) : null,
         ];
     }
 
@@ -656,7 +682,10 @@ class BVNController extends Controller
                 $submitRes = $client->submitBvnRetrieval($phone, $fullName, $dob);
 
                 if (!$submitRes['ok']) {
-                    throw new \Exception($submitRes['message'] ?? 'BVN Retrieval submission failed.');
+                    $switcher = app(SmartSwitcherService::class);
+                    throw new \Exception($switcher->customerSafeMessage(
+                        $switcher->extractProviderMessage($submitRes['message'] ?? null, 'BVN retrieval submission failed.')
+                    ));
                 }
 
                 $retrieval = BvnRetrievalRequest::create([
@@ -746,7 +775,18 @@ class BVNController extends Controller
             return back()->with('status', $msg)->with('bvn_active_panel', 'retrieve');
         }
 
-        $providerTxId = $retrieval->provider_transaction_id ?: $retrieval->transaction_id;
+        // Only the reference the provider issued can be checked
+        // with the provider. Probing it with our local wallet
+        // reference burns quota and can never match (P2-38).
+        $providerTxId = trim((string) ($retrieval->provider_transaction_id ?? ''));
+        if ($providerTxId === '') {
+            $msg = 'Your BVN retrieval request is still being processed. Please check back soon.';
+            if ($expectsJson) {
+                return response()->json(['status' => true, 'state' => 'pending', 'message' => $msg]);
+            }
+            return back()->with('status', $msg)->with('bvn_active_panel', 'retrieve');
+        }
+
         $provider = CustomApi::where('service_type', 'bvn_retrieval')->where('status', true)->first()
             ?? CustomApi::where('provider_identifier', 'like', '%dataverify%')->where('status', true)->first();
 
@@ -864,17 +904,7 @@ class BVNController extends Controller
 
     public function isTerminalIdentityError(string $message): bool
     {
-        $lower = strtolower($message);
-        $patterns = [
-            'invalid bvn', 'bvn not found', 'no record found', 'record not found',
-            'record does not exist', 'identity not found', 'data not found',
-            'user not found', 'not found in database', 'does not match'
-        ];
-        foreach ($patterns as $p) {
-            if (str_contains($lower, $p)) {
-                return true;
-            }
-        }
-        return false;
+        // One shared classifier (P2-21); no local phrase list.
+        return SmartSwitcherService::classifyProviderError($message)['terminal'];
     }
 }

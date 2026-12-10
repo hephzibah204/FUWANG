@@ -7,6 +7,13 @@ use App\Services\Referrals\ReferralService;
 
 class PaidActionService
 {
+    /** Plain customer wording; the real error stays in operator logs. */
+    private function customerMessage(mixed $raw, string $fallback = 'The request could not be completed. Please try again shortly.'): string
+    {
+        $switcher = app(\App\Services\Verification\SmartSwitcherService::class);
+        return $switcher->customerSafeMessage($switcher->extractProviderMessage($raw, $fallback));
+    }
+
     public function run(User $user, float $amount, string $orderType, string $txIdPrefix, callable $action): array
     {
         $amount = (float) $amount;
@@ -22,10 +29,11 @@ class PaidActionService
                     'result' => $result,
                 ];
             } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Paid action failed', ['error' => $e->getMessage()]);
                 return [
                     'ok' => false,
                     'txId' => $syntheticTxId,
-                    'message' => $e->getMessage(),
+                    'message' => $this->customerMessage($e->getMessage()),
                 ];
             }
         }
@@ -49,9 +57,7 @@ class PaidActionService
             // the status paths refund on failure.
             if (is_array($result) && (($result['ok'] ?? null) === false || ($result['status'] ?? null) === false)) {
                 $refund = $wallet->failAndRefundDetailed($user, $amount, $orderType, $debit['txId']);
-                $message = is_string($result['message'] ?? null) && $result['message'] !== ''
-                    ? $result['message']
-                    : 'The request could not be completed.';
+                $message = $this->customerMessage($result['message'] ?? null);
                 return [
                     'ok' => false,
                     'txId' => $debit['txId'],
@@ -78,14 +84,15 @@ class PaidActionService
                 'result' => $result,
             ];
         } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Paid action failed', ['error' => $e->getMessage()]);
             $refund = $wallet->failAndRefundDetailed($user, $amount, $orderType, $debit['txId']);
             return [
                 'ok' => false,
                 'txId' => $debit['txId'],
                 'refunded' => $refund['ok'],
-                'message' => $refund['ok']
-                    ? $e->getMessage()
-                    : $e->getMessage() . ' Your refund could not be completed automatically. Our team has been alerted; please contact support if it does not arrive shortly.',
+                'message' => $this->customerMessage($e->getMessage()) . ($refund['ok']
+                    ? ' Your wallet has been refunded.'
+                    : ' Your refund could not be completed automatically. Our team has been alerted; please contact support if it does not arrive shortly.'),
             ];
         }
     }

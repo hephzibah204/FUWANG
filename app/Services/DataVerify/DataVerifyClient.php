@@ -134,29 +134,36 @@ class DataVerifyClient
                 'body' => $res->body(),
             ]);
 
+            $classification = $this->classify($message, $res->status(), is_array($json) ? ($json['response_code'] ?? $json['code'] ?? null) : null);
             return [
                 'ok' => false,
-                'message' => $message,
+                'message' => $classification['message'],
                 'data' => is_array($json) ? $json : [],
-                'terminal' => $this->isTerminalProviderError($message),
+                'terminal' => $classification['terminal'],
+                'technical' => $classification['technical'],
+                'http_status' => $res->status(),
+                'response_code' => is_array($json) ? ($json['response_code'] ?? $json['code'] ?? null) : null,
             ];
         }
 
         if (!is_array($json)) {
-            return ['ok' => false, 'message' => 'The verification service returned an invalid response.', 'data' => []];
+            return ['ok' => false, 'message' => 'The verification service returned an invalid response.', 'data' => [], 'technical' => true, 'http_status' => $res->status()];
         }
 
-        $statusVal = strtolower((string) ($json['status'] ?? ''));
+        $statusVal = strtolower(is_string($json['status'] ?? null) ? $json['status'] : '');
         $responseCode = (string) ($json['response_code'] ?? '');
         $looksSuccessful = $statusVal === 'success' || $statusVal === 'true' || $responseCode === '00' || $responseCode === '0';
         if (!$looksSuccessful) {
-            $message = (string) ($json['message'] ?? 'Verification was not successful.');
+            $classification = $this->classify($json['message'] ?? $json['error'] ?? null, $res->status(), $json['response_code'] ?? $json['code'] ?? null);
 
             return [
                 'ok' => false,
-                'message' => $message,
+                'message' => $classification['message'] !== '' ? $classification['message'] : 'Verification was not successful.',
                 'data' => $json,
-                'terminal' => $this->isTerminalProviderError($message),
+                'terminal' => $classification['terminal'],
+                'technical' => $classification['technical'],
+                'http_status' => $res->status(),
+                'response_code' => $json['response_code'] ?? $json['code'] ?? null,
             ];
         }
 
@@ -213,25 +220,35 @@ class DataVerifyClient
                 'body' => $res->body(),
             ]);
 
+            $classification = $this->classify(is_array($json) ? ($json['message'] ?? $json['detail'] ?? $json['error'] ?? null) : null, $res->status(), is_array($json) ? ($json['response_code'] ?? $json['code'] ?? null) : null);
             return [
                 'ok' => false,
-                'message' => (is_array($json) ? ($json['message'] ?? $json['detail'] ?? null) : null) ?: 'BVN verification failed.',
+                'message' => $classification['message'] !== '' ? $classification['message'] : 'BVN verification failed.',
                 'data' => is_array($json) ? $json : [],
+                'terminal' => $classification['terminal'],
+                'technical' => $classification['technical'],
+                'http_status' => $res->status(),
+                'response_code' => is_array($json) ? ($json['response_code'] ?? $json['code'] ?? null) : null,
             ];
         }
 
         if (!is_array($json)) {
-            return ['ok' => false, 'message' => 'The verification service returned an invalid response.', 'data' => []];
+            return ['ok' => false, 'message' => 'The verification service returned an invalid response.', 'data' => [], 'technical' => true, 'http_status' => $res->status()];
         }
 
-        $statusVal = strtolower((string) ($json['status'] ?? ''));
+        $statusVal = strtolower(is_string($json['status'] ?? null) ? $json['status'] : '');
         $responseCode = (string) ($json['response_code'] ?? '');
         $looksSuccessful = $statusVal === 'success' || $responseCode === '00';
         if (!$looksSuccessful) {
+            $classification = $this->classify($json['message'] ?? $json['error'] ?? null, $res->status(), $json['response_code'] ?? $json['code'] ?? null);
             return [
                 'ok' => false,
-                'message' => (string) ($json['message'] ?? 'BVN verification was not successful.'),
+                'message' => $classification['message'] !== '' ? $classification['message'] : 'BVN verification was not successful.',
                 'data' => $json,
+                'terminal' => $classification['terminal'],
+                'technical' => $classification['technical'],
+                'http_status' => $res->status(),
+                'response_code' => $json['response_code'] ?? $json['code'] ?? null,
             ];
         }
 
@@ -241,6 +258,8 @@ class DataVerifyClient
                 'ok' => false,
                 'message' => 'BVN record not found for the details provided.',
                 'data' => $json,
+                'terminal' => true,
+                'technical' => false,
             ];
         }
 
@@ -322,12 +341,16 @@ class DataVerifyClient
                 'body' => $res->body(),
             ]);
 
+            $classification = $this->classify($message, $res->status(), is_array($json) ? ($json['response_code'] ?? $json['code'] ?? null) : null);
             return [
                 'ok' => false,
                 'provider_transaction_id' => null,
-                'message' => $message,
+                'message' => $classification['message'],
                 'data' => is_array($json) ? $json : [],
-                'terminal' => $this->isTerminalProviderError($message),
+                'terminal' => $classification['terminal'],
+                'technical' => $classification['technical'],
+                'http_status' => $res->status(),
+                'response_code' => is_array($json) ? ($json['response_code'] ?? $json['code'] ?? null) : null,
             ];
         }
 
@@ -343,14 +366,17 @@ class DataVerifyClient
         $looksSuccessful = \App\Services\Verification\EvidenceGate::submitAccepted($json);
 
         if (!$looksSuccessful) {
-            $message = (string) ($json['message'] ?? 'BVN retrieval submission failed.');
+            $classification = $this->classify($json['message'] ?? $json['error'] ?? null, $res->status(), $json['response_code'] ?? $json['code'] ?? null);
 
             return [
                 'ok' => false,
                 'provider_transaction_id' => null,
-                'message' => $message,
+                'message' => $classification['message'] !== '' ? $classification['message'] : 'BVN retrieval submission failed.',
                 'data' => $json,
-                'terminal' => $this->isTerminalProviderError($message),
+                'terminal' => $classification['terminal'],
+                'technical' => $classification['technical'],
+                'http_status' => $res->status(),
+                'response_code' => $json['response_code'] ?? $json['code'] ?? null,
             ];
         }
 
@@ -1415,24 +1441,31 @@ class DataVerifyClient
         return trim((string) (env('DATAVERIFY_API_KEY') ?: \App\Models\SystemSetting::get('dataverify_api_key', '')));
     }
 
-    private function isTerminalProviderError(string $message): bool
+    /**
+     * Classify a provider failure through the one shared
+     * classifier (P2-21). A dry wallet, a bad key or a blocked IP
+     * is technical and failover may continue; only an identity
+     * result is terminal. The message is extracted first, so a
+     * nested-array message can never TypeError here.
+     *
+     * @return array{message: string, terminal: bool, technical: bool, bucket: string}
+     */
+    private function classify(mixed $rawMessage, ?int $httpStatus = null, mixed $providerCode = null): array
     {
-        $message = strtolower($message);
+        $switcher = app(\App\Services\Verification\SmartSwitcherService::class);
+        $message = $switcher->extractProviderMessage($rawMessage, '');
+        $classification = \App\Services\Verification\SmartSwitcherService::classifyProviderError(
+            $message,
+            $httpStatus,
+            $providerCode
+        );
 
-        return str_contains($message, 'insufficient balance')
-            || str_contains($message, 'insufficient fund')
-            || str_contains($message, 'invalid api key')
-            || str_contains($message, 'ip address blocked')
-            || str_contains($message, 'invalid nin')
-            || str_contains($message, 'nin not found')
-            || str_contains($message, 'record not found')
-            || str_contains($message, 'no record found')
-            || str_contains($message, 'record does not exist')
-            || str_contains($message, 'identity not found')
-            || str_contains($message, 'invalid bvn')
-            || str_contains($message, 'bvn not found')
-            || str_contains($message, 'invalid phone')
-            || str_contains($message, 'does not match');
+        return [
+            'message' => $message,
+            'terminal' => $classification['terminal'],
+            'technical' => $classification['technical'],
+            'bucket' => $classification['bucket'],
+        ];
     }
 
     private function resolveBvnPath(?string $requestedType): string

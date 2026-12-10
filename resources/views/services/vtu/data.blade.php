@@ -27,7 +27,7 @@
                     <input type="hidden" name="request_id" id="dataRequestId" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
                     <div class="form-group mb-4">
                         <input type="hidden" id="dataBand" name="provider_id" value="{{ $dataProviders->first()?->id }}">
-                        <p class="small text-muted mb-0">Instant data delivery.</p>
+                        <p class="small text-muted mb-0">Data is processed promptly after payment. Delivery depends on the network.</p>
                         <div id="dataPlanStatus" class="small text-muted mt-2" role="status" aria-live="polite"></div>
                     </div>
                     
@@ -102,7 +102,7 @@
                             </select>
                         </div>
                         <input type="hidden" name="amount" id="amountInput" value="0">
-                        <small class="text-muted mt-1 d-block"><i class="fa-solid fa-circle-info mr-1"></i> Data bundles are delivered directly to the phone line within seconds.</small>
+                        <small class="text-muted mt-1 d-block"><i class="fa-solid fa-circle-info mr-1"></i> Data bundles are sent to the phone line after a successful purchase. Delivery time depends on the network.</small>
                     </div>
 
                     <!-- 3. Recipient Phone Number -->
@@ -184,7 +184,7 @@
             <div class="stat-card">
                 <div class="stat-icon data-bg"><i class="fa-solid fa-shield-halved"></i></div>
                 <div class="stat-val">Automated</div>
-                <div class="stat-label">Instant Network Band Fulfillment</div>
+                <div class="stat-label">Network Band Fulfillment</div>
             </div>
         </div>
     </div>

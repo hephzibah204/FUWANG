@@ -11,10 +11,10 @@
         </div>
         <div class="sh-text">
             <h1 class="h4 font-weight-bold mb-1">NABTEB Result Checker</h1>
-            <p class="text-muted small">Purchase official NABTEB result checker PIN cards instantly.</p>
+            <p class="text-muted small">Purchase official NABTEB result checker PIN cards. The PIN is shown after a successful purchase.</p>
         </div>
         <div class="sh-badges ml-auto d-none d-md-flex">
-            <span class="badge-accent"><i class="fa-solid fa-check-double text-success"></i> Instant Delivery</span>
+            <span class="badge-accent"><i class="fa-solid fa-check-double text-success"></i> PIN After Purchase</span>
             <span class="badge-accent"><i class="fa-solid fa-shield-halved text-primary"></i> Official Voucher</span>
         </div>
     </div>
@@ -121,11 +121,11 @@
                 <ul class="list-unstyled">
                     <li class="d-flex gap-3 mb-4">
                         <div class="rounded-circle bg-primary-soft d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; min-width: 32px; font-size: 12px; font-weight: 800; color: var(--clr-primary);">1</div>
-                        <div class="small text-muted">Enter candidate's phone number carefully. PIN is generated and shown instantly.</div>
+                        <div class="small text-muted">Enter candidate's phone number carefully. The PIN is shown after a successful purchase.</div>
                     </li>
                     <li class="d-flex gap-3 mb-4">
                         <div class="rounded-circle bg-primary-soft d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; min-width: 32px; font-size: 12px; font-weight: 800; color: var(--clr-primary);">2</div>
-                        <div class="small text-muted">Wallet is debited ₦{{ number_format($price ?? \App\Models\SystemSetting::get('vtu_nabteb_price', 1200), 2) }}. Delivery is instantaneous.</div>
+                        <div class="small text-muted">Wallet is debited ₦{{ number_format($price ?? \App\Models\SystemSetting::get('vtu_nabteb_price', 1200), 2) }}. The PIN is shown after a successful purchase.</div>
                     </li>
                     <li class="d-flex gap-3 mb-4">
                         <div class="rounded-circle bg-primary-soft d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; min-width: 32px; font-size: 12px; font-weight: 800; color: var(--clr-primary);">3</div>

@@ -25,6 +25,33 @@ class NINController extends Controller
 {
     private const VUVAA_MODES = ['nin', 'selfie', 'share_code', 'requery'];
 
+    private function customerSafeMessage(mixed $raw, string $fallback = 'Verification is temporarily unavailable. Please try again shortly.'): string
+    {
+        $switcher = app(SmartSwitcherService::class);
+        return $switcher->customerSafeMessage($switcher->extractProviderMessage($raw, $fallback));
+    }
+
+    /** Strip supplier, balance and internal keys from a customer payload. */
+    private function customerPayload(mixed $data): mixed
+    {
+        if (!is_array($data)) {
+            return $data;
+        }
+        $blocked = ['admin_note','provider','provider_name','provider_id','_provider','network_band','band','service_mode','api_response','provider_last_status','robosttech_last_status','dataverify_last_status','_meta','wallet_transaction_id','_transaction_id','transaction_id','amount_paid','balance','provider_balance','wallet_balance','units','wallet_units','validation_units','validation_unit','remaining_units','remaining_balance','smart_failover','primary_attempted','failover_reason','failure_reason','primary_failure_reason','submit_failed','refunded_amount','user_email','user_phone'];
+        $out = [];
+        foreach ($data as $key => $value) {
+            $k = strtolower((string) $key);
+            if (in_array($k, $blocked, true) || str_starts_with($k, '_')) {
+                continue;
+            }
+            if (is_string($value) && preg_match('/robosttech|dataverify|vuvaa|verifyme|prembly|qoreid/i', $value)) {
+                continue;
+            }
+            $out[$key] = $this->customerPayload($value);
+        }
+        return $out;
+    }
+
     public function suiteIndex()
     {
         $user = Auth::user();
@@ -90,7 +117,9 @@ class NINController extends Controller
             $initialMode = 'nin';
         }
 
-        return view('services.identity.nin', compact('prices', 'ninProviders', 'providerModes', 'myResults', 'apiCenter', 'initialMode', 'isAgent'));
+        $preferredProviderId = optional($ninProviders->first(fn (CustomApi $provider) => strtolower((string) $provider->provider_identifier) === 'robosttech'))->id;
+
+        return view('services.identity.nin', compact('prices', 'ninProviders', 'providerModes', 'myResults', 'apiCenter', 'initialMode', 'isAgent', 'preferredProviderId'));
     }
 
     public function verify(Request $request)
@@ -177,7 +206,7 @@ class NINController extends Controller
                 if (!$walletResp['ok'] || $unitsAvailable < 1) {
                     $walletMsg = !$walletResp['ok']
                         ? ('Wallet check failed: ' . ($walletResp['message'] ?? 'Unknown error'))
-                        : 'Insufficient units. Please top up wallet.';
+                        : 'Provider wallet unavailable.';
                     Log::warning("Provider wallet unavailable: {$walletMsg}");
 
                     if ($request->filled('api_provider_id')) {
@@ -212,7 +241,7 @@ class NINController extends Controller
         }
 
         if ($mode === 'selfie' && (!$provider || !$this->providerSupportsMode($provider, 'selfie'))) {
-            $msg = 'A provider supporting selfie verification is required.';
+            $msg = 'Selfie verification is temporarily unavailable. Please try again shortly.';
             if ($wantsJsonResponse) {
                 return response()->json(['status' => false, 'message' => $msg], 422);
             }
@@ -232,7 +261,7 @@ class NINController extends Controller
             && (ApiCenter::first()?->dataverify_api_key || env('DATAVERIFY_API_KEY') || \App\Models\SystemSetting::get('dataverify_api_key'));
 
         if ($candidates->isEmpty() && !$hasLegacy) {
-             $msg = 'No active verification provider configured for this mode. Contact admin.';
+             $msg = 'Verification is temporarily unavailable. Please try again shortly.';
              if ($wantsJsonResponse) {
                  return response()->json(['status' => false, 'message' => $msg], 503);
              }
@@ -322,7 +351,7 @@ class NINController extends Controller
                         $identifier,
                         (string) ($response['provider'] ?? 'Unknown Provider'),
                         $data,
-                        ($mode === 'validation' || $mode === 'validation_status') ? 'pending' : 'success',
+                        ($mode === 'validation' || $mode === 'validation_status') ? 'pending' : 'successful',
                         'NIN'
                     );
 
@@ -333,10 +362,10 @@ class NINController extends Controller
                     $payload = [
                         'status' => true,
                         'message' => ($mode === 'validation' || $mode === 'validation_status')
-                            ? ($response['message'] ?? 'Validation submitted.')
-                            : 'Verification Successful',
+                            ? 'Validation submitted successfully. It is now being processed.'
+                            : 'Verification successful.',
                         'output_type' => $outputType,
-                        'data' => $data,
+                        'data' => $this->customerPayload($data),
                         'photo' => $photoBase64,
                         'result_id' => $result->id,
                         'reference_id' => $result->reference_id,
@@ -349,7 +378,7 @@ class NINController extends Controller
                         $payload['standard_slip_url'] = route('services.nin.slip', ['id' => $result->id, 'type' => 'standard_slip']);
                         if ($wantsSlip) {
                             // Full record stays in DB; omit huge base64 from JSON so responses stay parseable.
-                            $payload['data'] = $this->stripLargeMediaFromNinPayload($data);
+                            $payload['data'] = $this->customerPayload($this->stripLargeMediaFromNinPayload($data));
                             $payload['photo'] = null;
                         }
                     }
@@ -371,8 +400,7 @@ class NINController extends Controller
                     ]);
                 }
 
-                $finalMessage = (string) ($response['message'] ?? 'Verification failed across available providers.');
-                throw new \Exception($finalMessage);
+                throw new \Exception($this->customerSafeMessage($response['message'] ?? null, 'Verification could not be completed. Please check the details and try again.'));
             });
 
             if (!$paid['ok']) {
@@ -556,7 +584,7 @@ class NINController extends Controller
 
     private function isTerminalRecordStatus(?string $status): bool
     {
-        return in_array(strtolower((string) $status), ['successful', 'success', 'approved', 'failed', 'rejected'], true);
+        return in_array(VerificationResult::canonicalStatus($status), [VerificationResult::STATUS_SUCCESSFUL, VerificationResult::STATUS_FAILED], true);
     }
 
     /**
@@ -565,9 +593,8 @@ class NINController extends Controller
      */
     private function recordStatusPayload(VerificationResult $record): array
     {
-        $status = strtolower((string) $record->status);
-        $success = in_array($status, ['successful', 'success', 'approved'], true);
-        $failed = in_array($status, ['failed', 'rejected'], true);
+        $success = $record->isSuccessful();
+        $failed = $record->isFailed();
 
         return [
             'status' => true,
@@ -577,13 +604,13 @@ class NINController extends Controller
                     ? 'Your earlier request was not successful.'
                     : 'Your earlier request is still being processed.'),
             'ui_state' => $success ? 'completed' : ($failed ? 'failed' : 'in_progress'),
-            'record_status' => $record->status,
+            'record_status' => $record->canonical() ?? $record->status,
             'result_id' => $record->id,
             'reference_id' => $record->reference_id,
             'data' => [
                 'success' => $success,
                 'in-progress' => !$success && !$failed,
-                'status' => $record->status,
+                'status' => $record->canonical() ?? $record->status,
             ],
         ];
     }
@@ -727,8 +754,8 @@ class NINController extends Controller
             $isTerminal = $this->isTerminalIdentityError((string) ($result['message'] ?? ''));
             return [
                 'status' => $result['ok'],
-                'message' => $result['message'],
-                'data' => $vuvaaData,
+                'message' => $result['ok'] ? 'Verification successful.' : $this->customerSafeMessage($result['message'] ?? null),
+                'data' => $this->customerPayload($vuvaaData),
                 'provider' => $provider->name,
                 'terminal' => $isTerminal,
             ];
@@ -771,8 +798,8 @@ class NINController extends Controller
 
             return [
                 'status' => $result['ok'],
-                'message' => $result['message'],
-                'data' => $result['data'],
+                'message' => $result['ok'] ? 'Verification successful.' : $this->customerSafeMessage($result['message'] ?? null),
+                'data' => $this->customerPayload($result['data']),
                 'provider' => $provider->name,
                 'terminal' => ($result['terminal'] ?? false) || $this->isTerminalIdentityError((string) ($result['message'] ?? '')),
             ];
@@ -785,15 +812,12 @@ class NINController extends Controller
                     ->post($provider->endpoint, $request->all());
 
                 $resData = $response->json();
-                $msg = $resData['message'] ?? $resData['error'] ?? 'Verification Failed';
-                if (!str_starts_with($msg, 'Verification Failed:')) {
-                    $msg = 'Verification Failed: ' . $msg;
-                }
+                $msg = $this->customerSafeMessage(is_array($resData) ? ($resData['message'] ?? $resData['error'] ?? null) : null, 'Verification could not be completed. Please check the details and try again.');
 
                 return [
                     'status' => $response->successful() && (($resData['status'] ?? false) === true || ($resData['status'] ?? '') === 'success'),
                     'message' => $msg,
-                    'data' => $resData['data'] ?? null,
+                    'data' => $this->customerPayload($resData['data'] ?? null),
                     'provider' => $provider->name,
                 ];
             } catch (\Throwable $e) {
@@ -887,16 +911,7 @@ class NINController extends Controller
                 'url' => $url,
                 'body' => $res->body(),
             ]);
-            $msg = null;
-            if (is_array($json)) {
-                $m = $json['message'] ?? $json['detail'] ?? null;
-                if (is_array($m)) {
-                    $msg = $m['balance'] ?? (is_string(reset($m)) ? reset($m) : null);
-                } elseif (is_string($m)) {
-                    $msg = $m;
-                }
-            }
-            $finalMsg = $msg ?: 'Verification request failed.';
+            $finalMsg = $this->customerSafeMessage(is_array($json) ? ($json['message'] ?? $json['detail'] ?? null) : null, 'Verification could not be completed. Please check the details and try again.');
             return [
                 'status' => false,
                 'message' => $finalMsg,
@@ -923,8 +938,7 @@ class NINController extends Controller
             $looksSuccessful = \App\Services\Verification\EvidenceGate::identityEvidence($data);
         }
         if (! $looksSuccessful) {
-            $failureMsg = is_string($json['message'] ?? null) && trim((string) $json['message']) !== ''
-                ? (string) $json['message'] : 'Identity record not found for the details provided.';
+            $failureMsg = $this->customerSafeMessage($json['message'] ?? null, 'Identity record not found for the details provided.');
             return [
                 'status' => false,
                 'message' => $failureMsg,
@@ -934,8 +948,8 @@ class NINController extends Controller
 
         return [
             'status' => true,
-            'message' => (string) ($json['message'] ?? 'Verification successful'),
-            'data' => $json['data'] ?? $json,
+            'message' => 'Verification successful.',
+            'data' => $this->customerPayload($json['data'] ?? $json),
             'provider' => $provider->name,
         ];
     }
@@ -970,8 +984,6 @@ class NINController extends Controller
         $validationMode = \App\Models\SystemSetting::get('nin_validation_mode', 'auto');
         if ($validationMode === 'manual') {
             $payload = $this->recordStatusPayload($record);
-            $payload['message'] = $record->admin_note ?: 'Your validation is awaiting review.';
-            $payload['data']['message'] = $payload['message'];
 
             return response()->json($payload);
         }
@@ -1039,13 +1051,13 @@ class NINController extends Controller
                 ? 'Your validation was completed successfully.'
                 : ($failed ? 'Your validation was not successful.' : 'Your validation is still being processed.'),
             'ui_state' => $uiState,
-            'record_status' => $record->status,
+            'record_status' => $record->canonical() ?? $record->status,
             'result_id' => $record->id,
             'reference_id' => $record->reference_id,
             'data' => [
                 'success' => $success,
                 'in-progress' => $inProgress,
-                'status' => $record->status,
+                'status' => $record->canonical() ?? $record->status,
             ],
         ]);
     }
@@ -1077,7 +1089,7 @@ class NINController extends Controller
         }
         $apiKey = $apiCenter->dataverify_api_key ?: env('DATAVERIFY_API_KEY') ?: \App\Models\SystemSetting::get('dataverify_api_key');
         if (! $apiKey) {
-            return ['status' => false, 'message' => 'Legacy NIN endpoint or API key not configured.'];
+            return ['status' => false, 'message' => 'Verification is temporarily unavailable. Please try again shortly.'];
         }
 
         try {
@@ -1093,20 +1105,20 @@ class NINController extends Controller
 
             return [
                 'status' => false,
-                'message' => 'Legacy verification provider unavailable.',
+                'message' => 'Verification is temporarily unavailable. Please try again shortly.',
             ];
         }
 
         if (! $response->successful()) {
             return [
                 'status' => false,
-                'message' => 'Legacy NIN API returned an error: '.$response->status(),
+                'message' => 'Verification is temporarily unavailable. Please try again shortly.',
             ];
         }
 
         $json = $response->json();
         if (! is_array($json)) {
-            return ['status' => false, 'message' => 'Legacy NIN API returned an invalid response.'];
+            return ['status' => false, 'message' => 'Verification is temporarily unavailable. Please try again shortly.'];
         }
 
         $data = null;
@@ -1117,10 +1129,10 @@ class NINController extends Controller
         }
 
         if (!\App\Services\Verification\EvidenceGate::identityEvidence($data ?? $json)) {
-            return ['status' => false, 'message' => is_string($json['message'] ?? null) ? $json['message'] : 'Identity record not found for the details provided.'];
+            return ['status' => false, 'message' => $this->customerSafeMessage($json['message'] ?? null, 'Identity record not found for the details provided.')];
         }
 
-        return ['status' => true, 'data' => $data ?? $json, 'provider' => 'Legacy API'];
+        return ['status' => true, 'data' => $this->customerPayload($data ?? $json), 'provider' => 'Legacy API'];
     }
 
     /**
@@ -1201,51 +1213,12 @@ class NINController extends Controller
 
     private function isTerminalIdentityError(string $message): bool
     {
-        $lower = strtolower($message);
-
-        $terminalPhrases = [
-            'invalid nin',
-            'nin not found',
-            'record not found',
-            'no record found',
-            'record does not exist',
-            'identity not found',
-            'invalid bvn',
-            'bvn not found',
-            'invalid vnin',
-            'vnin not found',
-            'invalid phone',
-            'phone not found',
-            'face mismatch',
-            'selfie does not match',
-            'photo mismatch',
-            'facial match failed',
-            'face verification failed',
-            'demographic mismatch',
-            'unmatched demographic',
-            'tracking id not found',
-            'invalid tracking id',
-        ];
-
-        foreach ($terminalPhrases as $phrase) {
-            if (str_contains($lower, $phrase)) {
-                return true;
-            }
-        }
-
-        return false;
+        return \App\Services\Verification\SmartSwitcherService::classifyProviderError($message)['terminal'];
     }
 
     private function isTechnicalError(string $message): bool
     {
-        $lower = strtolower($message);
-
-        return str_contains($lower, 'curl error')
-            || str_contains($lower, 'could not resolve host')
-            || str_contains($lower, 'connection timed out')
-            || str_contains($lower, 'failed to connect')
-            || str_contains($lower, 'sqlstate')
-            || str_contains($lower, 'exception');
+        return \App\Services\Verification\SmartSwitcherService::classifyProviderError($message)['technical'];
     }
 
     private function formatVerificationError(array $errors, string $fallback = 'Verification failed.'): string

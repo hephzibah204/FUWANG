@@ -215,7 +215,8 @@
                                     <td>{{ $res->identifier }}</td>
                                     <td>{{ $res->created_at->format('M d, Y') }}</td>
                                     <td class="text-right">
-                                        <button class="btn btn-xs btn-outline-primary" onclick='viewResult(@json($res->response_data))'>
+                                        @php $rd = is_array($res->response_data) ? $res->response_data : []; $safeResult = array_intersect_key($rd, array_flip(['firstname','lastname','licenseNo','number','stateOfIssue','expiryDate','gender','photo'])); @endphp
+                                        <button class="btn btn-xs btn-outline-primary" onclick='viewResult(@json($safeResult))'>
                                             <i class="fa fa-eye"></i> View
                                         </button>
                                     </td>

@@ -69,7 +69,7 @@ class DataVerifyClientEndpointTest extends TestCase
         $this->assertSame('https://dataverify.org/api/other', $customApi->endpoint);
     }
 
-    public function test_insufficient_balance_is_a_terminal_provider_error(): void
+    public function test_insufficient_balance_is_technical_not_terminal(): void
     {
         Http::fake([
             'https://dataverify.org/*' => Http::response([
@@ -95,8 +95,8 @@ class DataVerifyClientEndpointTest extends TestCase
         ]);
 
         $this->assertFalse($result['ok']);
-        $this->assertTrue($result['terminal']);
-        $this->assertSame('Insufficient balance', $result['message']);
+        $this->assertFalse($result['terminal']);
+        $this->assertTrue($result['technical']);
     }
 
     public function test_validation_type_is_included_in_payload_when_provided(): void

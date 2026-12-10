@@ -12,7 +12,7 @@
         icon-class="elect-bg"
     >
         <x-slot name="badges">
-            <span class="badge-accent"><i class="fa-solid fa-bolt"></i> Instant Token (Prepaid)</span>
+            <span class="badge-accent"><i class="fa-solid fa-bolt"></i> Prepaid Token</span>
             <span class="badge-accent"><i class="fa-solid fa-shield-halved"></i> Meter Pre-Verified</span>
             <span class="badge-accent"><i class="fa-solid fa-clock"></i> 24/7 Processing</span>
         </x-slot>
@@ -148,7 +148,7 @@
             <div class="panel-card p-4 mb-4">
                 <div class="d-flex align-items-center justify-content-between mb-3">
                     <h3 class="h6 font-weight-bold mb-0 text-white">Payment Summary</h3>
-                    <span class="badge badge-warning px-2 py-1 text-dark"><i class="fa-solid fa-bolt mr-1"></i> Instant</span>
+                    <span class="badge badge-warning px-2 py-1 text-dark"><i class="fa-solid fa-bolt mr-1"></i> Fast</span>
                 </div>
 
                 <div class="vtu-summary-list mb-3">

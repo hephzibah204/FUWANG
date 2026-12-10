@@ -16,6 +16,26 @@ use Illuminate\Support\Facades\Storage;
 
 class PdfReportController extends Controller
 {
+    /** In-memory scrub before a customer report renders. Never saved. */
+    private function scrubForCustomer(VerificationResult $result): VerificationResult
+    {
+        $blocked = ['admin_note','provider','provider_name','provider_id','_provider','network_band','band','service_mode','api_response','provider_last_status','robosttech_last_status','dataverify_last_status','_meta','wallet_transaction_id','_transaction_id','transaction_id','amount_paid','balance','provider_balance','wallet_balance','units','wallet_units','validation_units','smart_failover','primary_attempted','failover_reason','failure_reason','primary_failure_reason','submit_failed','refunded_amount','user_email','user_phone'];
+        $scrub = function ($data) use (&$scrub, $blocked) {
+            if (!is_array($data)) return $data;
+            $out = [];
+            foreach ($data as $key => $value) {
+                $k = strtolower((string) $key);
+                if (in_array($k, $blocked, true) || str_starts_with($k, '_')) continue;
+                if (is_string($value) && preg_match('/robosttech|dataverify|vuvaa|verifyme|prembly|qoreid/i', $value)) continue;
+                $out[$key] = $scrub($value);
+            }
+            return $out;
+        };
+        $result->response_data = $scrub(is_array($result->response_data) ? $result->response_data : []);
+        $result->admin_note = $result->isSuccessful() ? 'Completed successfully.' : ($result->isFailed() ? 'This request was not successful.' : 'This request is being processed.');
+        $result->forceFill(['provider_name' => '']);
+        return $result;
+    }
     public function verificationReport(Request $request, int $id)
     {
         $result = VerificationResult::findOrFail($id);
@@ -34,6 +54,7 @@ class PdfReportController extends Controller
             return $this->personalizationReport($request, $id);
         }
 
+        $result = $this->scrubForCustomer($result);
         if ($request->boolean('html') || $request->boolean('print') || !$request->has('download')) {
             $autoPrint = $request->boolean('print');
             $isPdf = false;
@@ -56,6 +77,7 @@ class PdfReportController extends Controller
             abort(403, 'Unauthorized access to clearance report.');
         }
 
+        $result = $this->scrubForCustomer($result);
         $autoPrint = $request->boolean('print');
         $isPdf = $request->boolean('download');
 
@@ -83,6 +105,7 @@ class PdfReportController extends Controller
 
         // Normalize response data so slip fields are unpacked and consistent
         $result->response_data = $this->normalizeNinSlipPayload($result->response_data, (string) $result->identifier);
+        $result = $this->scrubForCustomer($result);
 
         $autoPrint = $request->boolean('print');
         $isPdf = $request->boolean('download');
@@ -94,7 +117,7 @@ class PdfReportController extends Controller
                 ?? $result->response_data['user_data']['pdf_base64']
                 ?? null;
 
-            if ($result->status === 'successful' && !empty($pdfBase64) && is_string($pdfBase64)) {
+            if ($result->isSuccessful() && !empty($pdfBase64) && is_string($pdfBase64)) {
                 $bin = base64_decode($pdfBase64);
                 if ($bin !== false && strlen($bin) > 100) {
                     return $this->buildPdfResponse($bin, 'regular_slip', (string) $result->reference_id);
@@ -102,7 +125,7 @@ class PdfReportController extends Controller
             }
 
             // 2. Otherwise render using our DomPDF-safe regular slip template (matching provider layout)
-            $viewName = $result->status === 'successful' ? 'pdf.nin_regular_slip' : 'pdf.verification_report';
+            $viewName = $result->isSuccessful() ? 'pdf.nin_regular_slip' : 'pdf.verification_report';
             $pdf = Pdf::loadView($viewName, compact('result'));
             $bin = $pdf->output();
 
@@ -135,7 +158,7 @@ class PdfReportController extends Controller
         if (!in_array($result->service_type, $slipServices, true)) {
             abort(403, 'A NIN slip is not available for this service.');
         }
-        if (!in_array(strtolower((string) $result->status), ['successful', 'success'], true)) {
+        if (!$result->isSuccessful()) {
             abort(403, 'A NIN slip is available only after this request completes successfully.');
         }
         $gateData = is_array($result->response_data) ? $result->response_data : [];
@@ -712,7 +735,7 @@ class PdfReportController extends Controller
 
         $hasNin = !empty($responseData['nin']) || !empty($responseData['user_data']['nin']) || !empty($responseData['data']['nin']);
         $hasPdf = !empty($responseData['pdf_base64']) || !empty($responseData['data']['pdf_base64']) || !empty($responseData['user_data']['pdf_base64']);
-        $isAlreadyComplete = $result->status === 'successful' && ($hasNin || $hasPdf);
+        $isAlreadyComplete = $result->isSuccessful() && ($hasNin || $hasPdf);
 
         if ($isAlreadyComplete) {
             return $result;
@@ -753,10 +776,10 @@ class PdfReportController extends Controller
 
                     if ($dvRes['status'] === 'successful') {
                         $result->status = 'successful';
-                        $result->admin_note = $dvRes['message'] ?: 'Personalization completed via DataVerify (Band 2).';
+                        $result->admin_note = 'Personalization completed.';
                     } elseif ($dvRes['status'] === 'failed') {
                         $result->status = 'failed';
-                        $result->admin_note = $dvRes['message'] ?: 'Personalization rejected on DataVerify.';
+                        $result->admin_note = 'Personalization was not successful.';
                     }
                     $result->response_data = $mergedData;
                     $result->save();
@@ -833,10 +856,10 @@ class PdfReportController extends Controller
 
                     if ($isCompleted) {
                         $result->status = 'successful';
-                        $result->admin_note = $apiData['message'] ?? 'Personalization completed.';
+                        $result->admin_note = 'Personalization completed.';
                     } elseif ($isFailed) {
                         $result->status = 'failed';
-                        $result->admin_note = $apiData['message'] ?? 'Personalization request failed or record not found.';
+                        $result->admin_note = 'Personalization was not successful.';
                     }
 
                     $result->response_data = $mergedData;

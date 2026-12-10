@@ -292,7 +292,7 @@
                                             <option value="other">Other</option>
                                         </select>
                                     </div>
-                                    <p class="small text-muted mt-2 mb-0"><i class="fa-solid fa-circle-info mr-1"></i> NIN Validation is not instant. It submits your NIN for processing and may take 1–3 days.</p>
+                                    <p class="small text-muted mt-2 mb-0"><i class="fa-solid fa-circle-info mr-1"></i> NIN Validation is not instant. It submits your NIN for processing and may take 1 to 3 days.</p>
                                 </div>
 
                                 <!-- Provider / Advanced Routing (shown when multiple providers available) -->
@@ -304,9 +304,9 @@
                                             <select id="api_provider_id" name="api_provider_id" class="form-control" onchange="updateVerificationTypes()">
                                                 <option value="" selected>✨ Smart Routing & Automatic Failover (Recommended)</option>
                                                 @foreach($ninProviders as $provider)
-                                                    <option value="{{ $provider->id }}" 
-                                                            data-provider="{{ $provider->provider_identifier }}" 
-                                                            data-types="{{ json_encode($provider->verificationTypes->where('status', true)) }}">
+                                                    <option value="{{ $provider->id }}"
+                                                            data-preferred="{{ ($preferredProviderId ?? null) === $provider->id ? '1' : '0' }}"
+                                                            data-types="{{ json_encode($provider->verificationTypes->where('status', true)->map(fn ($t) => ['key' => $t->type_key, 'label' => $t->label, 'price' => $t->price])->values()) }}">
                                                         Band {{ $loop->iteration }}
                                                     </option>
                                                 @endforeach
@@ -369,11 +369,11 @@
                             </div>
                             <div class="mode-info mb-3">
                                 <strong class="text-white d-block mb-1"><i class="fa-solid fa-phone mr-1 text-success"></i> Phone Lookup</strong>
-                                <span class="small text-muted">Look up NIN using the registered phone number — ₦{{ number_format($prices['phone'], 2) }}</span>
+                                <span class="small text-muted">Look up NIN using the registered phone number: ₦{{ number_format($prices['phone'], 2) }}</span>
                             </div>
                             <div class="mode-info mb-3">
                                 <strong class="text-white d-block mb-1"><i class="fa-solid fa-fingerprint mr-1 text-warning"></i> Tracking ID</strong>
-                                <span class="small text-muted">Retrieve NIN details via NIMC tracking ID — ₦{{ number_format($prices['tracking'], 2) }}</span>
+                                <span class="small text-muted">Retrieve NIN details via NIMC tracking ID: ₦{{ number_format($prices['tracking'], 2) }}</span>
                             </div>
                         </div>
 
@@ -423,7 +423,12 @@
                                         </td>
                                         <td>{{ $res->created_at->format('M d, Y') }}</td>
                                         <td class="text-right">
-                                            <button class="btn btn-xs btn-outline-primary" onclick='viewVaultResult(@json($res->response_data), {{ $res->id }})'>
+                                            @php
+                                                $rd = is_array($res->response_data) ? $res->response_data : [];
+                                                $safeKeys = ['nin','number','NIN','firstname','firstName','lastname','surname','lastName','middlename','middleName','gender','birthdate','dob','dateOfBirth','telephoneno','phone1','phone','residence_address','residence_AdressLine1','residenceAddressLine1','address','self_origin_state','state','self_origin_lga','lga','residence_state','residenceTown','residence_lga','maritalstatus','emplymentstatus','employment_status','religion','nationality','photo','image'];
+                                                $safeResult = array_intersect_key($rd, array_flip($safeKeys));
+                                            @endphp
+                                            <button class="btn btn-xs btn-outline-primary" onclick='viewVaultResult(@json($safeResult), {{ $res->id }})'>
                                                 <i class="fa fa-eye"></i> View
                                             </button>
                                             @if($res->id)
@@ -796,14 +801,14 @@
                 submitBtn.innerHTML = ninSubmitLabel(mode);
             }
             
-            // If validation or phone lookup mode, RobostTech is specifically selected by default
+            // Validation and phone lookup default to the preferred route.
             if (['validation', 'validation_status', 'phone'].includes(mode)) {
-                const robost = Array.from(providerSelect.options).find(opt => {
+                const preferred = Array.from(providerSelect.options).find(opt => {
                     if (opt.value === '' || opt.style.display === 'none') return false;
-                    return (opt.getAttribute('data-provider') || '').toLowerCase() === 'robosttech';
+                    return opt.getAttribute('data-preferred') === '1';
                 });
-                if (robost) {
-                    providerSelect.value = robost.value;
+                if (preferred) {
+                    providerSelect.value = preferred.value;
                 }
             } else {
                 const currentOpt = previousVal ? providerSelect.querySelector(`option[value="${previousVal}"]`) : null;
@@ -1156,7 +1161,7 @@
             }
         }
         if (xhr.status === 0) {
-            return 'Network error — check your connection and try again.';
+            return 'Network error. Check your connection and try again.';
         }
         return 'The request could not be completed. Please try again.';
     }
@@ -1339,8 +1344,8 @@
                     </div>
                 </div>
                 <div class="result-grid-nexus">
-                    <div class="result-cell"><span class="cell-label">NIN</span><span class="cell-value">${nin || '—'}</span></div>
-                    <div class="result-cell"><span class="cell-label">Reference</span><span class="cell-value">${res.reference_id || '—'}</span></div>
+                    <div class="result-cell"><span class="cell-label">NIN</span><span class="cell-value">${nin || 'N/A'}</span></div>
+                    <div class="result-cell"><span class="cell-label">Reference</span><span class="cell-value">${res.reference_id || 'N/A'}</span></div>
                 </div>
                 <div class="result-actions-wrap mt-4 pt-3 border-top border-white-5 d-flex gap-2 gap-sm-3">
                     <button class="btn btn-outline-light flex-grow-1" onclick="ninCheckValidationStatus('${statusUrl}', '${nin}', '${resultId}')">

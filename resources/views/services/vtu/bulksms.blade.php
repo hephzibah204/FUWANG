@@ -7,12 +7,12 @@
     <!-- Service Header -->
     <x-nexus.service-header
         title="Bulk SMS Gateway"
-        subtitle="Deliver branded SMS campaigns to thousands of Nigerian phone numbers with instant delivery."
+        subtitle="Deliver branded SMS campaigns to thousands of Nigerian phone numbers. Messages are queued promptly; delivery depends on the networks."
         icon="fa-solid fa-comments"
         icon-class="sms-bg"
     >
         <x-slot name="badges">
-            <span class="badge-accent"><i class="fa-solid fa-bolt"></i> Instant Route</span>
+            <span class="badge-accent"><i class="fa-solid fa-bolt"></i> Fast Route</span>
             <span class="badge-accent"><i class="fa-solid fa-shield-halved"></i> 100% Delivery Report</span>
             <span class="badge-accent"><i class="fa-solid fa-naira-sign"></i> ₦{{ number_format((float) \App\Models\SystemSetting::get('vtu_bulk_sms_rate', 4.00), 2) }} / SMS</span>
         </x-slot>
@@ -125,7 +125,7 @@
                     <li>1 Page = up to 160 characters.</li>
                     <li>Subsequent pages = 153 characters each.</li>
                     <li>Recipients are charged per page per valid phone number.</li>
-                    <li>Delivery is guaranteed across MTN, Glo, Airtel, and 9mobile.</li>
+                    <li>Messages are sent to MTN, Glo, Airtel, and 9mobile numbers. Final delivery depends on each network.</li>
                 </ul>
             </div>
 

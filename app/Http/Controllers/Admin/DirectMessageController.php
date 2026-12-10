@@ -69,9 +69,19 @@ class DirectMessageController extends Controller
 
     public function send(DirectMessage $directMessage)
     {
-        if ($directMessage->status === 'sent') {
-            return back()->with('error', 'Message already sent.');
+        // Claim the message once. A queued or failed dispatch is
+        // never re-sent from here: the queued part cannot be
+        // recalled, and re-sending would duplicate it (P1-33).
+        $claimed = DirectMessage::query()
+            ->whereKey($directMessage->id)
+            ->where('status', 'draft')
+            ->update(['status' => 'sending']);
+
+        if ($claimed === 0) {
+            return back()->with('error', 'This message has already been queued or sent. It will not be sent again.');
         }
+
+        $directMessage->refresh();
 
         $users = User::query();
         if ($directMessage->audience_type === 'emails') {
@@ -81,21 +91,34 @@ class DirectMessageController extends Controller
             $users->whereIn('id', $ids);
         }
 
-        $recipients = $users->get();
+        $recipientCount = (clone $users)->count();
         $directMessage->update([
-            'status' => 'sending',
-            'recipient_count' => $recipients->count(),
+            'recipient_count' => $recipientCount,
+            'delivered_count' => 0,
+            'sent_at' => null,
         ]);
 
-        Notification::send($recipients, new DirectMessageNotification($directMessage, $directMessage->channels ?? ['database']));
+        if ($recipientCount === 0) {
+            $directMessage->update(['status' => 'failed']);
+            return back()->with('error', 'No recipients matched this audience. Nothing was sent.');
+        }
 
-        $directMessage->update([
-            'status' => 'sent',
-            'sent_at' => now(),
-            'delivered_count' => $recipients->count(),
-        ]);
+        // The notification is queued, so queueing is all this
+        // request can prove. Status stays "sending" and
+        // delivered_count stays 0 until a delivery job records
+        // actual sends; neither is set to the recipient count.
+        $queued = 0;
+        try {
+            $users->chunkById(200, function ($chunk) use ($directMessage, &$queued) {
+                Notification::send($chunk, new DirectMessageNotification($directMessage, $directMessage->channels ?? ['database']));
+                $queued += $chunk->count();
+            });
+        } catch (\Throwable $e) {
+            $directMessage->update(['status' => 'failed']);
+            return back()->with('error', "Queueing failed after {$queued} of {$recipientCount} recipient(s). The queued part cannot be recalled, so this message will not be re-sent. Create a new message for anyone who missed it.");
+        }
 
-        return back()->with('success', 'Message sent.');
+        return back()->with('success', "Message queued for {$queued} recipient(s). Delivery is not confirmed yet.");
     }
 }
 

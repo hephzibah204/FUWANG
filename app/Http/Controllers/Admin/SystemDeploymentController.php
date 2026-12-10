@@ -77,16 +77,39 @@ class SystemDeploymentController extends Controller
         $outputs = [];
         $outputs[] = ">>> [1/3] Initiating Git Pull from origin main...";
 
-        // Execute git pull
-        $gitPullOutput = $this->runCommand('git pull origin main 2>&1');
+        // Execute git pull and judge it by its exit code. A failed
+        // pull is a failed deployment, however the output reads,
+        // and no later step may dress it up as success (P1-33).
+        [$gitPullOutput, $gitExitCode] = $this->runCommandWithExitCode('git pull origin main 2>&1');
         $outputs[] = $gitPullOutput ?: "(No output returned by git pull)";
+
+        if ($gitExitCode !== 0) {
+            $outputs[] = "\n>>> Deployment FAILED: git pull exited with code {$gitExitCode}. Caches were not cleared and no new code is live from this attempt.";
+            try {
+                AdminAuditLog::create([
+                    'admin_id' => $admin->id ?? null,
+                    'action' => 'system.deploy.git_pull',
+                    'ip_address' => $request->ip(),
+                    'details' => json_encode(['result' => $gitPullOutput, 'exit_code' => $gitExitCode, 'success' => false]),
+                ]);
+            } catch (\Throwable $ignored) {}
+
+            return response()->json([
+                'status' => 'error',
+                'output' => implode("\n", $outputs),
+                'message' => "Git pull failed (exit code {$gitExitCode}). Deployment did not complete.",
+                'exit_code' => $gitExitCode,
+            ], 500);
+        }
 
         // Clear artisan caches
         $outputs[] = "\n>>> [2/3] Clearing application, view, and route caches...";
+        $cacheExitCode = 0;
         try {
-            Artisan::call('optimize:clear');
+            $cacheExitCode = Artisan::call('optimize:clear');
             $outputs[] = Artisan::output();
         } catch (\Throwable $e) {
+            $cacheExitCode = 1;
             $outputs[] = "Cache clear error: " . $e->getMessage();
         }
 
@@ -98,6 +121,25 @@ class SystemDeploymentController extends Controller
             }
         } catch (\Throwable $ignored) {}
 
+        if ($cacheExitCode !== 0) {
+            $outputs[] = "\n>>> [3/3] Git pull succeeded but cache clear FAILED (exit code {$cacheExitCode}). The new code may not be serving yet.";
+            try {
+                AdminAuditLog::create([
+                    'admin_id' => $admin->id ?? null,
+                    'action' => 'system.deploy.git_pull',
+                    'ip_address' => $request->ip(),
+                    'details' => json_encode(['result' => $gitPullOutput, 'exit_code' => $gitExitCode, 'cache_exit_code' => $cacheExitCode, 'success' => false]),
+                ]);
+            } catch (\Throwable $ignored) {}
+
+            return response()->json([
+                'status' => 'error',
+                'output' => implode("\n", $outputs),
+                'message' => 'Git pull succeeded but cache clear failed. Deployment is not confirmed live.',
+                'exit_code' => $cacheExitCode,
+            ], 500);
+        }
+
         $outputs[] = "\n>>> [3/3] Deployment sequence completed successfully.";
 
         // Audit Log
@@ -106,7 +148,7 @@ class SystemDeploymentController extends Controller
                 'admin_id' => $admin->id ?? null,
                 'action' => 'system.deploy.git_pull',
                 'ip_address' => $request->ip(),
-                'details' => json_encode(['result' => $gitPullOutput]),
+                'details' => json_encode(['result' => $gitPullOutput, 'exit_code' => $gitExitCode, 'success' => true]),
             ]);
         } catch (\Throwable $ignored) {}
 
@@ -114,6 +156,7 @@ class SystemDeploymentController extends Controller
             'status' => 'success',
             'output' => implode("\n", $outputs),
             'message' => 'Git Pull and Cache Clear executed successfully.',
+            'exit_code' => 0,
         ]);
     }
 
@@ -128,13 +171,23 @@ class SystemDeploymentController extends Controller
         }
 
         try {
-            Artisan::call('optimize:clear');
+            $exitCode = Artisan::call('optimize:clear');
             $output = Artisan::output();
+
+            if ($exitCode !== 0) {
+                return response()->json([
+                    'status' => 'error',
+                    'output' => $output,
+                    'message' => "Cache clear failed (exit code {$exitCode}).",
+                    'exit_code' => $exitCode,
+                ], 500);
+            }
 
             return response()->json([
                 'status' => 'success',
                 'output' => $output,
                 'message' => 'All caches cleared successfully.',
+                'exit_code' => 0,
             ]);
         } catch (\Throwable $e) {
             return response()->json([
@@ -160,15 +213,21 @@ class SystemDeploymentController extends Controller
             $repair = static::repairMigrationsTable();
 
             try {
-                Artisan::call('migrate', ['--force' => true]);
+                $exitCode = Artisan::call('migrate', ['--force' => true]);
                 $output = Artisan::output();
+                if ($exitCode !== 0) {
+                    throw new \RuntimeException("Migration command exited with code {$exitCode}. " . trim($output));
+                }
             } catch (\Throwable $migrationError) {
                 // If migration fails with missing default value or error 1364, repair and retry once
                 if (str_contains($migrationError->getMessage(), "Field 'id' doesn't have a default value") ||
                     str_contains($migrationError->getMessage(), '1364')) {
                     static::repairMigrationsTable();
-                    Artisan::call('migrate', ['--force' => true]);
+                    $exitCode = Artisan::call('migrate', ['--force' => true]);
                     $output = Artisan::output();
+                    if ($exitCode !== 0) {
+                        throw new \RuntimeException("Migration command exited with code {$exitCode} after repair. " . trim($output));
+                    }
                 } else {
                     throw $migrationError;
                 }
@@ -280,9 +339,13 @@ class SystemDeploymentController extends Controller
     }
 
     /**
-     * Run shell command safely with multiple fallbacks.
+     * Run a shell command and return [output, exit code]. A
+     * command that cannot run at all reports exit code 127, never
+     * a success-shaped empty result.
+     *
+     * @return array{0: string, 1: int}
      */
-    protected function runCommand(string $command): string
+    protected function runCommandWithExitCode(string $command): array
     {
         $cwd = base_path();
 
@@ -300,25 +363,28 @@ class SystemDeploymentController extends Controller
                 fclose($pipes[1]);
                 $stderr = stream_get_contents($pipes[2]);
                 fclose($pipes[2]);
-                proc_close($process);
+                $exitCode = proc_close($process);
 
-                return trim($stdout . ($stderr ? "\n" . $stderr : ''));
-            }
-        }
-
-        if (function_exists('shell_exec')) {
-            $output = shell_exec("cd " . escapeshellarg($cwd) . " && " . $command);
-            if ($output !== null) {
-                return trim($output);
+                return [trim($stdout . ($stderr ? "\n" . $stderr : '')), (int) $exitCode];
             }
         }
 
         if (function_exists('exec')) {
             $output = [];
-            exec("cd " . escapeshellarg($cwd) . " && " . $command, $output);
-            return trim(implode("\n", $output));
+            $exitCode = 127;
+            exec("cd " . escapeshellarg($cwd) . " && " . $command, $output, $exitCode);
+            return [trim(implode("\n", $output)), (int) $exitCode];
         }
 
-        return "Command execution not supported on this PHP configuration.";
+        return ["Command execution not supported on this PHP configuration.", 127];
     }
+
+    /**
+     * Run shell command safely with multiple fallbacks.
+     */
+    protected function runCommand(string $command): string
+    {
+        return $this->runCommandWithExitCode($command)[0];
+    }
+
 }

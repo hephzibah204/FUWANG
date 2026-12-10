@@ -379,7 +379,7 @@
                         <a href="{{ route('services.clearance') }}" class="btn btn-outline-warning rounded-3 w-100 p-3 text-start d-flex align-items-center justify-content-between h-100">
                             <div>
                                 <h6 class="text-white fw-bold mb-1">IPE Clearance</h6>
-                                <span class="text-white-50 small">Clear Internal Processing Error</span>
+                                <span class="text-white-50 small">Clear In-processing Error</span>
                             </div>
                             <i class="fa-solid fa-arrow-right"></i>
                         </a>

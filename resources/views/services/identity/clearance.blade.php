@@ -12,9 +12,9 @@
             </div>
             <div class="sh-text flex-grow-1">
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1">
-                    <h1 class="h4 font-weight-bold mb-0 text-white">IPE Clearance (Internal Processing Error)</h1>
+                    <h1 class="h4 font-weight-bold mb-0 text-white">IPE Clearance (In-Processing Error)</h1>
                     <span class="badge py-2 px-3 font-weight-bold text-dark" style="background: #f59e0b; font-size: 0.85rem; border-radius: 999px;">
-                        <i class="fa-solid fa-bolt mr-1"></i> Result: {{ in_array(($ipeMode ?? 'manual'), ['robosttech', 'dataverify', 'auto', 'api'], true) ? 'Automated in a few minutes' : 'In less than 24 hours' }}
+                        <i class="fa-solid fa-bolt mr-1"></i> Result: {{ ($ipeMode ?? 'manual') !== 'manual' ? 'Automated in a few minutes' : 'In less than 24 hours' }}
                     </span>
                 </div>
                 <p class="text-white-50 small mb-0">
@@ -84,7 +84,7 @@
                         <select id="category" name="category" class="form-control form-control-lg custom-select-styled" required>
                             <option value="">-- Select IPE Category --</option>
                             <option value="New Enrollment for ID Retrieval">New Enrollment for ID Retrieval</option>
-                            <option value="Improcessing Error" selected>Improcessing Error</option>
+                            <option value="Improcessing Error" selected>In-processing Error</option>
                             <option value="Enrollment Is still Being Processed">Enrollment Is still Being Processed</option>
                         </select>
                     </div>
@@ -112,13 +112,13 @@
                                 <option value="" selected>✨ Smart Routing &amp; Automatic Failover (Recommended)</option>
                                 @if(isset($ipeProviders) && $ipeProviders->count() > 0)
                                     @foreach($ipeProviders as $provider)
-                                        <option value="{{ $provider->id }}" data-provider="{{ $provider->provider_identifier }}">
+                                        <option value="{{ $provider->id }}">
                                             Band {{ $loop->iteration }}
                                         </option>
                                     @endforeach
                                 @else
-                                    <option value="dataverify">Band 1</option>
-                                    <option value="robosttech">Band 2</option>
+                                    <option value="band_1">Band 1</option>
+                                    <option value="band_2">Band 2</option>
                                 @endif
                             </select>
                         </div>
@@ -240,7 +240,7 @@
             <!-- Remarks Output Box -->
             <div class="col-12 mt-2">
                 <div class="p-3 rounded-3" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08);">
-                    <small class="text-warning d-block mb-1 font-weight-600"><i class="fa-solid fa-circle-info mr-1"></i> Clearance Desk Notes:</small>
+                    <small class="text-warning d-block mb-1 font-weight-600"><i class="fa-solid fa-circle-info mr-1"></i> Note:</small>
                     <p id="cardAdminNote" class="mb-0 text-white font-weight-500"></p>
                 </div>
             </div>
@@ -299,7 +299,7 @@
                             <th>New Tracking ID</th>
                             <th>IPE Category</th>
                             <th>Status</th>
-                            <th>Admin Remarks / Note</th>
+                            <th>Note</th>
                             <th>Submitted At</th>
                             <th class="text-right">Actions</th>
                         </tr>
@@ -307,8 +307,10 @@
                     <tbody>
                         @forelse($history as $res)
                             @php 
-                                $d = $res->response_data ?? []; 
-                                $rowStatus = $res->status ?? 'waiting_for_review';
+                                $d = $res->response_data ?? [];
+                                $rowStatus = $res->canonical() ?? 'waiting_for_review';
+                                $rowCategory = str_replace('Improcessing Error', 'In-processing Error', (string) ($d['category'] ?? 'In-processing Error'));
+                                $rowNote = $rowStatus === 'successful' ? 'Cleared successfully.' : ($rowStatus === 'failed' ? 'Clearance was not successful.' : 'Your clearance is being processed.');
                                 $newTid = $res->resolved_new_tracking_id ?? ($d['new_tracking_id'] ?? null);
                             @endphp
                             <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);" class="result-row" data-status="{{ $rowStatus }}" id="row-{{ $res->id }}">
@@ -333,11 +335,11 @@
                                         </div>
                                     @else
                                         @if($rowStatus === 'successful')
-                                            <span class="badge bg-primary bg-opacity-25 text-info border border-info border-opacity-50 px-2 py-0.5 small" title="Original Tracking ID was cleared directly by NIMC without re-indexing">
+                                            <span class="badge bg-primary bg-opacity-25 text-info border border-info border-opacity-50 px-2 py-0.5 small" title="Original Tracking ID cleared">
                                                 <i class="fa-solid fa-circle-check me-1"></i> Original Cleared
                                             </span>
                                         @elseif($rowStatus === 'failed')
-                                            <span class="text-danger small">—</span>
+                                            <span class="text-danger small">N/A</span>
                                         @else
                                             <span class="badge badge-warning text-dark px-2 py-0.5 small">
                                                 <i class="fa-solid fa-clock-rotate-left mr-1"></i> In Process
@@ -347,7 +349,7 @@
                                 </td>
                                 <td>
                                     <span class="badge badge-secondary px-2 py-1">
-                                        {{ $d['category'] ?? 'Improcessing Error' }}
+                                        {{ $rowCategory }}
                                     </span>
                                 </td>
                                 <td class="status-cell">
@@ -361,13 +363,13 @@
                                 </td>
                                 <td class="admin-note-cell">
                                     <small class="text-white-50">
-                                        {{ $res->admin_note ?: ($rowStatus === 'successful' ? 'Cleared successfully.' : 'Under review.') }}
+                                        {{ $rowNote }}
                                     </small>
                                 </td>
                                 <td><small class="text-muted">{{ $res->created_at->format('M d, Y H:i') }}</small></td>
                                 <td class="text-right">
                                     <div class="btn-group btn-group-sm">
-                                        <button class="btn btn-outline-primary" onclick='displayCardDetails(@json($res))' title="View details">
+                                        <button class="btn btn-outline-primary" onclick='displayCardDetails(@json(['id' => $res->id, 'reference_id' => $res->reference_id, 'identifier' => $res->identifier, 'status' => $rowStatus, 'category' => $rowCategory, 'new_tracking_id' => $newTid, 'note' => $rowNote, 'created_at' => $res->created_at->format('M d, Y H:i')]))' title="View details">
                                             <i class="fa-solid fa-eye mr-1"></i> View
                                         </button>
                                         <a href="{{ route('services.clearance.report', $res->id) }}" class="btn btn-outline-info" target="_blank" title="View official printable report">
@@ -454,19 +456,11 @@
                                 <td class="py-2 px-3"><code id="modalRefId" class="text-primary font-weight-bold"></code></td>
                             </tr>
                             <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
-                                <td class="text-muted py-2 px-3">Network Band</td>
-                                <td class="py-2 px-3"><span id="modalNetworkBand" class="badge badge-outline-primary" style="border: 1px solid rgba(59, 130, 246, 0.4); color: #93c5fd; background: rgba(59, 130, 246, 0.1);"><i class="fa-solid fa-server mr-1"></i> Band 1</span></td>
-                            </tr>
-                            <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
-                                <td class="text-muted py-2 px-3">Processing Mode</td>
-                                <td class="py-2 px-3" id="modalServiceMode">Automated Processing</td>
-                            </tr>
-                            <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
                                 <td class="text-muted py-2 px-3">Submitted Timestamp</td>
                                 <td class="py-2 px-3 text-white-50" id="modalSubmittedAt"></td>
                             </tr>
                             <tr>
-                                <td class="text-muted py-2 px-3">Clearance Desk Notes</td>
+                                <td class="text-muted py-2 px-3">Note</td>
                                 <td class="py-2 px-3 font-weight-500 text-info" id="modalAdminNote"></td>
                             </tr>
                         </tbody>
@@ -635,13 +629,11 @@
     function displayCardDetails(data) {
         let trackingId = data.identifier || data.tracking_id || 'N/A';
         let refId = data.reference_id || 'N/A';
-        let resp = data.response_data || data.details || {};
-        let category = resp.category || data.category || 'Improcessing Error';
-        let newTrackingId = data.resolved_new_tracking_id || resp.new_tracking_id || data.new_tracking_id || null;
+        let category = (data.category || 'In-processing Error').replace('Improcessing Error', 'In-processing Error');
+        let newTrackingId = data.new_tracking_id || null;
         let status = data.status || 'waiting_for_review';
-        let adminNote = data.admin_note || (status === 'successful' ? 'Cleared successfully.' : 'Under review by verification desk.');
+        let adminNote = data.note || (status === 'successful' ? 'Cleared successfully.' : (status === 'failed' ? 'Clearance was not successful.' : 'Your clearance is being processed.'));
         let submittedAt = data.created_at || data.submitted_at || 'Just now';
-        let serviceMode = resp.service_mode || 'Automated Processing';
         let resultId = data.result_id || data.id;
         let reportUrl = data.report_url || (resultId ? `{{ url('/services/clearance/report') }}/${resultId}` : null);
 
@@ -669,7 +661,7 @@
                 $('#cardCopyBtnText').text('Copy New ID');
                 $('#cardPersonalizeBtn').attr('href', `{{ route('services.personalization') }}?tracking_id=${encodeURIComponent(newTrackingId)}`);
             } else {
-                $('#cardNewTrackingLabel').html('<i class="fa-solid fa-circle-check me-1"></i> Original Tracking ID Cleared & Unlocked (Direct Clearance):');
+                $('#cardNewTrackingLabel').html('<i class="fa-solid fa-circle-check me-1"></i> Original Tracking ID Cleared:');
                 $('#cardNewTrackingId').text(trackingId);
                 $('#cardCopyBtnText').text('Copy Cleared ID');
                 $('#cardPersonalizeBtn').attr('href', `{{ route('services.personalization') }}?tracking_id=${encodeURIComponent(trackingId)}`);
@@ -694,10 +686,8 @@
         $('#modalTrackingId').text(trackingId);
         $('#modalRefId').text(refId);
         $('#modalCategory').text(category);
-        $('#modalNetworkBand').html(`<i class="fa-solid fa-server mr-1"></i> ${band}`);
         $('#modalSubmittedAt').text(submittedAt);
         $('#modalAdminNote').text(adminNote);
-        $('#modalServiceMode').text(serviceMode);
 
         let banner = $('#modalStatusBanner');
         let modalBadge = $('#modalStatusBadge');
@@ -839,7 +829,7 @@
                                 `);
                             } else {
                                 targetRow.find('.new-tracking-cell').html(`
-                                    <span class="badge bg-primary bg-opacity-25 text-info border border-info border-opacity-50 px-2 py-0.5 small" title="Original Tracking ID was cleared directly by NIMC without re-indexing">
+                                    <span class="badge bg-primary bg-opacity-25 text-info border border-info border-opacity-50 px-2 py-0.5 small" title="Original Tracking ID cleared">
                                         <i class="fa-solid fa-circle-check me-1"></i> Original Cleared
                                     </span>
                                 `);
@@ -848,8 +838,8 @@
                             targetRow.find('.status-cell').html('<span class="badge badge-danger px-2.5 py-1"><i class="fa-solid fa-xmark me-1"></i> Failed / Refunded</span>');
                         }
 
-                        if (res.data.admin_note) {
-                            targetRow.find('.admin-note-cell small').text(res.data.admin_note);
+                        if (res.data.note) {
+                            targetRow.find('.admin-note-cell small').text(res.data.note);
                         }
                     }
                 } else {

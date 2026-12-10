@@ -11,12 +11,12 @@
     <!-- Header -->
     <x-nexus.service-header
         title="VTU & Bill Payments Hub"
-        subtitle="Instant airtime, high-speed data, cable TV subscriptions, electricity tokens, and education PINs."
+        subtitle="Airtime, data, cable TV subscriptions, electricity tokens, and education PINs, processed promptly after payment."
         icon="fa-solid fa-layer-group"
         icon-class="vtu-hub-bg"
     >
         <x-slot name="badges">
-            <span class="badge-accent"><i class="fa-solid fa-bolt"></i> Instant Fulfillment</span>
+            <span class="badge-accent"><i class="fa-solid fa-bolt"></i> Fast Processing</span>
             <span class="badge-accent"><i class="fa-solid fa-shield-halved"></i> Automated Gateway</span>
         </x-slot>
     </x-nexus.service-header>
@@ -68,8 +68,8 @@
     <div class="mb-4">
         <div class="d-flex align-items-center justify-content-between mb-3">
             <div>
-                <h2 class="h5 font-weight-bold mb-0 text-white">Instant Services</h2>
-                <div class="text-muted small">Choose a service to purchase or dispense instantly.</div>
+                <h2 class="h5 font-weight-bold mb-0 text-white">VTU Services</h2>
+                <div class="text-muted small">Choose a service to purchase. Orders are processed promptly; delivery depends on the network or provider.</div>
             </div>
             <span class="badge badge-secondary px-2 py-1"><i class="fa-solid fa-bolt mr-1 text-warning"></i> Automated 24/7</span>
         </div>
@@ -180,7 +180,7 @@
                 <h3 class="h6 font-weight-bold mb-0 text-white"><i class="fa-solid fa-graduation-cap mr-2 text-primary"></i> Education PINs & Exam Tokens</h3>
                 <div class="text-muted small">Purchase official result checker PINs and registration cards.</div>
             </div>
-            <a href="#vtuHistory" class="small text-muted text-decoration-none">Instant PIN Delivery</a>
+            <a href="#vtuHistory" class="small text-muted text-decoration-none">PIN Delivery</a>
         </div>
 
         <div class="vtu-edu-grid">
@@ -250,7 +250,7 @@
                         </div>
                         <div class="font-weight-600 text-white mb-1">No VTU Transactions Yet</div>
                         <p class="text-muted small mb-3 mx-auto" style="max-width: 320px;">
-                            Your receipts, tokens, and transaction references will appear here immediately after your first purchase.
+                            Your receipts, tokens, and transaction references will appear here after your first purchase.
                         </p>
                         <div class="d-flex justify-content-center" style="gap: 10px;">
                             <a href="{{ route('services.vtu.airtime') }}" class="btn btn-primary btn-sm px-3">

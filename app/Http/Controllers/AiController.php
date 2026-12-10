@@ -53,12 +53,21 @@ class AiController extends Controller
             $reply = $this->fallbackResponse($message, $user);
         }
 
+        $reply = $this->scrubCustomerCopy((string) $reply);
+
         return response()->json([
             'success' => true,
             'status' => true,
             'message' => $reply,
             'response' => $reply
         ]);
+    }
+
+    /** Customer copy never names our suppliers and uses plain punctuation. */
+    private function scrubCustomerCopy(string $text): string
+    {
+        $text = preg_replace('/\b(Robosttech|DataVerify|Vuvaa|VerifyMe|Prembly|QoreID)\b/i', 'our verification service', $text) ?? $text;
+        return str_replace([' \u{2014} ', '\u{2014}'], [', ', ', '], $text);
     }
 
     /**
@@ -117,6 +126,9 @@ class AiController extends Controller
         $context .= "You can help users understand and draft over 40 types of legal documents. ";
         $context .= "If a user asks about a specific document (e.g., 'How do I draft a tenancy agreement?'), explain the process and direct them to the [Notary Page](/services/notary).\n";
 
+        $context .= "### IDENTITY SERVICE RULES\n";
+        $context .= "- Never name any identity verification supplier or provider to a customer. Say only that the request was submitted successfully or is being processed.\n";
+        $context .= "- IPE means in-processing error. IPE clearance and personalisation, when completed, generate a NEW tracking ID. If the tracking ID is still the same one submitted, the job is not done yet.\n\n";
         $context .= "### TONE & PERSONALITY\n";
         $context .= "Be extremely professional, concise, and helpful. Use Markdown for formatting.\n";
         
@@ -225,9 +237,14 @@ class AiController extends Controller
             return "You can purchase instant Airtime and Data subscriptions at discounted agent rates!\n\n- **Airtime Topup**: [Buy Airtime](/services/vtu/airtime)\n- **Internet Data**: [Buy Data Bundles](/services/vtu/data)\n- **Airtime to Cash**: [Convert Airtime](/services/vtu/airtime-to-cash)\n- **Electricity & Bills**: [Pay Utility Bills](/services/vtu/electricity)";
         }
 
-        // 3. NIN Verification & IPE Clearance
-        if (str_contains($lower, 'nin') || str_contains($lower, 'nimc') || str_contains($lower, 'ipe') || str_contains($lower, 'slip')) {
-            return "We provide official NIMC identification services:\n\n- **NIN Search & Verification**: Search via 11-digit NIN, phone number, or demographic details on the [NIN Verification Page](/services/identity/nin).\n- **IPE Clearance**: Fast-track biometric verification on the [IPE Clearance Page](/services/identity/biometric).\n- Download verified Standard and Premium NIN slips instantly from your transaction history.";
+        // 3. IPE Clearance and Personalisation
+        if (str_contains($lower, 'ipe') || str_contains($lower, 'personalisation') || str_contains($lower, 'personalization') || str_contains($lower, 'clearance')) {
+            return "IPE means in-processing error. It is the error on a NIMC enrolment record that stops the record from being completed.\n\n- **IPE Clearance**: Submit the tracking ID on the [IPE Clearance Page](/services/clearance).\n- **Personalisation**: Submit the tracking ID on the [Personalisation Page](/services/personalization).\n- When clearance or personalisation is completed, a **new tracking ID** is generated. Use that new tracking ID to print your slip.\n- If you still have only the same tracking ID you submitted, the job is not done yet. Please keep checking the status.";
+        }
+
+        // 4. NIN Verification
+        if (str_contains($lower, 'nin') || str_contains($lower, 'nimc') || str_contains($lower, 'slip')) {
+            return "We provide official NIMC identification services:\n\n- **NIN Search & Verification**: Search via 11-digit NIN, phone number, or demographic details on the [NIN Verification Page](/services/identity/nin).\n- **IPE Clearance**: IPE means in-processing error. Clear it on the [IPE Clearance Page](/services/clearance). When clearance is completed, a new tracking ID is generated. If the tracking ID is still the same one you submitted, it is not done yet.\n- Download verified Standard and Premium NIN slips from your transaction history after a successful verification.";
         }
 
         // 4. BVN Verification

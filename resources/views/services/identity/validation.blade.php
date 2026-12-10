@@ -27,7 +27,7 @@
         <div class="sh-text">
             <h1 class="h4 font-weight-bold mb-1">Document &amp; NIN Validation</h1>
             <p class="text-muted small mb-0">
-                Verify and validate official identity documents. You will get results in <strong class="text-success font-weight-bold">{{ in_array($validationMode ?? 'manual', ['robosttech', 'dataverify', 'auto', 'api'], true) ? 'a few minutes' : 'less than 24 hours' }}</strong>.
+                Verify and validate official identity documents. You will get results in <strong class="text-success font-weight-bold">{{ ($validationMode ?? 'manual') !== 'manual' ? 'a few minutes' : 'less than 24 hours' }}</strong>.
             </p>
         </div>
     </div>
@@ -46,7 +46,7 @@
                     <div class="d-flex align-items-center mb-4 pb-3 border-bottom border-white-5">
                         <h2 class="h6 font-weight-bold m-0"><i class="fa-solid fa-magnifying-glass mr-2 text-primary"></i> Validation Submission</h2>
                         <span class="ml-auto badge badge-primary py-2 px-3 mr-2">₦{{ number_format($price ?? 700, 2) }}</span>
-                        <span class="badge badge-outline-light py-2 px-3">Engine: {{ $providerLabel ?? 'Manual Reporting' }}</span>
+                        <span class="badge badge-outline-light py-2 px-3">Processing: {{ $providerLabel ?? 'Manual Reporting' }}</span>
                     </div>
 
                     <form id="validationForm" action="{{ route('services.validation.verify') }}" method="POST">
@@ -75,7 +75,7 @@
                             </div>
                             <div class="col-12 mb-3">
                                 <label for="remarks" class="font-weight-600 mb-2 small text-muted">Applicant Notes / Remarks (Optional)</label>
-                                <textarea name="remarks" id="remarks" rows="2" class="form-control" placeholder="Any additional notes or instructions for the administrator or provider..."></textarea>
+                                <textarea name="remarks" id="remarks" rows="2" class="form-control" placeholder="Any additional notes or instructions..."></textarea>
                             </div>
                             <div class="col-12 mt-2 d-flex justify-content-end">
                                 <button type="submit" class="btn btn-primary btn-lg px-5 w-100 w-sm-auto" id="submit-btn" style="height: 50px;">
@@ -91,7 +91,7 @@
             <div id="panel-status" class="main-panel" style="display: none;">
                 <div class="panel-card p-4 mb-4">
                     <h2 class="h6 font-weight-bold mb-3 pb-2 border-bottom border-white-5"><i class="fa-solid fa-magnifying-glass-chart mr-2 text-info"></i> Query Live Validation Status</h2>
-                    <p class="text-muted small mb-4">Check status for a submitted request using your NIN number or system Reference ID. Real-time updates from provider.</p>
+                    <p class="text-muted small mb-4">Check status for a submitted request using your NIN number or system Reference ID. Check the latest status of your request.</p>
 
                     <form id="statusForm" action="{{ route('services.validation.verify') }}" method="POST">
                         @csrf
@@ -153,7 +153,7 @@
                 <div class="panel-card p-4">
                     <div class="d-flex justify-content-between align-items-center mb-4">
                         <h3 class="h6 font-weight-bold m-0"><i class="fa-solid fa-vault mr-2 text-warning"></i> Validation History Vault</h3>
-                        <span class="small text-muted">Click <strong>Live Sync</strong> on any pending record to requery provider</span>
+                        <span class="small text-muted">Click <strong>Live Sync</strong> on any pending record to check its status</span>
                     </div>
                     <div class="table-responsive">
                         <table class="table admin-table align-middle">
@@ -171,44 +171,42 @@
                             <tbody>
                                 @forelse($history as $res)
                                     @php 
-                                        $rd = $res->response_data ?? []; 
+                                        $rd = $res->response_data ?? [];
                                         $cat = $rd['validation_reason'] ?? ($rd['validation_type'] ?? 'NIN Validation');
+                                        $rowStatus = $res->canonical() ?? 'waiting_for_review';
+                                        $rowNote = $rowStatus === 'successful' ? 'Validated successfully.' : ($rowStatus === 'failed' ? 'Validation was not successful.' : 'Your validation is being processed.');
                                     @endphp
                                     <tr id="row-{{ $res->id }}">
                                         <td><code class="text-primary">{{ $res->reference_id ?? ('VAL-' . $res->id) }}</code></td>
                                         <td><span class="font-monospace text-warning font-weight-bold">{{ $res->identifier }}</span></td>
                                         <td><span class="badge badge-secondary small">{{ $cat }}</span></td>
                                         <td class="status-cell">
-                                            @if($res->status === 'successful')
+                                            @if($rowStatus === 'successful')
                                                 <span class="badge badge-success py-1 px-2.5"><i class="fa-solid fa-check mr-1"></i> Validated</span>
-                                            @elseif($res->status === 'failed')
+                                            @elseif($rowStatus === 'failed')
                                                 <span class="badge badge-danger py-1 px-2.5"><i class="fa-solid fa-xmark mr-1"></i> Failed (Refunded)</span>
                                             @else
                                                 <span class="badge badge-warning text-dark py-1 px-2.5"><i class="fa-solid fa-clock mr-1"></i> Under Review</span>
                                             @endif
                                         </td>
                                         <td class="note-cell">
-                                            @if(!empty($res->admin_note))
-                                                <span class="text-truncate d-inline-block small text-muted" style="max-width: 200px;" title="{{ $res->admin_note }}">
-                                                    {{ $res->admin_note }}
-                                                </span>
-                                            @else
-                                                <span class="text-muted small">In Progress...</span>
-                                            @endif
+                                            <span class="text-truncate d-inline-block small text-muted" style="max-width: 200px;" title="{{ $rowNote }}">
+                                                {{ $rowNote }}
+                                            </span>
                                         </td>
                                         <td><small class="text-muted">{{ $res->created_at->format('M d, Y H:i') }}</small></td>
                                         <td class="text-right">
                                             <div class="d-flex justify-content-end gap-1">
-                                                @if($res->status === 'successful')
+                                                @if($rowStatus === 'successful')
                                                     <a href="{{ route('services.nin', ['nin' => $res->identifier]) }}" class="btn btn-xs btn-outline-success font-weight-bold" title="Print Slip">
                                                         <i class="fa-solid fa-print"></i> Slip
                                                     </a>
-                                                @elseif($res->status !== 'failed')
+                                                @elseif($rowStatus !== 'failed')
                                                     <button class="btn btn-xs btn-outline-info font-weight-bold" onclick="syncRowStatus('{{ $res->identifier }}', {{ $res->id }}, this)" title="Check Live Status">
                                                         <i class="fa-solid fa-rotate"></i> Sync
                                                     </button>
                                                 @endif
-                                                <button class="btn btn-xs btn-outline-light" onclick='openReportModal(@json($res), @json($rd))' title="View Full Report">
+                                                <button class="btn btn-xs btn-outline-light" onclick='openReportModal(@json(['id' => $res->id, 'reference_id' => $res->reference_id, 'identifier' => $res->identifier, 'status' => $rowStatus, 'created_at' => $res->created_at->toIso8601String(), 'note' => $rowNote]), @json(['validation_reason' => $cat]))' title="View Full Report">
                                                     <i class="fa-solid fa-file-lines"></i>
                                                 </button>
                                             </div>
@@ -365,13 +363,13 @@
     function openReportModal(record, details) {
         details = details || {};
         $('#modalRef').text(record.reference_id || ('VAL-' + record.id));
-        $('#modalNin').text(record.identifier || details.nin || '—');
+        $('#modalNin').text(record.identifier || details.nin || 'N/A');
         $('#modalCategory').text(details.validation_reason || details.validation_type || 'NIN Validation');
         
         let dateStr = record.created_at ? new Date(record.created_at).toLocaleString() : 'Recent';
         $('#modalDate').text(dateStr);
 
-        let note = record.admin_note || 'Processing with NIMC / provider.';
+        let note = record.note || 'Your validation is being processed.';
         $('#modalNote').text(note);
 
         let badge = $('#modalBadge');
@@ -419,7 +417,7 @@
 
                     if (res.data.status === 'successful') {
                         statusCell.html('<span class="badge badge-success py-1 px-2.5"><i class="fa-solid fa-check mr-1"></i> Validated</span>');
-                        noteCell.html('<span class="text-truncate d-inline-block small text-muted" style="max-width: 200px;" title="' + (res.data.admin_note || '') + '">' + (res.data.admin_note || 'Validated') + '</span>');
+                        noteCell.html('<span class="text-truncate d-inline-block small text-muted" style="max-width: 200px;" title="' + (res.data.note || '') + '">' + (res.data.note || 'Validated') + '</span>');
                         $btn.replaceWith('<a href="{{ route("services.nin") }}?nin=' + encodeURIComponent(nin) + '" class="btn btn-xs btn-outline-success font-weight-bold" title="Print Slip"><i class="fa-solid fa-print"></i> Slip</a>');
                         
                         Swal.fire({
@@ -434,7 +432,7 @@
                         });
                     } else if (res.data.status === 'failed') {
                         statusCell.html('<span class="badge badge-danger py-1 px-2.5"><i class="fa-solid fa-xmark mr-1"></i> Failed (Refunded)</span>');
-                        noteCell.html('<span class="text-truncate d-inline-block small text-muted" style="max-width: 200px;" title="' + (res.data.admin_note || '') + '">' + (res.data.admin_note || 'Failed') + '</span>');
+                        noteCell.html('<span class="text-truncate d-inline-block small text-muted" style="max-width: 200px;" title="' + (res.data.note || '') + '">' + (res.data.note || 'Failed') + '</span>');
                         $btn.remove();
                         Swal.fire({
                             toast: true,
@@ -447,12 +445,12 @@
                             color: '#fff'
                         });
                     } else {
-                        noteCell.html('<span class="text-truncate d-inline-block small text-muted" style="max-width: 200px;" title="' + (res.data.admin_note || '') + '">' + (res.data.admin_note || 'Under Review') + '</span>');
+                        noteCell.html('<span class="text-truncate d-inline-block small text-muted" style="max-width: 200px;" title="' + (res.data.note || '') + '">' + (res.data.note || 'Under Review') + '</span>');
                         Swal.fire({
                             toast: true,
                             position: 'top-end',
                             icon: 'info',
-                            title: 'Status: ' + (res.data.status_label || 'Under Review by Provider'),
+                            title: 'Status: ' + (res.data.status_label || 'Under Review'),
                             showConfirmButton: false,
                             timer: 3000,
                             background: '#0a0a0f',
@@ -567,9 +565,9 @@
                 success: function(res) {
                     btn.prop('disabled', false).html(orig);
                     if (res.status && res.data) {
-                        $('#statusRef').text(res.data.reference_id || '—');
-                        $('#statusNin').text(res.data.nin || '—');
-                        $('#statusNote').text(res.data.admin_note || 'Awaiting determination.');
+                        $('#statusRef').text(res.data.reference_id || 'N/A');
+                        $('#statusNin').text(res.data.nin || 'N/A');
+                        $('#statusNote').text(res.data.note || 'Awaiting determination.');
                         
                         let badge = $('#statusBadge');
                         let slipAction = $('#statusSlipAction');

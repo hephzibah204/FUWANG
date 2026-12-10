@@ -199,14 +199,14 @@ class RobosttechAndDataverifyTest extends TestCase
         $response->assertStatus(200);
         $response->assertJson([
             'status' => true,
-            'message' => 'Verification Successful',
+            'message' => 'Verification successful.',
         ]);
 
         $this->assertDatabaseHas('verification_results', [
             'user_id' => $user->id,
             'identifier' => '98765432101',
             'provider_name' => 'RobostTech API',
-            'status' => 'success',
+            'status' => 'successful',
         ]);
 
         $this->assertSame(850.00, (float) $user->fresh()->wallet_balance);

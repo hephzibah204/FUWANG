@@ -96,6 +96,28 @@ class SmartSwitcherService
     ): array {
         $isExplicitSelection = $request->filled('api_provider_id');
 
+        // A status/requery check with no reference has nothing local
+        // to check against. Refuse here instead of probing a provider
+        // (and burning quota) with an empty identifier (P2-38).
+        if ($mode === 'requery' && !$request->filled('reference_id')) {
+            return [
+                'status' => false,
+                'message' => 'We could not find that verification request. Please start a new verification.',
+                'errors' => ['Missing reference_id for requery.'],
+                'attempted_providers' => [],
+                'terminal' => true,
+            ];
+        }
+        if ($mode === 'share_code' && !$request->filled('share_code')) {
+            return [
+                'status' => false,
+                'message' => 'Please enter the share code and try again.',
+                'errors' => ['Missing share_code.'],
+                'attempted_providers' => [],
+                'terminal' => true,
+            ];
+        }
+
         // If validation mode is configured to manual review, route directly to manual review queue
         if ($mode === 'validation' && SystemSetting::get('nin_validation_mode', 'auto') === 'manual') {
             $ninNum = (string) ($request->input('number') ?: $request->input('nin') ?: '');
@@ -135,6 +157,7 @@ class SmartSwitcherService
         $errors = [];
         $attempted = [];
         $identityErrors = [];
+        $sawTerminal = false;
 
         foreach ($candidates as $provider) {
             $attempted[] = $provider->name;
@@ -161,28 +184,45 @@ class SmartSwitcherService
                     ];
                 }
 
-                $errMsg = (string) ($res['message'] ?? 'Verification failed');
+                // A success flag with no usable evidence is not a
+                // result and its wording must never reach the
+                // customer as one (P2-38 empty-data success). Treat
+                // it as a technical failure so failover continues.
+                $claimedSuccessNoEvidence = !empty($res['status']);
+                $errMsg = $claimedSuccessNoEvidence
+                    ? 'Provider returned no usable result.'
+                    : $this->extractProviderMessage($res['message'] ?? null, 'Verification failed');
                 $errors[] = $provider->name . ': ' . $errMsg;
 
-                if ($this->isTechnicalError($errMsg)) {
+                $classification = self::classifyProviderError(
+                    $errMsg,
+                    isset($res['http_status']) ? (int) $res['http_status'] : null,
+                    $res['response_code'] ?? $res['code'] ?? null,
+                    !empty($res['terminal'])
+                );
+
+                if ($classification['technical']) {
                     $this->recordProviderFailure($provider, $errMsg);
-                    if (str_contains(strtolower($errMsg), 'balance')) {
+                    if (preg_match('/\b(balance|wallet|units?|funds?)\b/i', $errMsg)) {
                         $this->alertAdminsProviderBalance($provider, $errMsg);
                     }
                     Log::warning("SmartSwitcher: {$provider->name} technical failure on mode [{$mode}]. Auto-switching to next API.", [
                         'error' => $errMsg,
+                        'classification' => $classification['bucket'],
                     ]);
                 } else {
                     $identityErrors[] = $errMsg;
 
                     // Terminal identity error (record not found, invalid
-                    // NIN, demographic mismatch): stop failover.
-                    $isTerminal = (!empty($res['terminal'])) || $this->isTerminalIdentityError($errMsg);
-                    if ($isTerminal) {
+                    // NIN, demographic mismatch): stop failover. A
+                    // technical fault never counts as terminal here,
+                    // even if a provider client flagged it so.
+                    if ($classification['terminal']) {
+                        $sawTerminal = true;
                         Log::info("SmartSwitcher: Terminal identity result from {$provider->name} on mode [{$mode}]: '{$errMsg}'. Halting failover to prevent upstream API overcharging.");
                         return [
                             'status' => false,
-                            'message' => $errMsg,
+                            'message' => $this->customerSafeMessage($errMsg),
                             'errors' => $errors,
                             'attempted_providers' => $attempted,
                             'terminal' => true,
@@ -228,8 +268,13 @@ class SmartSwitcherService
                         ];
                     }
                     if (!empty($legacyRes['message'])) {
-                        $errors[] = 'Legacy API: ' . $legacyRes['message'];
-                        $identityErrors[] = $legacyRes['message'];
+                        $legacyMsg = $this->extractProviderMessage($legacyRes['message'], 'Verification failed');
+                        $errors[] = 'Legacy API: ' . $legacyMsg;
+                        $legacyClass = self::classifyProviderError($legacyMsg, null, null, !empty($legacyRes['terminal']));
+                        if (!$legacyClass['technical']) {
+                            $identityErrors[] = $legacyMsg;
+                            $sawTerminal = $sawTerminal || $legacyClass['terminal'];
+                        }
                     }
                 } catch (\Throwable $e) {
                     $errors[] = 'Legacy API: ' . $e->getMessage();
@@ -248,6 +293,7 @@ class SmartSwitcherService
                 'message' => $this->customerSafeMessage($firstError),
                 'errors' => $errors,
                 'attempted_providers' => $attempted,
+                'terminal' => $sawTerminal || self::classifyProviderError($firstError)['terminal'],
             ];
         }
 
@@ -259,14 +305,16 @@ class SmartSwitcherService
                 'message' => $this->customerSafeMessage($identityErrors[0]),
                 'errors' => $errors,
                 'attempted_providers' => $attempted,
+                'terminal' => $sawTerminal,
             ];
         }
 
         return [
             'status' => false,
-            'message' => 'All available verification API systems are currently unavailable. Please try again shortly.',
+            'message' => 'Verification is temporarily unavailable. Please try again shortly.',
             'errors' => $errors,
             'attempted_providers' => $attempted,
+            'terminal' => false,
         ];
     }
 
@@ -296,9 +344,12 @@ class SmartSwitcherService
 
             return [
                 'status' => $res['ok'] ?? false,
-                'message' => $res['message'] ?? 'VUVAA response error',
+                'message' => $res['message'] ?? 'Verification service response error',
                 'data' => $res['data'] ?? [],
                 'provider' => $provider->name,
+                'terminal' => !empty($res['terminal']),
+                'http_status' => $res['http_status'] ?? null,
+                'response_code' => $res['response_code'] ?? $res['code'] ?? null,
             ];
         }
 
@@ -358,6 +409,9 @@ class SmartSwitcherService
                 'message' => $res['message'] ?? 'Verification service response error',
                 'data' => $res['data'] ?? [],
                 'provider' => $provider->name,
+                'terminal' => !empty($res['terminal']),
+                'http_status' => $res['http_status'] ?? null,
+                'response_code' => $res['response_code'] ?? $res['code'] ?? null,
             ];
         }
 
@@ -493,8 +547,8 @@ class SmartSwitcherService
             // e.g. {"balance": "Your balance must be N120.00 or
             // above..."}. Extract the words for classification and
             // logs; raw JSON must never reach the customer.
-            $raw = is_array($json) ? ($json['message'] ?? $json['detail'] ?? null) : null;
-            return ['status' => false, 'message' => $this->extractProviderMessage($raw, 'Verification request failed')];
+            $raw = is_array($json) ? ($json['message'] ?? $json['detail'] ?? $json['error'] ?? null) : null;
+            return ['status' => false, 'message' => $this->extractProviderMessage($raw, 'Verification request failed'), 'http_status' => $res->status(), 'response_code' => is_array($json) ? ($json['response_code'] ?? $json['code'] ?? null) : null];
         }
 
         $st = strtolower((string) ($json['status'] ?? ''));
@@ -505,7 +559,7 @@ class SmartSwitcherService
             || $st === 'success' || $st === 'true' || $st === 'ok' || $st === 'completed' || ($json['status'] ?? null) === true;
 
         if (!$ok) {
-            return ['status' => false, 'message' => (string) ($json['message'] ?? 'Verification failed')];
+            return ['status' => false, 'message' => $this->extractProviderMessage($json['message'] ?? $json['error'] ?? null, 'Verification failed'), 'http_status' => $res->status(), 'response_code' => $json['response_code'] ?? $json['code'] ?? null];
         }
 
         return [
@@ -552,14 +606,14 @@ class SmartSwitcherService
 
         $json = $res->json();
         if (!$res->successful() || !is_array($json)) {
-            return ['status' => false, 'message' => $this->extractProviderMessage(is_array($json) ? ($json['message'] ?? null) : null, 'Verification request failed')];
+            return ['status' => false, 'message' => $this->extractProviderMessage(is_array($json) ? ($json['message'] ?? $json['error'] ?? null) : null, 'Verification request failed'), 'http_status' => $res->status(), 'response_code' => is_array($json) ? ($json['response_code'] ?? $json['code'] ?? null) : null];
         }
 
         $st = strtolower((string) ($json['status'] ?? ''));
         $ok = $st === 'success' || ($json['status'] ?? null) === true;
 
         if (!$ok) {
-            return ['status' => false, 'message' => (string) ($json['message'] ?? 'Verification failed')];
+            return ['status' => false, 'message' => $this->extractProviderMessage($json['message'] ?? $json['error'] ?? null, 'Verification failed'), 'http_status' => $res->status(), 'response_code' => $json['response_code'] ?? $json['code'] ?? null];
         }
 
         return [
@@ -587,25 +641,24 @@ class SmartSwitcherService
         $json = $res->json();
         $rawMsg = is_array($json) ? ($json['message'] ?? $json['error'] ?? null) : null;
         if (!$res->successful() || !is_array($json)) {
-            $msg = $rawMsg ?: ('Generic provider returned error: ' . $res->status());
-            if (!str_starts_with($msg, 'Verification Failed:')) {
-                $msg = 'Verification Failed: ' . $msg;
-            }
-            return ['status' => false, 'message' => $msg];
+            return [
+                'status' => false,
+                'message' => $this->extractProviderMessage($rawMsg, 'Verification request failed. HTTP ' . $res->status()),
+                'http_status' => $res->status(),
+                'response_code' => is_array($json) ? ($json['response_code'] ?? $json['code'] ?? null) : null,
+            ];
         }
 
-        $st = strtolower((string) ($json['status'] ?? ''));
+        $st = strtolower(is_string($json['status'] ?? null) ? $json['status'] : '');
         $ok = $st === 'success' || $st === 'true' || ($json['status'] ?? null) === true;
-        $msg = $rawMsg ?? ($ok ? 'Success' : 'Failed');
-        if (!$ok && !str_starts_with($msg, 'Verification Failed:')) {
-            $msg = 'Verification Failed: ' . $msg;
-        }
 
         return [
             'status' => $ok,
-            'message' => $msg,
+            'message' => $this->extractProviderMessage($rawMsg, $ok ? 'Success' : 'Verification failed'),
             'data' => $json['data'] ?? $json,
             'provider' => $provider->name,
+            'http_status' => $res->status(),
+            'response_code' => $json['response_code'] ?? $json['code'] ?? null,
         ];
     }
 
@@ -629,7 +682,12 @@ class SmartSwitcherService
         $json = $res->json();
 
         if (!$res->successful() || !is_array($json)) {
-            return ['status' => false, 'message' => 'Legacy API error: ' . $res->status()];
+            return [
+                'status' => false,
+                'message' => $this->extractProviderMessage(is_array($json) ? ($json['message'] ?? $json['error'] ?? null) : null, 'Verification request failed. HTTP ' . $res->status()),
+                'http_status' => $res->status(),
+                'response_code' => is_array($json) ? ($json['response_code'] ?? $json['code'] ?? null) : null,
+            ];
         }
 
         $statusVal = strtolower((string) ($json['status'] ?? ''));
@@ -637,7 +695,7 @@ class SmartSwitcherService
         $ok = $statusVal === 'success' || $statusVal === 'true' || $code === '00' || ($json['status'] ?? null) === true;
 
         if (!$ok) {
-            return ['status' => false, 'message' => (string) ($json['message'] ?? 'Legacy API verification failed')];
+            return ['status' => false, 'message' => $this->extractProviderMessage($json['message'] ?? $json['error'] ?? null, 'Verification failed'), 'http_status' => $res->status(), 'response_code' => $json['response_code'] ?? $json['code'] ?? null];
         }
 
         return [
@@ -705,8 +763,27 @@ class SmartSwitcherService
             return trim($raw);
         }
         if (is_array($raw)) {
-            foreach ($raw as $value) {
-                if (is_string($value) && trim($value) !== '') {
+            // Prefer the field that actually carries the words. A
+            // payload like {"code": "500", "message": "..."} must not
+            // surface the code as the message (P2-38 wrong field).
+            foreach (['message', 'detail', 'error', 'description', 'title', 'reason'] as $key) {
+                if (array_key_exists($key, $raw)) {
+                    $found = $this->extractProviderMessage($raw[$key], '');
+                    if ($found !== '') {
+                        return $found;
+                    }
+                }
+            }
+            foreach ($raw as $key => $value) {
+                if (in_array(strtolower((string) $key), ['code', 'status', 'response_code', 'http_status'], true)) {
+                    continue;
+                }
+                if (is_array($value)) {
+                    $found = $this->extractProviderMessage($value, '');
+                    if ($found !== '') {
+                        return $found;
+                    }
+                } elseif (is_string($value) && trim($value) !== '' && !is_numeric(trim($value))) {
                     return trim($value);
                 }
             }
@@ -731,7 +808,15 @@ class SmartSwitcherService
             || str_contains($lower, 'verifyme')
             || str_contains($lower, 'prembly')
             || str_contains($lower, 'qoreid');
-        if ($trimmed === '' || $looksJson || $namesSupplier || $this->isTechnicalError($trimmed)) {
+        // Internals that are not a plain result about the customer's
+        // own record: endpoints, credentials, stack traces, raw
+        // markup, or a dump too long to be a sentence (P2-38).
+        $looksInternal = (bool) preg_match(
+            '#https?://|\bapi[ _-]?key\b|\bendpoint\b|stack trace|vendor/|\.php\b|\bbearer\b|\bauthorization\b|\bsecret\b|\bprovider\b|<[a-z][^>]*>#i',
+            $trimmed
+        );
+        if ($trimmed === '' || strlen($trimmed) > 300 || $looksJson || $namesSupplier || $looksInternal
+            || $this->isTechnicalError($trimmed)) {
             return 'Verification is temporarily unavailable. Please try again shortly.';
         }
         return $trimmed;
@@ -770,46 +855,161 @@ class SmartSwitcherService
     }
 
     /**
-     * Check if error indicates an infrastructure/auth failure that warrants immediate failover.
+     * The one shared provider-error classifier (P2-21). Every
+     * surface that decides "fail over, halt, or tell the customer"
+     * goes through here instead of keeping its own phrase list.
+     *
+     * Order of evidence:
+     *  1. Structured signals: HTTP status and provider code.
+     *     401/403/408/429 and 5xx are our-side faults, whatever the
+     *     body says. A structured terminal code is an identity
+     *     result only when nothing technical contradicts it.
+     *  2. Technical phrases, matched on word boundaries with the
+     *     context that makes them technical. Substring traps do not
+     *     fire: "community" is not "unit", "fund at least N500" is
+     *     not HTTP 500, and a bare "balance" or "insufficient data"
+     *     is not a provider wallet fault. Rate limits, quota and
+     *     maintenance are technical: fail over, never tell the
+     *     customer their record was not found.
+     *  3. Terminal identity phrases: the record itself is the
+     *     answer, so failover stops and no second provider is paid
+     *     to repeat it.
+     *  4. Anything else is unknown: not terminal, not technical.
+     *     Callers keep their existing fallback behaviour for it.
+     *
+     * A caller-supplied terminal flag is preserved for identity
+     * results, but it never overrides a technical classification:
+     * some provider clients flag a dry wallet as "terminal", and
+     * halting failover on that strands the customer.
+     *
+     * @return array{bucket: string, technical: bool, terminal: bool}
+     *         bucket is technical|terminal_identity|unknown
      */
-    public function isTechnicalError(string $message): bool
-    {
-        $lower = strtolower($message);
+    public static function classifyProviderError(
+        mixed $message,
+        ?int $httpStatus = null,
+        mixed $providerCode = null,
+        bool $terminalFlag = false
+    ): array {
+        $text = is_string($message)
+            ? trim($message)
+            : (new self())->extractProviderMessage($message, '');
+        $lower = strtolower($text);
 
-        $technicalPatterns = [
-            'curl error',
-            'could not resolve host',
-            'connection timed out',
-            'failed to connect',
-            'unauthorized',
-            'authentication failed',
-            're-authentication failed',
-            'invalid token',
-            'token expired',
-            '401',
-            '500',
-            '502',
-            '503',
-            '504',
-            'bad gateway',
-            'service unavailable',
-            'insufficient',
-            'wallet',
-            'balance',
-            'fund at least',
-            'top up',
-            'topup',
-            'unit',
-            'invalid api key',
-            'ip address',
-            'decryption failed',
-            'missing payload',
-            'sqlstate',
-            'exception',
+        $technical = ['bucket' => 'technical', 'technical' => true, 'terminal' => false];
+        $terminal = ['bucket' => 'terminal_identity', 'technical' => false, 'terminal' => true];
+        $unknown = ['bucket' => 'unknown', 'technical' => false, 'terminal' => false];
+
+        // 1a. Structured HTTP status.
+        if ($httpStatus !== null) {
+            if (in_array($httpStatus, [401, 403, 408, 429], true) || $httpStatus >= 500) {
+                return $technical;
+            }
+        }
+
+        // 1b. Structured provider code (numeric or symbolic).
+        $code = is_scalar($providerCode) ? trim((string) $providerCode) : '';
+        if ($code !== '') {
+            if (is_numeric($code) && in_array((int) $code, [401, 403, 408, 429, 500, 502, 503, 504], true)) {
+                return $technical;
+            }
+            $codeWords = preg_replace('/[^a-z]+/', ' ', strtolower($code));
+            if (preg_match('/\b(rate limit|quota|maintenance|unauthorized|forbidden|insufficient|unavailable|timeout|timed out|overloaded|throttl\w*)\b/', $codeWords)) {
+                return $technical;
+            }
+            if (preg_match('/\b(not found|invalid (nin|bvn|vnin|phone|tracking|share)|no record|unregistered|mismatch)\b/', $codeWords)
+                && !self::matchesTechnicalPhrase($lower)) {
+                return $terminal;
+            }
+        }
+
+        // 2. Technical phrases.
+        if (self::matchesTechnicalPhrase($lower)) {
+            return $technical;
+        }
+
+        // A bare 404 with no identity wording is a missing endpoint,
+        // not a missing record.
+        if ($httpStatus === 404 && !self::matchesTerminalPhrase($lower)) {
+            return $technical;
+        }
+
+        // 3. Terminal identity phrases, then the preserved flag.
+        if (self::matchesTerminalPhrase($lower) || $terminalFlag) {
+            return $terminal;
+        }
+
+        return $unknown;
+    }
+
+    private static function matchesTechnicalPhrase(string $lower): bool
+    {
+        if ($lower === '') {
+            return false;
+        }
+
+        $patterns = [
+            // Transport and runtime faults.
+            '/\bcurl error\b/',
+            '/\bcould not resolve host\b/',
+            '/\bconnection (timed out|refused|reset|closed)\b/',
+            '/\bfailed to connect\b/',
+            '/\bnetwork (error|unreachable|failure)\b/',
+            '/\b(timed out|timeout)\b/',
+            '/\bsqlstate\b/',
+            '/\bexception\b/',
+            '/\bstack trace\b/',
+            '/\bdecryption failed\b/',
+            '/\bmissing payload\b/',
+            '/\binvalid (response|json) (from|received)\b/',
+            '/\breturned no usable result\b/',
+            '/\bnot configured\b/',
+            // Auth and access: our credentials, not their record.
+            '/\bunauthorized\b/',
+            '/\bunauthenticated\b/',
+            '/\bauthentication (failed|error)\b/',
+            '/\bre-authentication failed\b/',
+            '/\binvalid (api[ _-]?key|token|credentials?)\b/',
+            '/\b(api[ _-]?key|token) (expired|invalid|missing|revoked)\b/',
+            '/\bip address (blocked|not whitelisted|not allowed|denied)\b/',
+            '/\baccess denied\b/',
+            '/\bforbidden\b/',
+            // HTTP codes only with code context, so an amount like
+            // N500 in a sentence is never read as a server error.
+            '/\b(http|status|error|code|response)\D{0,3}(401|403|408|429|500|502|503|504)\b/',
+            '/^\s*(401|403|408|429|500|502|503|504)\b/',
+            '/\b(401|403|408|429|500|502|503|504)\s+(unauthorized|forbidden|too many requests|internal server error|bad gateway|service unavailable|gateway timeout|request timeout)\b/',
+            '/\bbad gateway\b/',
+            '/\bgateway timeout\b/',
+            '/\binternal server error\b/',
+            // Rate limit, quota, maintenance: fail over (P2-21).
+            '/\btoo many requests\b/',
+            '/\brate[ -]?limit(ed|ing)?\b/',
+            '/\bquota (exceeded|exhausted|reached|limit)\b/',
+            '/\b(exceeded|reached) (your |the )?(quota|limit)\b/',
+            '/\bunder maintenance\b/',
+            '/\bmaintenance (mode|window|in progress)\b/',
+            '/\bscheduled maintenance\b/',
+            '/\bservice (is )?(temporarily )?unavailable\b/',
+            '/\btemporarily unavailable\b/',
+            '/\bsystem (is )?down\b/',
+            '/\bdowntime\b/',
+            // Provider wallet dry. "balance" alone, "unit" inside
+            // another word, and "insufficient data" do not fire.
+            '/\binsufficient (balance|funds?|units?|credits?|quota)\b/',
+            '/\b(low|empty|zero) (wallet )?balance\b/',
+            '/\bbalance (must be|is (too )?low|insufficient)\b/',
+            '/\bnot enough (balance|funds?|units?|credits?)\b/',
+            '/\bwallet (balance )?(is )?(empty|insufficient|low|dry)\b/',
+            '/\bfund at least\b/',
+            '/\b(top[ -]?up|recharge) (your )?(wallet|account|balance)\b/',
+            '/\b(no|insufficient|low|exhausted) units?\b/',
+            '/\bunits? (exhausted|finished|depleted)\b/',
+            '/\bbuy (more )?units?\b/',
         ];
 
-        foreach ($technicalPatterns as $pattern) {
-            if (str_contains($lower, $pattern)) {
+        foreach ($patterns as $pattern) {
+            if (preg_match($pattern, $lower)) {
                 return true;
             }
         }
@@ -817,49 +1017,33 @@ class SmartSwitcherService
         return false;
     }
 
-    public function isTerminalIdentityError(string $message): bool
+    private static function matchesTerminalPhrase(string $lower): bool
     {
-        $lower = strtolower($message);
+        if ($lower === '') {
+            return false;
+        }
 
-        $terminalPatterns = [
-            'invalid nin',
-            'nin not found',
-            'record not found',
-            'no record found',
-            'record does not exist',
-            'identity not found',
-            'data not found',
-            'user not found',
-            'not found in database',
-            'invalid bvn',
-            'bvn not found',
-            'invalid vnin',
-            'vnin not found',
-            'invalid phone',
-            'phone not found',
-            'phone number not found',
-            'face mismatch',
-            'selfie does not match',
-            'photo mismatch',
-            'facial match failed',
-            'face verification failed',
-            'demographic mismatch',
-            'unmatched demographic',
-            'tracking id not found',
-            'invalid tracking id',
-            'tracking not found',
-            'tracking id does not exist',
-            'does not match any record',
-            'no match found',
-            'nin has not been registered',
-            'unregistered nin',
-            'nin does not exist',
-            'unregistered',
-            'does not exist in database',
+        $patterns = [
+            '/\binvalid (nin|bvn|vnin|phone|tracking( id)?|share code|demographic)\b/',
+            '/\b(nin|bvn|vnin|phone( number)?|tracking( id)?|identity|record|user|data|customer|account) not found\b/',
+            '/\bno (record|match|identity|data) found\b/',
+            '/\bnot found in (the )?database\b/',
+            '/\b(record|nin|bvn|tracking id|identity) does not exist\b/',
+            '/\bdoes not exist in (the )?database\b/',
+            '/\bdoes not match any record\b/',
+            '/\b(face|photo|selfie|demographic|facial|name|dob|date of birth) mismatch\b/',
+            '/\b(selfie|photo|face) does not match\b/',
+            '/\bfacial match failed\b/',
+            '/\bface verification failed\b/',
+            '/\bunmatched demographic\b/',
+            '/\bdoes not match\b/',
+            '/\b(nin )?(has not been|not) registered\b/',
+            '/\bunregistered\b/',
+            '/\bno record\b/',
         ];
 
-        foreach ($terminalPatterns as $pattern) {
-            if (str_contains($lower, $pattern)) {
+        foreach ($patterns as $pattern) {
+            if (preg_match($pattern, $lower)) {
                 return true;
             }
         }
@@ -868,8 +1052,18 @@ class SmartSwitcherService
     }
 
     /**
-     * Normalizes identity JSON shapes across all providers into Fuwa.NG's unified schema.
+     * Check if error indicates an infrastructure/auth failure that warrants immediate failover.
      */
+    public function isTechnicalError(string $message): bool
+    {
+        return self::classifyProviderError($message)['technical'];
+    }
+
+    public function isTerminalIdentityError(string $message): bool
+    {
+        return self::classifyProviderError($message)['terminal'];
+    }
+
     /**
      * Per-mode terminal evidence. An acknowledgement, a pending
      * payload or another person's record is not a verification.
@@ -901,9 +1095,24 @@ class SmartSwitcherService
         };
     }
 
+    /**
+     * Normalizes identity JSON shapes across all providers into the
+     * unified schema. Provider internals (credentials, wallet
+     * balances, unit counts) are stripped, never merged through to
+     * the customer payload (P2-38 raw return).
+     */
     public function normalizeIdentityData(array $raw, string $mode, ?string $inputNumber = null): array
     {
         $data = $raw;
+        foreach (['api_key', 'apikey', 'apiKey', 'secret', 'secret_key', 'token', 'access_token', 'password', 'authorization', 'balance', 'wallet_balance', 'unit', 'units', 'credits'] as $internalKey) {
+            unset($data[$internalKey]);
+            if (isset($data['data']) && is_array($data['data'])) {
+                unset($data['data'][$internalKey]);
+            }
+            if (isset($data['user_data']) && is_array($data['user_data'])) {
+                unset($data['user_data'][$internalKey]);
+            }
+        }
         if (isset($data['data']) && is_array($data['data'])) {
             $data = array_merge($data, $data['data']);
         }

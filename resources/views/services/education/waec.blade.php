@@ -11,10 +11,10 @@
         </div>
         <div class="sh-text">
             <h1 class="h4 font-weight-bold mb-1">WAEC Result Checker</h1>
-            <p class="text-muted small">Purchase WASSCE e-PINs instantly for result checking.</p>
+            <p class="text-muted small">Purchase WASSCE e-PINs for result checking. The PIN is shown after a successful purchase.</p>
         </div>
         <div class="sh-badges ml-auto d-none d-md-flex">
-            <span class="badge-accent"><i class="fa-solid fa-check-double text-success"></i> Instant Delivery</span>
+            <span class="badge-accent"><i class="fa-solid fa-check-double text-success"></i> PIN After Purchase</span>
             <span class="badge-accent"><i class="fa-solid fa-shield-halved text-primary"></i> Secure Gateway</span>
         </div>
     </div>
@@ -125,7 +125,7 @@
                     </li>
                     <li class="d-flex gap-3 mb-4">
                         <div class="rounded-circle bg-primary-soft d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; min-width: 32px; font-size: 12px; font-weight: 800; color: var(--clr-primary);">2</div>
-                        <div class="small text-muted">Confirm you have sufficient balance (₦{{ number_format($price ?? \App\Models\SystemSetting::get('vtu_waec_price', 3800), 2) }}). Transactions are processed instantly.</div>
+                        <div class="small text-muted">Confirm you have sufficient balance (₦{{ number_format($price ?? \App\Models\SystemSetting::get('vtu_waec_price', 3800), 2) }}). Transactions are processed promptly after payment.</div>
                     </li>
                     <li class="d-flex gap-3 mb-4">
                         <div class="rounded-circle bg-primary-soft d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; min-width: 32px; font-size: 12px; font-weight: 800; color: var(--clr-primary);">3</div>
