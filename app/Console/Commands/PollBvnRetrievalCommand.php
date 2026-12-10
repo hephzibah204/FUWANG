@@ -40,7 +40,7 @@ class PollBvnRetrievalCommand extends Command
         $limit = (int) $this->option('limit');
         $pending = BvnRetrievalRequest::query()
             ->where('status', 'pending')
-            ->orderBy('id', 'asc')
+            ->orderBy('created_at', 'asc')
             ->limit($limit)
             ->get();
 
@@ -61,7 +61,28 @@ class PollBvnRetrievalCommand extends Command
 
         foreach ($pending as $request) {
             $txToCheck = $request->provider_transaction_id ?: $request->transaction_id;
-            if (!$txToCheck) {
+            // Deadline (P2-16): pending past 72 hours, or no
+            // provider transaction id to poll, must not sit
+            // forever holding the customer's money.
+            $expired = $request->created_at && $request->created_at->lte(now()->subHours(72));
+            if (!$txToCheck || $expired) {
+                if ($expired || ($request->created_at && $request->created_at->lte(now()->subHours(24)))) {
+                    $refund = ($request->user && (float) $request->amount > 0)
+                        ? $wallet->failAndRefundDetailed($request->user, (float) $request->amount,
+                            'BVN Retrieval Timed Out', (string) $request->transaction_id)
+                        : ['ok' => false];
+                    if ($refund['ok']) {
+                        $request->update(['status' => 'refunded',
+                            'failure_reason' => 'Provider did not complete this retrieval in time. Refunded automatically.',
+                            'refunded_at' => now()]);
+                        $refundedCount++;
+                    } else {
+                        Log::error("PollBvnRetrieval: deadline refund did not post for request #{$request->id}; left pending.");
+                        $pendingCount++;
+                    }
+                } else {
+                    $pendingCount++;
+                }
                 continue;
             }
 
@@ -99,7 +120,7 @@ class PollBvnRetrievalCommand extends Command
                     }
 
                     $completedCount++;
-                    $this->info("Request #{$request->id} ({$request->phone_number}) completed with BVN: {$bvn}");
+                    $this->info("Request #{$request->id} completed.");
                     Log::info("PollBvnRetrieval: request #{$request->id} completed successfully.");
                 } elseif ($statusRes['status'] === 'not_found' || !empty($statusRes['refund'])) {
                     // Only stamp refunded after a verified credit.
@@ -120,7 +141,7 @@ class PollBvnRetrievalCommand extends Command
                             'provider_response' => $statusRes['data'] ?? [],
                         ]);
                         $pendingCount++;
-                        $this->error("Request #{$request->id} ({$request->phone_number}) not found but refund did not post. Left pending for retry.");
+                        $this->error("Request #{$request->id} not found but refund did not post. Left pending for retry.");
                         Log::error("PollBvnRetrieval: refund did not post for request #{$request->id}; left pending.");
                         continue;
                     }
@@ -133,7 +154,7 @@ class PollBvnRetrievalCommand extends Command
                     ]);
 
                     $refundedCount++;
-                    $this->warn("Request #{$request->id} ({$request->phone_number}) not found. Auto-refunded ₦{$request->amount}");
+                    $this->warn("Request #{$request->id} not found. Auto-refunded.");
                     Log::info("PollBvnRetrieval: request #{$request->id} refunded (not found).");
                 } else {
                     $pendingCount++;

@@ -25,16 +25,13 @@ class StartSmsCampaignJob implements ShouldQueue
 
     public function __construct(public int $campaignId)
     {
-        $this->onQueue('campaigns');
+        $this->onQueue('default');
     }
 
     public function handle(): void
     {
         $campaign = SmsCampaign::find($this->campaignId);
         if (!$campaign) {
-            return;
-        }
-        if (in_array($campaign->status, ['sending', 'sent'], true)) {
             return;
         }
 
@@ -54,8 +51,13 @@ class StartSmsCampaignJob implements ShouldQueue
             return;
         }
 
+        $claimed = SmsCampaign::query()->whereKey($campaign->id)
+            ->whereIn('status', ['draft', 'failed', 'queued'])
+            ->update(['status' => 'sending']);
+        if ($claimed === 0) {
+            return;
+        }
         $campaign->update([
-            'status' => 'sending',
             'custom_api_id' => $provider->id,
             'recipient_count' => 0,
             'delivered_count' => 0,
@@ -82,44 +84,55 @@ class StartSmsCampaignJob implements ShouldQueue
                 ];
             }
             if (!empty($rows)) {
-                SmsCampaignRecipient::query()->insert($rows);
+                SmsCampaignRecipient::query()->insertOrIgnore($rows);
                 $inserted += count($rows);
             }
         });
 
-        $campaign->update(['recipient_count' => $inserted]);
-
-        $batch = Bus::batch([])
-            ->name('SMS Campaign #' . $campaign->id)
-            ->onQueue('sms-campaigns')
-            ->then(function (Batch $b) use ($campaign) {
-                SmsCampaign::where('id', $campaign->id)->update([
-                    'status' => 'sent',
-                    'sent_at' => now(),
-                ]);
-            })
-            ->catch(function (Batch $b, Throwable $e) use ($campaign) {
-                SmsCampaign::where('id', $campaign->id)->update([
-                    'status' => 'failed',
-                ]);
-            })
-            ->dispatch();
-
-        $campaign->update(['batch_id' => $batch->id]);
-
+        $recipientCount = SmsCampaignRecipient::query()
+            ->where('sms_campaign_id', $campaign->id)->count();
+        $campaign->update(['recipient_count' => $recipientCount]);
+        if ($recipientCount === 0) {
+            $campaign->update(['status' => 'failed', 'sent_at' => null]);
+            return;
+        }
+        $jobs = [];
         SmsCampaignRecipient::query()
             ->where('sms_campaign_id', $campaign->id)
             ->where('status', 'pending')
             ->orderBy('id')
-            ->chunkById(500, function ($recipients) use ($batch, $campaign) {
-                $jobs = [];
+            ->chunkById(500, function ($recipients) use (&$jobs, $campaign) {
                 foreach ($recipients as $r) {
                     $jobs[] = new SendSmsCampaignRecipientJob($campaign->id, $r->id);
                 }
-                if (!empty($jobs)) {
-                    $batch->add($jobs);
-                }
             });
+        $campaignId = $campaign->id;
+        $batch = Bus::batch($jobs)
+            ->name('SMS Campaign #' . $campaignId)
+            ->onQueue('default')
+            ->allowFailures()
+            ->finally(function (Batch $b) use ($campaignId) {
+                $delivered = SmsCampaignRecipient::query()->where('sms_campaign_id', $campaignId)->where('status', 'sent')->count();
+                $failed = SmsCampaignRecipient::query()->where('sms_campaign_id', $campaignId)->where('status', 'failed')->count();
+                $total = SmsCampaignRecipient::query()->where('sms_campaign_id', $campaignId)->count();
+                $allSent = $total > 0 && $delivered === $total && $failed === 0;
+                SmsCampaign::where('id', $campaignId)->update([
+                    'status' => $allSent ? 'sent' : 'failed',
+                    'recipient_count' => $total,
+                    'delivered_count' => $delivered,
+                    'failed_count' => $failed,
+                    'sent_at' => $allSent ? now() : null,
+                ]);
+            })
+            ->dispatch();
+        $campaign->update(['batch_id' => $batch->id]);
+    }
+
+    public function failed(?Throwable $e): void
+    {
+        SmsCampaign::query()->whereKey($this->campaignId)
+            ->whereIn('status', ['queued', 'sending'])
+            ->update(['status' => 'failed']);
     }
 
     private function buildAudienceQuery(SmsCampaign $campaign): Builder

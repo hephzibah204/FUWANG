@@ -16,6 +16,10 @@ class WalletTransactionMail extends Mailable implements ShouldQueue
 {
     use Queueable, SerializesModels;
 
+    public int $tries = 3;
+
+    public array $backoff = [60, 300, 900];
+
     public function __construct(
         public User $user,
         public Transaction $transaction,

@@ -20,6 +20,8 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\View;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Support\Facades\RateLimiter;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -42,6 +44,11 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         View::share('exceptionAsMarkdown', false);
+
+        // Campaign send limiters (P2-17). The recipient jobs name
+        // these; undefined limiters silently disabled throttling.
+        RateLimiter::for('email-campaigns', fn () => Limit::perMinute(120));
+        RateLimiter::for('sms-campaigns', fn () => Limit::perMinute(60));
 
         if (str_starts_with((string) config('app.url'), 'https://')
             || app()->environment('production')

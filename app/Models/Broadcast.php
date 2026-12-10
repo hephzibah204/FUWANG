@@ -40,7 +40,9 @@ class Broadcast extends Model
      */
     public function isVisibleToAgent(?EnrollmentAgent $agent): bool
     {
-        if ($this->status !== 'sent' || !$this->sent_at || $this->sent_at->isFuture()) {
+        $dispatchedAt = $this->sent_at
+            ?? (isset($this->meta['queued_at']) ? \Illuminate\Support\Carbon::parse($this->meta['queued_at']) : null);
+        if (!in_array($this->status, ['sent', 'queued'], true) || !$dispatchedAt || $dispatchedAt->isFuture()) {
             return false;
         }
         if ($this->scheduled_at && $this->scheduled_at->isFuture()) {
@@ -81,9 +83,7 @@ class Broadcast extends Model
 
         return static::query()
             ->whereIn('target_audience', ['all', 'enrollment_agents'])
-            ->where('status', 'sent')
-            ->whereNotNull('sent_at')
-            ->where('sent_at', '<=', now())
+            ->whereIn('status', ['sent', 'queued'])
             ->where(function ($q) {
                 $q->whereNull('scheduled_at')->orWhere('scheduled_at', '<=', now());
             })

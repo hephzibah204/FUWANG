@@ -14,6 +14,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Bus;
+use Throwable;
 
 class StartEmailCampaignJob implements ShouldQueue
 {
@@ -23,7 +24,7 @@ class StartEmailCampaignJob implements ShouldQueue
 
     public function __construct(public int $campaignId)
     {
-        $this->onQueue('campaigns');
+        $this->onQueue('default');
     }
 
     public function handle(): void
@@ -104,7 +105,7 @@ class StartEmailCampaignJob implements ShouldQueue
         $campaignId = $campaign->id;
         $batch = Bus::batch($jobs)
             ->name('Email Campaign #' . $campaignId)
-            ->onQueue('email-campaigns')
+            ->onQueue('emails')
             ->allowFailures()
             ->finally(function (Batch $b) use ($campaignId) {
                 // The batch has drained. Counts and status come
@@ -138,6 +139,13 @@ class StartEmailCampaignJob implements ShouldQueue
             ->dispatch();
 
         $campaign->update(['batch_id' => $batch->id]);
+    }
+
+    public function failed(?Throwable $e): void
+    {
+        EmailCampaign::query()->whereKey($this->campaignId)
+            ->whereIn('status', ['queued', 'sending'])
+            ->update(['status' => 'failed']);
     }
 
     private function buildAudienceQuery(EmailCampaign $campaign): Builder

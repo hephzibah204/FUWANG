@@ -14,6 +14,10 @@ class UserTicketCreatedMail extends Mailable implements ShouldQueue
 {
     use Queueable, SerializesModels;
 
+    public int $tries = 3;
+
+    public array $backoff = [60, 300, 900];
+
     public $ticket;
 
     /**

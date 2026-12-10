@@ -42,6 +42,8 @@
                                     <span class="badge badge-success">Sent</span>
                                 @elseif($broadcast->status === 'scheduled')
                                     <span class="badge badge-warning">Scheduled</span>
+                                @elseif($broadcast->status === 'queued')
+                                    <span class="badge badge-info">Queued</span>
                                 @elseif($broadcast->status === 'sending')
                                     <span class="badge badge-info">Dispatching</span>
                                 @elseif($broadcast->status === 'failed')

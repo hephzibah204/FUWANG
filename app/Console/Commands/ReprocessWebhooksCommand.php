@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Schema;
 
 class ReprocessWebhooksCommand extends Command
 {
-    protected $signature = 'payments:reprocess-webhooks {--limit=100} {--provider=} {--reference=} {--all}';
+    protected $signature = 'payments:reprocess-webhooks-legacy {--limit=100} {--provider=} {--reference=} {--all}';
     protected $description = 'Reprocess pending and failed payment webhook events safely';
 
     public function handle(): int

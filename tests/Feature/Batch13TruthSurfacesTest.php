@@ -212,8 +212,10 @@ class Batch13TruthSurfacesTest extends TestCase
         $this->artisan('broadcasts:dispatch-due')->assertExitCode(0);
 
         $broadcast->refresh();
-        $this->assertSame('sent', $broadcast->status);
-        $this->assertNotNull($broadcast->sent_at);
+        // Queued is not sent (Batch 16): delivery is only known
+        // when the queued notifications run.
+        $this->assertSame('queued', $broadcast->status);
+        $this->assertNull($broadcast->sent_at);
         Notification::assertSentTo($user, GeneralBroadcast::class);
 
         // Retry must not queue a second copy.

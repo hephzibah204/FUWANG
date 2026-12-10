@@ -23,7 +23,7 @@ class SendEmailCampaignRecipientJob implements ShouldQueue
 
     public function __construct(public int $campaignId, public int $recipientId)
     {
-        $this->onQueue('email-campaigns');
+        $this->onQueue('emails');
     }
 
     public function middleware(): array

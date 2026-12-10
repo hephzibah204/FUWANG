@@ -7,6 +7,7 @@ use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class TransactionObserver
@@ -67,21 +68,24 @@ class TransactionObserver
 
         $unique = $transaction->transaction_id ?: (string) $transaction->id;
         $cacheKey = 'email:wallet_tx:' . sha1($email . '|' . $unique . '|' . $status);
-        if (!Cache::add($cacheKey, true, 86400)) {
-            return;
-        }
-
         $delta = round(((float) $transaction->balance_after) - ((float) $transaction->balance_before), 2);
 
-        try {
-            Mail::to($user->email)->queue(new WalletTransactionMail($user, $transaction, $delta));
-        } catch (\Throwable $e) {
+        // Queue only after the money transaction commits, and
+        // burn the dedupe key only then (P2-20).
+        DB::afterCommit(function () use ($user, $transaction, $delta, $cacheKey, $status) {
+            if (!Cache::add($cacheKey, true, 86400)) {
+                return;
+            }
+            try {
+                Mail::to($user->email)->queue(new WalletTransactionMail($user, $transaction, $delta));
+            } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning('Wallet transaction email queue failed', [
                 'user_id' => $user->id,
                 'tx_id' => $transaction->transaction_id,
                 'status' => $status,
-                'error' => $e->getMessage(),
-            ]);
-        }
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        });
     }
 }

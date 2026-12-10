@@ -21,7 +21,7 @@ class RetryEmailCampaignFailedJob implements ShouldQueue
 
     public function __construct(public int $campaignId)
     {
-        $this->onQueue('campaigns');
+        $this->onQueue('default');
     }
 
     public function handle(): void
@@ -30,7 +30,10 @@ class RetryEmailCampaignFailedJob implements ShouldQueue
         if (!$campaign) {
             return;
         }
-        if (in_array($campaign->status, ['queued', 'sending'], true)) {
+        $claimed = EmailCampaign::query()->whereKey($campaign->id)
+            ->whereNotIn('status', ['queued', 'sending'])
+            ->update(['status' => 'sending']);
+        if ($claimed === 0) {
             return;
         }
 
@@ -45,40 +48,44 @@ class RetryEmailCampaignFailedJob implements ShouldQueue
             ->count();
 
         if ($pendingCount <= 0) {
+            $campaign->update(['status' => 'failed']);
             return;
         }
 
-        $campaign->update(['status' => 'sending']);
 
-        $batch = Bus::batch([])
-            ->name('Email Campaign Retry #' . $campaign->id)
-            ->onQueue('email-campaigns')
-            ->then(function (Batch $b) use ($campaign) {
-                EmailCampaign::where('id', $campaign->id)->update([
-                    'status' => 'sent',
-                    'sent_at' => $campaign->sent_at ?: now(),
-                ]);
-            })
-            ->catch(function (Batch $b, Throwable $e) use ($campaign) {
-                EmailCampaign::where('id', $campaign->id)->update(['status' => 'failed']);
-            })
-            ->dispatch();
-
-        $campaign->update(['batch_id' => $batch->id]);
-
-        EmailCampaignRecipient::query()
-            ->where('email_campaign_id', $campaign->id)
-            ->where('status', 'pending')
-            ->orderBy('id')
-            ->chunkById(500, function ($recipients) use ($batch, $campaign) {
-                $jobs = [];
+        $jobs = [];
+        EmailCampaignRecipient::query()->where('email_campaign_id', $campaign->id)->where('status', 'pending')
+            ->orderBy('id')->chunkById(500, function ($recipients) use (&$jobs, $campaign) {
                 foreach ($recipients as $r) {
                     $jobs[] = new SendEmailCampaignRecipientJob($campaign->id, $r->id);
                 }
-                if (!empty($jobs)) {
-                    $batch->add($jobs);
-                }
             });
+        $campaignId = $campaign->id;
+        $batch = Bus::batch($jobs)
+            ->name('EmailCampaign Retry #' . $campaignId)
+            ->onQueue('emails')
+            ->allowFailures()
+            ->finally(function (Batch $b) use ($campaignId) {
+                $delivered = EmailCampaignRecipient::query()->where('email_campaign_id', $campaignId)->where('status', 'sent')->count();
+                $failed = EmailCampaignRecipient::query()->where('email_campaign_id', $campaignId)->where('status', 'failed')->count();
+                $total = EmailCampaignRecipient::query()->where('email_campaign_id', $campaignId)->count();
+                $allSent = $total > 0 && $delivered === $total && $failed === 0;
+                EmailCampaign::where('id', $campaignId)->update([
+                    'status' => $allSent ? 'sent' : 'failed',
+                    'recipient_count' => $total,
+                    'delivered_count' => $delivered,
+                    'failed_count' => $failed,
+                    'sent_at' => $allSent ? now() : null,
+                ]);
+            })
+            ->dispatch();
+        $campaign->update(['batch_id' => $batch->id]);
+    }
+
+    public function failed(?Throwable $e): void
+    {
+        EmailCampaign::query()->whereKey($this->campaignId)
+            ->whereIn('status', ['queued', 'sending'])
+            ->update(['status' => 'failed']);
     }
 }
-

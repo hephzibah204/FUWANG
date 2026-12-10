@@ -11,6 +11,10 @@ class ParcelReadyForCollection extends Notification
 {
     use Queueable;
 
+    public int $tries = 3;
+
+    public array $backoff = [60, 300, 900];
+
     public $parcel;
     public $shop;
 

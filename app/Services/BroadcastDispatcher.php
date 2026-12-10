@@ -65,12 +65,16 @@ class BroadcastDispatcher
                 'message' => "Broadcast queueing failed after {$queued} recipient(s). It has been marked failed and will not be re-sent, to avoid duplicates."];
         }
 
+        // Queued is not sent. Delivery happens when the queued
+        // notifications run; sent_at stays null until then and
+        // no code may claim delivery from queueing alone.
         $broadcast->update([
-            'status' => 'sent',
-            'sent_at' => now(),
+            'status' => 'queued',
+            'sent_at' => null,
             'meta' => array_merge($broadcast->meta ?? [], [
                 'recipient_count' => $queued,
                 'queued_count' => $queued,
+                'queued_at' => now()->toIso8601String(),
             ]),
         ]);
 

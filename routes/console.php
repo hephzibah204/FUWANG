@@ -8,10 +8,10 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-Schedule::command('app:aggregate-metrics')->everyTenMinutes();
-Schedule::command('agent:retry-pending-nin')->everyFifteenMinutes();
-Schedule::command('auction:process-status')->everyMinute();
-Schedule::command('bvn:poll-retrievals')->everyFifteenMinutes();
+Schedule::command('app:aggregate-metrics')->everyTenMinutes()->withoutOverlapping();
+Schedule::command('agent:retry-pending-nin')->everyFifteenMinutes()->withoutOverlapping();
+Schedule::command('auction:process-status')->everyMinute()->withoutOverlapping();
+Schedule::command('bvn:poll-retrievals')->everyFifteenMinutes()->withoutOverlapping();
 Schedule::command('vtu:reconcile')->everyFiveMinutes()->withoutOverlapping();
 // No --recent-only: failed payments must keep retrying until they are
 // resolved, however old they are. The 6-hour window let failures age
@@ -19,7 +19,10 @@ Schedule::command('vtu:reconcile')->everyFiveMinutes()->withoutOverlapping();
 // amount-mismatch failures from Dec 3-10 still stranded).
 Schedule::command('payments:reprocess-webhooks')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('payments:reconcile-intents --credit')->hourly()->withoutOverlapping();
-Schedule::command('system:health-check')->daily();
+Schedule::command('system:health-check')->hourly()->withoutOverlapping();
+Schedule::command('queue:age-alert')->hourly()->withoutOverlapping();
+Schedule::command('backup:clean')->daily()->at('01:00')->withoutOverlapping();
+Schedule::command('backup:run')->daily()->at('02:00')->withoutOverlapping();
 Schedule::command('broadcasts:dispatch-due')->everyMinute()->withoutOverlapping();
 
 Artisan::command('payments:reprocess-webhooks {--limit=50} {--all : Reprocess all pending and failed webhook events} {--dry-run : Simulate without changing wallet balances or database} {--recent-only : Only process webhooks received in the last 6 hours}', function () {

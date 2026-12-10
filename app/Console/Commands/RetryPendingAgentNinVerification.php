@@ -45,6 +45,23 @@ class RetryPendingAgentNinVerification extends Command
             if (!$user) {
                 continue;
             }
+            // Cap + backoff (P2-19): a permanent failure must not
+            // burn a paid provider call every 15 minutes forever.
+            $meta = is_array($agent->nin_verification_meta) ? $agent->nin_verification_meta : [];
+            $attempts = (int) ($meta['retry_attempts'] ?? 0);
+            if ($attempts >= 96) {
+                $agent->update(['nin_server_status' => 'failed']);
+                Log::warning("Agent NIN retry cap reached for Agent #{$agent->id}; marked failed for manual review.");
+                continue;
+            }
+            $last = $meta['retry_last_at'] ?? null;
+            $waitMinutes = $attempts < 10 ? 15 : min(60 * 24, 15 * (2 ** min(7, $attempts - 9)));
+            if ($last && \Illuminate\Support\Carbon::parse($last)->addMinutes($waitMinutes)->isFuture()) {
+                continue;
+            }
+            $meta['retry_attempts'] = $attempts + 1;
+            $meta['retry_last_at'] = now()->toIso8601String();
+            $agent->update(['nin_verification_meta' => $meta]);
 
             try {
                 $verificationRes = $kycService->verifyNinForTier($user, $agent->nin);

@@ -22,7 +22,7 @@ class SendSmsCampaignRecipientJob implements ShouldQueue
 
     public function __construct(public int $campaignId, public int $recipientId)
     {
-        $this->onQueue('sms-campaigns');
+        $this->onQueue('default');
     }
 
     public function middleware(): array
