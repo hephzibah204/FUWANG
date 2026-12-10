@@ -763,6 +763,9 @@ class AdminSandboxServicesController extends Controller
         }
 
         if ($provider && VuvaaClient::isVuvaaProvider($provider)) {
+            if (!VuvaaClient::isLiveConfigured($provider)) {
+                return response()->json(['status' => false, 'message' => 'This provider is not configured with live credentials.'], 503);
+            }
             if ($request->mode !== 'nin') {
                 return response()->json(['status' => false, 'message' => 'Selected provider does not support this verification mode.'], 422);
             }

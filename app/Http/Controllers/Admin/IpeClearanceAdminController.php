@@ -147,7 +147,11 @@ class IpeClearanceAdminController extends Controller
         // Handle Robosttech Provider
         $apiCenter = ApiCenter::first();
         $customRobost = \App\Models\CustomApi::where('provider_identifier', 'robosttech')->where('status', true)->first();
-        $apiKey = $controller->getRobosttechApiKey($customRobost) ?: '563fbc04259c5457381be5eaa8aa7048f6b0d2b0a377d01885c117cd09ac0d94';
+        $apiKey = $controller->getRobosttechApiKey($customRobost);
+
+        if ($apiKey === '') {
+            return back()->with('error', 'This provider is not configured. Add its API key in admin settings before syncing.');
+        }
 
         $endpoint = $controller->resolveRobostEndpoint(
             (string) ($apiCenter?->robosttech_endpoint_clearance_status ?: $customRobost?->endpoint ?: 'https://robosttech.com/api'),

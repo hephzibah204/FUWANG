@@ -613,7 +613,6 @@ class DashboardController extends Controller
                 ?: env('ROBOSTTECH_API_KEY')
                 ?: SystemSetting::get('robosttech_api_key', '')
                 ?: SystemSetting::get('robost_api_key', '')
-                ?: '563fbc04259c5457381be5eaa8aa7048f6b0d2b0a377d01885c117cd09ac0d94'
             ));
 
             if (!empty($robostKey)) {
@@ -778,9 +777,9 @@ class DashboardController extends Controller
             $robost['message'] = $e->getMessage();
         }
 
-        // 3. Vuvaa (Demo / Live)
+        // 3. Vuvaa
         $vuvaa = [
-            'name' => 'VUVAA (Demo / Live)',
+            'name' => 'VUVAA',
             'configured' => false,
             'balance' => null,
             'formatted' => 'Not Configured',
@@ -800,7 +799,6 @@ class DashboardController extends Controller
                 SystemSetting::get('vuvaa_username', '')
                 ?: env('VUVAA_USERNAME', '')
                 ?: ($customVuvaa?->config['username'] ?? '')
-                ?: 'fuwa_demo_0417190741'
             ));
 
             if (!empty($vuvaaUser)) {
@@ -808,12 +806,12 @@ class DashboardController extends Controller
                 $provider = $customVuvaa ?? new CustomApi([
                     'name' => 'VUVAA',
                     'provider_identifier' => 'vuvaa',
-                    'endpoint' => SystemSetting::get('vuvaa_endpoint') ?: env('VUVAA_LIVE_URL') ?: 'https://premiere.vuvaa.com/demo/NIN_Validation_LIVE',
+                    'endpoint' => SystemSetting::get('vuvaa_endpoint') ?: env('VUVAA_LIVE_URL') ?: ($customVuvaa?->endpoint ?? ''),
                     'config' => [
                         'username' => $vuvaaUser,
-                        'password' => SystemSetting::get('vuvaa_password') ?: env('VUVAA_PASSWORD') ?: 'Password',
-                        'encryption_key' => SystemSetting::get('vuvaa_encryption_key') ?: env('VUVAA_ENCRYPTION_KEY') ?: 'FD!-F=15B46BAD21',
-                        'encryption_iv' => SystemSetting::get('vuvaa_encryption_iv') ?: env('VUVAA_ENCRYPTION_IV') ?: '0123456789012345',
+                        'password' => SystemSetting::get('vuvaa_password') ?: env('VUVAA_PASSWORD') ?: ($customVuvaa?->config['password'] ?? ''),
+                        'encryption_key' => SystemSetting::get('vuvaa_encryption_key') ?: env('VUVAA_ENCRYPTION_KEY') ?: ($customVuvaa?->config['encryption_key'] ?? ''),
+                        'encryption_iv' => SystemSetting::get('vuvaa_encryption_iv') ?: env('VUVAA_ENCRYPTION_IV') ?: ($customVuvaa?->config['encryption_iv'] ?? ''),
                     ],
                 ]);
 
@@ -883,13 +881,11 @@ class DashboardController extends Controller
                 config('services.datasub247.username')
                 ?: env('DATASUB247_USERNAME')
                 ?: SystemSetting::get('datasub247_username', '')
-                ?: 'fuwang'
             ));
             $datasubPass = trim((string) (
                 config('services.datasub247.password')
                 ?: env('DATASUB247_PASSWORD')
                 ?: SystemSetting::get('datasub247_password', '')
-                ?: 'Fuwa.com123'
             ));
             $apiKey = $datasubService->getApiKey();
 

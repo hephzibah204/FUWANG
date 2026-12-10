@@ -23,7 +23,7 @@ return [
     ],
 
     'mailtrap' => [
-        'api_key' => env('MAILTRAP_API_KEY', '876ce7a8b3f9af83d2bc22006e52cb66'),
+        'api_key' => env('MAILTRAP_API_KEY', ''),
         'domain' => env('MAILTRAP_DOMAIN', 'demomailtrap.co'),
     ],
 

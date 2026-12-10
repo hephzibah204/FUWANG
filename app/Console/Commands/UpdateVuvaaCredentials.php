@@ -7,41 +7,35 @@ use App\Models\CustomApi;
 
 class UpdateVuvaaCredentials extends Command
 {
-    /**
-     * The name and signature of the console command.
-     */
     protected $signature = 'update:vuvaa-credentials'
-        . ' {--username= : New VUVAA username (default: fuwalive)}'
-        . ' {--password= : New VUVAA password (default: FuwaLive2026!Secure)}';
+        . ' {--username= : New provider username}'
+        . ' {--password= : New provider password}';
 
-    /**
-     * The console command description.
-     */
-    protected $description = 'Update the VUVAA provider credentials (username and password) in the custom_apis table.';
+    protected $description = 'Update the provider credentials (username and password) in the custom_apis table. Both options are required; there are no defaults.';
 
-    /**
-     * Execute the console command.
-     */
     public function handle(): int
     {
-        $username = $this->option('username') ?? 'fuwalive';
-        $password = $this->option('password') ?? 'FuwaLive2026!Secure';
+        $username = trim((string) $this->option('username'));
+        $password = (string) $this->option('password');
 
-        $provider = CustomApi::where('provider_identifier', 'vuvaa')->first();
-        if (! $provider) {
-            $this->error('No VUVAA provider found in custom_apis.');
+        if ($username === '' || $password === '') {
+            $this->error('Both --username and --password are required. No defaults are baked in.');
             return 1;
         }
 
-        // Update the JSON config column (or create if missing)
+        $provider = CustomApi::where('provider_identifier', 'vuvaa')->first();
+        if (! $provider) {
+            $this->error('No provider row found in custom_apis.');
+            return 1;
+        }
+
         $config = $provider->config ?? [];
         $config['username'] = $username;
         $config['password'] = $password;
         $provider->config = $config;
         $provider->save();
 
-        $this->info("VUVAA credentials updated: username='{$username}', password='{$password}'.");
+        $this->info('Provider credentials updated.');
         return 0;
     }
 }
-?>

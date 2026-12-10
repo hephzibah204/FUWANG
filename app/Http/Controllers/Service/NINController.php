@@ -41,21 +41,16 @@ class NINController extends Controller
         $isAgent = \App\Services\Pricing\PriceResolverService::isEligibleAgent($user);
         $legacyPricing = VerificationPrice::first();
 
-        try {
-            $this->ensureDefaultNinProviders();
-            SmartSwitcherService::revertVuvaaToDemo();
-
-            $ninProviders = CustomApi::whereIn('service_type', ['nin', 'nin_verification', 'nin_face_verification', 'nin_validation', 'validation', 'identity'])
-                                ->where('status', true)
-                                ->orderBy('priority', 'asc')
-                                ->get();
-        } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('NINController: failed initializing providers: ' . $e->getMessage());
-            $ninProviders = CustomApi::whereIn('service_type', ['nin', 'nin_verification', 'nin_face_verification', 'nin_validation', 'validation', 'identity'])
-                                ->where('status', true)
-                                ->orderBy('priority', 'asc')
-                                ->get();
-        }
+        // Page loads never mutate provider rows or settings. Providers
+        // come from admin config only, and a demo or unconfigured
+        // provider is not offered as a route.
+        $ninProviders = CustomApi::whereIn('service_type', ['nin', 'nin_verification', 'nin_face_verification', 'nin_validation', 'validation', 'identity'])
+                            ->where('status', true)
+                            ->orderBy('priority', 'asc')
+                            ->get()
+                            ->filter(fn (CustomApi $provider) => !VuvaaClient::isVuvaaProvider($provider)
+                                || VuvaaClient::isLiveConfigured($provider))
+                            ->values();
 
         $providerModes = $ninProviders->mapWithKeys(function ($provider) {
             $modes = is_array($provider->supported_modes) ? $provider->supported_modes : [];
@@ -134,12 +129,6 @@ class NINController extends Controller
             } else {
                 $request->merge(['number' => trim((string) $request->input('number'))]);
             }
-        }
-
-        try {
-            $this->ensureDefaultNinProviders();
-        } catch (\Throwable $e) {
-            Log::warning('NINController verify: failed ensuring providers: ' . $e->getMessage());
         }
 
         // Do not treat `_nin_verify_json` alone as "wants JSON": a normal form POST includes
@@ -412,10 +401,10 @@ class NINController extends Controller
         ]);
         
         $provider = $this->pickProviderForMode('nin');
-        if (!$provider) {
+        if (!$provider || !VuvaaClient::isVuvaaProvider($provider) || !VuvaaClient::isLiveConfigured($provider)) {
             return response()->json(['status' => false, 'message' => 'Verification is temporarily unavailable. Please try again shortly.'], 400);
         }
-        
+
         $client = new VuvaaClient($provider);
         $response = $client->requery($validated['reference_id']);
         
@@ -434,6 +423,10 @@ class NINController extends Controller
     {
         if ($providerId) {
             $provider = CustomApi::find($providerId);
+
+            if ($provider && VuvaaClient::isVuvaaProvider($provider) && !VuvaaClient::isLiveConfigured($provider)) {
+                throw new \RuntimeException('Selected provider is not configured.');
+            }
 
             if ($provider && (
                 !$provider->status
@@ -492,7 +485,8 @@ class NINController extends Controller
             ->where('status', true)
             ->orderBy('priority', 'asc')
             ->get()
-            ->first(fn (CustomApi $candidate) => $this->providerSupportsMode($candidate, $mode));
+            ->first(fn (CustomApi $candidate) => $this->providerSupportsMode($candidate, $mode)
+                && (!VuvaaClient::isVuvaaProvider($candidate) || VuvaaClient::isLiveConfigured($candidate)));
     }
 
     private function providerSupportsMode(CustomApi $provider, string $mode): bool
@@ -664,8 +658,11 @@ class NINController extends Controller
             $key = (string) ($provider->api_key 
                 ?: ApiCenter::first()?->robosttech_api_key 
                 ?: env('ROBOSTTECH_API_KEY') 
-                ?: \App\Models\SystemSetting::get('robosttech_api_key', '')
-                ?: '563fbc04259c5457381be5eaa8aa7048f6b0d2b0a377d01885c117cd09ac0d94');
+                ?: \App\Models\SystemSetting::get('robosttech_api_key', ''));
+            if ($key === '') {
+                Log::warning('Verification provider is not configured: missing API key in admin config.');
+                return ['status' => false, 'message' => 'Verification is temporarily unavailable. Please try again shortly.'];
+            }
             $headers['api-key'] = $key;
         }
 
@@ -1015,131 +1012,6 @@ class NINController extends Controller
             'size' => $file->getSize(),
             'sha256' => hash_file('sha256', Storage::disk('local')->path($path)),
         ];
-    }
-
-    private function ensureDefaultNinProviders(): void
-    {
-        try {
-            if (\Illuminate\Support\Facades\DB::getDriverName() === 'mysql') {
-                \Illuminate\Support\Facades\DB::statement(
-                    'ALTER TABLE `custom_apis` MODIFY `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT'
-                );
-            }
-        } catch (\Throwable $e) {
-            // Silently continue if permissions restrict ALTER TABLE or if it's already configured
-        }
-
-        $defaults = [
-            [
-                'name' => 'VUVAA Identity API',
-                'service_type' => 'nin_verification',
-                'provider_identifier' => 'vuvaa',
-                'endpoint' => 'https://premiere.vuvaa.com/demo/NIN_Validation_LIVE',
-                'config' => [
-                    'username' => 'fuwa_demo_0417190741',
-                    'password' => 'Password',
-                    'encryption_key' => 'FD!-F=15B46BAD21',
-                    'encryption_iv' => '0123456789012345',
-                    'enterprise_id' => '',
-                    'verify_nin_path' => 'verify_nin',
-                    'in_person_path' => 'in_person_verification',
-                    'share_code_path' => 'share_code',
-                    'requery_path' => 'requery',
-                    'reason' => 'nyscCheck',
-                ],
-                'status' => true,
-                'priority' => 1,
-                'supported_modes' => ['nin', 'selfie', 'share_code', 'requery'],
-            ],
-            [
-                'name' => 'Dataverify API',
-                'service_type' => 'nin_verification',
-                'provider_identifier' => 'dataverify',
-                'endpoint' => 'https://dataverify.org/developers/nin_slips/nin_premium',
-                'api_key' => 'dataverify57b5ef07cb66caaadee990a6aa733ede',
-                'status' => true,
-                'priority' => 10,
-                'supported_modes' => ['nin', 'phone', 'demographic', 'tracking', 'validation', 'validation_status'],
-            ],
-            [
-                'name' => 'RobostTech API',
-                'service_type' => 'nin_verification',
-                'provider_identifier' => 'robosttech',
-                'endpoint' => 'https://robosttech.com/api/nin_verify',
-                'status' => true,
-                'priority' => 5,
-                'supported_modes' => ['nin', 'phone', 'demographic', 'validation', 'validation_status', 'clearance'],
-            ],
-            [
-                'name' => 'VerifyMe NG',
-                'service_type' => 'nin_verification',
-                'provider_identifier' => 'verifyme',
-                'endpoint' => 'https://v2.verifyme.ng/api/v1/verifications/identities/nin',
-                'status' => true,
-                'priority' => 30,
-                'supported_modes' => ['nin', 'phone', 'demographic'],
-            ],
-        ];
-
-        foreach ($defaults as $data) {
-            try {
-                $existing = CustomApi::where('provider_identifier', $data['provider_identifier'])->first();
-                if (!$existing) {
-                    $nextId = (int) (\Illuminate\Support\Facades\DB::table('custom_apis')->max('id') ?? 0) + 1;
-                    $data['id'] = $nextId;
-                    CustomApi::create($data);
-                } elseif ($data['provider_identifier'] === 'vuvaa') {
-                    $cfg = is_array($existing->config) ? $existing->config : [];
-                    $needsUpdate = empty($existing->endpoint)
-                        || str_contains((string) $existing->endpoint, 'verificationservice.vuvaa.com')
-                        || ($cfg['username'] ?? '') === 'fuwalive'
-                        || empty($existing->config)
-                        || !$existing->status;
-                    if ($needsUpdate) {
-                        $existing->update([
-                            'endpoint' => $data['endpoint'],
-                            'config' => array_merge($cfg, $data['config'] ?? []),
-                            'supported_modes' => $data['supported_modes'] ?? ['nin', 'selfie', 'share_code', 'requery'],
-                            'status' => true,
-                        ]);
-                    }
-                } elseif ($data['provider_identifier'] === 'robosttech') {
-                    $existingModes = is_array($existing->supported_modes) ? $existing->supported_modes : [];
-                    $mergedModes = array_values(array_unique(array_merge($existingModes, ['nin', 'phone', 'demographic', 'validation', 'validation_status', 'clearance'])));
-                    $robostUpdates = [];
-                    if ((int) $existing->priority !== 5) {
-                        $robostUpdates['priority'] = 5;
-                    }
-                    if ($mergedModes !== $existingModes) {
-                        $robostUpdates['supported_modes'] = $mergedModes;
-                    }
-                    if (!$existing->status) {
-                        $robostUpdates['status'] = true;
-                    }
-                    if (!empty($robostUpdates)) {
-                        $existing->update($robostUpdates);
-                    }
-                } elseif ($data['provider_identifier'] === 'dataverify') {
-                    $normalized = DataVerifyClient::normalizeDomain((string) $existing->endpoint);
-                    $dvKey = 'dataverify57b5ef07cb66caaadee990a6aa733ede';
-                    $updates = [];
-                    if ($normalized !== $existing->endpoint) {
-                        $updates['endpoint'] = $normalized;
-                    }
-                    if (($existing->api_key ?? '') !== $dvKey) {
-                        $updates['api_key'] = $dvKey;
-                    }
-                    if (!$existing->status) {
-                        $updates['status'] = true;
-                    }
-                    if (!empty($updates)) {
-                        $existing->update($updates);
-                    }
-                }
-            } catch (\Throwable $e) {
-                Log::warning('NINController: failed ensuring provider ' . ($data['provider_identifier'] ?? 'unknown') . ': ' . $e->getMessage());
-            }
-        }
     }
 
     private function isTerminalIdentityError(string $message): bool

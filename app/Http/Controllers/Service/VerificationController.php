@@ -2895,8 +2895,8 @@ class VerificationController extends Controller
             return $robostKey;
         }
 
-        // Direct controller default fallback
-        return '563fbc04259c5457381be5eaa8aa7048f6b0d2b0a377d01885c117cd09ac0d94';
+        // No baked-in fallback: unconfigured means not configured.
+        return '';
     }
 
     public function hasRobosttechCredentials(?CustomApi $provider = null): bool

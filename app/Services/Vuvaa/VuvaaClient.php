@@ -26,25 +26,77 @@ class VuvaaClient
     private readonly array $cfg;
     private readonly VuvaaCrypto $crypto;
     private readonly string $endpoint;
+    private readonly string $resolvedUsername;
+    private readonly string $resolvedPassword;
+
+    /**
+     * Resolve live configuration from admin settings, environment, or the
+     * provider row, in that order. There are no baked-in credentials and
+     * no demo fallback: a demo endpoint or demo username is treated as
+     * not configured, so demo results can never be sold as real.
+     *
+     * @return array{endpoint: string, username: string, password: string, encryption_key: string, encryption_iv: string}
+     */
+    public static function resolveConfig(CustomApi $provider): array
+    {
+        $cfg = is_array($provider->config) ? $provider->config : [];
+
+        return [
+            'endpoint' => trim((string) (SystemSetting::get('vuvaa_endpoint') ?: env('VUVAA_LIVE_URL') ?: ($provider->endpoint ?? ''))),
+            'username' => trim((string) (SystemSetting::get('vuvaa_username') ?: env('VUVAA_USERNAME') ?: ($cfg['username'] ?? ''))),
+            'password' => trim((string) (SystemSetting::get('vuvaa_password') ?: env('VUVAA_PASSWORD') ?: ($cfg['password'] ?? ''))),
+            'encryption_key' => trim((string) (SystemSetting::get('vuvaa_encryption_key') ?: env('VUVAA_ENCRYPTION_KEY') ?: ($cfg['encryption_key'] ?? ''))),
+            'encryption_iv' => trim((string) (SystemSetting::get('vuvaa_encryption_iv') ?: env('VUVAA_ENCRYPTION_IV') ?: ($cfg['encryption_iv'] ?? ''))),
+        ];
+    }
+
+    public static function isDemoConfig(array $config): bool
+    {
+        $endpoint = strtolower((string) ($config['endpoint'] ?? ''));
+        $username = strtolower((string) ($config['username'] ?? ''));
+
+        return str_contains($endpoint, '/demo') || str_contains($username, 'demo');
+    }
+
+    /**
+     * True only when complete live credentials are configured. Candidate
+     * selection must use this so an unconfigured or demo provider is
+     * simply not a candidate.
+     */
+    public static function isLiveConfigured(CustomApi $provider): bool
+    {
+        if (!self::isVuvaaProvider($provider)) {
+            return false;
+        }
+
+        $config = self::resolveConfig($provider);
+
+        return !self::isDemoConfig($config)
+            && $config['endpoint'] !== ''
+            && $config['username'] !== ''
+            && $config['password'] !== ''
+            && $config['encryption_key'] !== ''
+            && $config['encryption_iv'] !== '';
+    }
 
     public function __construct(private readonly CustomApi $provider)
     {
         $this->cfg = is_array($provider->config) ? $provider->config : [];
+        $config = self::resolveConfig($provider);
 
-        $endpoint = SystemSetting::get('vuvaa_endpoint') ?: env('VUVAA_LIVE_URL') ?: ($provider->endpoint ?: 'https://premiere.vuvaa.com/demo/NIN_Validation_LIVE');
-        if (str_contains($endpoint, 'api.vuvaa.com/v1') || str_contains($endpoint, 'verificationservice.vuvaa.com')) {
-            $endpoint = SystemSetting::get('vuvaa_endpoint') ?: env('VUVAA_LIVE_URL') ?: 'https://premiere.vuvaa.com/demo/NIN_Validation_LIVE';
-        }
-        $this->endpoint = $endpoint;
-
-        $key = trim((string) (SystemSetting::get('vuvaa_encryption_key') ?: env('VUVAA_ENCRYPTION_KEY') ?: ($this->cfg['encryption_key'] ?? 'FD!-F=15B46BAD21')));
-        $iv = trim((string) (SystemSetting::get('vuvaa_encryption_iv') ?: env('VUVAA_ENCRYPTION_IV') ?: ($this->cfg['encryption_iv'] ?? '0123456789012345')));
-
-        if ($key === '' || $iv === '') {
-            throw new \RuntimeException('VUVAA encryption key/IV not configured.');
+        if (self::isDemoConfig($config)
+            || $config['endpoint'] === ''
+            || $config['username'] === ''
+            || $config['password'] === ''
+            || $config['encryption_key'] === ''
+            || $config['encryption_iv'] === '') {
+            throw new \RuntimeException('Verification provider is not configured.');
         }
 
-        $this->crypto = new VuvaaCrypto($key, $iv);
+        $this->endpoint = $config['endpoint'];
+        $this->resolvedUsername = $config['username'];
+        $this->resolvedPassword = $config['password'];
+        $this->crypto = new VuvaaCrypto($config['encryption_key'], $config['encryption_iv']);
     }
 
     public function verifyNin(string $nin, ?string $referenceId = null): array
@@ -298,36 +350,12 @@ class VuvaaClient
 
     private function username(): string
     {
-        $setting = trim((string) SystemSetting::get('vuvaa_username', ''));
-        if ($setting !== '' && $setting !== 'fuwalive') {
-            return $setting;
-        }
-        $env = trim((string) env('VUVAA_USERNAME', ''));
-        if ($env !== '' && $env !== 'fuwalive') {
-            return $env;
-        }
-        $cfgUser = trim((string) ($this->cfg['username'] ?? ''));
-        if ($cfgUser !== '' && $cfgUser !== 'fuwalive') {
-            return $cfgUser;
-        }
-        return 'fuwa_demo_0417190741';
+        return $this->resolvedUsername;
     }
 
     private function password(): string
     {
-        $setting = trim((string) SystemSetting::get('vuvaa_password', ''));
-        if ($setting !== '' && !str_starts_with($setting, 'FuwaLive')) {
-            return $setting;
-        }
-        $env = trim((string) env('VUVAA_PASSWORD', ''));
-        if ($env !== '' && !str_starts_with($env, 'FuwaLive')) {
-            return $env;
-        }
-        $cfgPass = trim((string) ($this->cfg['password'] ?? ''));
-        if ($cfgPass !== '' && !str_starts_with($cfgPass, 'FuwaLive')) {
-            return $cfgPass;
-        }
-        return 'Password';
+        return $this->resolvedPassword;
     }
 
     private function normalizeBase64(string $value): string

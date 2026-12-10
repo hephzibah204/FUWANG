@@ -83,10 +83,9 @@ class VerificationController extends Controller
                         $errMsg = (string) ($result['message'] ?? 'Unknown error');
                         $errors[] = $provider->name . ': ' . $errMsg;
 
-                        // If terminal identity error from live provider, halt failover to avoid API overcharge
+                        // Terminal identity error: halt failover to avoid API overcharge.
                         $isTerminal = $this->isTerminalIdentityError($errMsg);
-                        $isVuvaaDemo = VuvaaClient::isVuvaaProvider($provider) && (str_contains(strtolower((string) $provider->endpoint), 'demo') || \App\Models\SystemSetting::get('vuvaa_demo_mode', true));
-                        if ($isTerminal && !$isVuvaaDemo) {
+                        if ($isTerminal) {
                             Log::info("API Provider {$provider->name} returned terminal result: '{$errMsg}'. Halting failover to prevent API overcharge.");
                             throw new \RuntimeException($errMsg);
                         }
@@ -135,6 +134,9 @@ class VerificationController extends Controller
         $headers = is_array($provider->headers) ? $provider->headers : [];
 
         if (VuvaaClient::isVuvaaProvider($provider)) {
+            if (!VuvaaClient::isLiveConfigured($provider)) {
+                return ['status' => false, 'message' => 'Verification is temporarily unavailable. Please try again shortly.'];
+            }
             if ($request->mode !== 'nin') {
                 return ['status' => false, 'message' => 'Provider does not support this mode.'];
             }

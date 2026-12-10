@@ -51,10 +51,10 @@ class Datasub247Service
 
         try {
             if (empty($this->username)) {
-                $this->username = \App\Models\SystemSetting::get('datasub247_username', 'fuwang');
+                $this->username = \App\Models\SystemSetting::get('datasub247_username');
             }
             if (empty($this->password)) {
-                $this->password = \App\Models\SystemSetting::get('datasub247_password', 'Fuwa.com123');
+                $this->password = \App\Models\SystemSetting::get('datasub247_password');
             }
             if (empty($this->apiKey)) {
                 $settingKey = \App\Models\SystemSetting::get('datasub247_api_key');

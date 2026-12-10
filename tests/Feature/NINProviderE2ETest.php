@@ -48,11 +48,11 @@ class NINProviderE2ETest extends TestCase
             'name' => 'VUVAA (NIN)',
             'provider_identifier' => 'vuvaa',
             'service_type' => 'nin_verification',
-            'endpoint' => 'https://premiere.vuvaa.com/demo/NIN_Validation_LIVE',
+            'endpoint' => 'https://premiere.vuvaa.com/live/NIN_Validation_LIVE',
             'headers' => [],
             'config' => [
-                'username' => 'demoUser',
-                'password' => 'demoPass',
+                'username' => 'testLiveUser',
+                'password' => 'testLivePass',
                 'encryption_key' => 'FD!-F=15B46BAD21',
                 'encryption_iv' => '0123456789012345',
                 'verify_nin_path' => 'verify_nin',
@@ -66,7 +66,7 @@ class NINProviderE2ETest extends TestCase
         ]);
     }
 
-    public function test_vuvaa_invalid_nin_fails_over_to_backup_provider_and_verifies_valid_nin(): void
+    public function test_live_provider_invalid_nin_is_terminal_and_halts_failover(): void
     {
         $this->setupVuvaaProvider();
 
@@ -77,7 +77,7 @@ class NINProviderE2ETest extends TestCase
         ]);
 
         $loginB64 = $this->crypto->encryptToBase64(['code' => '00', 'accessToken' => 'token123']);
-        // VUVAA in demo mode returns "Invalid NIN" for live citizen NIN
+        // Provider returns "Invalid NIN" for this NIN
         $invalidNinB64 = $this->crypto->encryptToBase64([
             'code' => '99',
             'statusCode' => '99',
@@ -112,13 +112,16 @@ class NINProviderE2ETest extends TestCase
             'number' => '1234 5678 901',
         ], ['Accept' => 'application/json']);
 
+        // A live provider reporting Invalid NIN is a terminal identity
+        // result: failover halts instead of burning a second paid call.
+        // (Demo providers are no longer candidates at all, Batch 3.)
         $res->assertOk();
         $res->assertJson([
-            'status' => true,
+            'status' => false,
+            'message' => 'Verification failed: Invalid NIN',
         ]);
 
-        $this->assertTrue($backupCalled, 'Backup provider must be called when primary reports Invalid NIN on a valid citizen NIN');
-        $this->assertEquals('12345678901', $receivedNin, 'NIN with spaces must be sanitized to pure digits');
+        $this->assertFalse($backupCalled, 'Backup provider must not be called after a terminal Invalid NIN result');
     }
 
     public function test_all_providers_failing_with_invalid_nin_returns_clean_error(): void

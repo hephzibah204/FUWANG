@@ -18,78 +18,6 @@ class SmartSwitcherService
     private const CIRCUIT_BREAKER_MINUTES = 3;
 
     /**
-     * Revert Vuvaa in database and settings to working demo credentials.
-     */
-    public static function revertVuvaaToDemo(): void
-    {
-        try {
-            // 0. Ensure Validation and IPE modes default to API (auto/robosttech) unless configured as manual
-            $currValMode = SystemSetting::get('nin_validation_mode');
-            if ($currValMode === null || $currValMode === '') {
-                SystemSetting::set('nin_validation_mode', 'auto', 'services');
-            }
-
-            $currIpeMode = SystemSetting::get('ipe_clearance_mode');
-            if ($currIpeMode === null || $currIpeMode === '') {
-                SystemSetting::set('ipe_clearance_mode', 'robosttech', 'services');
-            }
-
-            // 1. Reset SystemSettings if set to live
-            $sysUser = (string) SystemSetting::get('vuvaa_username', '');
-            if ($sysUser === 'fuwalive' || str_contains($sysUser, 'live')) {
-                SystemSetting::set('vuvaa_username', 'fuwa_demo_0417190741', 'integrations');
-                SystemSetting::set('vuvaa_password', 'Password', 'integrations');
-                SystemSetting::set('vuvaa_endpoint', 'https://premiere.vuvaa.com/demo/NIN_Validation_LIVE', 'integrations');
-                SystemSetting::set('vuvaa_encryption_key', 'FD!-F=15B46BAD21', 'integrations');
-                SystemSetting::set('vuvaa_encryption_iv', '0123456789012345', 'integrations');
-            }
-
-            // 2. Reset CustomApi record in DB
-            $vuvaaApi = CustomApi::where('provider_identifier', 'vuvaa')->first();
-            if ($vuvaaApi) {
-                $cfg = is_array($vuvaaApi->config) ? $vuvaaApi->config : [];
-                $cfg['username'] = 'fuwa_demo_0417190741';
-                $cfg['password'] = 'Password';
-                $cfg['encryption_key'] = 'FD!-F=15B46BAD21';
-                $cfg['encryption_iv'] = '0123456789012345';
-                $cfg['reason'] = $cfg['reason'] ?? 'nyscCheck';
-
-                $vuvaaApi->update([
-                    'endpoint' => 'https://premiere.vuvaa.com/demo/NIN_Validation_LIVE',
-                    'config' => $cfg,
-                    'status' => true,
-                ]);
-            }
-
-            // 3. Invalidate any cached auth tokens
-            Cache::forget('vuvaa.token.' . md5('fuwalive'));
-            Cache::forget('vuvaa.token.' . md5('fuwa_demo_0417190741'));
-            Cache::forget('vuvaa.down');
-            if ($vuvaaApi) {
-                Cache::forget('provider.fail.count.' . $vuvaaApi->id);
-            }
-
-            // 4. Ensure DataVerify API Key is synced across DB & Settings
-            $dvKey = 'dataverify57b5ef07cb66caaadee990a6aa733ede';
-            SystemSetting::set('dataverify_api_key', $dvKey, 'integrations');
-            $dataVerifyApi = CustomApi::where('provider_identifier', 'dataverify')->first();
-            if ($dataVerifyApi) {
-                $dataVerifyApi->update([
-                    'api_key' => $dvKey,
-                    'status' => true,
-                ]);
-                Cache::forget('provider.fail.count.' . $dataVerifyApi->id);
-            }
-            $apiCenter = ApiCenter::first();
-            if ($apiCenter && $apiCenter->dataverify_api_key !== $dvKey) {
-                $apiCenter->update(['dataverify_api_key' => $dvKey]);
-            }
-        } catch (\Throwable $e) {
-            Log::warning('SmartSwitcherService::revertVuvaaToDemo failed: ' . $e->getMessage());
-        }
-    }
-
-    /**
      * Get candidate providers sorted intelligently by health and priority.
      */
     public function getCandidateProviders(string $mode, ?int $preferredProviderId = null): Collection
@@ -111,7 +39,8 @@ class SmartSwitcherService
             $query->whereIn('provider_identifier', ['robosttech', 'dataverify']);
         }
 
-        $allProviders = $query->get()->filter(fn (CustomApi $c) => $this->providerSupportsMode($c, $mode))->values();
+        $allProviders = $query->get()->filter(fn (CustomApi $c) => $this->providerSupportsMode($c, $mode)
+            && (!VuvaaClient::isVuvaaProvider($c) || VuvaaClient::isLiveConfigured($c)))->values();
 
         // Calculate dynamic health score:
         // Providers with recent technical failures in the circuit breaker get de-prioritized to the end
@@ -184,6 +113,19 @@ class SmartSwitcherService
             ];
         }
 
+        if ($isExplicitSelection && $preferredProvider
+            && VuvaaClient::isVuvaaProvider($preferredProvider)
+            && !VuvaaClient::isLiveConfigured($preferredProvider)) {
+            // Demo or unconfigured providers are never candidates, even
+            // when selected explicitly.
+            return [
+                'status' => false,
+                'message' => 'Verification is temporarily unavailable. Please try again shortly.',
+                'errors' => ['Selected provider is not configured.'],
+                'attempted_providers' => [],
+            ];
+        }
+
         if ($isExplicitSelection && $preferredProvider) {
             $candidates = collect([$preferredProvider]);
         } else {
@@ -232,11 +174,10 @@ class SmartSwitcherService
                 } else {
                     $identityErrors[] = $errMsg;
 
-                    // If it is a terminal identity error (record not found, invalid NIN, demographic mismatch):
-                    // Stop failover immediately unless Vuvaa is in demo mode (where demo returns 'Invalid NIN' for real citizen NINs)
+                    // Terminal identity error (record not found, invalid
+                    // NIN, demographic mismatch): stop failover.
                     $isTerminal = (!empty($res['terminal'])) || $this->isTerminalIdentityError($errMsg);
-                    $isVuvaaDemo = VuvaaClient::isVuvaaProvider($provider) && (str_contains(strtolower((string) $provider->endpoint), 'demo') || SystemSetting::get('vuvaa_demo_mode', true));
-                    if ($isTerminal && !$isVuvaaDemo) {
+                    if ($isTerminal) {
                         Log::info("SmartSwitcher: Terminal identity result from {$provider->name} on mode [{$mode}]: '{$errMsg}'. Halting failover to prevent upstream API overcharging.");
                         return [
                             'status' => false,
@@ -484,9 +425,12 @@ class SmartSwitcherService
         $apiKey = $provider->api_key 
             ?: ApiCenter::first()?->robosttech_api_key 
             ?: env('ROBOSTTECH_API_KEY') 
-            ?: SystemSetting::get('robosttech_api_key')
-            ?: '563fbc04259c5457381be5eaa8aa7048f6b0d2b0a377d01885c117cd09ac0d94';
-        if (!empty($apiKey) && empty($headers['api-key'])) {
+            ?: SystemSetting::get('robosttech_api_key');
+        if (empty($apiKey)) {
+            Log::warning('Verification provider is not configured: missing API key in admin config.');
+            return ['status' => false, 'message' => 'Verification is temporarily unavailable. Please try again shortly.'];
+        }
+        if (empty($headers['api-key'])) {
             $headers['api-key'] = (string) $apiKey;
         }
 
