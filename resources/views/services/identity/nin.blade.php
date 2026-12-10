@@ -25,7 +25,7 @@
             <!-- Main Tabs: Verify | Vault -->
             <div class="tab-strip mb-4">
                 <button class="s-tab active" onclick="switchMainPanel('verify', this)">Verify NIN</button>
-                <button class="s-tab" onclick="switchMainPanel('vault', this)">Verification Vault ({{ $myResults->count() }})</button>
+                <button class="s-tab" onclick="switchMainPanel('vault', this)">Past checks ({{ $myResults->count() }})</button>
             </div>
 
             <!-- ═══════════════ VERIFY PANEL ═══════════════ -->
@@ -302,7 +302,7 @@
                                         <div class="input-wrap">
                                             <i class="fa-solid fa-server"></i>
                                             <select id="api_provider_id" name="api_provider_id" class="form-control" onchange="updateVerificationTypes()">
-                                                <option value="" selected>✨ Smart Routing & Automatic Failover (Recommended)</option>
+                                                <option value="" selected>Automatic (recommended)</option>
                                                 @foreach($ninProviders as $provider)
                                                     <option value="{{ $provider->id }}"
                                                             data-preferred="{{ ($preferredProviderId ?? null) === $provider->id ? '1' : '0' }}"
@@ -312,7 +312,7 @@
                                                 @endforeach
                                             </select>
                                         </div>
-                                        <p class="small text-muted mt-2 mb-0" id="provider-hint"><i class="fa-solid fa-circle-info me-1"></i> Smart Routing automatically routes requests via healthy network bands with instant failover.</p>
+                                        <p class="small text-muted mt-2 mb-0" id="provider-hint"><i class="fa-solid fa-circle-info me-1"></i> Automatic tries another route if the first one does not respond.</p>
                                     </div>
                                     
                                     <div class="alert alert-warning py-2 px-3 small" id="noProviderWarning" style="display: none;">
@@ -453,7 +453,7 @@
                                         <td colspan="6" class="text-center py-5">
                                             <div class="empty-state" style="opacity: 0.7;">
                                                 <i class="fa-solid fa-box-open text-muted mb-3" style="font-size: 3rem;"></i>
-                                                <h6 class="text-white fw-bold">Vault Empty</h6>
+                                                <h6 class="text-white fw-bold">No past checks yet</h6>
                                                 <p class="text-muted small mb-0">No records found. Completed verifications will securely appear here.</p>
                                             </div>
                                         </td>
@@ -1352,7 +1352,7 @@
                         <i class="fa-solid fa-rotate me-2"></i> Check Status
                     </button>
                     <button class="btn btn-outline-light flex-grow-1" onclick="switchMainPanel('vault', document.querySelectorAll('.s-tab')[1])">
-                        <i class="fa-solid fa-box-archive me-2"></i> Open Vault
+                        <i class="fa-solid fa-box-archive me-2"></i> Past checks
                     </button>
                 </div>
             </div>
@@ -1419,7 +1419,7 @@
                                 <i class="fa-solid fa-rotate me-2"></i> Refresh
                             </button>
                             <button class="btn btn-outline-light flex-grow-1" onclick="switchMainPanel('vault', document.querySelectorAll('.s-tab')[1])">
-                                <i class="fa-solid fa-box-archive me-2"></i> Open Vault
+                                <i class="fa-solid fa-box-archive me-2"></i> Past checks
                             </button>
                         </div>
                     </div>

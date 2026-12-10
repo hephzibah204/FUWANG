@@ -23,7 +23,7 @@
         <div class="col-lg-12">
             <div class="tab-strip mb-4">
                 <button class="s-tab active" onclick="switchMainPanel('verify', this)">Verify License</button>
-                <button class="s-tab" onclick="switchMainPanel('vault', this)">Verification Vault ({{ $myResults->count() }})</button>
+                <button class="s-tab" onclick="switchMainPanel('vault', this)">Past checks ({{ $myResults->count() }})</button>
             </div>
 
             <div id="panel-verify" class="main-panel active">

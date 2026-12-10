@@ -6,17 +6,17 @@
 <div class="service-page fade-in">
     <!-- Service Header -->
     <x-nexus.service-header
-        title="BVN Intelligence Suite"
+        title="BVN checks"
         title-class="h4 fw-bold mb-1"
-        subtitle="Verify, Match, and Cross-Reference Bank Verification Number profiles."
+        subtitle="Check a BVN, match it to a name, or retrieve a forgotten BVN."
         subtitle-class="text-muted small"
         icon="fa-solid fa-university"
         icon-style="background: rgba(79, 70, 229, 0.15); color: #4f46e5; border: 1px solid rgba(79, 70, 229, 0.3);"
         style="background: linear-gradient(135deg, rgba(79, 70, 229, 0.1), rgba(67, 56, 202, 0.05)); border-color: rgba(79, 70, 229, 0.2);"
     >
         <x-slot name="badges">
-            <span class="badge-accent"><i class="fa-solid fa-shield-check text-success"></i> Premium Data</span>
-            <span class="badge-accent"><i class="fa-solid fa-link text-primary"></i> Linked Records</span>
+            <span class="badge-accent"><i class="fa-solid fa-shield-check text-success"></i> BVN profile</span>
+            <span class="badge-accent"><i class="fa-solid fa-link text-primary"></i> Name match</span>
         </x-slot>
     </x-nexus.service-header>
 
@@ -26,7 +26,7 @@
         <button class="s-tab" onclick="switchMainPanel('retrieve', this)"><i class="fa-solid fa-clock-rotate-left me-1 text-primary"></i> BVN Retrieval <span class="badge badge-primary py-0 px-1 ms-1" style="font-size: 10px; letter-spacing: 0.5px;">NEW</span></button>
         <button class="s-tab" onclick="switchMainPanel('match', this)"><i class="fa-solid fa-equals me-1"></i> Identity Match</button>
         <button class="s-tab" onclick="switchMainPanel('combi', this)"><i class="fa-solid fa-layer-group me-1"></i> Combined Search</button>
-        <button class="s-tab ms-auto border-left border-white-5" onclick="switchMainPanel('vault', this)"><i class="fa-solid fa-vault text-warning me-1"></i> Vault ({{ $myResults->count() }})</button>
+        <button class="s-tab ms-auto border-left border-white-5" onclick="switchMainPanel('vault', this)"><i class="fa-solid fa-vault text-warning me-1"></i> Past checks ({{ $myResults->count() }})</button>
     </div>
 
 
@@ -253,7 +253,7 @@
                                                     </button>
                                                 </form>
                                             @elseif($req->isCompleted())
-                                                <span class="badge badge-outline-success"><i class="fa-solid fa-check me-1"></i> Saved to Vault</span>
+                                                <span class="badge badge-outline-success"><i class="fa-solid fa-check me-1"></i> Saved</span>
                                             @else
                                                 <span class="text-muted small">-</span>
                                             @endif

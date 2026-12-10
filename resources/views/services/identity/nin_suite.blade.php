@@ -3,24 +3,24 @@
 @section('title', 'NIN Verification Suite - ' . \App\Models\SystemSetting::get('site_name', 'Fuwa.NG'))
 
 @section('content')
-<div class="container-fluid py-3 py-md-4">
+<div class="service-page">
     <!-- Header -->
     <div class="d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-3 mb-4">
         <div>
             <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
-                <span class="badge-accent"><i class="fa-solid fa-id-card me-1 text-primary"></i> NIMC Suite</span>
-                <span class="badge-accent text-success"><i class="fa-solid fa-circle-check me-1"></i> Live Gateway</span>
+                <span class="badge-accent"><i class="fa-solid fa-id-card me-1 text-primary"></i> NIN services</span>
+                <span class="badge-accent text-success"><i class="fa-solid fa-circle-check me-1"></i> Available</span>
                 @if(!empty($isAgent))
                     <span class="badge-accent text-warning border-warning"><i class="fa-solid fa-tag me-1"></i> Enrollment Agent Wholesale (15% Off)</span>
                 @endif
             </div>
             <h1 class="h3 fw-bold mb-1 text-white">NIN Verification Suite</h1>
-            <p class="text-muted small mb-0">Official NIMC identity verification, slip printing, validation, and biometric services.</p>
+            <p class="text-muted small mb-0">NIN checks, slip printing, validation and biometric services.</p>
         </div>
         <div class="d-flex align-items-center gap-2 flex-wrap">
             @if(!empty($isAgent))
                 <a href="{{ route('agent.dashboard') }}" class="btn btn-primary btn-sm">
-                    <i class="fa-solid fa-gauge me-1"></i> Agency Terminal
+                    <i class="fa-solid fa-gauge me-1"></i> Agent dashboard
                 </a>
                 <a href="{{ route('agent.switch_mode', ['mode' => 'user']) }}" class="btn btn-outline-info btn-sm">
                     <i class="fa-solid fa-arrow-right-arrow-left me-1"></i> User Dashboard

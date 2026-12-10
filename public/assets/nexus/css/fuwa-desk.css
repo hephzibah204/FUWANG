@@ -1,0 +1,127 @@
+/* Hallmark · genre: modern-minimal (app screen) · theme: brand (Fuwa navy/teal/gold, kept) · redesign: full, content and wiring kept
+   Hallmark · pre-emit critique: P4 H5 E4 S4 R5 V3 · weakest: V, every service page shares one desk shape on purpose; variety lives in the facts strip, not decoration
+   Consolidated 2026-12-10 from hallmark + frontend-design + ui-ux-pro-max + banner/logo/email brand rules.
+   Loaded after nexus.css. Tokens first; no literal colour below the token block except inside var() fallbacks already in legacy markup overrides. */
+:root{
+  --fuwa-navy:#0d1b34; --fuwa-navy-2:#16294d; --fuwa-teal:#2dc4af; --fuwa-teal-ink:#0e7c66;
+  --fuwa-gold:#e8b74c; --fuwa-gold-ink:#8a5a00;
+  --fuwa-paper:#f7f5ef; --fuwa-paper-2:#fffdf8; --fuwa-ink:#0d1b34; --fuwa-ink-2:#3d4a63;
+  --fuwa-line:#ddd6c7; --fuwa-line-2:#c9c0ab; --fuwa-bad:#b42318; --fuwa-warn:#8a5a00;
+  --fuwa-shell:#0b1424; --fuwa-shell-2:#101d33; --fuwa-shell-line:rgba(247,245,239,.14);
+  --fuwa-shell-text:#f7f5ef; --fuwa-shell-muted:#aeb9cc;
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:24px; --space-6:32px; --space-7:48px;
+  --radius:4px; --radius-lg:6px;
+  --font-body:'Outfit',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-mono:ui-monospace,Menlo,Consolas,monospace;
+  --fuwa-placeholder:var(--fuwa-placeholder); --fuwa-hover:var(--fuwa-hover); --fuwa-row-hover:var(--fuwa-row-hover); --fuwa-focus-ring:var(--fuwa-focus-ring);
+  --clr-primary:var(--fuwa-teal-ink); --clr-primary-hover:var(--fuwa-navy-2);
+  --clr-accent-1:var(--fuwa-teal); --clr-accent-2:var(--fuwa-gold); --clr-accent-3:var(--fuwa-gold);
+}
+html,body{overflow-x:clip;}
+body{font-family:var(--font-body);}
+:focus-visible{outline:2px solid var(--fuwa-teal); outline-offset:2px;}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important; transition:none!important;}
+}
+.bg-glow,.blob-1,.blob-2{display:none!important;}
+.gradient-text{background:none!important; -webkit-text-fill-color:currentColor; color:var(--fuwa-teal)!important;}
+
+/* Shell: flat navy, hairlines, no glass or glow (hallmark floor; ui-ux-pro-max nav) */
+body .sidebar{background:var(--fuwa-shell)!important; backdrop-filter:none!important; border-right:1px solid var(--fuwa-shell-line)!important; box-shadow:none!important;}
+body .sidebar a,body .sidebar button{color:var(--fuwa-shell-muted);}
+body .sidebar a:hover,body .sidebar button:hover{color:var(--fuwa-shell-text); background:var(--fuwa-shell-2)!important;}
+body .sidebar .active,body .sidebar a.active{color:var(--fuwa-shell-text)!important; background:var(--fuwa-shell-2)!important; box-shadow:inset 3px 0 0 var(--fuwa-gold);}
+body .topbar,body .navbar{background:var(--fuwa-shell)!important; backdrop-filter:none!important; border-bottom:1px solid var(--fuwa-shell-line)!important; box-shadow:none!important;}
+body .wallet-balance{background:transparent!important; border:1px solid var(--fuwa-shell-line)!important; border-radius:var(--radius)!important; box-shadow:none!important;}
+body .nexus-mobile-bottom-nav{background:var(--fuwa-shell)!important; backdrop-filter:none!important; border-top:1px solid var(--fuwa-shell-line)!important;}
+body .mobile-nav-link{color:var(--fuwa-shell-muted); transition:color .15s ease;}
+body .mobile-nav-link.active,body .mobile-nav-link:hover{color:var(--fuwa-teal);}
+body .mobile-nav-highlight .highlight-icon{background:var(--fuwa-teal-ink)!important; border-color:var(--fuwa-shell)!important; box-shadow:none!important; margin-top:0;}
+body .dropdown-menu{background:var(--fuwa-shell-2)!important; backdrop-filter:none!important; border:1px solid var(--fuwa-shell-line)!important; border-radius:var(--radius-lg)!important;}
+body .modal-content{border-radius:var(--radius-lg)!important; backdrop-filter:none!important;}
+body .btn-primary{background:var(--fuwa-navy)!important; border:1px solid var(--fuwa-navy)!important; border-radius:var(--radius)!important; box-shadow:none!important; transition:background-color .15s ease;}
+body .btn-primary:hover{transform:none!important; background:var(--fuwa-navy-2)!important; box-shadow:none!important;}
+body .search-hub-wrapper input{border-radius:var(--radius)!important; transition:border-color .15s ease;}
+body .search-hub-wrapper input:focus{box-shadow:none!important; outline:2px solid var(--fuwa-teal); outline-offset:1px;}
+
+/* Service desk: every .service-page is a paper form in the shell.
+   Same tokens as .desk (clearance/validation/personalization); this extends it to all identity pages. */
+.service-page{
+  background:var(--fuwa-paper); color:var(--fuwa-ink);
+  border:1px solid var(--fuwa-line-2); border-top:4px solid var(--fuwa-gold);
+  border-radius:var(--radius-lg); padding:var(--space-6) var(--space-6) var(--space-6); max-width:980px; margin:0 auto 40px;
+  font-size:16px; line-height:1.55;
+}
+.service-page h1,.service-page h2,.service-page h3,.service-page h4,.service-page h5,.service-page h6{color:var(--fuwa-ink)!important; letter-spacing:-.01em; overflow-wrap:break-word; min-width:0;}
+.service-page .text-white,.service-page .text-muted,.service-page .text-white-50{color:var(--fuwa-ink-2)!important;}
+.service-page .text-warning,.service-page .text-info,.service-page .text-primary,.service-page .text-success{color:var(--fuwa-ink)!important;}
+.service-page .service-header-card{background:transparent!important; border:0!important; border-bottom:1px solid var(--fuwa-line)!important; border-radius:0!important; padding:0 0 20px!important; margin-bottom:var(--space-5)!important; backdrop-filter:none!important; box-shadow:none!important;}
+.service-page .sh-icon{display:none!important;}
+.service-page .sh-text h1{font-size:30px; font-weight:750; line-height:1.15; color:var(--fuwa-ink)!important;}
+.service-page .sh-text p{color:var(--fuwa-ink-2)!important; max-width:62ch; font-size:16px;}
+.service-page .sh-badges{display:none!important;}
+.service-page .badge-accent,.service-page .badge{background:transparent!important; border:0!important; color:var(--fuwa-ink-2)!important; font-weight:650; padding:0!important; font-size:13px; border-radius:0!important;}
+.service-page .panel-card,.service-page .card,.service-page .glass-card{background:transparent!important; border:0!important; border-radius:0!important; backdrop-filter:none!important; box-shadow:none!important;}
+.service-page .panel-card{padding-left:0!important; padding-right:0!important;}
+.service-page [style*="linear-gradient"]{background:var(--fuwa-paper-2)!important;}
+.service-page .alert{border-radius:var(--radius)!important; border:1px solid var(--fuwa-line-2)!important; background:var(--fuwa-paper-2)!important; color:var(--fuwa-ink)!important; padding:var(--space-4);}
+.service-page .alert-success{border-left:4px solid var(--fuwa-teal-ink)!important;}
+.service-page .alert-danger{border-left:4px solid var(--fuwa-bad)!important;}
+.service-page .alert-info,.service-page .alert-warning{border-left:4px solid var(--fuwa-gold)!important;}
+.service-page label{font-size:14px; font-weight:650; color:var(--fuwa-ink)!important; margin-bottom:var(--space-2);}
+.service-page .form-control,.service-page select.form-control,.service-page textarea.form-control{
+  background:var(--fuwa-paper-2)!important; border:1px solid var(--fuwa-line-2)!important; border-radius:var(--radius)!important;
+  color:var(--fuwa-ink)!important; min-height:48px; font-size:16px; padding:var(--space-3); box-shadow:none!important;}
+.service-page .input-wrap i{display:none;}
+.service-page .input-wrap .form-control{padding-left:var(--space-3)!important;}
+.service-page .form-control:focus{border-color:var(--fuwa-teal-ink)!important; outline:2px solid var(--fuwa-focus-ring); outline-offset:1px; background:var(--fuwa-paper-2)!important;}
+.service-page .form-control::placeholder{color:var(--fuwa-placeholder);}
+.service-page select option{background:var(--fuwa-paper-2); color:var(--fuwa-ink);}
+.service-page .btn{border-radius:var(--radius)!important; min-height:44px; font-weight:650; box-shadow:none!important; transition:background-color .15s ease;}
+.service-page .btn-primary,.service-page .btn-info{background:var(--fuwa-navy)!important; border:1px solid var(--fuwa-navy)!important; color:var(--fuwa-paper-2)!important;}
+.service-page .btn-primary:hover,.service-page .btn-info:hover{background:var(--fuwa-navy-2)!important; transform:none!important;}
+.service-page .btn-success{background:var(--fuwa-teal-ink)!important; border:1px solid var(--fuwa-teal-ink)!important; color:var(--fuwa-paper-2)!important;}
+.service-page .btn-warning,.service-page .btn-outline-primary,.service-page .btn-outline-info,.service-page .btn-outline-warning,.service-page .btn-outline-success,.service-page .btn-outline-light,.service-page .btn-outline-danger,.service-page .btn-outline-secondary,.service-page .btn-secondary{
+  background:transparent!important; border:1px solid var(--fuwa-line-2)!important; color:var(--fuwa-ink)!important;}
+.service-page .btn-warning:hover,.service-page .btn-outline-primary:hover,.service-page .btn-outline-info:hover,.service-page .btn-outline-warning:hover,.service-page .btn-outline-success:hover{background:var(--fuwa-hover)!important; color:var(--fuwa-ink)!important;}
+.service-page .btn-sm,.service-page .btn-xs{min-height:36px;}
+.service-page .nav-pills,.service-page .tab-strip{display:flex; flex-wrap:wrap; border-bottom:1px solid var(--fuwa-line-2)!important; gap:var(--space-5)!important; padding:0!important; background:transparent!important;}
+.service-page .nav-pills .nav-link,.service-page .s-tab{
+  background:transparent!important; border:0!important; border-bottom:3px solid transparent!important; border-radius:0!important;
+  color:var(--fuwa-ink-2)!important; font-weight:650; padding:var(--space-3) 0!important; min-height:44px; box-shadow:none!important;}
+.service-page .nav-pills .nav-link.active,.service-page .s-tab.active{color:var(--fuwa-ink)!important; border-bottom-color:var(--fuwa-teal)!important; background:transparent!important;}
+.service-page .s-tab .badge{display:none;}
+.service-page .table{color:var(--fuwa-ink)!important; font-size:14px;}
+.service-page .table thead th{background:transparent!important; border-bottom:2px solid var(--fuwa-ink)!important; color:var(--fuwa-ink)!important; font-size:13px; font-weight:700; padding:var(--space-3) var(--space-3) var(--space-2) 0;}
+.service-page .table td{border-bottom:1px solid var(--fuwa-line)!important; padding:var(--space-3) var(--space-3) var(--space-3) 0; vertical-align:top; background:transparent!important;}
+.service-page .table-hover tbody tr:hover td{background:var(--fuwa-row-hover)!important;}
+.service-page code{color:var(--fuwa-ink)!important; font-size:13px;}
+.service-page .border-white-5,.service-page .border-bottom{border-color:var(--fuwa-line)!important;}
+.service-page .rounded-circle[style]{background:var(--fuwa-hover)!important;}
+.service-page .service-card{background:var(--fuwa-paper-2)!important; border:1px solid var(--fuwa-line)!important; border-radius:var(--radius-lg)!important; backdrop-filter:none!important; box-shadow:none!important;}
+.service-page .service-card::before{display:none!important;}
+.service-page .service-card:hover{transform:none!important; box-shadow:none!important; border-color:var(--fuwa-line-2)!important;}
+@media (max-width:640px){
+  .service-page{padding:var(--space-5) var(--space-4) var(--space-5); border-radius:0; border-left:0; border-right:0;}
+  .service-page .sh-text h1{font-size:24px;}
+  .service-page .nav-pills,.service-page .tab-strip{gap:var(--space-4)!important;}
+  .service-page .table{min-width:640px;}
+}
+.service-page{box-sizing:border-box; width:100%;}
+.service-page *, .service-page *::before, .service-page *::after{box-sizing:border-box;}
+.service-page .service-header-card[style]{background:transparent!important;}
+.service-page .tab-strip,.service-page .nav-pills{overflow-x:auto; scrollbar-width:none;}
+.service-page .tab-strip::-webkit-scrollbar{display:none;}
+.service-page .s-tab,.service-page .nav-link{white-space:nowrap; flex:0 0 auto;}
+.service-page .form-control{width:100%;}
+.service-page .row{margin-left:0; margin-right:0;}
+.service-page .row>[class*="col-"]{padding-left:0; padding-right:var(--space-4);}
+.service-page .row>[class*="col-"]:last-child{padding-right:0;}
+@media (max-width:767px){.service-page .row>[class*="col-"]{padding-right:0;}}
+.service-page .input-wrap{display:block!important; background:transparent!important; border:0!important; padding:0!important;}
+.service-page{overflow-x:clip;}
+.dashboard-content,.service-page{min-width:0;}
+.service-page .table-responsive,.service-page div:has(> .table){overflow-x:auto; max-width:100%;}
+
+.service-page .btn:active,.service-page .s-tab:active{transform:translateY(1px);}
+.service-page h1,.service-page h2{text-wrap:balance;}

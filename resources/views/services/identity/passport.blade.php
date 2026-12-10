@@ -28,7 +28,7 @@
         </li>
         <li class="nav-item" role="presentation">
             <button class="nav-link" id="pills-vault-tab" data-bs-toggle="pill" data-bs-target="#pills-vault" type="button" role="tab">
-                <i class="fa-solid fa-vault me-2"></i> Verification Vault
+                <i class="fa-solid fa-vault me-2"></i> Past checks
             </button>
         </li>
     </ul>

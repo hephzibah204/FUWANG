@@ -183,7 +183,7 @@
 
                     <div class="term-item mb-4 p-3 rounded-3" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.05);">
                         <strong class="text-white d-block mb-1">5. Propagation & Syncing Delays</strong>
-                        While modifications are reflected instantly on NIMC portals, third-party institutions (Banks, Telcos, etc.) may take significantly longer to sync. Fuwa.NG is not responsible for these external delays.
+                        While modifications are reflected on NIMC portals, third-party institutions (Banks, Telcos, etc.) may take significantly longer to sync. Fuwa.NG is not responsible for these external delays.
                     </div>
 
                     <div class="term-item mb-4 p-3 rounded-3" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.05);">
