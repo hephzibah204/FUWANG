@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Service;
 
 use App\Http\Controllers\Controller;
 use App\Services\PhotoComplianceFilter;
-use App\Services\VuvaaStatusMapper;
 use Illuminate\Http\Request;
 use App\Models\ApiCenter;
 use App\Models\CustomApi;
@@ -115,6 +114,8 @@ class NINController extends Controller
             'selfie' => ['required_if:mode,selfie', 'nullable', 'file', 'mimes:jpg,jpeg,png', 'max:4096'],
             'validation_reason' => ['required_if:mode,validation', 'nullable', 'string', 'max:120'],
             'api_provider_id' => ['nullable', 'exists:custom_apis,id'],
+            'reference_id' => ['nullable', 'string', 'max:120'],
+            'result_id' => ['nullable', 'integer'],
             'output_type' => ['nullable', 'string', 'in:info_page,standard_slip,regular_slip,premium_slip,vnin_slip'],
         ]);
 
@@ -138,6 +139,14 @@ class NINController extends Controller
             || $request->ajax()
             || $request->wantsJson()
             || ($request->boolean('_nin_verify_json') && $xhr);
+
+        // Requery and validation status are status checks on a record the
+        // user already paid for. They never call a provider, never create
+        // a record and never hand out a result or slip for a record that
+        // belongs to someone else.
+        if (in_array($mode, ['requery', 'validation_status'], true)) {
+            return $this->ownedStatusResponse($request, $user, $mode, $wantsJsonResponse);
+        }
 
         try {
             $provider = $this->pickProviderForMode($mode, (int) $request->input('api_provider_id'));
@@ -168,7 +177,7 @@ class NINController extends Controller
                 if (!$walletResp['ok'] || $unitsAvailable < 1) {
                     $walletMsg = !$walletResp['ok']
                         ? ('Wallet check failed: ' . ($walletResp['message'] ?? 'Unknown error'))
-                        : 'Insufficient units — please top up wallet';
+                        : 'Insufficient units. Please top up wallet.';
                     Log::warning("Provider wallet unavailable: {$walletMsg}");
 
                     if ($request->filled('api_provider_id')) {
@@ -230,9 +239,16 @@ class NINController extends Controller
              return back()->withErrors(['nin' => $msg])->withInput();
         }
 
-        $price = $this->determinePrice($mode, $provider, $request->input('verification_type'));
-        if ($mode === 'validation_status') {
-            $price = 0.0;
+        // Price comes from the mode on the server. Anything the client
+        // sends, including verification_type, cannot change it, and a
+        // paid mode is never free.
+        $price = $this->determinePrice($mode, $provider);
+        if ($price <= 0.0) {
+            $msg = 'This verification is temporarily unavailable. Please try again shortly.';
+            if ($wantsJsonResponse) {
+                return response()->json(['status' => false, 'message' => $msg], 503);
+            }
+            return back()->withErrors(['nin' => $msg])->withInput();
         }
 
         $orderType = 'NIN Verification';
@@ -397,26 +413,177 @@ class NINController extends Controller
     public function requery(Request $request)
     {
         $validated = $request->validate([
-            'reference_id' => 'required|string',
+            'reference_id' => 'required|string|max:120',
+            'result_id' => ['nullable', 'integer'],
         ]);
-        
-        $provider = $this->pickProviderForMode('nin');
-        if (!$provider || !VuvaaClient::isVuvaaProvider($provider) || !VuvaaClient::isLiveConfigured($provider)) {
-            return response()->json(['status' => false, 'message' => 'Verification is temporarily unavailable. Please try again shortly.'], 400);
+
+        // Status of the caller's own record only. No provider call, no
+        // new record, no result payload and no slip links.
+        $record = $this->findOwnedStatusRecord(Auth::user(), 'requery', $validated['reference_id'], $validated['result_id'] ?? null);
+        if (!$record) {
+            return response()->json([
+                'status' => false,
+                'message' => 'We could not find a record for this request on your account.',
+            ], 403);
         }
 
-        $client = new VuvaaClient($provider);
-        $response = $client->requery($validated['reference_id']);
-        
-        $statusCode = (string) ($response['data']['statusCode'] ?? $response['data']['status'] ?? '99');
-        $mapped = VuvaaStatusMapper::map($statusCode);
-        
-        return response()->json([
-            'status' => $mapped['status'] === 'success',
-            'message' => $mapped['message'],
-            'ui_state' => $mapped['uiState'],
-            'data' => $response['data'] ?? []
-        ]);
+        return response()->json($this->recordStatusPayload($record));
+    }
+
+    /**
+     * Answer a requery or validation_status check from the caller's own
+     * record. Creates nothing and returns the record status only.
+     */
+    private function ownedStatusResponse(Request $request, $user, string $mode, bool $wantsJsonResponse)
+    {
+        $lookup = $mode === 'requery'
+            ? trim((string) ($request->input('reference_id') ?: $request->input('number')))
+            : trim((string) $request->input('number'));
+
+        if ($lookup === '') {
+            $msg = $mode === 'requery'
+                ? 'Enter the reference for your earlier request.'
+                : 'Enter the NIN used for validation.';
+            if ($wantsJsonResponse) {
+                return response()->json(['status' => false, 'message' => $msg], 422);
+            }
+            return back()->withErrors(['nin' => $msg])->withInput();
+        }
+
+        $record = $this->findOwnedStatusRecord($user, $mode, $lookup, $request->input('result_id'));
+        if (!$record) {
+            $msg = 'We could not find a record for this request on your account.';
+            if ($wantsJsonResponse) {
+                return response()->json(['status' => false, 'message' => $msg], 403);
+            }
+            return back()->withErrors(['nin' => $msg])->withInput();
+        }
+
+        $payload = $this->recordStatusPayload($record);
+        if (!$wantsJsonResponse) {
+            return redirect()
+                ->route('services.nin')
+                ->with('status', $payload['message'])
+                ->with('nin_result_id', $record->id)
+                ->with('nin_reference_id', $record->reference_id);
+        }
+
+        return response()->json($payload);
+    }
+
+    /**
+     * Find a status-check record that belongs to the user and matches the
+     * supplied reference or NIN. A record owned by someone else, or one
+     * whose identifier does not match, is treated as not found.
+     */
+    private function findOwnedStatusRecord($user, string $mode, string $lookup, $resultId): ?VerificationResult
+    {
+        if (!$user) {
+            return null;
+        }
+
+        $serviceTypes = $mode === 'validation_status'
+            ? ['nin_validation', 'validation']
+            : ['nin_verification', 'nin_face_verification', 'nin_validation', 'validation'];
+
+        if (!empty($resultId)) {
+            $record = VerificationResult::where('id', (int) $resultId)
+                ->where('user_id', $user->id)
+                ->whereIn('service_type', $serviceTypes)
+                ->first();
+
+            if (!$record) {
+                return null;
+            }
+
+            $matches = $mode === 'validation_status'
+                ? $this->recordMatchesNin($record, $lookup)
+                : $this->recordMatchesReference($record, $lookup);
+
+            return $matches ? $record : null;
+        }
+
+        return VerificationResult::where('user_id', $user->id)
+            ->whereIn('service_type', $serviceTypes)
+            ->latest()
+            ->get()
+            ->first(fn (VerificationResult $record) => $mode === 'validation_status'
+                ? $this->recordMatchesNin($record, $lookup)
+                : $this->recordMatchesReference($record, $lookup));
+    }
+
+    private function recordMatchesNin(VerificationResult $record, string $nin): bool
+    {
+        $nin = trim($nin);
+        $candidates = [
+            (string) $record->identifier,
+            (string) (is_array($record->response_data) ? ($record->response_data['nin'] ?? '') : ''),
+        ];
+
+        foreach ($candidates as $candidate) {
+            $candidate = trim($candidate);
+            if ($candidate !== '' && ($candidate === $nin
+                || preg_replace('/\D/', '', $candidate) === preg_replace('/\D/', '', $nin))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function recordMatchesReference(VerificationResult $record, string $reference): bool
+    {
+        $reference = trim($reference);
+        $data = is_array($record->response_data) ? $record->response_data : [];
+        $candidates = [
+            (string) $record->reference_id,
+            (string) $record->identifier,
+            (string) ($data['reference_id'] ?? ''),
+            (string) ($data['transaction_id'] ?? ''),
+            (string) ($data['reference'] ?? ''),
+        ];
+
+        foreach ($candidates as $candidate) {
+            if (trim($candidate) !== '' && trim($candidate) === $reference) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function isTerminalRecordStatus(?string $status): bool
+    {
+        return in_array(strtolower((string) $status), ['successful', 'success', 'approved', 'failed', 'rejected'], true);
+    }
+
+    /**
+     * Status-only payload for an owned record. No identity data and no
+     * slip links are included.
+     */
+    private function recordStatusPayload(VerificationResult $record): array
+    {
+        $status = strtolower((string) $record->status);
+        $success = in_array($status, ['successful', 'success', 'approved'], true);
+        $failed = in_array($status, ['failed', 'rejected'], true);
+
+        return [
+            'status' => true,
+            'message' => $success
+                ? 'Your earlier request was completed successfully.'
+                : ($failed
+                    ? 'Your earlier request was not successful.'
+                    : 'Your earlier request is still being processed.'),
+            'ui_state' => $success ? 'completed' : ($failed ? 'failed' : 'in_progress'),
+            'record_status' => $record->status,
+            'result_id' => $record->id,
+            'reference_id' => $record->reference_id,
+            'data' => [
+                'success' => $success,
+                'in-progress' => !$success && !$failed,
+                'status' => $record->status,
+            ],
+        ];
     }
 
     private function pickProviderForMode(string $mode, ?int $providerId = null): ?CustomApi
@@ -597,7 +764,7 @@ class NINController extends Controller
                     'lastname' => (string) $request->input('lastname'),
                     'dob' => (string) $request->input('dob'),
                     'gender' => (string) $request->input('gender'),
-                ], (string) $request->input('verification_type', ''));
+                ], $mode);
             }
 
             return [
@@ -770,42 +937,32 @@ class NINController extends Controller
         ]);
 
         $user = Auth::user();
+        $nin = trim($validated['nin']);
+
+        // Bind the check to a validation record the caller owns whose
+        // identifier is the supplied NIN. Without that match nothing is
+        // queried, returned or changed.
+        $record = $this->findOwnedStatusRecord($user, 'validation_status', $nin, $validated['result_id'] ?? null);
+        if (!$record) {
+            return response()->json([
+                'status' => false,
+                'message' => 'We could not find a validation record for this request on your account.',
+            ], 403);
+        }
+
+        // A finished record keeps its outcome. Status sync never flips a
+        // successful record to failed or a failed record to successful.
+        if ($this->isTerminalRecordStatus($record->status)) {
+            return response()->json($this->recordStatusPayload($record));
+        }
+
         $validationMode = \App\Models\SystemSetting::get('nin_validation_mode', 'auto');
         if ($validationMode === 'manual') {
-            $query = VerificationResult::where(function ($q) use ($validated) {
-                $q->where('identifier', $validated['nin'])
-                  ->orWhere('reference_id', $validated['nin'])
-                  ->orWhere('response_data->nin', $validated['nin']);
-            })->whereIn('service_type', ['validation', 'nin_validation']);
+            $payload = $this->recordStatusPayload($record);
+            $payload['message'] = $record->admin_note ?: 'Your validation is awaiting review.';
+            $payload['data']['message'] = $payload['message'];
 
-            if (!empty($validated['result_id'])) {
-                $query->where('id', (int) $validated['result_id']);
-            }
-            if ($user) {
-                $query->where('user_id', $user->id);
-            }
-            $record = $query->latest()->first();
-
-            if (!$record) {
-                return response()->json(['status' => false, 'message' => 'No validation record found for review.'], 404);
-            }
-
-            $success = in_array($record->status, ['successful', 'success', 'approved'], true);
-            $failed = in_array($record->status, ['failed', 'rejected'], true);
-            $uiState = $success ? 'completed' : ($failed ? 'failed' : 'in_progress');
-
-            return response()->json([
-                'status' => true,
-                'message' => $record->admin_note ?: ($success ? 'Validation approved by administrator.' : 'Validation is currently awaiting manual admin review.'),
-                'ui_state' => $uiState,
-                'data' => [
-                    'success' => $success,
-                    'in-progress' => !$success && !$failed,
-                    'data' => $record->response_data,
-                    'message' => $record->admin_note ?: ($success ? 'Validation approved.' : 'Awaiting manual admin review.'),
-                ],
-                'provider' => 'ADMIN_MANUAL',
-            ]);
+            return response()->json($payload);
         }
 
         $provider = $this->pickProviderForMode('validation_status');
@@ -813,15 +970,14 @@ class NINController extends Controller
             return response()->json(['status' => false, 'message' => 'Validation status check is temporarily unavailable. Please try again shortly.'], 503);
         }
 
-        $req = new Request(['number' => $validated['nin']]);
+        // Query with the NIN bound to the owned record, and take any
+        // transaction reference from that record only.
+        $recordData = is_array($record->response_data) ? $record->response_data : [];
+        $txId = $recordData['transaction_id'] ?? $recordData['reference_id'] ?? null;
+
         if (DataVerifyClient::isDataVerifyProvider($provider)) {
             $client = new DataVerifyClient($provider);
-            $txId = null;
-            if (!empty($validated['result_id'])) {
-                $resRec = VerificationResult::find($validated['result_id']);
-                $txId = $resRec?->response_data['transaction_id'] ?? null;
-            }
-            $dvRes = $client->checkNinValidationStatus($validated['nin'], $txId);
+            $dvRes = $client->checkNinValidationStatus($nin, $txId ? (string) $txId : null);
             $response = [
                 'status' => $dvRes['ok'] || !empty($dvRes['data']),
                 'message' => $dvRes['message'],
@@ -831,39 +987,57 @@ class NINController extends Controller
                     'data' => $dvRes['data'],
                     'message' => $dvRes['message'],
                 ],
-                'provider' => $provider->name,
             ];
         } else {
-            $response = $this->callRobostTechProvider($provider, $req, 'validation_status');
+            $response = $this->callRobostTechProvider($provider, new Request(['number' => $nin]), 'validation_status');
         }
 
         if (!$response['status']) {
-            return response()->json(['status' => false, 'message' => $response['message'] ?? 'Status check failed.'], 502);
+            return response()->json(['status' => false, 'message' => 'We could not check the status right now. Please try again shortly.'], 502);
         }
 
         $data = is_array($response['data'] ?? null) ? $response['data'] : [];
-        $success = (bool) ($data['success'] ?? false);
-        $inProgress = (bool) ($data['in-progress'] ?? $data['in_progress'] ?? false);
-        $uiState = $success ? 'completed' : ($inProgress ? 'in_progress' : 'pending');
+        $apiStatus = strtolower((string) ($data['status'] ?? $data['request_status'] ?? ''));
+        $success = ($data['success'] ?? false) === true
+            || in_array($apiStatus, ['successful', 'success', 'completed', 'valid'], true);
+        $inProgress = !$success && (($data['in-progress'] ?? $data['in_progress'] ?? false) === true
+            || in_array($apiStatus, ['sent', 'uploaded', 'pending', 'processing', 'in_progress', 'in-progress'], true));
+        // Only an explicit failure finishes the record as failed. An
+        // unclear reply leaves it pending for a later check.
+        $failed = !$success && !$inProgress
+            && (($data['success'] ?? null) === false
+                || in_array($apiStatus, ['failed', 'rejected', 'error', 'invalid'], true));
+        $inProgress = $inProgress || (!$success && !$failed);
+        $uiState = $success ? 'completed' : ($failed ? 'failed' : 'in_progress');
 
-        if (!empty($validated['result_id'])) {
-            $result = VerificationResult::where('id', (int) $validated['result_id'])
-                ->where('user_id', $user->id)
-                ->first();
-            if ($result) {
-                $payload = is_array($result->response_data) ? $result->response_data : [];
-                $payload['validation_status'] = $data;
-                $result->response_data = $payload;
-                $result->status = $success ? 'success' : ($inProgress ? 'pending' : 'failed');
-                $result->save();
-            }
+        // Re-check the record is still non-terminal before writing, so a
+        // record finished elsewhere is not overwritten by this sync.
+        $fresh = VerificationResult::where('id', $record->id)
+            ->where('user_id', $user->id)
+            ->first();
+        if ($fresh && !$this->isTerminalRecordStatus($fresh->status) && $this->recordMatchesNin($fresh, $nin)) {
+            $payload = is_array($fresh->response_data) ? $fresh->response_data : [];
+            $payload['validation_status'] = $data;
+            $fresh->response_data = $payload;
+            $fresh->status = $success ? 'successful' : ($failed ? 'failed' : 'pending');
+            $fresh->save();
+            $record = $fresh;
         }
 
         return response()->json([
             'status' => true,
-            'message' => $response['message'] ?? 'Status fetched.',
+            'message' => $success
+                ? 'Your validation was completed successfully.'
+                : ($failed ? 'Your validation was not successful.' : 'Your validation is still being processed.'),
             'ui_state' => $uiState,
-            'data' => $data,
+            'record_status' => $record->status,
+            'result_id' => $record->id,
+            'reference_id' => $record->reference_id,
+            'data' => [
+                'success' => $success,
+                'in-progress' => $inProgress,
+                'status' => $record->status,
+            ],
         ]);
     }
 
@@ -944,38 +1118,44 @@ class NINController extends Controller
         return ['status' => true, 'data' => $data ?? $json, 'provider' => 'Legacy API'];
     }
 
-    private function determinePrice(string $mode, ?CustomApi $provider, ?string $typeKey): float
+    /**
+     * Price for a paid mode, derived on the server from the mode alone.
+     * Client input never selects the price. A configured price for this
+     * exact mode may apply, but a zero or missing price falls back to
+     * the mode price, so a paid mode is never free.
+     */
+    private function determinePrice(string $mode, ?CustomApi $provider): float
     {
-        // 1. Free status check & requery modes
-        if (in_array($mode, ['validation_status', 'requery'], true)) {
-            return 0.0;
-        }
-
+        $fallbacks = [
+            'nin' => 200.0,
+            'phone' => 200.0,
+            'demographic' => 200.0,
+            'tracking' => 300.0,
+            'validation' => 200.0,
+            'selfie' => 500.0,
+            'share_code' => 200.0,
+        ];
+        $fallback = $fallbacks[$mode] ?? 200.0;
         $user = Auth::user();
 
-        // 2. Explicit custom verification type price or provider price
         if ($provider) {
             $type = $provider->verificationTypes()
-                ->where('type_key', $typeKey ?: $mode)
+                ->where('type_key', $mode)
                 ->where('status', true)
                 ->first();
-            if ($type && $type->price !== null) {
+            if ($type && $type->price !== null && (float) $type->price > 0) {
                 $basePrice = (float) $type->price;
-                return \App\Services\Pricing\PriceResolverService::isEligibleAgent($user)
+                $price = \App\Services\Pricing\PriceResolverService::isEligibleAgent($user)
                     ? \App\Services\Pricing\PriceResolverService::getAgentPrice($mode, $basePrice)
                     : $basePrice;
-            }
 
-            if ($provider->price !== null && (float) $provider->price > 0 && !in_array($mode, ['validation', 'selfie', 'tracking'], true)) {
-                $basePrice = (float) $provider->price;
-                return \App\Services\Pricing\PriceResolverService::isEligibleAgent($user)
-                    ? \App\Services\Pricing\PriceResolverService::getAgentPrice($mode, $basePrice)
-                    : $basePrice;
+                return $price > 0 ? $price : $fallback;
             }
         }
 
-        // 3. Mode-specific prices matching dashboard/UI settings exactly (with 15% agent discount / override)
-        return \App\Services\Pricing\PriceResolverService::resolve($user, $mode);
+        $price = \App\Services\Pricing\PriceResolverService::resolve($user, $mode, $fallback);
+
+        return $price > 0 ? $price : $fallback;
     }
 
     /**

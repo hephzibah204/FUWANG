@@ -84,11 +84,23 @@ class BVNController extends Controller
     {
         $expectsJson = $request->expectsJson() || $request->ajax() || $request->wantsJson();
 
+        // Normalise the verification level before validating it, so a value
+        // like "Premium" is priced and served as premium, never priced as
+        // basic while being served premium data.
+        if (is_string($request->input('verification_type'))) {
+            $request->merge([
+                'verification_type' => strtolower(trim($request->input('verification_type'))),
+            ]);
+        }
+
         // Require mode: standard, match, combi
         $request->validate([
             'mode' => ['required', 'string', 'in:standard,match,combi'],
             'number' => ['required', 'string'], // BVN or Phone
+            'verification_type' => ['nullable', 'string', 'in:basic,premium'],
             'api_provider_id' => ['nullable', 'exists:custom_apis,id']
+        ], [
+            'verification_type.in' => 'Choose a valid verification level.',
         ]);
 
         $cleanedNumber = preg_replace('/\D/', '', (string) $request->input('number'));
@@ -108,6 +120,25 @@ class BVNController extends Controller
         // 1. Determine Identity & Price
         list($price, $orderType, $serviceType, $txReference) = $this->determinePricing($request, $mode);
 
+        // A disabled provider must never be selectable, even by a direct
+        // request that bypasses the page. Refuse plainly before any debit.
+        if ($request->filled('api_provider_id')) {
+            $selectedProvider = CustomApi::find($request->api_provider_id);
+            $refusal = null;
+            if (!$selectedProvider || !$selectedProvider->status) {
+                $refusal = 'That verification option is not available right now. Please choose another option or try again shortly.';
+            } elseif ($selectedProvider->service_type !== $serviceType) {
+                $refusal = 'Selected provider does not support this BVN verification mode.';
+            }
+
+            if ($refusal !== null) {
+                if ($expectsJson) {
+                    return response()->json(['status' => false, 'message' => $refusal], 503);
+                }
+                return back()->withErrors(['bvn' => $refusal])->withInput();
+            }
+        }
+
         // Concurrency lock: prevent rapid double-clicks or duplicate debits
         $bvnNumber = (string) $request->input('number');
         $lockKey = "bvn_verify_lock_{$user->id}_{$mode}_" . md5(trim($bvnNumber));
@@ -126,7 +157,10 @@ class BVNController extends Controller
                 $provider = null;
                 if ($request->filled('api_provider_id')) {
                     $provider = CustomApi::find($request->api_provider_id);
-                    if ($provider && $provider->service_type !== $serviceType) {
+                    if (!$provider || !$provider->status) {
+                        throw new \RuntimeException('That verification option is not available right now. Please choose another option or try again shortly.');
+                    }
+                    if ($provider->service_type !== $serviceType) {
                         throw new \RuntimeException('Selected provider does not support this BVN verification mode.');
                     }
                 } else {
@@ -268,8 +302,17 @@ class BVNController extends Controller
         $txReference = 'BVN';
 
         if ($mode === 'standard') {
-            $type = $request->input('verification_type', 'basic'); // basic or premium
-            $price = $type === 'premium' 
+            // The level is validated in verify(); anything that is not an
+            // explicit premium request is priced and served as basic. The
+            // normalised value is merged back so every later step uses the
+            // exact level that was priced.
+            $type = strtolower(trim((string) $request->input('verification_type', 'basic')));
+            if (!in_array($type, ['basic', 'premium'], true)) {
+                $type = 'basic';
+            }
+            $request->merge(['verification_type' => $type]);
+
+            $price = $type === 'premium'
                 ? \App\Models\SystemSetting::get('bvn_premium_price', 500)
                 : \App\Models\SystemSetting::get('bvn_basic_price', 100);
             
@@ -316,8 +359,13 @@ class BVNController extends Controller
                 ];
             }
 
+            $type = $request->input('verification_type', 'basic');
+            if (!in_array($type, ['basic', 'premium'], true)) {
+                $type = 'basic';
+            }
+
             $client = new DataVerifyClient($provider);
-            $result = $client->verifyBvn((string) $request->number, (string) $request->input('verification_type', ''));
+            $result = $client->verifyBvn((string) $request->number, $type);
 
             return [
                 'status' => $result['ok'],
@@ -333,6 +381,9 @@ class BVNController extends Controller
         // Build Payload depending on Mode
         if ($mode === 'standard') {
             $typeKey = $request->input('verification_type', 'basic');
+            if (!in_array($typeKey, ['basic', 'premium'], true)) {
+                $typeKey = 'basic';
+            }
             $typeConfig = $provider->verificationTypes()->where('status', true)->where('type_key', $typeKey)->first();
             
             $payload = [
@@ -429,6 +480,15 @@ class BVNController extends Controller
 
         if (!$endpoint || !$apiKey) {
             return ['status' => false, 'message' => 'Legacy BVN endpoint not configured.'];
+        }
+
+        // The legacy endpoint is a single configured URL. For a standard
+        // check, point it at the level that was paid for, so a basic
+        // payment is never served from the premium endpoint.
+        if ($mode === 'standard') {
+            $type = $request->input('verification_type', 'basic');
+            $target = $type === 'premium' ? 'bvn_premium.php' : 'bvn_standard.php';
+            $endpoint = preg_replace('#/bvn_(premium|standard)(\.php)?$#i', '/' . $target, rtrim($endpoint, '/')) ?? $endpoint;
         }
 
         if (str_contains(strtolower((string) $endpoint), '/bvn_slip/')) {

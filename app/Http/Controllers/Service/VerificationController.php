@@ -1017,10 +1017,10 @@ class VerificationController extends Controller
                           ->orWhere('response_data->nin', $ninNumber);
                 })
                 ->whereIn('service_type', ['validation', 'nin_validation'])
-                ->where(function ($q) use ($user) {
-                    $q->where('user_id', $user->id)
-                      ->orWhereNull('user_id');
-                })
+                // Owner only: records with no owner are never shown to a
+                // regular user, and sync below must never refund a caller
+                // who does not own the record (P0-28).
+                ->where('user_id', $user->id)
                 ->latest()
                 ->first();
 
@@ -1099,7 +1099,7 @@ class VerificationController extends Controller
                         } elseif ($statusRes['status'] === 'failed') {
                             $existing->status = 'failed';
                             $existing->admin_note = $statusRes['error_detail'] ?: $statusRes['message'] ?: 'Validation Failed on NIMC Database.';
-                            if (empty($exData['refunded'])) {
+                            if (empty($exData['refunded']) && (int) $existing->user_id === (int) $user->id) {
                                 $refundAmount = (float) ($exData['amount_paid'] ?? VerificationPrice::first()->validation_price ?? 700);
                                 $wallet = app(WalletService::class);
                                 $ref = $wallet->refundForVerification($user, $refundAmount, 'NIN Validation Failed: ' . $existing->admin_note, $existing);
@@ -1159,7 +1159,7 @@ class VerificationController extends Controller
                                     $exData['robosttech_last_status'] = $apiData;
                                 } else {
                                     $existing->status = 'failed';
-                                    if (empty($exData['refunded'])) {
+                                    if (empty($exData['refunded']) && (int) $existing->user_id === (int) $user->id) {
                                         $refundAmount = (float) ($exData['amount_paid'] ?? VerificationPrice::first()->validation_price ?? 700);
                                         $wallet = app(WalletService::class);
                                         $ref = $wallet->refundForVerification($user, $refundAmount, 'NIN Validation Rejected (API): ' . $existing->admin_note, $existing);
@@ -1684,10 +1684,10 @@ class VerificationController extends Controller
                           ->orWhere('reference_id', $trackingId);
                 })
                 ->whereIn('service_type', ['ipe_clearance', 'clearance', 'clearance_request', 'clearance_status'])
-                ->where(function ($q) use ($user) {
-                    $q->where('user_id', $user->id)
-                      ->orWhereNull('user_id');
-                })
+                // Owner only: records with no owner are never shown to a
+                // regular user, and sync below must never refund a caller
+                // who does not own the record (P0-28).
+                ->where('user_id', $user->id)
                 ->latest()
                 ->first();
 
@@ -1719,7 +1719,7 @@ class VerificationController extends Controller
                             } elseif ($dvRes['status'] === 'failed') {
                                 $existing->status = 'failed';
                                 $existing->admin_note = $dvRes['message'] ?: 'Clearance rejected by DataVerify.';
-                                if (empty($exData['refunded'])) {
+                                if (empty($exData['refunded']) && (int) $existing->user_id === (int) $user->id) {
                                     $refundAmount = (float) ($exData['amount_paid'] ?? VerificationPrice::first()->ipe_clearance_price ?? 700);
                                     $wallet = app(WalletService::class);
                                     $ref = $wallet->refundForVerification($user, $refundAmount, 'IPE Clearance Rejected: ' . $existing->admin_note, $existing);
@@ -1790,7 +1790,7 @@ class VerificationController extends Controller
                                     $exData = $existing->response_data ?? [];
                                 } else {
                                     $existing->status = 'failed';
-                                    if (empty($exData['refunded'])) {
+                                    if (empty($exData['refunded']) && (int) $existing->user_id === (int) $user->id) {
                                         $refundAmount = (float) ($exData['amount_paid'] ?? VerificationPrice::first()->ipe_clearance_price ?? 700);
                                         $wallet = app(WalletService::class);
                                         $ref = $wallet->refundForVerification($user, $refundAmount, 'IPE Clearance Rejected: ' . $existing->admin_note, $existing);
@@ -2347,9 +2347,24 @@ class VerificationController extends Controller
         if ($isStatusCheck) {
             $result = null;
             if ($request->filled('result_id')) {
-                $result = VerificationResult::where('user_id', $user->id)->where('id', $request->result_id)->first();
-            }
-            if (!$result) {
+                // The record named by result_id must be this user's own
+                // personalization record for this exact tracking ID. A
+                // mismatched record is refused outright, never synced with
+                // another tracking ID's result (P0-27).
+                $result = VerificationResult::where('user_id', $user->id)
+                    ->where('id', $request->result_id)
+                    ->where('service_type', 'personalization')
+                    ->first();
+                if ($result && strtoupper(trim((string) $result->identifier)) !== strtoupper($trackingId)) {
+                    $result = null;
+                }
+                if (!$result) {
+                    return response()->json([
+                        'status' => false,
+                        'message' => 'No personalization submission found for Tracking ID ' . $trackingId,
+                    ], 404);
+                }
+            } else {
                 $result = VerificationResult::where('user_id', $user->id)
                     ->where('service_type', 'personalization')
                     ->where('identifier', $trackingId)
@@ -2364,6 +2379,7 @@ class VerificationController extends Controller
                 ], 404);
             }
 
+            $trackingId = (string) $result->identifier;
             $currentData = is_array($result->response_data) ? $result->response_data : [];
             $rawProvider = strtolower((string) ($result->getRawOriginal('provider_name') ?? $result->provider_name ?? ''));
             $isDvRecord = str_contains($rawProvider, 'dataverify') 

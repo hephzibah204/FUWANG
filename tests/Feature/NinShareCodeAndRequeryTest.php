@@ -83,7 +83,7 @@ class NinShareCodeAndRequeryTest extends TestCase
         ]);
     }
 
-    public function test_requery_stores_result(): void
+    public function test_requery_without_owned_record_is_denied_and_stores_nothing(): void
     {
         Cache::flush();
 
@@ -139,14 +139,15 @@ class NinShareCodeAndRequeryTest extends TestCase
             'reference_id' => 'REFX',
         ], ['Accept' => 'application/json']);
 
-        $res->assertOk()->assertJson(['status' => true])->assertJsonStructure(['result_id', 'data']);
+        // P0-25: requery with no owned record is denied, returns no data,
+        // calls no provider and mints no success record.
+        $res->assertForbidden();
 
-        $this->assertDatabaseHas('verification_results', [
+        $this->assertDatabaseMissing('verification_results', [
             'user_id' => $user->id,
-            'service_type' => 'nin_verification',
             'identifier' => 'REFX',
-            'status' => 'success',
         ]);
+        Http::assertNothingSent();
     }
 }
 

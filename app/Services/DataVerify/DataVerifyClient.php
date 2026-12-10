@@ -1432,20 +1432,31 @@ class DataVerifyClient
 
     private function resolveBvnPath(?string $requestedType): string
     {
-        $path = 'bvn_premium.php';
+        // Premium data is served only on an explicit premium request. An
+        // absent or unrecognised type falls back to the basic endpoint,
+        // never the premium one, so a basic payment cannot buy premium data.
+        $typeKey = strtolower(trim((string) $requestedType));
+        if (!in_array($typeKey, ['basic', 'premium'], true)) {
+            return 'bvn_standard.php';
+        }
 
-        $typeKey = trim((string) $requestedType);
-        if ($typeKey === '') {
+        $type = $this->provider?->verificationTypes()
+            ->where('status', true)
+            ->where('type_key', $typeKey)
+            ->first();
+        $suffix = trim((string) data_get($type, 'meta.path_suffix', ''));
+        if ($suffix !== '') {
+            $path = $this->normalizeBvnPathSuffix($suffix);
+            // A basic request must never be routed to the premium endpoint,
+            // even if the configured suffix points there.
+            if ($typeKey === 'basic' && strtolower(basename($path)) === 'bvn_premium.php') {
+                return 'bvn_standard.php';
+            }
+
             return $path;
         }
 
-        $type = $this->provider?->verificationTypes()->where('type_key', $typeKey)->first();
-        $suffix = trim((string) data_get($type, 'meta.path_suffix', ''));
-        if ($suffix !== '') {
-            return $this->normalizeBvnPathSuffix($suffix);
-        }
-
-        return $path;
+        return $typeKey === 'premium' ? 'bvn_premium.php' : 'bvn_standard.php';
     }
 
     private function resolveEndpoint(string $configured, string $path): string
@@ -1511,7 +1522,7 @@ class DataVerifyClient
     {
         $normalized = ltrim(trim($suffix), '/');
         if ($normalized === '') {
-            return 'bvn_premium.php';
+            return 'bvn_standard.php';
         }
 
         if (!str_ends_with(strtolower($normalized), '.php') && !str_contains(basename($normalized), '.')) {

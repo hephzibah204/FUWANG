@@ -527,7 +527,7 @@ class VerificationController extends Controller
     {
         $user = $request->user();
         $result = VerificationResult::findOrFail($id);
-        if ($result->user_id !== $user->id) {
+        if ((int) $result->user_id !== (int) $user->id) {
             return response()->json(['status' => false, 'message' => 'Forbidden'], 403);
         }
 
@@ -571,10 +571,9 @@ class VerificationController extends Controller
                       ->orWhere('response_data->new_tracking_id', $trackingId);
             })
             ->where('service_type', 'ipe_clearance')
-            ->where(function ($q) use ($user) {
-                $q->where('user_id', $user->id)
-                  ->orWhereNull('user_id');
-            })
+            // Owner only: records with no owner are never returned to an
+            // API caller (P0-28).
+            ->where('user_id', $user->id)
             ->latest()
             ->first();
 
@@ -796,10 +795,9 @@ class VerificationController extends Controller
                       ->orWhere('response_data->nin', $ninNumber);
             })
             ->whereIn('service_type', ['validation', 'nin_validation'])
-            ->where(function ($q) use ($user) {
-                $q->where('user_id', $user->id)
-                  ->orWhereNull('user_id');
-            })
+            // Owner only: records with no owner are never returned to an
+            // API caller (P0-28).
+            ->where('user_id', $user->id)
             ->latest()
             ->first();
 

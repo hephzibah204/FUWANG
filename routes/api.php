@@ -63,13 +63,10 @@ Route::prefix('v1')->group(function () {
 
         Route::prefix('vuvaa')->middleware('kyc.enforce')->group(function () {
             Route::post('/create_user', [\App\Http\Controllers\Api\VuvaaController::class, 'createUser']);
-            Route::post('/login', [\App\Http\Controllers\Api\VuvaaController::class, 'login']);
             Route::post('/verify_nin', [\App\Http\Controllers\Api\VuvaaController::class, 'verifyNin']);
             Route::post('/in_person_verification', [\App\Http\Controllers\Api\VuvaaController::class, 'inPersonVerification']);
             Route::post('/share_code', [\App\Http\Controllers\Api\VuvaaController::class, 'shareCode']);
             Route::post('/requery', [\App\Http\Controllers\Api\VuvaaController::class, 'requery']);
-            Route::post('/wallet', [\App\Http\Controllers\Api\VuvaaController::class, 'wallet']);
-            Route::post('/transaction_history', [\App\Http\Controllers\Api\VuvaaController::class, 'transactionHistory']);
             Route::post('/reasons', [\App\Http\Controllers\Api\VuvaaController::class, 'reasons']);
         });
 
