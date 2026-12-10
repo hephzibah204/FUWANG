@@ -130,7 +130,10 @@ return [
              *
              * For more check https://www.php.net/manual/zip.constants.php and confirm it's supported by your system.
              */
-            'compression_method' => ZipArchive::CM_DEFAULT,
+            // Guarded: some CLI/cron PHP builds lack ext-zip, and evaluating
+            // ZipArchive::CM_DEFAULT here would fatal every config load.
+            // -1 is the value of ZipArchive::CM_DEFAULT.
+            'compression_method' => class_exists('ZipArchive') ? ZipArchive::CM_DEFAULT : -1,
 
             /*
              * The compression level corresponding to the used algorithm; an integer between 0 and 9.
