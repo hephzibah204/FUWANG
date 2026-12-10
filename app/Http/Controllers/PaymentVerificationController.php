@@ -180,6 +180,109 @@ class PaymentVerificationController extends Controller
         return response()->json(['status' => true, 'message' => 'Wallet funded successfully', 'reference' => $reference, 'amount' => $amount]);
     }
 
+
+    /**
+     * Start a Paystack checkout as a full-page redirect.
+     *
+     * The inline iframe cannot complete redirect/deep-link wallet
+     * channels (OPay, PalmPay and similar): choosing one inside the
+     * iframe sends the browser to a blank page. Initializing on the
+     * server and redirecting to the authorization URL lets every
+     * channel Paystack offers complete, and Paystack returns the
+     * customer to paystackReturn() with the reference.
+     */
+    public function initializePaystack(Request $request)
+    {
+        $request->validate([
+            'amount' => ['required', 'numeric', 'min:50'],
+            'service' => ['nullable', 'string', 'max:120'],
+        ]);
+
+        $user = Auth::user();
+        if (!$user) {
+            return response()->json(['status' => false, 'message' => 'Unauthorized'], 401);
+        }
+
+        $secretKey = PaymentProviderCredentials::paystack(ApiCenter::first())['secret_key'];
+        if (!$secretKey) {
+            return response()->json(['status' => false, 'message' => 'Paystack is not configured.'], 422);
+        }
+
+        $amount = round((float) $request->amount, 2);
+        $reference = 'NXS-' . strtoupper(Str::random(10));
+
+        PaymentIntent::create([
+            'user_id' => $user->id,
+            'reference' => $reference,
+            'gateway' => 'paystack',
+            'amount_expected' => $amount,
+            'currency' => 'NGN',
+            'status' => 'pending',
+            'metadata' => ['service' => (string) ($request->service ?? '')],
+            'expires_at' => now()->addMinutes(30),
+        ]);
+
+        $res = Http::timeout(45)
+            ->withHeaders(['Authorization' => 'Bearer ' . $secretKey])
+            ->post('https://api.paystack.co/transaction/initialize', [
+                'email' => $user->email,
+                'amount' => (int) round($amount * 100),
+                'currency' => 'NGN',
+                'reference' => $reference,
+                'callback_url' => route('payment.paystack.return'),
+                'metadata' => [
+                    'payment_type' => 'wallet_funding',
+                    'intent_reference' => $reference,
+                    'user_email' => $user->email,
+                    'custom_fields' => [
+                        ['display_name' => 'Intent Reference', 'variable_name' => 'intent_reference', 'value' => $reference],
+                        ['display_name' => 'User Email', 'variable_name' => 'user_email', 'value' => $user->email],
+                    ],
+                ],
+            ]);
+
+        $authorizationUrl = $res->json('data.authorization_url');
+        if (!$res->successful() || !$res->json('status') || !$authorizationUrl) {
+            PaymentIntent::where('reference', $reference)->update(['status' => 'failed']);
+            return response()->json(['status' => false, 'message' => 'Could not start Paystack checkout. Please try again.'], 502);
+        }
+
+        return response()->json([
+            'status' => true,
+            'reference' => $reference,
+            'authorization_url' => $authorizationUrl,
+        ]);
+    }
+
+    /**
+     * Where Paystack sends the customer back after checkout.
+     * Verification and net crediting are the exact same code path
+     * as the modal callback, so a payment credits once whichever
+     * of return, webhook or manual verify arrives first.
+     */
+    public function paystackReturn(Request $request)
+    {
+        $reference = trim((string) ($request->query('reference') ?: $request->query('trxref') ?: ''));
+        if ($reference === '') {
+            return redirect()->route('wallet.fund')
+                ->with('error', 'Payment reference missing. If you were debited, contact support with your payment receipt.');
+        }
+
+        $result = $this->verifyPaystack(Request::create('/payment/verify/paystack', 'POST', [
+            'reference' => $reference,
+        ]));
+        $payload = json_decode($result->getContent(), true) ?: [];
+
+        if (!empty($payload['status'])) {
+            return redirect()->route('wallet.fund')
+                ->with('success', 'Wallet funded successfully. Reference: ' . $reference);
+        }
+
+        return redirect()->route('wallet.fund')
+            ->with('error', ($payload['message'] ?? 'Payment could not be confirmed.')
+                . ' If you were debited, keep reference ' . $reference . ' and contact support.');
+    }
+
     public function verifyMonnify(Request $request)
     {
         $request->validate([

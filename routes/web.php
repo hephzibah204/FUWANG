@@ -285,6 +285,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/payment/gateways', [App\Http\Controllers\FundingController::class, 'getActiveGateways'])->name('payment.gateways');
     Route::post('/payment/validate-config', [App\Http\Controllers\FundingController::class, 'validateProviderConfig'])->name('payment.validate_config');
     Route::post('/payment/verify/paystack', [App\Http\Controllers\PaymentVerificationController::class, 'verifyPaystack'])->name('payment.verify.paystack');
+    Route::post('/payment/paystack/initialize', [App\Http\Controllers\PaymentVerificationController::class, 'initializePaystack'])->middleware('kyc.enforce')->name('payment.paystack.initialize');
+    Route::get('/payment/paystack/return', [App\Http\Controllers\PaymentVerificationController::class, 'paystackReturn'])->name('payment.paystack.return');
     Route::post('/payment/verify/flutterwave', [App\Http\Controllers\PaymentVerificationController::class, 'verifyFlutterwave'])->name('payment.verify.flutterwave');
     Route::post('/payment/verify/monnify', [App\Http\Controllers\PaymentVerificationController::class, 'verifyMonnify'])->name('payment.verify.monnify');
     Route::post('/payment/intents', [App\Http\Controllers\PaymentIntentController::class, 'create'])->middleware('kyc.enforce')->name('payment.intents.create');

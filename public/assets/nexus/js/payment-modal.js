@@ -391,7 +391,11 @@
 
         btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Opening ${activeGateway}…`;
 
-        return verifyOnServer('/payment/intents', { amount: amount, service: window._payCtx.service || '' })
+        // Paystack initialize creates its own intent server-side.
+        const intentPromise = gatewayName === 'paystack'
+          ? Promise.resolve({ status: true, reference: 'paystack-redirect' })
+          : verifyOnServer('/payment/intents', { amount: amount, service: window._payCtx.service || '' });
+        return intentPromise
           .then((intentRes) => {
             if (!intentRes || !intentRes.status || !intentRes.reference) {
               throw new Error('Could not create payment intent');
@@ -400,53 +404,21 @@
             const intentRef = String(intentRes.reference);
 
             if (gatewayName === 'paystack') {
-              if (!window.PaystackPop) throw new Error('Paystack SDK not loaded');
-              const handler = PaystackPop.setup({
-                key: gatewayConfig.public_key || '',
-                email: email,
-                amount: Math.round(amount * 100),
-                currency: 'NGN',
-                ref: intentRef,
-                metadata: {
-                  custom_fields: [
-                    { display_name: "Intent Reference", variable_name: "intent_reference", value: intentRef },
-                    { display_name: "User Email", variable_name: "user_email", value: email }
-                  ],
-                  intent_reference: intentRef,
-                  user_email: email
-                },
-                callback: function (response) {
-                  // Payment completed — verify with server
-                  btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Verifying…`;
-                  btn.disabled = true;
-                  const paymentRef = (response && (response.reference || response.trxref)) ? (response.reference || response.trxref) : intentRef;
-                  verifyOnServer('/payment/verify/paystack', { reference: paymentRef })
-                    .then(function (vRes) {
-                      if (vRes && vRes.status) {
-                        handleSuccess(paymentRef, 'Paystack');
-                        document.querySelectorAll('.pay-panel').forEach(p => p.classList.remove('active'));
-                        const suc = document.getElementById('pm-success');
-                        if (suc) suc.classList.add('active');
-                      } else {
-                        showToast('Verification Failed', (vRes && vRes.message) ? vRes.message : 'Could not verify payment. Contact support.', 'error');
-                      }
-                    })
-                    .catch(function (err) {
-                      const msg = (err && err.message) ? err.message : 'Unable to verify payment. Please contact support.';
-                      showToast('Verification Error', msg, 'error');
-                    })
-                    .finally(function () {
-                      btn.innerHTML = orig;
-                      btn.disabled = false;
-                    });
-                },
-                onClose: function () {
-                  btn.innerHTML = orig;
-                  btn.disabled = false;
-                  showToast('Payment Cancelled', 'You closed the payment window.', 'error');
-                },
+              // Full-page redirect, not the inline iframe: redirect and
+              // deep-link wallet channels (OPay, PalmPay) cannot complete
+              // inside the iframe and leave a blank page. The server
+              // initializes the transaction and Paystack returns the
+              // customer to /payment/paystack/return for verification.
+              return verifyOnServer('/payment/paystack/initialize', {
+                amount: amount,
+                service: window._payCtx.service || ''
+              }).then(function (initRes) {
+                if (!initRes || !initRes.status || !initRes.authorization_url) {
+                  throw new Error((initRes && initRes.message) ? initRes.message : 'Could not start Paystack checkout. Please try again.');
+                }
+                btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Redirecting to Paystack…`;
+                window.location.href = initRes.authorization_url;
               });
-              handler.openIframe();
             } else if (gatewayName === 'flutterwave') {
               if (!window.FlutterwaveCheckout) throw new Error('Flutterwave SDK not loaded');
               FlutterwaveCheckout({

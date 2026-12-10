@@ -4,6 +4,12 @@
 
 @section('content')
 <div class="container py-4">
+    @if(session('success'))
+        <div class="alert mb-3" role="status" style="background:#E6F8F5;border:1px solid #2DC4AF;color:#0D1B34;border-radius:12px;">{{ session('success') }}</div>
+    @endif
+    @if(session('error'))
+        <div class="alert mb-3" role="alert" style="background:#FDF0EF;border:1px solid #B42318;color:#0D1B34;border-radius:12px;">{{ session('error') }}</div>
+    @endif
     <div class="d-flex align-items-start align-items-md-center justify-content-between flex-column flex-md-row" style="gap: 12px;">
         <div>
             <h1 class="h3 mb-1 text-white">Fund Wallet</h1>
