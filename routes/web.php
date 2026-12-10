@@ -62,7 +62,7 @@ Route::get('/login',    [LoginController::class, 'showLoginForm'])->name('login'
 Route::post('/login',   [LoginController::class, 'login'])->middleware('throttle:5,1'); // C-1 brute-force protection
 
 Route::get('/register', [App\Http\Controllers\Auth\RegisterController::class, 'showRegistrationForm'])->name('register');
-Route::post('/register',[App\Http\Controllers\Auth\RegisterController::class, 'register']);
+Route::post('/register',[App\Http\Controllers\Auth\RegisterController::class, 'register'])->middleware('throttle:5,1');
 
 // Pre-login public Enrollment Agent Landing & Registration routes
 Route::get('/agents', [App\Http\Controllers\AgentLandingController::class, 'index'])->middleware('track.view:agent_landing')->name('agent.landing');
@@ -138,16 +138,18 @@ Route::get('/agent/id-card/verify/{code}', [\App\Http\Controllers\Agent\AgentIdC
 // Password Reset Routes
 Route::middleware('guest')->group(function () {
     Route::get('/forgot-password', [App\Http\Controllers\Auth\ForgotPasswordController::class, 'showLinkRequestForm'])->name('password.request');
-    Route::post('/forgot-password', [App\Http\Controllers\Auth\ForgotPasswordController::class, 'sendResetLinkEmail'])->name('password.email');
+    Route::post('/forgot-password', [App\Http\Controllers\Auth\ForgotPasswordController::class, 'sendResetLinkEmail'])->middleware('throttle:5,1')->name('password.email');
     Route::get('/reset-password/{token}', [App\Http\Controllers\Auth\ResetPasswordController::class, 'showResetForm'])->name('password.reset');
-    Route::post('/reset-password', [App\Http\Controllers\Auth\ResetPasswordController::class, 'reset'])->name('password.update');
+    Route::post('/reset-password', [App\Http\Controllers\Auth\ResetPasswordController::class, 'reset'])->middleware('throttle:5,1')->name('password.update');
 });
+
+// Signed URL is the proof; verification must work logged out (email click).
+Route::get('/email/verify/{id}/{hash}', [\App\Http\Controllers\Auth\EmailVerificationController::class, 'verify'])
+        ->middleware(['signed', 'throttle:6,1'])
+        ->name('verification.verify');
 
 Route::middleware(['auth'])->group(function () {
     Route::get('/email/verify', [\App\Http\Controllers\Auth\EmailVerificationController::class, 'notice'])->name('verification.notice');
-    Route::get('/email/verify/{id}/{hash}', [\App\Http\Controllers\Auth\EmailVerificationController::class, 'verify'])
-        ->middleware(['signed', 'throttle:6,1'])
-        ->name('verification.verify');
     Route::post('/email/verification-notification', [\App\Http\Controllers\Auth\EmailVerificationController::class, 'send'])
         ->middleware('throttle:6,1')
         ->name('verification.send');
@@ -537,7 +539,7 @@ Route::prefix(config('app.admin_path', 'admin'))->name('admin.')->group(function
     Route::get('/login',  [App\Http\Controllers\Admin\Auth\LoginController::class, 'showLoginForm'])->name('login');
     Route::post('/login', [App\Http\Controllers\Admin\Auth\LoginController::class, 'login'])->middleware('throttle:5,1');
     Route::get('/2fa',    [App\Http\Controllers\Admin\Auth\LoginController::class, 'show2faForm'])->name('2fa.index');
-    Route::post('/2fa',   [App\Http\Controllers\Admin\Auth\LoginController::class, 'verify2fa'])->name('2fa.verify');
+    Route::post('/2fa',   [App\Http\Controllers\Admin\Auth\LoginController::class, 'verify2fa'])->middleware('throttle:6,1')->name('2fa.verify');
     Route::post('/logout',[App\Http\Controllers\Admin\Auth\LoginController::class, 'logout'])->name('logout');
 
         Route::middleware(['auth:admin', 'admin.audit'])->group(function () {
@@ -551,10 +553,10 @@ Route::prefix(config('app.admin_path', 'admin'))->name('admin.')->group(function
             Route::post('/security/2fa/enable', [App\Http\Controllers\Admin\TwoFactorSetupController::class, 'enable'])->name('settings.security.2fa.enable');
             Route::post('/security/2fa/disable', [App\Http\Controllers\Admin\TwoFactorSetupController::class, 'disable'])->name('settings.security.2fa.disable');
             Route::get('/dashboard',                   [App\Http\Controllers\Admin\DashboardController::class, 'index'])->name('dashboard');
-            Route::get('/provider-balances',           [App\Http\Controllers\Admin\DashboardController::class, 'providerBalances'])->name('provider_balances');
-            Route::post('/capital-investment',         [App\Http\Controllers\Admin\DashboardController::class, 'updateCapitalInvestment'])->name('capital_investment.update');
-            Route::post('/api-credentials',            [App\Http\Controllers\Admin\DashboardController::class, 'updateApiCredentials'])->name('api_credentials.update');
-            Route::match(['GET', 'POST'], '/webhooks/reprocess', [App\Http\Controllers\Admin\DashboardController::class, 'reprocessWebhooks'])->name('webhooks.reprocess');
+            Route::get('/provider-balances',           [App\Http\Controllers\Admin\DashboardController::class, 'providerBalances'])->middleware('super_admin')->name('provider_balances');
+            Route::post('/capital-investment',         [App\Http\Controllers\Admin\DashboardController::class, 'updateCapitalInvestment'])->middleware('super_admin')->name('capital_investment.update');
+            Route::post('/api-credentials',            [App\Http\Controllers\Admin\DashboardController::class, 'updateApiCredentials'])->middleware('super_admin')->name('api_credentials.update');
+            Route::match(['GET', 'POST'], '/webhooks/reprocess', [App\Http\Controllers\Admin\DashboardController::class, 'reprocessWebhooks'])->middleware('super_admin')->name('webhooks.reprocess');
 
             Route::get('/chatbot/metrics',             [App\Http\Controllers\Admin\ChatbotAdminController::class, 'dashboardMetrics'])
                 ->middleware('super_admin')
@@ -585,14 +587,14 @@ Route::prefix(config('app.admin_path', 'admin'))->name('admin.')->group(function
             });
 
             // Shipping Providers
-            Route::resource('shipping-providers', \App\Http\Controllers\Admin\ShippingProviderController::class)->only(['index', 'store', 'update']);
-            Route::post('shipping-providers/{provider}/toggle', [\App\Http\Controllers\Admin\ShippingProviderController::class, 'toggle'])->name('shipping-providers.toggle');
+            Route::resource('shipping-providers', \App\Http\Controllers\Admin\ShippingProviderController::class)->only(['index', 'store', 'update'])->middleware('super_admin');
+            Route::post('shipping-providers/{provider}/toggle', [\App\Http\Controllers\Admin\ShippingProviderController::class, 'toggle'])->middleware('super_admin')->name('shipping-providers.toggle');
 
-            Route::get('/services',                    [App\Http\Controllers\Admin\ServiceManagementController::class, 'index'])->name('services.index');
-            Route::post('/services/toggles/{feature}', [App\Http\Controllers\Admin\ServiceManagementController::class, 'setToggle'])->name('services.toggles.set');
+            Route::get('/services',                    [App\Http\Controllers\Admin\ServiceManagementController::class, 'index'])->middleware('super_admin')->name('services.index');
+            Route::post('/services/toggles/{feature}', [App\Http\Controllers\Admin\ServiceManagementController::class, 'setToggle'])->middleware('super_admin')->name('services.toggles.set');
 
             // VTU Pricing & Data Bundles Management
-            Route::prefix('vtu/pricing')->name('vtu.pricing')->group(function () {
+            Route::prefix('vtu/pricing')->name('vtu.pricing')->middleware('super_admin')->group(function () {
                 Route::get('/', [App\Http\Controllers\Admin\AdminVtuPricingController::class, 'index']);
                 Route::post('/rates', [App\Http\Controllers\Admin\AdminVtuPricingController::class, 'updateRates'])->name('.rates');
                 Route::post('/data-catalogue', [App\Http\Controllers\Admin\AdminVtuPricingController::class, 'importDataCatalogue'])->name('.data-catalogue');
@@ -601,14 +603,14 @@ Route::prefix(config('app.admin_path', 'admin'))->name('admin.')->group(function
                 Route::delete('/bundle/{id}', [App\Http\Controllers\Admin\AdminVtuPricingController::class, 'deleteBundle'])->name('.bundle.delete');
             });
 
-            Route::get('/sandbox',                     [App\Http\Controllers\Admin\AdminSandboxController::class, 'index'])->name('sandbox.index');
-            Route::get('/sandbox/nin',                 [App\Http\Controllers\Admin\AdminSandboxController::class, 'nin'])->name('sandbox.nin');
-            Route::post('/sandbox/nin/verify',         [App\Http\Controllers\Admin\AdminSandboxController::class, 'verifyNin'])->name('sandbox.nin.verify');
-            Route::get('/sandbox/bvn',                 [App\Http\Controllers\Admin\AdminSandboxController::class, 'bvn'])->name('sandbox.bvn');
-            Route::post('/sandbox/bvn/verify',         [App\Http\Controllers\Admin\AdminSandboxController::class, 'verifyBvn'])->name('sandbox.bvn.verify');
-            Route::get('/sandbox/services',            [App\Http\Controllers\Admin\AdminSandboxServicesController::class, 'index'])->name('sandbox.services.index');
-            Route::get('/sandbox/services/{service}',  [App\Http\Controllers\Admin\AdminSandboxServicesController::class, 'show'])->name('sandbox.services.show');
-            Route::post('/sandbox/services/{service}/run', [App\Http\Controllers\Admin\AdminSandboxServicesController::class, 'run'])->name('sandbox.services.run');
+            Route::get('/sandbox',                     [App\Http\Controllers\Admin\AdminSandboxController::class, 'index'])->middleware('super_admin')->name('sandbox.index');
+            Route::get('/sandbox/nin',                 [App\Http\Controllers\Admin\AdminSandboxController::class, 'nin'])->middleware('super_admin')->name('sandbox.nin');
+            Route::post('/sandbox/nin/verify',         [App\Http\Controllers\Admin\AdminSandboxController::class, 'verifyNin'])->middleware('super_admin')->name('sandbox.nin.verify');
+            Route::get('/sandbox/bvn',                 [App\Http\Controllers\Admin\AdminSandboxController::class, 'bvn'])->middleware('super_admin')->name('sandbox.bvn');
+            Route::post('/sandbox/bvn/verify',         [App\Http\Controllers\Admin\AdminSandboxController::class, 'verifyBvn'])->middleware('super_admin')->name('sandbox.bvn.verify');
+            Route::get('/sandbox/services',            [App\Http\Controllers\Admin\AdminSandboxServicesController::class, 'index'])->middleware('super_admin')->name('sandbox.services.index');
+            Route::get('/sandbox/services/{service}',  [App\Http\Controllers\Admin\AdminSandboxServicesController::class, 'show'])->middleware('super_admin')->name('sandbox.services.show');
+            Route::post('/sandbox/services/{service}/run', [App\Http\Controllers\Admin\AdminSandboxServicesController::class, 'run'])->middleware('super_admin')->name('sandbox.services.run');
 
             // User Management
             Route::get('/users',                       [App\Http\Controllers\Admin\AdminController::class, 'users'])->name('users.index');
@@ -637,28 +639,28 @@ Route::prefix(config('app.admin_path', 'admin'))->name('admin.')->group(function
 
             // IPE Clearance Management (Manual Admin Processing & Robosttech API)
             Route::get('/verifications/ipe-clearance', [App\Http\Controllers\Admin\IpeClearanceAdminController::class, 'index'])->name('verifications.ipe_clearance.index');
-            Route::post('/verifications/ipe-clearance/mode', [App\Http\Controllers\Admin\IpeClearanceAdminController::class, 'updateMode'])->name('verifications.ipe_clearance.mode');
-            Route::get('/verifications/ipe-clearance/export', [App\Http\Controllers\Admin\IpeClearanceAdminController::class, 'exportCsv'])->name('verifications.ipe_clearance.export');
-            Route::post('/verifications/ipe-clearance/import', [App\Http\Controllers\Admin\IpeClearanceAdminController::class, 'importCsv'])->name('verifications.ipe_clearance.import');
+            Route::post('/verifications/ipe-clearance/mode', [App\Http\Controllers\Admin\IpeClearanceAdminController::class, 'updateMode'])->middleware('super_admin')->name('verifications.ipe_clearance.mode');
+            Route::get('/verifications/ipe-clearance/export', [App\Http\Controllers\Admin\IpeClearanceAdminController::class, 'exportCsv'])->middleware('super_admin')->name('verifications.ipe_clearance.export');
+            Route::post('/verifications/ipe-clearance/import', [App\Http\Controllers\Admin\IpeClearanceAdminController::class, 'importCsv'])->middleware('super_admin')->name('verifications.ipe_clearance.import');
             Route::get('/verifications/ipe-clearance/{id}', [App\Http\Controllers\Admin\IpeClearanceAdminController::class, 'show'])->name('verifications.ipe_clearance.show');
             Route::post('/verifications/ipe-clearance/{id}/update', [App\Http\Controllers\Admin\IpeClearanceAdminController::class, 'updateStatus'])->name('verifications.ipe_clearance.update');
             Route::post('/verifications/ipe-clearance/{id}/sync-robosttech', [App\Http\Controllers\Admin\IpeClearanceAdminController::class, 'syncRobosttech'])->name('verifications.ipe_clearance.sync_robosttech');
 
             // NIN Validation Management (Manual Admin Processing & Robosttech API)
             Route::get('/verifications/nin-validation', [App\Http\Controllers\Admin\NinValidationAdminController::class, 'index'])->name('verifications.nin_validation.index');
-            Route::post('/verifications/nin-validation/mode', [App\Http\Controllers\Admin\NinValidationAdminController::class, 'updateMode'])->name('verifications.nin_validation.mode');
-            Route::get('/verifications/nin-validation/export', [App\Http\Controllers\Admin\NinValidationAdminController::class, 'exportCsv'])->name('verifications.nin_validation.export');
-            Route::post('/verifications/nin-validation/import', [App\Http\Controllers\Admin\NinValidationAdminController::class, 'importCsv'])->name('verifications.nin_validation.import');
+            Route::post('/verifications/nin-validation/mode', [App\Http\Controllers\Admin\NinValidationAdminController::class, 'updateMode'])->middleware('super_admin')->name('verifications.nin_validation.mode');
+            Route::get('/verifications/nin-validation/export', [App\Http\Controllers\Admin\NinValidationAdminController::class, 'exportCsv'])->middleware('super_admin')->name('verifications.nin_validation.export');
+            Route::post('/verifications/nin-validation/import', [App\Http\Controllers\Admin\NinValidationAdminController::class, 'importCsv'])->middleware('super_admin')->name('verifications.nin_validation.import');
             Route::get('/verifications/nin-validation/{id}', [App\Http\Controllers\Admin\NinValidationAdminController::class, 'show'])->name('verifications.nin_validation.show');
             Route::post('/verifications/nin-validation/{id}/update', [App\Http\Controllers\Admin\NinValidationAdminController::class, 'updateStatus'])->name('verifications.nin_validation.update');
             Route::post('/verifications/nin-validation/{id}/sync-robosttech', [App\Http\Controllers\Admin\NinValidationAdminController::class, 'syncRobosttech'])->name('verifications.nin_validation.sync_robosttech');
 
             // â”€â”€ Broadcast Messaging â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
             Route::get('/broadcasts',                  [App\Http\Controllers\Admin\BroadcastController::class, 'index'])->name('broadcasts.index');
-            Route::get('/broadcasts/create',           [App\Http\Controllers\Admin\BroadcastController::class, 'create'])->name('broadcasts.create');
-            Route::post('/broadcasts',                 [App\Http\Controllers\Admin\BroadcastController::class, 'store'])->name('broadcasts.store');
-            Route::post('/broadcasts/{broadcast}/send', [App\Http\Controllers\Admin\BroadcastController::class, 'send'])->name('broadcasts.send');
-            Route::delete('/broadcasts/{broadcast}',    [App\Http\Controllers\Admin\BroadcastController::class, 'destroy'])->name('broadcasts.destroy');
+            Route::get('/broadcasts/create',           [App\Http\Controllers\Admin\BroadcastController::class, 'create'])->middleware('super_admin')->name('broadcasts.create');
+            Route::post('/broadcasts',                 [App\Http\Controllers\Admin\BroadcastController::class, 'store'])->middleware('super_admin')->name('broadcasts.store');
+            Route::post('/broadcasts/{broadcast}/send', [App\Http\Controllers\Admin\BroadcastController::class, 'send'])->middleware('super_admin')->name('broadcasts.send');
+            Route::delete('/broadcasts/{broadcast}',    [App\Http\Controllers\Admin\BroadcastController::class, 'destroy'])->middleware('super_admin')->name('broadcasts.destroy');
 
             Route::get('/direct-messages', [App\Http\Controllers\Admin\DirectMessageController::class, 'index'])->name('direct_messages.index');
             Route::get('/direct-messages/create', [App\Http\Controllers\Admin\DirectMessageController::class, 'create'])->name('direct_messages.create');
@@ -686,7 +688,7 @@ Route::prefix(config('app.admin_path', 'admin'))->name('admin.')->group(function
 
             // Webinar Management System
             Route::resource('webinars', \App\Http\Controllers\AdminWebinarController::class);
-            Route::get('webinars/{webinar}/export-attendees', [\App\Http\Controllers\AdminWebinarController::class, 'exportAttendees'])->name('webinars.export_attendees');
+            Route::get('webinars/{webinar}/export-attendees', [\App\Http\Controllers\AdminWebinarController::class, 'exportAttendees'])->middleware('super_admin')->name('webinars.export_attendees');
             Route::get('/verifications',               [App\Http\Controllers\Admin\AdminVerificationController::class, 'index'])->name('verifications.index');
             Route::get('/verifications/{id}',          [App\Http\Controllers\Admin\AdminVerificationController::class, 'show'])->name('verifications.show');
             Route::get('/verifications/{id}/report',   [App\Http\Controllers\Admin\AdminVerificationController::class, 'report'])->name('verifications.report');
@@ -714,7 +716,7 @@ Route::prefix(config('app.admin_path', 'admin'))->name('admin.')->group(function
 
             // API Applications
             Route::get('/api-applications',            [App\Http\Controllers\Admin\AdminController::class, 'apiApplications'])->name('api_applications.index');
-            Route::post('/api-applications/{id}/status', [App\Http\Controllers\Admin\AdminController::class, 'updateApiStatus'])->name('api_applications.update_status');
+            Route::post('/api-applications/{id}/status', [App\Http\Controllers\Admin\AdminController::class, 'updateApiStatus'])->middleware('super_admin')->name('api_applications.update_status');
             Route::middleware('admin.security')->group(function () {
                 Route::get('/developer-api', [App\Http\Controllers\Admin\DeveloperApiAdminController::class, 'index'])->name('developer_api.index');
                 Route::post('/developer-api/pricing', [App\Http\Controllers\Admin\DeveloperApiAdminController::class, 'updatePricing'])->name('developer_api.pricing');
@@ -736,7 +738,7 @@ Route::prefix(config('app.admin_path', 'admin'))->name('admin.')->group(function
             Route::post('/auctions', [App\Http\Controllers\Admin\AuctionController::class, 'store'])->name('auctions.store');
             Route::get('/auctions/{lot}/edit', [App\Http\Controllers\Admin\AuctionController::class, 'edit'])->name('auctions.edit');
             Route::put('/auctions/{lot}', [App\Http\Controllers\Admin\AuctionController::class, 'update'])->name('auctions.update');
-            Route::delete('/auctions/{lot}', [App\Http\Controllers\Admin\AuctionController::class, 'destroy'])->name('auctions.destroy');
+            Route::delete('/auctions/{lot}', [App\Http\Controllers\Admin\AuctionController::class, 'destroy'])->middleware('super_admin')->name('auctions.destroy');
             Route::post('/auctions/{id}/restore', [App\Http\Controllers\Admin\AuctionController::class, 'restore'])->name('auctions.restore');
 
             Route::get('/auctions/{lot}/bids', [App\Http\Controllers\Admin\AuctionController::class, 'bids'])->name('auctions.bids');
@@ -747,7 +749,7 @@ Route::prefix(config('app.admin_path', 'admin'))->name('admin.')->group(function
             Route::get('/auctions/sellers', [App\Http\Controllers\Admin\AuctionController::class, 'sellers'])->name('auctions.sellers');
             Route::post('/auctions/sellers', [App\Http\Controllers\Admin\AuctionController::class, 'storeSeller'])->name('auctions.sellers.store');
             Route::put('/auctions/sellers/{seller}', [App\Http\Controllers\Admin\AuctionController::class, 'updateSeller'])->name('auctions.sellers.update');
-            Route::delete('/auctions/sellers/{seller}', [App\Http\Controllers\Admin\AuctionController::class, 'destroySeller'])->name('auctions.sellers.destroy');
+            Route::delete('/auctions/sellers/{seller}', [App\Http\Controllers\Admin\AuctionController::class, 'destroySeller'])->middleware('super_admin')->name('auctions.sellers.destroy');
             Route::post('/auctions/sellers/{id}/restore', [App\Http\Controllers\Admin\AuctionController::class, 'restoreSeller'])->name('auctions.sellers.restore');
 
             // Operations
@@ -761,35 +763,35 @@ Route::prefix(config('app.admin_path', 'admin'))->name('admin.')->group(function
             });
 
             // Settings
-            Route::get('/settings',                    [App\Http\Controllers\Admin\SettingsController::class, 'index'])->name('settings.index');
-            Route::get('/settings/general',            fn() => redirect()->route('admin.settings.index'))->name('settings');
-            Route::post('/settings/notification',      [App\Http\Controllers\Admin\SettingsController::class, 'updateNotification'])->name('settings.notification');
-            Route::post('/settings/pricing',           [App\Http\Controllers\Admin\SettingsController::class, 'updatePricing'])->name('settings.pricing');
-            Route::post('/settings/manual-funding',    [App\Http\Controllers\Admin\SettingsController::class, 'updateManualFunding'])->name('settings.manual_funding');
-            Route::post('/settings/api-settings',      [App\Http\Controllers\Admin\SettingsController::class, 'updateApiSettings'])->name('settings.api_settings');
-            Route::post('/settings/api-keys',          [App\Http\Controllers\Admin\SettingsController::class, 'updateApiKeys'])->name('settings.api_keys');
-            Route::post('/settings/notary-docs',       [App\Http\Controllers\Admin\SettingsController::class, 'updateNotaryDocs'])->name('settings.notary_docs');
-            Route::post('/settings/branding',          [App\Http\Controllers\Admin\SettingsController::class, 'updateBranding'])->name('settings.branding');
-            Route::post('/settings/system-pricing',    [App\Http\Controllers\Admin\SettingsController::class, 'updateSystemPricing'])->name('settings.system_pricing');
-            Route::post('/settings/theme',             [App\Http\Controllers\Admin\SettingsController::class, 'updateTheme'])->name('settings.theme');
+            Route::get('/settings',                    [App\Http\Controllers\Admin\SettingsController::class, 'index'])->middleware('super_admin')->name('settings.index');
+            Route::get('/settings/general',            fn() => redirect()->route('admin.settings.index'))->middleware('super_admin')->name('settings');
+            Route::post('/settings/notification',      [App\Http\Controllers\Admin\SettingsController::class, 'updateNotification'])->middleware('super_admin')->name('settings.notification');
+            Route::post('/settings/pricing',           [App\Http\Controllers\Admin\SettingsController::class, 'updatePricing'])->middleware('super_admin')->name('settings.pricing');
+            Route::post('/settings/manual-funding',    [App\Http\Controllers\Admin\SettingsController::class, 'updateManualFunding'])->middleware('super_admin')->name('settings.manual_funding');
+            Route::post('/settings/api-settings',      [App\Http\Controllers\Admin\SettingsController::class, 'updateApiSettings'])->middleware('super_admin')->name('settings.api_settings');
+            Route::post('/settings/api-keys',          [App\Http\Controllers\Admin\SettingsController::class, 'updateApiKeys'])->middleware('super_admin')->name('settings.api_keys');
+            Route::post('/settings/notary-docs',       [App\Http\Controllers\Admin\SettingsController::class, 'updateNotaryDocs'])->middleware('super_admin')->name('settings.notary_docs');
+            Route::post('/settings/branding',          [App\Http\Controllers\Admin\SettingsController::class, 'updateBranding'])->middleware('super_admin')->name('settings.branding');
+            Route::post('/settings/system-pricing',    [App\Http\Controllers\Admin\SettingsController::class, 'updateSystemPricing'])->middleware('super_admin')->name('settings.system_pricing');
+            Route::post('/settings/theme',             [App\Http\Controllers\Admin\SettingsController::class, 'updateTheme'])->middleware('super_admin')->name('settings.theme');
             Route::post('/settings/admin-security',    [App\Http\Controllers\Admin\SettingsController::class, 'updateAdminSecurity'])
                 ->middleware('super_admin')
                 ->name('settings.admin_security');
-            Route::post('/settings/features',          [App\Http\Controllers\Admin\SettingsController::class, 'updateFeatureToggles'])->name('settings.features');
+            Route::post('/settings/features',          [App\Http\Controllers\Admin\SettingsController::class, 'updateFeatureToggles'])->middleware('super_admin')->name('settings.features');
             // Authorization matches $canManageSecurity on settings page (not only is_super_admin flag).
             Route::post('/settings/gateways/toggle', [App\Http\Controllers\Admin\SettingsController::class, 'toggleGateway'])
-                ->name('settings.gateways.toggle');
-            Route::post('/settings/referrals',         [App\Http\Controllers\Admin\SettingsController::class, 'updateReferralSettings'])->name('settings.referrals');
-            Route::post('settings/auction',           [App\Http\Controllers\Admin\SettingsController::class, 'updateAuctionSettings'])->name('settings.auction');
-            Route::get('settings/whatsapp-widget',    [App\Http\Controllers\Admin\WhatsAppWidgetController::class, 'index'])->name('settings.whatsapp_widget');
-            Route::post('settings/whatsapp-widget',   [App\Http\Controllers\Admin\WhatsAppWidgetController::class, 'update'])->name('settings.whatsapp_widget.update');
+                ->middleware('super_admin')->name('settings.gateways.toggle');
+            Route::post('/settings/referrals',         [App\Http\Controllers\Admin\SettingsController::class, 'updateReferralSettings'])->middleware('super_admin')->name('settings.referrals');
+            Route::post('settings/auction',           [App\Http\Controllers\Admin\SettingsController::class, 'updateAuctionSettings'])->middleware('super_admin')->name('settings.auction');
+            Route::get('settings/whatsapp-widget',    [App\Http\Controllers\Admin\WhatsAppWidgetController::class, 'index'])->middleware('super_admin')->name('settings.whatsapp_widget');
+            Route::post('settings/whatsapp-widget',   [App\Http\Controllers\Admin\WhatsAppWidgetController::class, 'update'])->middleware('super_admin')->name('settings.whatsapp_widget.update');
             Route::post('/media/upload',               [App\Http\Controllers\Admin\MediaController::class, 'upload'])->name('media.upload');
 
-            Route::get('settings/advanced', [App\Http\Controllers\Admin\AdvancedSettingsController::class, 'index'])->name('advanced_settings.index');
-            Route::put('settings/advanced', [App\Http\Controllers\Admin\AdvancedSettingsController::class, 'update'])->name('advanced_settings.update');
+            Route::get('settings/advanced', [App\Http\Controllers\Admin\AdvancedSettingsController::class, 'index'])->middleware('super_admin')->name('advanced_settings.index');
+            Route::put('settings/advanced', [App\Http\Controllers\Admin\AdvancedSettingsController::class, 'update'])->middleware('super_admin')->name('advanced_settings.update');
 
             // System Deployment & Git Management
-            Route::prefix('settings/deployment')->name('settings.deployment.')->group(function () {
+            Route::prefix('settings/deployment')->middleware('super_admin')->name('settings.deployment.')->group(function () {
                 Route::get('/status', [App\Http\Controllers\Admin\SystemDeploymentController::class, 'status'])->name('status');
                 Route::post('/pull', [App\Http\Controllers\Admin\SystemDeploymentController::class, 'pull'])->name('pull');
                 Route::post('/clear-cache', [App\Http\Controllers\Admin\SystemDeploymentController::class, 'clearCache'])->name('clear_cache');
@@ -810,42 +812,42 @@ Route::prefix(config('app.admin_path', 'admin'))->name('admin.')->group(function
             Route::prefix('agents')->name('agents.')->group(function () {
                 Route::get('/', [App\Http\Controllers\Admin\AdminAgentController::class, 'index'])->name('index');
                 Route::get('/overview', [App\Http\Controllers\Admin\AdminAgentController::class, 'overview'])->name('overview');
-                Route::get('/pricing', [App\Http\Controllers\Admin\AdminAgentPricingController::class, 'index'])->name('pricing');
-                Route::post('/pricing', [App\Http\Controllers\Admin\AdminAgentPricingController::class, 'update'])->name('pricing.update');
-                Route::post('/pricing/reset', [App\Http\Controllers\Admin\AdminAgentPricingController::class, 'resetOverrides'])->name('pricing.reset');
+                Route::get('/pricing', [App\Http\Controllers\Admin\AdminAgentPricingController::class, 'index'])->middleware('super_admin')->name('pricing');
+                Route::post('/pricing', [App\Http\Controllers\Admin\AdminAgentPricingController::class, 'update'])->middleware('super_admin')->name('pricing.update');
+                Route::post('/pricing/reset', [App\Http\Controllers\Admin\AdminAgentPricingController::class, 'resetOverrides'])->middleware('super_admin')->name('pricing.reset');
                 Route::get('/leaderboard', [App\Http\Controllers\Admin\AdminAgentController::class, 'leaderboard'])->name('leaderboard');
-                Route::post('/leaderboard/publish', [App\Http\Controllers\Admin\AdminAgentController::class, 'publishLeaderboard'])->name('leaderboard.publish');
-                Route::get('/upload-preapproved', [App\Http\Controllers\Admin\AdminAgentController::class, 'showUploadPreApproved'])->name('upload_preapproved');
-                Route::post('/upload-preapproved', [App\Http\Controllers\Admin\AdminAgentController::class, 'processUploadPreApproved'])->name('upload_preapproved.process');
+                Route::post('/leaderboard/publish', [App\Http\Controllers\Admin\AdminAgentController::class, 'publishLeaderboard'])->middleware('super_admin')->name('leaderboard.publish');
+                Route::get('/upload-preapproved', [App\Http\Controllers\Admin\AdminAgentController::class, 'showUploadPreApproved'])->middleware('super_admin')->name('upload_preapproved');
+                Route::post('/upload-preapproved', [App\Http\Controllers\Admin\AdminAgentController::class, 'processUploadPreApproved'])->middleware('super_admin')->name('upload_preapproved.process');
 
                 // Notifications & Broadcasts
                 Route::prefix('notifications')->name('notifications.')->group(function () {
                     Route::get('/', [App\Http\Controllers\Admin\AdminAgentNotificationController::class, 'index'])->name('index');
-                    Route::post('/', [App\Http\Controllers\Admin\AdminAgentNotificationController::class, 'store'])->name('store');
-                    Route::delete('/{id}', [App\Http\Controllers\Admin\AdminAgentNotificationController::class, 'destroy'])->name('destroy');
+                    Route::post('/', [App\Http\Controllers\Admin\AdminAgentNotificationController::class, 'store'])->middleware('super_admin')->name('store');
+                    Route::delete('/{id}', [App\Http\Controllers\Admin\AdminAgentNotificationController::class, 'destroy'])->middleware('super_admin')->name('destroy');
                 });
 
                 // Master Roster Management
                 Route::prefix('roster')->name('roster.')->group(function () {
                     Route::get('/', [App\Http\Controllers\Admin\AdminAgentRosterController::class, 'index'])->name('index');
-                    Route::post('/', [App\Http\Controllers\Admin\AdminAgentRosterController::class, 'store'])->name('store');
-                    Route::put('/{id}', [App\Http\Controllers\Admin\AdminAgentRosterController::class, 'update'])->name('update');
-                    Route::post('/{id}/unclaim', [App\Http\Controllers\Admin\AdminAgentRosterController::class, 'unclaim'])->name('unclaim');
-                    Route::delete('/{id}', [App\Http\Controllers\Admin\AdminAgentRosterController::class, 'destroy'])->name('destroy');
+                    Route::post('/', [App\Http\Controllers\Admin\AdminAgentRosterController::class, 'store'])->middleware('super_admin')->name('store');
+                    Route::put('/{id}', [App\Http\Controllers\Admin\AdminAgentRosterController::class, 'update'])->middleware('super_admin')->name('update');
+                    Route::post('/{id}/unclaim', [App\Http\Controllers\Admin\AdminAgentRosterController::class, 'unclaim'])->middleware('super_admin')->name('unclaim');
+                    Route::delete('/{id}', [App\Http\Controllers\Admin\AdminAgentRosterController::class, 'destroy'])->middleware('super_admin')->name('destroy');
                 });
 
                 // NIN Licenses Desk & Management
                 Route::prefix('licenses')->name('licenses.')->group(function () {
                     Route::get('/', [App\Http\Controllers\Admin\AdminAgentLicenseController::class, 'index'])->name('index');
                     Route::get('/transaction-lookup', [App\Http\Controllers\Admin\AdminAgentLicenseController::class, 'transactionLookup'])->name('txn_lookup');
-                    Route::post('/{id}/mark-paid', [App\Http\Controllers\Admin\AdminAgentLicenseController::class, 'markPaid'])->name('mark_paid');
-                    Route::post('/{id}/update', [App\Http\Controllers\Admin\AdminAgentLicenseController::class, 'update'])->name('update');
-                    Route::post('/{id}/approve-proof', [App\Http\Controllers\Admin\AdminAgentLicenseController::class, 'approveProof'])->name('approve_proof');
-                    Route::post('/{id}/reject-proof', [App\Http\Controllers\Admin\AdminAgentLicenseController::class, 'rejectProof'])->name('reject_proof');
-                    Route::post('/{id}/revoke', [App\Http\Controllers\Admin\AdminAgentLicenseController::class, 'revoke'])->name('revoke');
-                    Route::post('/discount-codes', [App\Http\Controllers\Admin\AdminLicenseDiscountController::class, 'store'])->name('discount_codes.store');
-                    Route::post('/discount-codes/{codeId}/toggle', [App\Http\Controllers\Admin\AdminLicenseDiscountController::class, 'toggle'])->name('discount_codes.toggle');
-                    Route::delete('/discount-codes/{codeId}', [App\Http\Controllers\Admin\AdminLicenseDiscountController::class, 'destroy'])->name('discount_codes.destroy');
+                    Route::post('/{id}/mark-paid', [App\Http\Controllers\Admin\AdminAgentLicenseController::class, 'markPaid'])->middleware('super_admin')->name('mark_paid');
+                    Route::post('/{id}/update', [App\Http\Controllers\Admin\AdminAgentLicenseController::class, 'update'])->middleware('super_admin')->name('update');
+                    Route::post('/{id}/approve-proof', [App\Http\Controllers\Admin\AdminAgentLicenseController::class, 'approveProof'])->middleware('super_admin')->name('approve_proof');
+                    Route::post('/{id}/reject-proof', [App\Http\Controllers\Admin\AdminAgentLicenseController::class, 'rejectProof'])->middleware('super_admin')->name('reject_proof');
+                    Route::post('/{id}/revoke', [App\Http\Controllers\Admin\AdminAgentLicenseController::class, 'revoke'])->middleware('super_admin')->name('revoke');
+                    Route::post('/discount-codes', [App\Http\Controllers\Admin\AdminLicenseDiscountController::class, 'store'])->middleware('super_admin')->name('discount_codes.store');
+                    Route::post('/discount-codes/{codeId}/toggle', [App\Http\Controllers\Admin\AdminLicenseDiscountController::class, 'toggle'])->middleware('super_admin')->name('discount_codes.toggle');
+                    Route::delete('/discount-codes/{codeId}', [App\Http\Controllers\Admin\AdminLicenseDiscountController::class, 'destroy'])->middleware('super_admin')->name('discount_codes.destroy');
                 });
 
                 // Agent Issues Management
@@ -857,19 +859,19 @@ Route::prefix(config('app.admin_path', 'admin'))->name('admin.')->group(function
                 });
 
                 // Specific Agent operations
-                Route::post('/bulk-action', [App\Http\Controllers\Admin\AdminAgentController::class, 'bulkAction'])->name('bulk_action');
+                Route::post('/bulk-action', [App\Http\Controllers\Admin\AdminAgentController::class, 'bulkAction'])->middleware('super_admin')->name('bulk_action');
                 Route::get('/{id}', [App\Http\Controllers\Admin\AdminAgentController::class, 'show'])->whereNumber('id')->name('show');
-                Route::post('/{id}/activation/verify', [App\Http\Controllers\Admin\AdminAgentController::class, 'verifyActivation'])->whereNumber('id')->name('activation_verify');
+                Route::post('/{id}/activation/verify', [App\Http\Controllers\Admin\AdminAgentController::class, 'verifyActivation'])->whereNumber('id')->middleware('super_admin')->name('activation_verify');
                 Route::post('/{id}/onboarding-status', [App\Http\Controllers\Admin\AdminAgentController::class, 'updateOnboardingStatus'])->whereNumber('id')->name('onboarding_status');
                 Route::get('/{id}/edit', [App\Http\Controllers\Admin\AdminAgentController::class, 'edit'])->whereNumber('id')->name('edit');
-                Route::put('/{id}', [App\Http\Controllers\Admin\AdminAgentController::class, 'update'])->whereNumber('id')->name('update');
-                Route::post('/{id}/enrollments', [App\Http\Controllers\Admin\AdminAgentController::class, 'updateEnrollments'])->whereNumber('id')->name('update_enrollments');
+                Route::put('/{id}', [App\Http\Controllers\Admin\AdminAgentController::class, 'update'])->whereNumber('id')->middleware('super_admin')->name('update');
+                Route::post('/{id}/enrollments', [App\Http\Controllers\Admin\AdminAgentController::class, 'updateEnrollments'])->whereNumber('id')->middleware('super_admin')->name('update_enrollments');
                 Route::post('/{id}/notify', [App\Http\Controllers\Admin\AdminAgentNotificationController::class, 'sendDirectNotification'])->whereNumber('id')->name('notify_direct');
-                Route::match(['GET', 'POST'], '/{id}/approve', [App\Http\Controllers\Admin\AdminAgentController::class, 'approve'])->whereNumber('id')->name('approve');
-                Route::match(['GET', 'POST'], '/{id}/reject', [App\Http\Controllers\Admin\AdminAgentController::class, 'reject'])->whereNumber('id')->name('reject');
-                Route::match(['GET', 'POST'], '/{id}/suspend', [App\Http\Controllers\Admin\AdminAgentController::class, 'suspend'])->whereNumber('id')->name('suspend');
-                Route::match(['GET', 'POST'], '/{id}/reactivate', [App\Http\Controllers\Admin\AdminAgentController::class, 'reactivate'])->whereNumber('id')->name('reactivate');
-                Route::delete('/{id}', [App\Http\Controllers\Admin\AdminAgentController::class, 'destroy'])->whereNumber('id')->name('destroy');
+                Route::post('/{id}/approve', [App\Http\Controllers\Admin\AdminAgentController::class, 'approve'])->whereNumber('id')->middleware('super_admin')->name('approve');
+                Route::post('/{id}/reject', [App\Http\Controllers\Admin\AdminAgentController::class, 'reject'])->whereNumber('id')->middleware('super_admin')->name('reject');
+                Route::post('/{id}/suspend', [App\Http\Controllers\Admin\AdminAgentController::class, 'suspend'])->whereNumber('id')->middleware('super_admin')->name('suspend');
+                Route::post('/{id}/reactivate', [App\Http\Controllers\Admin\AdminAgentController::class, 'reactivate'])->whereNumber('id')->middleware('super_admin')->name('reactivate');
+                Route::delete('/{id}', [App\Http\Controllers\Admin\AdminAgentController::class, 'destroy'])->whereNumber('id')->middleware('super_admin')->name('destroy');
             });
 
             // Parcel Agents Admin

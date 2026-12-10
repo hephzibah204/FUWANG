@@ -71,7 +71,7 @@ class RegisterController extends Controller
                 'password' => Hash::make($request->password),
                 'transaction_pin' => $request->transaction_pin,
                 'referral_id' => $referralService->generateReferralCode(),
-                'reseller_id' => $request->reseller_id ?? 'default',
+                'reseller_id' => self::validResellerId($request->reseller_id),
             ]);
 
             if ($referrer && $referralCode) {
@@ -166,5 +166,15 @@ class RegisterController extends Controller
             ]);
             throw $e;
         }
+    }
+
+    private static function validResellerId($value): string
+    {
+        $value = is_string($value) ? trim($value) : '';
+        if ($value === '' || $value === 'default') {
+            return 'default';
+        }
+
+        return \App\Models\User::where('referral_id', $value)->exists() ? $value : 'default';
     }
 }

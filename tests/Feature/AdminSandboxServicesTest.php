@@ -16,6 +16,7 @@ class AdminSandboxServicesTest extends TestCase
             'username' => 'admin_user',
             'email' => 'admin@example.com',
             'password' => 'Admin@12345',
+            'is_super_admin' => true,
         ]);
 
         $this->actingAs($admin, 'admin')
@@ -34,6 +35,7 @@ class AdminSandboxServicesTest extends TestCase
             'username' => 'admin_user',
             'email' => 'admin@example.com',
             'password' => 'Admin@12345',
+            'is_super_admin' => true,
         ]);
 
         $this->actingAs($admin, 'admin')

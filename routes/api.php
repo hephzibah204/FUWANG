@@ -12,7 +12,6 @@ Route::prefix('whatsapp-widget')->group(function () {
 Route::post('/vtu/webhook/datasub247', [\App\Http\Controllers\Service\VtuPurchaseController::class, 'webhookDatasub']);
 
 Route::prefix('v1')->group(function () {
-    Route::post('/auth/token', [\App\Http\Controllers\Api\AuthController::class, 'createToken'])->middleware('throttle:5,1');
     Route::post('/auth/apply-api', [\App\Http\Controllers\Api\AuthController::class, 'applyForApi'])->middleware(['auth', 'throttle:5,1']);
 
     Route::prefix('logistics')->group(function () {

@@ -394,7 +394,7 @@ function walletAction(actionType, email, name, currentBalance) {
                             Swal.fire({
                                 icon: 'success',
                                 title: 'Success!',
-                                html: `<div class="text-left text-white"><p class="mb-2">${data.message}</p><p class="mb-0"><strong>Temporary Password:</strong> <span class="text-warning">${data.temporary_password}</span></p></div>`,
+                                html: `<div class="text-left text-white"><p class="mb-2">${data.message}</p></div>`,
                                 background: '#141826',
                                 color: '#fff'
                             });

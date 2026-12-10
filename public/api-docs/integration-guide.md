@@ -10,21 +10,7 @@ The API uses **Bearer API keys**. You apply for API access from your dashboard (
 
 Until your access is approved, authenticated calls return `403` with `error: api_access_denied` and an `access_status` field (`none`, `pending` or `rejected`).
 
-### 1.1 Generating a token programmatically
-
-You can also mint a token with your account credentials:
-
-```bash
-curl -X POST https://fuwa.ng/api/v1/auth/token \
-  -H "Content-Type: application/json" \
-  -d '{
-    "email": "developer@example.com",
-    "password": "your_password",
-    "name": "server_1"
-  }'
-```
-
-### 1.2 Using the token
+### 1.1 Using the token
 
 Pass the token on every request:
 
@@ -32,7 +18,7 @@ Pass the token on every request:
 
 You can revoke the current token at any time with `DELETE /api/v1/auth/token`, and list your account with `GET /api/v1/me`. These housekeeping calls work at any wallet balance.
 
-### 1.3 Wallet balance enforcement
+### 1.2 Wallet balance enforcement
 
 Billable calls are charged to your Fuwa wallet. For billable (POST) calls, your wallet must hold at least the minimum balance (default ₦100, shown in your developer dashboard). If it does not, the API returns HTTP `402 Payment Required`:
 

@@ -37,6 +37,8 @@ class ResetPasswordController extends Controller
 
                 $user->save();
 
+                \App\Support\CredentialRevocation::revokeAll($user);
+
                 event(new PasswordReset($user));
             }
         );

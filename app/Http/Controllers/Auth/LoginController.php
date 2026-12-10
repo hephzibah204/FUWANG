@@ -31,15 +31,19 @@ class LoginController extends Controller
 
         $wantsJson = $request->expectsJson() || $request->ajax() || $request->wantsJson();
         $ipAddress = $request->ip();
+        $attemptEmail = strtolower(trim((string) $request->input('email')));
+        $attemptsQuery = fn () => Schema::hasColumn('login_attempts', 'email')
+            ? DB::table('login_attempts')->where('ip_address', $ipAddress)->where('email', $attemptEmail)
+            : DB::table('login_attempts')->where('ip_address', $ipAddress);
         $service = $request->input('service');
         $service = is_string($service) ? $service : null;
 
         if (! app()->environment(['local', 'testing'])) {
             if (Schema::hasTable('login_attempts')) {
-                $attempts = DB::table('login_attempts')->where('ip_address', $ipAddress)->first();
+                $attempts = $attemptsQuery()->first();
                 if ($attempts && (int) $attempts->attempts >= 6 && $attempts->last_login && now()->diffInMinutes($attempts->last_login) >= 15) {
                     // Lock window has expired: wipe the stale counter so the slate is clean.
-                    DB::table('login_attempts')->where('ip_address', $ipAddress)->delete();
+                    $attemptsQuery()->delete();
                     $attempts = null;
                 }
                 if ($attempts && (int) $attempts->attempts >= 6 && $attempts->last_login && now()->diffInMinutes($attempts->last_login) < 15) {
@@ -80,7 +84,7 @@ class LoginController extends Controller
 
             // Clear login attempts
             if (Schema::hasTable('login_attempts')) {
-                DB::table('login_attempts')->where('ip_address', $ipAddress)->delete();
+                $attemptsQuery()->delete();
             }
 
             if (! empty($user->google2fa_secret)) {
@@ -144,7 +148,7 @@ class LoginController extends Controller
                 $targetRedirect = route('agent.dashboard');
             }
 
-            if ($targetRedirect && (str_starts_with($targetRedirect, '/') || str_starts_with($targetRedirect, config('app.url')))) {
+            if ($targetRedirect && \App\Http\Controllers\Auth\GoogleAuthController::isSafeRelativePath($targetRedirect)) {
                 $redirect = $targetRedirect;
             } else {
                 $redirect = ($user instanceof \Illuminate\Contracts\Auth\MustVerifyEmail && ! $user->hasVerifiedEmail())
@@ -165,24 +169,27 @@ class LoginController extends Controller
 
         // Handle failed login
         if (Schema::hasTable('login_attempts')) {
-            $existing = DB::table('login_attempts')->where('ip_address', $ipAddress)->first();
+            $existing = $attemptsQuery()->first();
             if ($existing && $existing->last_login && now()->diffInMinutes($existing->last_login) >= 15) {
                 // Previous failures are outside the lock window: start fresh.
-                DB::table('login_attempts')->where('ip_address', $ipAddress)->delete();
+                $attemptsQuery()->delete();
             }
 
-            $updated = DB::table('login_attempts')
-                ->where('ip_address', $ipAddress)
+            $updated = $attemptsQuery()
                 ->increment('attempts', 1, ['last_login' => now(), 'updated_at' => now()]);
 
             if ($updated === 0) {
-                DB::table('login_attempts')->insert([
+                $row = [
                     'ip_address' => $ipAddress,
                     'attempts' => 1,
                     'last_login' => now(),
                     'created_at' => now(),
                     'updated_at' => now(),
-                ]);
+                ];
+                if (Schema::hasColumn('login_attempts', 'email')) {
+                    $row['email'] = $attemptEmail;
+                }
+                DB::table('login_attempts')->insert($row);
             }
         }
 

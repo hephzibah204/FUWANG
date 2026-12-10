@@ -618,7 +618,7 @@ class DeveloperApiApplicationAndCustomPricingTest extends TestCase
 
     public function test_admin_can_manually_set_developer_status_to_pending_or_none(): void
     {
-        $admin = Admin::factory()->create();
+        $admin = Admin::factory()->create(['is_super_admin' => true]);
 
         $dev = User::create([
             'fullname' => 'Dev Test',

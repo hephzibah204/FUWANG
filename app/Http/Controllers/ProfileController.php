@@ -38,7 +38,7 @@ class ProfileController extends Controller
         if ($google2fa_secret !== '') {
             $g2fa = new Google2FA;
             $otpauth = $g2fa->getQRCodeUrl(config('app.name'), (string) $user->email, $google2fa_secret);
-            $google2fa_qr_url = 'https://quickchart.io/qr?size=200&text='.rawurlencode($otpauth);
+            $google2fa_qr_url = \App\Support\QrCodeDataUri::make($otpauth, 200) ?? '';
         }
 
         return view('profile.index', [
@@ -52,8 +52,9 @@ class ProfileController extends Controller
     public function enableTwoFactor(Request $request)
     {
         $request->validate([
-            'secret' => ['required', 'string', 'min:16', 'max:64'],
+            'secret' => ['nullable', 'string', 'min:16', 'max:64'],
             'one_time_password' => ['required', 'string', 'size:6'],
+            'current_password' => ['required', 'string'],
         ]);
 
         $user = Auth::user();
@@ -61,12 +62,22 @@ class ProfileController extends Controller
             return response()->json(['status' => false, 'message' => 'Two-factor authentication is already enabled.']);
         }
 
+        if (! Hash::check($request->current_password, $user->password)) {
+            return response()->json(['status' => false, 'message' => 'Current password is incorrect.']);
+        }
+
+        // Only the secret this session was issued can be enrolled.
+        $pendingSecret = (string) session(self::PENDING_2FA_SESSION_KEY, '');
+        if ($pendingSecret === '' || ($request->filled('secret') && ! hash_equals($pendingSecret, (string) $request->secret))) {
+            return response()->json(['status' => false, 'message' => 'Setup session expired. Reload the page and try again.']);
+        }
+
         $google2fa = new Google2FA;
-        if (! $google2fa->verifyKey($request->secret, $request->one_time_password)) {
+        if (! $google2fa->verifyKey($pendingSecret, $request->one_time_password)) {
             return response()->json(['status' => false, 'message' => 'Invalid verification code. Try again.']);
         }
 
-        $user->forceFill(['google2fa_secret' => $request->secret])->save();
+        $user->forceFill(['google2fa_secret' => $pendingSecret])->save();
         session()->forget(self::PENDING_2FA_SESSION_KEY);
 
         return response()->json(['status' => true, 'message' => 'Two-factor authentication enabled.']);
@@ -169,6 +180,9 @@ class ProfileController extends Controller
 
         if (! empty($data)) {
             $user->update($data);
+            if (array_key_exists('password', $data)) {
+                \App\Support\CredentialRevocation::revokeAll($user, session()->getId());
+            }
             if (array_key_exists('transaction_pin', $data)) {
                 session(['transaction_pin' => $data['transaction_pin']]);
             }

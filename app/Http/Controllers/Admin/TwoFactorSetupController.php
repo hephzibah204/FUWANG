@@ -27,7 +27,7 @@ class TwoFactorSetupController extends Controller
 
         $appName = config('app.name');
         $provisioningUrl = TOTP::getProvisioningUrl($appName, $admin->email, $admin->two_factor_secret);
-        $qrImage = 'https://chart.googleapis.com/chart?chs=240x240&cht=qr&chl=' . urlencode($provisioningUrl) . '&choe=UTF-8';
+        $qrImage = \App\Support\QrCodeDataUri::make($provisioningUrl, 240) ?? '';
 
         return view('admin.auth.2fa_setup', [
             'enabled' => false,

@@ -109,42 +109,6 @@ security:
   - bearerAuth: []
 paths:
   /auth/token:
-    post:
-      summary: Create an API token
-      description: Exchanges account credentials for a bearer API token. Requires approved API access.
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - email
-                - password
-              properties:
-                email:
-                  type: string
-                password:
-                  type: string
-                name:
-                  type: string
-                  description: Optional label for the token (for example, server_1).
-      responses:
-        '200':
-          description: Token created
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: boolean
-                    example: true
-                  token:
-                    type: string
-        '403':
-          $ref: '#/components/responses/AccessDenied'
     delete:
       summary: Revoke the current token
       description: Revokes the token used for this call. Works at any wallet balance.

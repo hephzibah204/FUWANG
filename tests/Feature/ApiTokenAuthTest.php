@@ -13,7 +13,7 @@ class ApiTokenAuthTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_can_issue_api_token_with_valid_credentials(): void
+    public function test_password_token_minting_is_removed(): void
     {
         User::create([
             'fullname' => 'Api User',
@@ -28,12 +28,9 @@ class ApiTokenAuthTest extends TestCase
             'name' => 'my-app',
         ]);
 
-        $res->assertOk()
-            ->assertJson(['status' => true])
-            ->assertJsonStructure(['token', 'token_type']);
-
-        $this->assertDatabaseCount('api_tokens', 1);
-        $this->assertNotNull(ApiToken::first());
+        // D2: password-only minting removed; tokens come from the portal.
+        $res->assertStatus(405);
+        $this->assertDatabaseCount('api_tokens', 0);
     }
 
     public function test_protected_api_requires_token(): void
@@ -127,7 +124,7 @@ class ApiTokenAuthTest extends TestCase
             'name' => 'default-app',
         ]);
 
-        $res->assertOk();
+        $res->assertStatus(405);
     }
 
     public function test_developers_must_apply_when_approval_required(): void
@@ -147,7 +144,7 @@ class ApiTokenAuthTest extends TestCase
             'name' => 'unapproved-app',
         ]);
 
-        $res->assertStatus(403);
+        $res->assertStatus(405);
     }
 
     public function test_developers_can_be_explicitly_revoked(): void
@@ -167,7 +164,7 @@ class ApiTokenAuthTest extends TestCase
             'name' => 'revoked-app',
         ]);
 
-        $res->assertStatus(403);
+        $res->assertStatus(405);
     }
 }
 

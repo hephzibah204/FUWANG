@@ -33,7 +33,7 @@ class GoogleAuthController extends Controller
         $request->session()->put(self::OAUTH_SERVICE, $service);
 
         $redirect = $request->query('redirect');
-        if (is_string($redirect) && str_starts_with($redirect, '/')) {
+        if (is_string($redirect) && self::isSafeRelativePath($redirect)) {
             session(['url.intended' => $redirect]);
         } elseif ($service === 'logistics') {
             session(['url.intended' => route('logistics.dashboard')]);
@@ -70,6 +70,14 @@ class GoogleAuthController extends Controller
             ->orWhere('email', $email)
             ->first();
 
+        // Pre-hijacking guard: an existing password account that never
+        // verified its email must not be silently linked to Google.
+        if ($user && ! $user->google_id && ! $user->email_verified_at) {
+            return redirect()->route('login')->withErrors([
+                'email' => 'An account with this email already exists but is not verified. Sign in with your password, or reset your password, then link Google from your profile.',
+            ]);
+        }
+
         if (! $user) {
             $username = $this->uniqueUsernameFromEmail($email);
             $user = User::query()->create([
@@ -77,7 +85,7 @@ class GoogleAuthController extends Controller
                 'username' => $username,
                 'email' => $email,
                 'password' => Hash::make(Str::random(40)),
-                'transaction_pin' => (string) random_int(1000, 9999),
+                'transaction_pin' => null,
                 'reseller_id' => 'default',
                 'referral_id' => $referralService->generateReferralCode(),
                 'google_id' => $googleId,
@@ -113,17 +121,14 @@ class GoogleAuthController extends Controller
             session([
                 self::USER_2FA_PENDING => true,
                 self::USER_2FA_ID => $user->id,
-                self::USER_2FA_REMEMBER => true,
+                self::USER_2FA_REMEMBER => false,
             ]);
 
             return redirect()->route('2fa.challenge');
         }
 
-        Auth::login($user, true);
-        session([
-            'fullname' => $user->fullname,
-            'transaction_pin' => $user->transaction_pin,
-        ]);
+        Auth::login($user, false);
+        session(['fullname' => $user->fullname]);
         $user->update(['online_status' => 'online']);
 
         $service = session(self::OAUTH_SERVICE);
@@ -145,6 +150,13 @@ class GoogleAuthController extends Controller
             : ($service === 'logistics' ? route('logistics.dashboard') : $defaultDashboard);
 
         return redirect()->intended($redirect);
+    }
+
+    public static function isSafeRelativePath(string $path): bool
+    {
+        return str_starts_with($path, '/')
+            && ! str_starts_with($path, '//')
+            && ! str_contains($path, '\\');
     }
 
     private function uniqueUsernameFromEmail(string $email): string

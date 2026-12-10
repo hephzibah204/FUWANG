@@ -55,7 +55,7 @@ class AdminAuditMiddleware
         $out = [];
         foreach ($data as $k => $v) {
             $key = (string) $k;
-            if (preg_match('/password|secret|token|api_key|key/i', $key)) {
+            if (preg_match('/password|secret|token|api_key|key|pin|otp|code|bvn|nin|tracking|account_number|card|cvv/i', $key)) {
                 $out[$key] = '***';
                 continue;
             }

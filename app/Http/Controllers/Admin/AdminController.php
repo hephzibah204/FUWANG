@@ -556,23 +556,16 @@ class AdminController extends Controller
 
     public function resetUserPassword($id, Request $request)
     {
-        if (!$request->filled('password')) {
-            $newPassword = \Illuminate\Support\Str::random(12) . '!Aa1';
-            $request->merge([
-                'password' => $newPassword,
-                'password_confirmation' => $newPassword,
-            ]);
-        }
-
-        $request->validate([
-            'password' => 'required|string|min:8|confirmed',
-        ]);
-
         $user = User::findOrFail($id);
-        $user->password = $request->password;
-        $user->save();
 
-        // Audit
+        // Set an unknown random password, kill sessions/tokens, and
+        // email the user a reset link. The admin never learns or
+        // transmits a usable password.
+        $user->password = \Illuminate\Support\Str::random(40);
+        $user->save();
+        \App\Support\CredentialRevocation::revokeAll($user);
+        \Illuminate\Support\Facades\Password::sendResetLink(['email' => $user->email]);
+
         $admin = Auth::guard('admin')->user();
         AdminAuditLog::create([
             'admin_id' => $admin?->id,
@@ -584,8 +577,7 @@ class AdminController extends Controller
 
         return response()->json([
             'status' => true,
-            'message' => "User password reset successfully.",
-            'temporary_password' => $request->password,
+            'message' => 'Password reset link sent to the user email. Existing sessions and API tokens were revoked.',
         ]);
     }
 

@@ -10,47 +10,6 @@ use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
-    public function createToken(Request $request)
-    {
-        $request->validate([
-            'email' => ['required', 'email'],
-            'password' => ['required', 'string'],
-            'name' => ['nullable', 'string', 'max:120'],
-        ]);
-
-        $user = User::where('email', $request->email)->first();
-        if (!$user || !Hash::check($request->password, $user->password)) {
-            return response()->json(['status' => false, 'message' => 'Invalid credentials.'], 401);
-        }
-
-        if ($user->api_access_status !== 'approved') {
-            return response()->json([
-                'status' => false,
-                'message' => 'Your API access is ' . ($user->api_access_status ?: 'none') . '. Please apply for API access and wait for approval.',
-                'access_status' => $user->api_access_status ?: 'none',
-            ], 403);
-        }
-
-        $plain = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
-        $hash = hash('sha256', $plain);
-        $lastFour = substr($plain, -4);
-
-        ApiToken::create([
-            'user_id' => $user->id,
-            'name' => $request->input('name') ?: 'default',
-            'token_hash' => $hash,
-            'last_four' => $lastFour,
-            'abilities' => ['*'],
-            'rate_limit_per_minute' => 60,
-        ]);
-
-        return response()->json([
-            'status' => true,
-            'token' => 'nx_' . $plain,
-            'token_type' => 'Bearer',
-        ]);
-    }
-
     public function applyForApi(Request $request)
     {
         $request->validate([

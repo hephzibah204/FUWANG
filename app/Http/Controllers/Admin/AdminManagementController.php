@@ -64,7 +64,7 @@ class AdminManagementController extends Controller
             'username' => $request->username,
             'email' => $request->email,
             'password' => Hash::make($request->password),
-            'is_super_admin' => $request->has('is_super_admin') ? true : false,
+            'is_super_admin' => $request->boolean('is_super_admin'),
         ]);
 
         if ($request->has('roles')) {
@@ -120,7 +120,11 @@ class AdminManagementController extends Controller
             $admin->password = Hash::make($request->password);
         }
 
-        $admin->is_super_admin = $request->has('is_super_admin') ? true : false;
+        $newSuper = $request->boolean('is_super_admin');
+        if ($admin->is_super_admin && ! $newSuper && Admin::where('is_super_admin', true)->count() <= 1) {
+            return back()->with('error', 'You cannot demote the last super admin account.');
+        }
+        $admin->is_super_admin = $newSuper;
         
         $admin->save();
 
@@ -135,6 +139,14 @@ class AdminManagementController extends Controller
 
     public function destroy(Admin $admin)
     {
+        $actor = auth()->guard('admin')->user();
+        if ($admin->is_super_admin && ! $actor?->is_super_admin) {
+            return redirect()->route('admin.admins.index')->with('error', 'Only a super admin can delete a super admin account.');
+        }
+        if ($admin->is_super_admin && Admin::where('is_super_admin', true)->count() <= 1) {
+            return redirect()->route('admin.admins.index')->with('error', 'You cannot delete the last super admin account.');
+        }
+
         // Prevent deleting oneself
         if (auth()->guard('admin')->id() === $admin->id) {
             return redirect()->route('admin.admins.index')->with('error', 'You cannot delete your own account.');

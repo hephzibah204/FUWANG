@@ -6,9 +6,6 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Illuminate\Support\Facades\Auth;
-use App\Models\User;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 
 class SuperAdminMiddleware
 {
@@ -22,8 +19,6 @@ class SuperAdminMiddleware
         $admin = Auth::guard('admin')->user();
 
         if ($admin && $admin->is_super_admin) {
-            // Ensure a matching User account exists for testing
-            $this->ensureUserForAdmin($admin);
             return $next($request);
         }
 
@@ -34,19 +29,5 @@ class SuperAdminMiddleware
         }
 
         return redirect()->route('admin.dashboard')->with('error', $message);
-    }
-
-    private function ensureUserForAdmin($admin)
-    {
-        return User::firstOrCreate(
-            ['email' => $admin->email],
-            [
-                'fullname' => $admin->fullname ?? $admin->username,
-                'username' => $admin->username ?? explode('@', $admin->email)[0],
-                'password' => Hash::make(Str::random(16)),
-                'user_status' => 'active',
-                'kyc_tier' => 3,
-            ]
-        );
     }
 }

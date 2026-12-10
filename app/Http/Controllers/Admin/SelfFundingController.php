@@ -25,8 +25,8 @@ class SelfFundingController extends Controller
     public function index()
     {
         $admin = Auth::guard('admin')->user();
-        $user = User::where('email', $admin->email)->first();
-        
+        $user = $this->matchingUser($admin);
+
         $balance = 0;
         if ($user && $user->balance) {
             $balance = $user->balance->user_balance;
@@ -46,7 +46,7 @@ class SelfFundingController extends Controller
         ]);
 
         $admin = Auth::guard('admin')->user();
-        $user = User::where('email', $admin->email)->first();
+        $user = $this->matchingUser($admin);
 
         try {
             DB::beginTransaction();
@@ -107,5 +107,24 @@ class SelfFundingController extends Controller
                 'message' => 'Internal error occurred: ' . $e->getMessage(),
             ], 500);
         }
+    }
+
+    /**
+     * Self-funding explicitly needs a wallet account for the super
+     * admin. Created here, on purpose, not as a middleware side
+     * effect on every super-admin request.
+     */
+    private function matchingUser($admin): User
+    {
+        return User::firstOrCreate(
+            ['email' => $admin->email],
+            [
+                'fullname' => $admin->fullname ?? $admin->username,
+                'username' => $admin->username ?? explode('@', $admin->email)[0],
+                'password' => Hash::make(Str::random(40)),
+                'user_status' => 'active',
+                'email_verified_at' => now(),
+            ]
+        );
     }
 }

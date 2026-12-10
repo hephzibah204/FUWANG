@@ -65,20 +65,11 @@ class AdminUserDirectoryActionsTest extends TestCase
 
         $res->assertOk();
         $res->assertJson(['status' => true]);
-
-        $temp = $res->json('temporary_password');
-        $this->assertIsString($temp);
-        $this->assertNotEmpty($temp);
-
-        \Illuminate\Support\Facades\Auth::guard('admin')->logout();
-        config(['auth.defaults.guard' => 'web']);
-        \Illuminate\Support\Facades\Auth::shouldUse('web');
-        $this->app['auth']->forgetGuards();
-        $this->flushSession();
-
-        $this->postJson('/login', ['email' => $user->email, 'password' => $temp])
-            ->assertStatus(200)
-            ->assertJson(['status' => 'success']);
+        // No usable password is ever returned to the admin; the user
+        // receives a reset link by email instead.
+        $res->assertJsonMissing(['temporary_password' => null]);
+        $this->assertNull($res->json('temporary_password'));
+        $this->assertFalse(\Illuminate\Support\Facades\Hash::check('oldpass123', $user->fresh()->password));
     }
 
     public function test_admin_can_search_users_by_email_and_number(): void

@@ -427,6 +427,7 @@ if (toggle2fa) {
                             <code class="text-warning" style="font-size: 1.1rem; letter-spacing: 2px;">{{ $google2fa_secret }}</code>
                         </div>
                         <input type="text" id="otp_code" class="form-control text-center font-weight-bold" maxlength="6" placeholder="Enter 6-digit code" style="font-size: 1.25rem;">
+                        <input type="password" id="otp_password" class="form-control text-center mt-2" placeholder="Current password" autocomplete="current-password">
                     </div>
                 `,
                 background: 'var(--clr-bg-card)',
@@ -437,17 +438,23 @@ if (toggle2fa) {
                 cancelButtonColor: '#64748b',
                 preConfirm: () => {
                     const otp = document.getElementById('otp_code').value;
+                    const pass = document.getElementById('otp_password').value;
                     if (!otp || otp.length !== 6) {
                         Swal.showValidationMessage('Enter a valid 6-digit code');
                         return false;
                     }
-                    return otp;
+                    if (!pass) {
+                        Swal.showValidationMessage('Enter your current password');
+                        return false;
+                    }
+                    return { otp, pass };
                 }
             }).then((result) => {
                 if (result.isConfirmed) {
                     $.post('{{ route("profile.2fa.enable") }}', {
                         secret: @json($google2fa_secret),
-                        one_time_password: result.value,
+                        one_time_password: result.value.otp,
+                        current_password: result.value.pass,
                         _token: '{{ csrf_token() }}'
                     }, function(res) {
                         if (res.status) {
