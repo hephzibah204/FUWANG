@@ -62,7 +62,7 @@ class AggregateDashboardMetrics extends Command
             
             'verificationsTotal' => VerificationResult::count(),
             'verifications24h' => VerificationResult::where('created_at', '>=', now()->subDay())->count(),
-            'pendingVerifications' => VerificationResult::where('status', 'pending')->count(),
+            'pendingVerifications' => VerificationResult::pendingLike()->count(),
             
             'openTickets' => Ticket::where('status', 'open')->count(),
             'answeredTickets' => Ticket::where('status', 'answered')->count(),

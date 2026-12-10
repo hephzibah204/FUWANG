@@ -74,6 +74,9 @@ class IpeClearanceAdminController extends Controller
     public function syncRobosttech($id)
     {
         $verification = VerificationResult::findOrFail($id);
+        if ($verification->isTerminal()) {
+            return back()->with('error', 'This record is already final and cannot be re-polled.');
+        }
         $providerLower = strtolower((string) ($verification->provider_name ?? ''));
         $exData = $verification->response_data ?? [];
         $currentMode = SystemSetting::get('ipe_clearance_mode', 'auto');
@@ -83,12 +86,10 @@ class IpeClearanceAdminController extends Controller
         $hasDv = $controller->hasDataVerifyCredentials($dvProvider);
         $hasRobost = $controller->hasRobosttechCredentials();
 
-        $isDv = str_contains($providerLower, 'dataverify') 
-            || !empty($exData['transaction_id']) 
-            || in_array($currentMode, ['dataverify', 'auto', 'api'], true);
+        $isDv = str_contains($providerLower, 'dataverify');
 
         // Handle DataVerify Provider first if indicated or if Robosttech is unavailable
-        if (($isDv && $hasDv) || (!$hasRobost && $hasDv)) {
+        if ($isDv && $hasDv) {
             try {
                 $dvClient = new \App\Services\DataVerify\DataVerifyClient($dvProvider);
                 $txId = $exData['transaction_id'] ?? null;
@@ -278,6 +279,9 @@ class IpeClearanceAdminController extends Controller
         ]);
 
         $verification = VerificationResult::findOrFail($id);
+        if ($verification->isTerminal() && $verification->canonical() !== $request->status) {
+            return back()->with('error', 'This record is already final. Its status cannot be changed without a money reversal.');
+        }
         $user = User::findOrFail($verification->user_id);
         $oldStatus = $verification->status;
 

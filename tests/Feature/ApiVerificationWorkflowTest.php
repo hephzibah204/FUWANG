@@ -166,7 +166,7 @@ class ApiVerificationWorkflowTest extends TestCase
             'user_id' => $user->id,
             'service_type' => 'nin_verification',
             'provider_name' => 'ProviderX',
-            'status' => 'success',
+            'status' => 'successful',
         ]);
     }
 

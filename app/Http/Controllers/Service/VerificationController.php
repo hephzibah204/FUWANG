@@ -1186,18 +1186,13 @@ class VerificationController extends Controller
                 return false;
             };
 
-            $isPendingOrReview = $existing ? in_array($existing->status, ['pending', 'waiting_for_review'], true) : true;
-            if ($isPendingOrReview) {
-                if ($isRobostRecord || $validationMode !== 'dataverify') {
-                    $resolved = $hasRobost && $checkRobost();
-                    if (!$resolved && $hasDv) {
-                        $checkDv();
-                    }
-                } else {
-                    $resolved = $hasRobost && $checkRobost();
-                    if (!$resolved && $hasDv) {
-                        $checkDv();
-                    }
+            // Poll only the provider that received the job (P1-35);
+            // terminal records are never re-polled (P1-36).
+            if ($existing && $existing->isPendingLike()) {
+                if ($isRobostRecord) {
+                    $hasRobost && $checkRobost();
+                } elseif ($isDvRecord ?? false) {
+                    $hasDv && $checkDv();
                 }
             }
 
@@ -1256,6 +1251,14 @@ class VerificationController extends Controller
         try {
             $referenceId = 'VAL-' . strtoupper(bin2hex(random_bytes(4)));
             $failedSubmitRecord = null;
+            // Pending record first (P2-02): debit is never orphaned.
+            VerificationResult::create([
+                'user_id' => $user->id, 'service_type' => 'validation',
+                'identifier' => $ninNumber, 'provider_name' => 'Pending Submission',
+                'status' => 'pending', 'reference_id' => $referenceId,
+                'admin_note' => 'Submission in progress.',
+                'response_data' => ['nin' => $ninNumber, 'validation_reason' => $reason, 'amount_paid' => (float) $price, 'wallet_transaction_id' => $debit['txId']],
+            ]);
 
             if (in_array($validationMode, ['robosttech', 'api', 'dataverify', 'auto'], true)) {
                 // Map reason to official validation categories
@@ -1466,7 +1469,7 @@ class VerificationController extends Controller
                     // visible to the admin as a failed transaction.
                     // The refund happens in the catch block, which
                     // also stamps this record once the money is back.
-                    $failedSubmitRecord = VerificationResult::create([
+                    $failedSubmitRecord = VerificationResult::updateOrCreate(['reference_id' => $referenceId], [
                         'user_id' => $user->id,
                         'service_type' => 'validation',
                         'identifier' => $ninNumber,
@@ -1495,7 +1498,7 @@ class VerificationController extends Controller
                 $resPayload['wallet_transaction_id'] = $debit['txId'];
                 $data = $attempt['data'];
 
-                $result = VerificationResult::create([
+                $result = VerificationResult::updateOrCreate(['reference_id' => $referenceId], [
                     'user_id' => $user->id,
                     'service_type' => 'validation',
                     'identifier' => $ninNumber,
@@ -1544,7 +1547,7 @@ class VerificationController extends Controller
                     'wallet_transaction_id' => $debit['txId'],
                 ];
 
-                $result = VerificationResult::create([
+                $result = VerificationResult::updateOrCreate(['reference_id' => $referenceId], [
                     'user_id' => $user->id,
                     'service_type' => 'validation',
                     'identifier' => $ninNumber,
@@ -1581,7 +1584,7 @@ class VerificationController extends Controller
                     ->with('validation_result_id', $result->id)
                     ->with('validation_reference_id', $result->reference_id);
             }
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             $submitRefunded = $wallet->failAndRefund($user, (float) $price, 'Document Validation Failure', $debit['txId']);
             if ($submitRefunded && !empty($failedSubmitRecord)) {
                 $failedData = $failedSubmitRecord->response_data ?? [];
@@ -1700,7 +1703,7 @@ class VerificationController extends Controller
                     $dvClient = new \App\Services\DataVerify\DataVerifyClient($dvProvider);
                     $exData = $existing ? ($existing->response_data ?? []) : [];
                     $txId = $exData['transaction_id'] ?? null;
-                    $dvRes = $dvClient->checkIpeClearanceStatus($trackingId, $txId);
+                    $dvRes = $dvClient->checkIpeClearanceStatus((string) ($existing->identifier ?: $trackingId), $txId);
 
                     if ($dvRes['ok'] ?? false) {
                         $apiData = $dvRes['data'] ?? [];
@@ -1763,7 +1766,7 @@ class VerificationController extends Controller
                         'Accept' => 'application/json',
                         'Content-Type' => 'application/json'
                     ])->post($endpoint, [
-                        'tracking_id' => $trackingId,
+                        'tracking_id' => (string) ($existing->identifier ?: $trackingId),
                     ]);
 
                     if ($apiRes->successful()) {
@@ -1815,23 +1818,14 @@ class VerificationController extends Controller
                 return false;
             };
 
-            $isPendingOrReview = $existing ? in_array($existing->status, ['pending', 'waiting_for_review'], true) : true;
-            if ($isPendingOrReview) {
-                $exData = $existing ? ($existing->response_data ?? []) : [];
-                $exBand = strtolower((string)($exData['network_band'] ?? ''));
-                $isDvRecord = str_contains($rawProvider, 'dataverify') || $exBand === 'band 1' || ($ipeClearanceMode === 'dataverify' && !str_contains($rawProvider, 'robosttech'));
-
-                if ($isDvRecord) {
-                    $resolved = $hasDv && $checkDv();
-                    if (!$resolved && $hasRobost) {
-                        $checkRobost();
-                    }
-                } else {
-                    $resolved = $hasRobost && $checkRobost();
-                    if (!$resolved && $hasDv) {
-                        $checkDv();
-                    }
-                }
+            if ($existing && $existing->isPendingLike()) {
+                $exData = $existing->response_data ?? [];
+                $isDvRecord = str_contains($rawProvider, 'dataverify')
+                    || str_contains(strtolower((string)($exData['service_mode'] ?? '')), 'dataverify');
+                $isRobostRecord = str_contains($rawProvider, 'robosttech')
+                    || str_contains(strtolower((string)($exData['service_mode'] ?? '')), 'robosttech');
+                if ($isDvRecord) { $hasDv && $checkDv(); }
+                elseif ($isRobostRecord) { $hasRobost && $checkRobost(); }
             }
 
             if (!$existing) {
@@ -1899,6 +1893,13 @@ class VerificationController extends Controller
         try {
             $referenceId = 'CLR-' . strtoupper(bin2hex(random_bytes(4)));
             $failedSubmitRecord = null;
+            VerificationResult::create([
+                'user_id' => $user->id, 'service_type' => 'ipe_clearance',
+                'identifier' => $trackingId, 'provider_name' => 'Pending Submission',
+                'status' => 'pending', 'reference_id' => $referenceId,
+                'admin_note' => 'Submission in progress.',
+                'response_data' => ['tracking_id' => $trackingId, 'category' => $category, 'amount_paid' => (float) $price, 'wallet_transaction_id' => $debit['txId']],
+            ]);
 
             $executeDataVerify = function () use ($dvProvider, $trackingId, $category, $user, $price, $request) {
                 $client = new \App\Services\DataVerify\DataVerifyClient($dvProvider);
@@ -2143,7 +2144,7 @@ class VerificationController extends Controller
                     // for clearance submissions that never reached a
                     // provider. Raw reasons stay internal (admin
                     // only); the customer sees the cleaned message.
-                    $failedSubmitRecord = VerificationResult::create([
+                    $failedSubmitRecord = VerificationResult::updateOrCreate(['reference_id' => $referenceId], [
                         'user_id' => $user->id,
                         'service_type' => 'ipe_clearance',
                         'identifier' => $trackingId,
@@ -2182,7 +2183,7 @@ class VerificationController extends Controller
                     $attempt['admin_note'] .= ' (Auto-routed via Smart Failover to ' . $resPayload['network_band'] . ')';
                 }
 
-                $result = VerificationResult::create([
+                $result = VerificationResult::updateOrCreate(['reference_id' => $referenceId], [
                     'user_id' => $user->id,
                     'service_type' => 'ipe_clearance',
                     'identifier' => $trackingId,
@@ -2231,7 +2232,7 @@ class VerificationController extends Controller
                     'wallet_transaction_id' => $debit['txId'],
                 ];
 
-                $result = VerificationResult::create([
+                $result = VerificationResult::updateOrCreate(['reference_id' => $referenceId], [
                     'user_id' => $user->id,
                     'service_type' => 'ipe_clearance',
                     'identifier' => $trackingId,
@@ -2264,7 +2265,7 @@ class VerificationController extends Controller
                     'result_id' => $result->id
                 ]);
             }
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             $submitRefunded = $wallet->failAndRefund($user, (float) $price, 'IPE Clearance Submission Failure', $debit['txId']);
             if ($submitRefunded && !empty($failedSubmitRecord)) {
                 $failedData = $failedSubmitRecord->response_data ?? [];
@@ -2510,17 +2511,13 @@ class VerificationController extends Controller
                 return false;
             };
 
-            // Status check routing
-            if ($isDvRecord) {
-                $resolved = $hasDv && $checkDv();
-                if (!$resolved && $hasRobost) {
-                    $checkRobost();
-                }
-            } else {
-                $resolved = $hasRobost && $checkRobost();
-                if (!$resolved && $hasDv) {
-                    $checkDv();
-                }
+            // Poll only the submitting provider; terminal records
+            // are never re-polled or flipped (P1-35/P1-36).
+            if ($result->isPendingLike()) {
+                $isRobostRecord = str_contains($rawProvider, 'robosttech')
+                    || str_contains(strtolower((string)($currentData['service_mode'] ?? '')), 'robosttech');
+                if ($isDvRecord) { $hasDv && $checkDv(); }
+                elseif ($isRobostRecord) { $hasRobost && $checkRobost(); }
             }
 
             // Terminal failure refunds the exact debit (D5: no

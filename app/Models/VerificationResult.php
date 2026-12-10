@@ -11,6 +11,76 @@ class VerificationResult extends Model
 {
     use LogsActivity;
 
+    // Canonical status vocabulary (Batch 12, P2-14). Writers emit only
+    // these; readers accept the legacy aliases below during transition.
+    public const STATUS_SUCCESSFUL = 'successful';
+    public const STATUS_FAILED = 'failed';
+    public const STATUS_PENDING = 'pending';
+    public const STATUS_WAITING = 'waiting_for_review';
+    public const CANONICAL_STATUSES = [self::STATUS_SUCCESSFUL, self::STATUS_FAILED, self::STATUS_PENDING, self::STATUS_WAITING];
+    public const SUCCESS_ALIASES = ['successful', 'success', 'completed', 'approved'];
+    public const FAILED_ALIASES = ['failed', 'failure', 'error', 'rejected'];
+    public const PENDING_ALIASES = ['pending', 'waiting_for_review', 'processing', 'in_progress', 'queued'];
+
+    public static function canonicalStatus(?string $status): ?string
+    {
+        $v = strtolower(trim((string) $status));
+        return match (true) {
+            in_array($v, self::SUCCESS_ALIASES, true) => self::STATUS_SUCCESSFUL,
+            in_array($v, self::FAILED_ALIASES, true) => self::STATUS_FAILED,
+            $v === self::STATUS_WAITING => self::STATUS_WAITING,
+            in_array($v, self::PENDING_ALIASES, true) => self::STATUS_PENDING,
+            $v === '' => null,
+            default => $v,
+        };
+    }
+
+    public function canonical(): ?string { return self::canonicalStatus($this->status); }
+    public function isSuccessful(): bool { return $this->canonical() === self::STATUS_SUCCESSFUL; }
+    public function isFailed(): bool { return $this->canonical() === self::STATUS_FAILED; }
+    public function isTerminal(): bool { return in_array($this->canonical(), [self::STATUS_SUCCESSFUL, self::STATUS_FAILED], true); }
+    public function isPendingLike(): bool { return in_array($this->canonical(), [self::STATUS_PENDING, self::STATUS_WAITING], true); }
+
+    public function scopeSuccessful($q) { return $q->whereIn('status', self::SUCCESS_ALIASES); }
+    public function scopeFailed($q) { return $q->whereIn('status', self::FAILED_ALIASES); }
+    public function scopePendingLike($q) { return $q->whereIn('status', self::PENDING_ALIASES); }
+    public function scopeTerminal($q) { return $q->whereIn('status', array_merge(self::SUCCESS_ALIASES, self::FAILED_ALIASES)); }
+
+    /**
+     * Conditional state transition (P1-36): terminal records are
+     * immutable here; a late poll can never flip successful/failed.
+     */
+    public function transitionTo(string $status, array $attributes = []): bool
+    {
+        $target = self::canonicalStatus($status);
+        if ($target === null || !in_array($target, self::CANONICAL_STATUSES, true)) return false;
+        if ($this->isTerminal()) return $this->canonical() === $target;
+        $affected = static::query()->whereKey($this->getKey())
+            ->whereIn('status', self::PENDING_ALIASES)
+            ->update(array_merge($attributes, ['status' => $target, 'updated_at' => now()]));
+        if ($affected) { $this->forceFill(array_merge($attributes, ['status' => $target]))->syncOriginal(); }
+        return (bool) $affected;
+    }
+
+    /** One message extractor for nested provider payloads (P1-40). */
+    public static function extractMessage(mixed $value, string $fallback = 'Request failed. Please try again shortly.'): string
+    {
+        if (is_string($value) && trim($value) !== '') return trim($value);
+        if (is_array($value)) {
+            foreach (['message', 'detail', 'error', 'reason'] as $k) {
+                if (array_key_exists($k, $value)) { $m = self::extractMessage($value[$k], ''); if ($m !== '') return $m; }
+            }
+            foreach ($value as $item) { $m = self::extractMessage($item, ''); if ($m !== '') return $m; }
+        }
+        if (is_scalar($value) && trim((string) $value) !== '') return trim((string) $value);
+        return $fallback;
+    }
+
+    protected function status(): Attribute
+    {
+        return Attribute::make(set: fn ($value) => self::canonicalStatus(is_string($value) ? $value : null) ?? $value);
+    }
+
     protected $fillable = [
         'user_id',
         'service_type',

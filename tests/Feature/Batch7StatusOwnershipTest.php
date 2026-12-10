@@ -113,6 +113,7 @@ class Batch7StatusOwnershipTest extends TestCase
         Http::fake([
             '*' => Http::response([
                 'status' => 'completed',
+                'new_tracking_id' => 'TRACKNEW9999',
                 'nin' => '12345678901',
                 'user_data' => ['firstname' => 'Owner', 'nin' => '12345678901'],
             ], 200),

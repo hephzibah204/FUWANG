@@ -38,6 +38,9 @@ class ProviderFailoverService
         }
 
         $data = is_array($record->response_data) ? $record->response_data : [];
+        if ($record->isTerminal() || !empty($data['refunded'])) {
+            return false;
+        }
         if (!empty($data['failover_attempted'])) {
             return false;
         }

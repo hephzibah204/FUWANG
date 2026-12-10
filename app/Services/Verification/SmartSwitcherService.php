@@ -287,7 +287,7 @@ class SmartSwitcherService
                 $selfieImage = $selfieMeta['stored_selfie_base64'] ?? (string) $request->input('selfie');
                 $res = $client->verifyInPerson($number, $selfieImage);
             } elseif ($mode === 'share_code') {
-                $res = $client->verifyShareCode((string) $request->input('share_code'));
+                $res = $client->verifyShareCode((string) $request->input('share_code'), $request->input('reference_id') ?: null, $request->input('share_reason') ?: $request->input('reason') ?: null);
             } elseif ($mode === 'requery') {
                 $res = $client->requery((string) $request->input('reference_id'));
             } else {
@@ -388,7 +388,6 @@ class SmartSwitcherService
             'nin' => 'nin_verify',
             'phone' => 'nin_phone',
             'demographic' => 'nin_demo',
-            'tracking' => 'validation_status',
             'validation' => 'validation',
             'validation_status' => 'validation_status',
             'clearance' => 'clearance',
@@ -398,6 +397,9 @@ class SmartSwitcherService
             'personalization' => 'personalization',
             'personalization_status' => 'personalization_status',
         ];
+        if (in_array($mode, ['tracking', 'tid'], true)) {
+            return ['status' => false, 'message' => 'Tracking check is not available on this route.'];
+        }
         $path = $modePath[$mode] ?? 'nin_verify';
         $endpoint = rtrim((string) $provider->endpoint, '/');
         $knownActions = [
@@ -438,7 +440,7 @@ class SmartSwitcherService
         $number = trim((string) $request->input('number', ''));
         $payload = [];
 
-        if (in_array($mode, ['nin', 'tracking', 'validation', 'validation_status'], true)) {
+        if (in_array($mode, ['nin', 'validation', 'validation_status'], true)) {
             $payload = ['nin' => $number];
             if ($mode === 'validation' && $request->filled('validation_reason')) {
                 $payload['reason'] = trim((string) $request->input('validation_reason'));

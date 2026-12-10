@@ -89,6 +89,9 @@ class NinValidationAdminController extends Controller
         ]);
 
         $verification = VerificationResult::findOrFail($id);
+        if ($verification->isTerminal() && $verification->canonical() !== $request->status) {
+            return back()->with('error', 'This record is already final. Its status cannot be changed without a money reversal.');
+        }
         $user = User::findOrFail($verification->user_id);
         $oldStatus = $verification->status;
 
@@ -364,6 +367,9 @@ class NinValidationAdminController extends Controller
     public function syncRobosttech($id)
     {
         $verification = VerificationResult::findOrFail($id);
+        if ($verification->isTerminal()) {
+            return back()->with('error', 'This record is already final and cannot be re-polled.');
+        }
         $providerName = strtolower((string) ($verification->provider_name ?? ''));
         $responseData = $verification->response_data ?? [];
         $currentMode = SystemSetting::get('nin_validation_mode', 'auto');
@@ -373,12 +379,10 @@ class NinValidationAdminController extends Controller
         $hasDv = $controller->hasDataVerifyCredentials($dvProvider);
         $hasRobost = $controller->hasRobosttechCredentials();
 
-        $isDv = str_contains($providerName, 'dataverify') 
-            || !empty($responseData['transaction_id']) 
-            || in_array($currentMode, ['dataverify', 'auto', 'api'], true);
+        $isDv = str_contains($providerName, 'dataverify');
 
         // If provider is DataVerify or system is in Auto/DataVerify mode
-        if (($isDv && $hasDv) || (!$hasRobost && $hasDv)) {
+        if ($isDv && $hasDv) {
             try {
                 $dvClient = new \App\Services\DataVerify\DataVerifyClient($dvProvider);
                 $nin = $verification->identifier ?: ($responseData['nin'] ?? null);

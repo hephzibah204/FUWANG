@@ -167,7 +167,7 @@ class KycVerificationController extends Controller
         return VerificationResult::query()
             ->where('user_id', $userId)
             ->where('service_type', $serviceType)
-            ->where('status', 'success')
+            ->successful()
             ->exists();
     }
 
@@ -176,7 +176,7 @@ class KycVerificationController extends Controller
         return VerificationResult::query()
             ->where('user_id', $userId)
             ->where('service_type', $serviceType)
-            ->where('status', 'success')
+            ->successful()
             ->latest('id')
             ->first();
     }
