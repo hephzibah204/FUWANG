@@ -6,6 +6,7 @@ use App\Models\EnrollmentAgent;
 use App\Models\LicenseDiscountCode;
 use App\Models\LicenseDiscountRedemption;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Percentage discount codes for the agent NIN license fee.
@@ -45,6 +46,11 @@ class LicenseDiscountService
             return ['ok' => false, 'message' => 'This discount code has expired.', 'discount' => null];
         }
 
+        if ((float) $discount->percent <= 0 || (float) $discount->percent > 100) {
+            return ['ok' => false, 'message' => 'This discount code is not valid.', 'discount' => null];
+        }
+        $this->expireStaleReservations($discount);
+
         $mine = LicenseDiscountRedemption::where('license_discount_code_id', $discount->id)
             ->where('user_id', $user->id)
             ->first();
@@ -70,26 +76,60 @@ class LicenseDiscountService
      */
     public function quote(LicenseDiscountCode $discount, float $fee): array
     {
-        $discountAmount = round($fee * $discount->percent / 100, 2);
+        $percent = max(0.0, min(100.0, (float) $discount->percent));
+        $discountAmount = round($fee * $percent / 100, 2);
 
         return [
             'discount_amount' => $discountAmount,
-            'payable' => round($fee - $discountAmount, 2),
+            'payable' => max(0.0, round($fee - $discountAmount, 2)),
         ];
     }
 
-    /** Create or refresh the user's reservation for a checkout reference. */
+    /** Pending reservations older than a day no longer hold a use. */
+    public function expireStaleReservations(?LicenseDiscountCode $discount = null): int
+    {
+        return LicenseDiscountRedemption::query()
+            ->when($discount, fn ($q) => $q->where('license_discount_code_id', $discount->id))
+            ->where('status', 'pending')
+            ->where('updated_at', '<', now()->subDay())
+            ->delete();
+    }
+
+    /**
+     * Create or refresh the user's reservation for a checkout
+     * reference. The code row is locked so the last use cannot be
+     * grabbed twice in a race (P2-12).
+     *
+     * @throws \DomainException when the usage limit is reached
+     */
     public function reserve(LicenseDiscountCode $discount, User $user, EnrollmentAgent $agent, string $reference, float $amountSaved, string $status = 'pending'): LicenseDiscountRedemption
     {
-        return LicenseDiscountRedemption::updateOrCreate(
-            ['license_discount_code_id' => $discount->id, 'user_id' => $user->id],
-            [
-                'agent_id' => $agent->id,
-                'reference' => $reference,
-                'amount_saved' => $amountSaved,
-                'status' => $status,
-            ]
-        );
+        return DB::transaction(function () use ($discount, $user, $agent, $reference, $amountSaved, $status) {
+            $locked = LicenseDiscountCode::where('id', $discount->id)->lockForUpdate()->first() ?? $discount;
+            $this->expireStaleReservations($locked);
+
+            $mine = LicenseDiscountRedemption::where('license_discount_code_id', $locked->id)
+                ->where('user_id', $user->id)->first();
+            if ($mine && $mine->status === 'completed' && $status !== 'completed') {
+                throw new \DomainException('You have already used this discount code.');
+            }
+            if ($locked->max_uses !== null && !$mine) {
+                $used = LicenseDiscountRedemption::where('license_discount_code_id', $locked->id)->count();
+                if ($used >= $locked->max_uses) {
+                    throw new \DomainException('This discount code has reached its usage limit.');
+                }
+            }
+
+            return LicenseDiscountRedemption::updateOrCreate(
+                ['license_discount_code_id' => $locked->id, 'user_id' => $user->id],
+                [
+                    'agent_id' => $agent->id,
+                    'reference' => $reference,
+                    'amount_saved' => $amountSaved,
+                    'status' => $status,
+                ]
+            );
+        });
     }
 
     public function completeByReference(string $reference): void

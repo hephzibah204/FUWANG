@@ -142,8 +142,11 @@ class BVNController extends Controller
 
         // Concurrency lock: prevent rapid double-clicks or duplicate debits
         $bvnNumber = (string) $request->input('number');
-        $lockKey = "bvn_verify_lock_{$user->id}_{$mode}_" . md5(trim($bvnNumber));
-        $lock = Cache::lock($lockKey, 20);
+        // Canonical identifier, hashed key, TTL beyond the worst
+        // provider chain (P2-03).
+        $canonicalBvn = \App\Services\IdempotencyService::canonicalIdentifier($bvnNumber);
+        $lockKey = "bvn_verify_lock_{$user->id}_{$mode}_" . hash('sha256', $canonicalBvn);
+        $lock = Cache::lock($lockKey, 180);
 
         if (!$lock->get()) {
             $msg = 'A verification request for this BVN is already in progress. Please wait a moment.';
@@ -154,6 +157,7 @@ class BVNController extends Controller
         }
 
         try {
+            $idemKey = trim((string) ($request->header('Idempotency-Key') ?: $request->input('idempotency_key', '')));
             $paid = app(PaidActionService::class)->run($user, (float) $price, (string) $orderType, (string) $txReference, function () use ($request, $mode, $serviceType, $user, &$providerContext) {
                 $provider = null;
                 if ($request->filled('api_provider_id')) {
@@ -272,7 +276,7 @@ class BVNController extends Controller
                 // and internals never reach the customer; a plain
                 // result about their own record still does.
                 throw new \Exception($switcher->customerSafeMessage($rawMsg));
-            });
+            }, $idemKey !== '' ? $idemKey : null, ['mode' => $mode, 'identifier' => $canonicalBvn]);
 
             if (!$paid['ok']) {
                 Log::error('BVN Verification Failed: ' . $paid['message'], array_merge([

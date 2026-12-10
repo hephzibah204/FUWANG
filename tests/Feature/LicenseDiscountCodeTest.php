@@ -144,7 +144,7 @@ class LicenseDiscountCodeTest extends TestCase
             ->assertSessionHasErrors('percent');
     }
 
-    public function test_admin_can_toggle_and_delete_discount_code(): void
+    public function test_admin_can_toggle_and_deactivate_discount_code(): void
     {
         $code = $this->makeCode();
 
@@ -156,7 +156,8 @@ class LicenseDiscountCodeTest extends TestCase
         $this->actingAs($this->admin, 'admin')
             ->delete(route('admin.agents.licenses.discount_codes.destroy', $code->id))
             ->assertSessionHas('success');
-        $this->assertDatabaseMissing('license_discount_codes', ['id' => $code->id]);
+        // Delete deactivates only; redemption history is kept (P2-12).
+        $this->assertDatabaseHas('license_discount_codes', ['id' => $code->id, 'is_active' => false]);
     }
 
     public function test_admin_licenses_page_lists_discount_codes(): void

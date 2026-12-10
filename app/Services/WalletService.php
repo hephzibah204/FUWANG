@@ -324,6 +324,13 @@ class WalletService
             });
             if ($outcome['applied']) {
                 $this->notifyWalletRefund($user, $amount, $creditType, $outcome['creditId']);
+                // A refunded service must not keep paying upline
+                // commission (P2-05). Never blocks the refund itself.
+                try {
+                    app(\App\Services\Referrals\ReferralService::class)->clawbackForTransaction($transactionId);
+                } catch (\Throwable $clawError) {
+                    Log::warning('Commission clawback failed', ['transaction_id' => $transactionId, 'error' => $clawError->getMessage()]);
+                }
             }
             return ['ok' => true, 'applied' => $outcome['applied'], 'duplicate' => $outcome['duplicate'],
                 'creditId' => $outcome['creditId'], 'message' => $outcome['applied'] ? 'Refunded.' : 'Already refunded.'];

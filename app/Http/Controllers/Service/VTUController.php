@@ -334,263 +334,11 @@ class VTUController extends Controller
 
     public function generateRechargePins(Request $request)
     {
-        $request->validate([
-            'pin_type' => ['required', 'string', 'in:airtime,data'],
-            'network' => ['required', 'string', 'in:01,02,03,04'],
-            'amount' => ['required_if:pin_type,airtime', 'numeric', 'in:100,200,500'],
-            'data_plan' => ['required_if:pin_type,data', 'string'],
-            'data_plan_price' => ['required_if:pin_type,data', 'numeric'],
-            'quantity' => ['required', 'integer', 'min:1', 'max:100'],
-        ]);
-
-        $user = Auth::user();
-        if (! $user) {
-            return response()->json(['status' => false, 'message' => 'Unauthenticated.'], 401);
-        }
-
-        $unitCost = $request->pin_type === 'data' ? (float) $request->data_plan_price : (float) $request->amount;
-        $totalCost = $unitCost * (int) $request->quantity;
-
-        $requestId = 'RCP_'.time().'_'.Str::random(6);
-        $orderType = $request->pin_type === 'data' ? 'Data PIN Printing' : 'Recharge Card Printing';
-
-        $datasub = app(\App\Services\Datasub247Service::class);
-        $hasDatasub = !empty($datasub->getApiKey());
-
-        // Get API Keys from Admin Settings if Datasub is not configured
-        $apiCenter = DB::table('api_centers')->first();
-        $userId = $apiCenter->clubkonnect_userid ?? null;
-        $apiKey = $apiCenter->clubkonnect_apikey ?? null;
-
-        if (!$hasDatasub && (! $userId || ! $apiKey)) {
-            return response()->json(['status' => false, 'message' => 'Recharge Card Printing is not configured by the administrator yet.']);
-        }
-
-        $walletService = app(WalletService::class);
-        $debitResult = $walletService->debit($user, $totalCost, $orderType, 'RCP', $requestId);
-
-        if (! ($debitResult['ok'] ?? false)) {
-            return response()->json([
-                'status' => false,
-                'message' => $debitResult['message'] ?? 'Insufficient wallet balance.',
-            ]);
-        }
-
-        $tx = $debitResult['transaction'] ?? null;
-        $quantity = (int) $request->quantity;
-
-        // One refund path, exact debit, exactly once. Returns the
-        // honest suffix for the customer message (P1-15, P2-10).
-        $refundPins = function () use ($walletService, $user, $totalCost, $orderType, $requestId, $tx): string {
-            $refund = $walletService->failAndRefundDetailed($user, (float) $totalCost, $orderType, $requestId);
-            if ($tx) $tx->update(['status' => 'failed']);
-            return $refund['ok']
-                ? ' Your wallet was refunded.'
-                : ' Your refund could not be completed automatically. Our team has been alerted; please contact support if it does not arrive shortly.';
-        };
-
-        // Partial delivery: refund the undelivered share exactly once.
-        // Returns the refund amount, or null when it could not be applied.
-        $refundShortfall = function (int $delivered) use ($walletService, $user, $unitCost, $quantity, $requestId): ?float {
-            $shortfall = $quantity - $delivered;
-            if ($shortfall <= 0) {
-                return 0.0;
-            }
-            $amount = round($unitCost * $shortfall, 2);
-            $result = $walletService->credit($user, $amount, 'Refund for undelivered PINs', $requestId.'-PIN-SHORTFALL-'.$shortfall);
-            return ($result['ok'] ?? false) ? $amount : null;
-        };
-        $pendingPins = function () use ($tx) {
-            if ($tx) $tx->update(['status' => 'pending']);
-            return response()->json([
-                'status' => false,
-                'pending' => true,
-                'async' => true,
-                'message' => 'Your PIN order is being processed. It is not complete yet. Please do not place the order again.',
-            ]);
-        };
-
-        // Try Datasub247 first if configured
-        if ($hasDatasub) {
-            try {
-                $cardName = $user->username ?: config('app.name', 'Fuwa.NG');
-                if ($request->pin_type === 'data') {
-                    $res = $datasub->purchaseDataCard(
-                        $request->network,
-                        (int) $request->data_plan,
-                        (int) $request->quantity,
-                        $cardName,
-                        $requestId
-                    );
-                } else {
-                    $res = $datasub->purchaseRechargeCard(
-                        $request->network,
-                        (int) $request->amount,
-                        (int) $request->quantity,
-                        $cardName,
-                        $requestId
-                    );
-                }
-
-                if ($res['status']) {
-                    $data = $res['data'] ?? [];
-                    $serials = array_values(array_filter(array_map('trim', explode(',', (string) ($data['serial'] ?? '')))));
-                    $pins = array_values(array_filter(array_map('trim', explode(',', (string) ($data['pin'] ?? ''))), fn ($pin) => $pin !== '-'));
-                    $delivered = count($pins);
-
-                    if ($delivered === 0) {
-                        // A success word with no PIN is not delivery.
-                        return $pendingPins();
-                    }
-                    $refundAmount = $refundShortfall($delivered);
-                    if ($refundAmount === null) {
-                        return $pendingPins();
-                    }
-                    if ($tx) $tx->update(['status' => 'success']);
-                    $walletService->markTransactionSuccess($requestId);
-
-                    $netMap = ['01' => 'MTN', '02' => 'GLO', '04' => 'AIRTEL', '03' => '9MOBILE', '1' => 'MTN', '2' => 'GLO', '3' => 'AIRTEL', '4' => '9MOBILE'];
-                    $netLabel = $netMap[$request->network] ?? 'VTU';
-
-                    $formatted = [];
-                    for ($i = 0; $i < $delivered; $i++) {
-                        $formatted[] = [
-                            'mobilenetwork' => $netLabel,
-                            'amount' => $unitCost,
-                            'productname' => $request->pin_type === 'data' ? ($data['dataplan'] ?? 'Data Bundle') : ('₦' . $unitCost),
-                            'sno' => $serials[$i] ?? null,
-                            'serial' => $serials[$i] ?? null,
-                            'pin' => $pins[$i],
-                            'load_pin' => $data['load_pin'] ?? ($request->pin_type === 'data' ? '*131*PIN#' : '*555*PIN#'),
-                            'check_balance' => $data['check_balance'] ?? '*556#',
-                        ];
-                    }
-
-                    return response()->json([
-                        'status' => true,
-                        'message' => $delivered < $quantity
-                            ? 'Only '.$delivered.' of '.$quantity.' PINs were delivered. '.number_format($refundAmount, 2).' was refunded to your wallet for the rest.'
-                            : 'PINs generated successfully.',
-                        'pins' => $formatted,
-                        'async' => false,
-                    ]);
-                } else {
-                    $note = $refundPins();
-                    return response()->json(['status' => false, 'message' => ($res['message'] ?? 'Unable to generate PINs.') . $note]);
-                }
-            } catch (\Throwable $e) {
-                return response()->json(['status' => false, 'message' => 'Error contacting PIN provider.' . $refundPins()]);
-            }
-        }
-
-        try {
-            if ($request->pin_type === 'data') {
-                // Data PIN API Call
-                $response = Http::timeout(45)->get('https://www.nellobytesystems.com/APIDatabundleEPINV1.asp', [
-                    'UserID' => $userId,
-                    'APIKey' => $apiKey,
-                    'MobileNetwork' => $request->network,
-                    'DataPlan' => $request->data_plan,
-                    'Quantity' => $request->quantity,
-                    'RequestID' => $requestId,
-                ]);
-                $data = $response->json();
-
-                // Check for errors
-                if (isset($data['status']) && in_array(strtoupper((string) $data['status']), ['API_ERROR', 'INVALID_CREDENTIALS', 'MISSING_CREDENTIALS', 'INVALID_DATAPLAN', 'MISSING_DATAPLAN', 'ORDER_FAILED', 'FAILED', 'FAILURE'], true)) {
-                    return response()->json(['status' => false, 'message' => 'Unable to generate PINs.' . $refundPins()]);
-                }
-
-                $dataPins = $this->usablePinEntries($data['TXN_EPIN_DATABUNDLE'] ?? null);
-                if ($dataPins) {
-                    $refundAmount = $refundShortfall(count($dataPins));
-                    if ($refundAmount === null) {
-                        return $pendingPins();
-                    }
-                    if ($tx) $tx->update(['status' => 'success']);
-                    $walletService->markTransactionSuccess($requestId);
-                    return response()->json([
-                        'status' => true,
-                        'message' => count($dataPins) < $quantity
-                            ? 'Only '.count($dataPins).' of '.$quantity.' PINs were delivered. '.number_format($refundAmount, 2).' was refunded to your wallet for the rest.'
-                            : 'PINs generated successfully.',
-                        'pins' => $dataPins,
-                        'async' => false,
-                    ]);
-                }
-
-                if (isset($data['status']) && strtoupper((string) $data['status']) === 'ORDER_RECEIVED') {
-                    // Received is not delivered. Stay pending until the
-                    // PINs arrive; a later failure refunds the debit.
-                    if ($tx) $tx->update(['status' => 'pending']);
-                    return response()->json([
-                        'status' => false,
-                        'pending' => true,
-                        'message' => 'Your data PIN order has been received and is being processed. It is not complete yet.',
-                        'order_id' => $data['orderid'] ?? null,
-                        'async' => true,
-                    ]);
-                }
-            } else {
-                // Airtime PIN API Call
-                $response = Http::timeout(45)->get('https://www.nellobytesystems.com/APIEPINV1.asp', [
-                    'UserID' => $userId,
-                    'APIKey' => $apiKey,
-                    'MobileNetwork' => $request->network,
-                    'Value' => $request->amount,
-                    'Quantity' => $request->quantity,
-                    'RequestID' => $requestId,
-                ]);
-                $data = $response->json();
-
-                if (isset($data['status']) && in_array(strtoupper((string) $data['status']), ['API_ERROR', 'INVALID_CREDENTIALS', 'MISSING_CREDENTIALS', 'ORDER_FAILED', 'FAILED', 'FAILURE'], true)) {
-                    return response()->json(['status' => false, 'message' => 'Unable to generate PINs.' . $refundPins()]);
-                }
-
-                if (isset($data['TXN_EPIN']) && is_array($data['TXN_EPIN'])) {
-                    $airtimePins = $this->usablePinEntries($data['TXN_EPIN']);
-                    if (!$airtimePins) {
-                        return response()->json(['status' => false, 'message' => 'No PINs were delivered.' . $refundPins()]);
-                    }
-                    $refundAmount = $refundShortfall(count($airtimePins));
-                    if ($refundAmount === null) {
-                        return $pendingPins();
-                    }
-                    if ($tx) $tx->update(['status' => 'success']);
-                    $walletService->markTransactionSuccess($requestId);
-                    return response()->json([
-                        'status' => true,
-                        'message' => count($airtimePins) < $quantity
-                            ? 'Only '.count($airtimePins).' of '.$quantity.' PINs were delivered. '.number_format($refundAmount, 2).' was refunded to your wallet for the rest.'
-                            : 'PINs generated successfully.',
-                        'pins' => $airtimePins,
-                        'async' => false,
-                    ]);
-                }
-            }
-        } catch (\Throwable $e) {
-            return response()->json(['status' => false, 'message' => 'Network error connecting to card provider.' . $refundPins()]);
-        }
-
-        // If provider responded without expected payload, refund and fail safely
-        return response()->json(['status' => false, 'message' => 'Failed to generate pins.' . $refundPins()]);
+        // Retired parent flow (P2-13): it priced data PINs from the
+        // request. The live route uses VtuPurchaseController, which
+        // prices from the server catalog through the VTU hub.
+        return response()->json(['status' => false, 'message' => 'This purchase option is not available. Please use the recharge printing page.'], 410);
     }
-
-    /**
-     * PIN entries carrying a real PIN value. Blank or serial-only
-     * entries never count as delivered.
-     */
-    protected function usablePinEntries($pins): array
-    {
-        if (!is_array($pins)) {
-            return [];
-        }
-        return array_values(array_filter($pins, function ($entry) {
-            $pin = is_array($entry) ? ($entry['pin'] ?? $entry['epin'] ?? '') : $entry;
-            return is_scalar($pin) && trim((string) $pin) !== '' && trim((string) $pin) !== '-';
-        }));
-    }
-
     public function queryRechargeOrder(Request $request)
     {
         $request->validate([
@@ -683,7 +431,7 @@ class VTUController extends Controller
     public function waecIndex()
     {
         $waecProviders = CustomApi::where('service_type', 'education_waec')->where('status', true)->get();
-        $price = (float) SystemSetting::get('vtu_waec_price', 4000);
+        $price = app(EpinCatalogService::class)->priceFor('waec_result_checker');
 
         return view('services.education.waec', compact('waecProviders', 'price'));
     }
@@ -697,7 +445,7 @@ class VTUController extends Controller
             'provider_id' => ['nullable', 'integer', 'exists:custom_apis,id'],
         ]);
 
-        $amount = (float) SystemSetting::get('vtu_waec_price', 4000);
+        $amount = app(EpinCatalogService::class)->priceFor('waec_result_checker');
         $result = $this->vtuHub->processRequest([
             'service_type' => 'vtu_epin',
             'amount' => $amount,
@@ -720,7 +468,7 @@ class VTUController extends Controller
     public function waecRegistrationIndex()
     {
         $waecProviders = CustomApi::where('service_type', 'education_waec_registration')->where('status', true)->get();
-        $price = (float) SystemSetting::get('vtu_waec_reg_price', 18500);
+        $price = app(EpinCatalogService::class)->priceFor('waec_registration_pin');
 
         return view('services.education.waec_registration', compact('waecProviders', 'price'));
     }
@@ -734,7 +482,7 @@ class VTUController extends Controller
             'provider_id' => ['nullable', 'integer', 'exists:custom_apis,id'],
         ]);
 
-        $amount = (float) SystemSetting::get('vtu_waec_reg_price', 18500);
+        $amount = app(EpinCatalogService::class)->priceFor('waec_registration_pin');
         $result = $this->vtuHub->processRequest([
             'service_type' => 'vtu_epin',
             'amount' => $amount,
@@ -757,7 +505,7 @@ class VTUController extends Controller
     public function necoIndex()
     {
         $providers = CustomApi::where('service_type', 'education_neco')->where('status', true)->get();
-        $price = (float) SystemSetting::get('vtu_neco_price', 1450);
+        $price = app(EpinCatalogService::class)->priceFor('neco_result_checker');
 
         return view('services.education.neco', compact('providers', 'price'));
     }
@@ -771,7 +519,7 @@ class VTUController extends Controller
             'provider_id' => ['nullable', 'integer', 'exists:custom_apis,id'],
         ]);
 
-        $amount = (float) SystemSetting::get('vtu_neco_price', 1450);
+        $amount = app(EpinCatalogService::class)->priceFor('neco_result_checker');
         $result = $this->vtuHub->processRequest([
             'service_type' => 'vtu_epin',
             'amount' => $amount,
@@ -794,7 +542,7 @@ class VTUController extends Controller
     public function nabtebIndex()
     {
         $providers = CustomApi::where('service_type', 'education_nabteb')->where('status', true)->get();
-        $price = (float) SystemSetting::get('vtu_nabteb_price', 1100);
+        $price = app(EpinCatalogService::class)->priceFor('nabteb_result_checker');
 
         return view('services.education.nabteb', compact('providers', 'price'));
     }
@@ -808,7 +556,7 @@ class VTUController extends Controller
             'provider_id' => ['nullable', 'integer', 'exists:custom_apis,id'],
         ]);
 
-        $amount = (float) SystemSetting::get('vtu_nabteb_price', 1100);
+        $amount = app(EpinCatalogService::class)->priceFor('nabteb_result_checker');
         $result = $this->vtuHub->processRequest([
             'service_type' => 'vtu_epin',
             'amount' => $amount,
@@ -831,7 +579,7 @@ class VTUController extends Controller
     public function jambIndex()
     {
         $providers = CustomApi::where('service_type', 'education_jamb')->where('status', true)->get();
-        $price = (float) SystemSetting::get('vtu_jamb_price', 4700);
+        $price = app(EpinCatalogService::class)->priceFor('jamb_profile_pin');
 
         return view('services.education.jamb', compact('providers', 'price'));
     }
@@ -845,7 +593,7 @@ class VTUController extends Controller
             'provider_id' => ['nullable', 'integer', 'exists:custom_apis,id'],
         ]);
 
-        $amount = (float) SystemSetting::get('vtu_jamb_price', 4700);
+        $amount = app(EpinCatalogService::class)->priceFor('jamb_profile_pin');
         $result = $this->vtuHub->processRequest([
             'service_type' => 'vtu_epin',
             'amount' => $amount,

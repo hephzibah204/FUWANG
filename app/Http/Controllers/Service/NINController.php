@@ -296,8 +296,8 @@ class NINController extends Controller
             ?: $request->input('reference_id')
             ?: ($request->input('firstname') . '_' . $request->input('lastname') . '_' . ($request->input('dob') ?: $request->input('dateOfBirth')))
         );
-        $lockKey = "nin_verify_lock_{$user->id}_{$mode}_" . md5(trim($idNumber));
-        $lock = Cache::lock($lockKey, 20);
+        $lockKey = "nin_verify_lock_{$user->id}_{$mode}_" . hash('sha256', \App\Services\IdempotencyService::canonicalIdentifier($idNumber));
+        $lock = Cache::lock($lockKey, 180);
 
         if (!$lock->get()) {
             $msg = 'A verification request for this query is already currently processing. Please wait a moment.';
@@ -308,6 +308,7 @@ class NINController extends Controller
         }
 
         try {
+            $idemKey = trim((string) ($request->header('Idempotency-Key') ?: $request->input('idempotency_key', '')));
             $paid = app(PaidActionService::class)->run($user, $price, $orderType, 'NIN', function ($walletTxId) use ($mode, $provider, $request, $user, $price) {
                 $selfieMeta = null;
                 if ($mode === 'selfie') {
@@ -401,7 +402,7 @@ class NINController extends Controller
                 }
 
                 throw new \Exception($this->customerSafeMessage($response['message'] ?? null, 'Verification could not be completed. Please check the details and try again.'));
-            });
+            }, $idemKey !== '' ? $idemKey : null, ['mode' => $mode, 'identifier' => \App\Services\IdempotencyService::canonicalIdentifier($idNumber)]);
 
             if (!$paid['ok']) {
                 if ($wantsJsonResponse) {

@@ -13,6 +13,14 @@ class VtuReconciliationService
     public function reconcile(VtuTransaction $tx): VtuTransaction
     {
         if ($tx->status !== 'pending') { return $tx; }
+        // Pending-age sweep (P2-13): provider silence past the
+        // non-delivery window refunds instead of stranding the debit.
+        $windowHours = max(1, (int) \App\Models\SystemSetting::get('vtu_pending_refund_hours', 72));
+        if ($tx->created_at && $tx->created_at->lt(now()->subHours($windowHours))) {
+            return app(VtuSettlementService::class)->settle($tx, 'failed', array_merge((array) $tx->response_payload, [
+                'pending_age_refund' => true,
+            ]));
+        }
         if (\App\Support\VtuCustomerMessages::confirmedBalanceFailure((array) $tx->response_payload)) {
             return app(VtuSettlementService::class)->settle($tx, 'failed', (array) $tx->response_payload);
         }

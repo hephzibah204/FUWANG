@@ -14,9 +14,59 @@ class PaidActionService
         return $switcher->customerSafeMessage($switcher->extractProviderMessage($raw, $fallback));
     }
 
-    public function run(User $user, float $amount, string $orderType, string $txIdPrefix, callable $action): array
+    public function run(User $user, float $amount, string $orderType, string $txIdPrefix, callable $action, ?string $idempotencyKey = null, ?array $payload = null): array
     {
         $amount = (float) $amount;
+
+        // Client idempotency (P2-03): same key + same payload replays
+        // the original result with no second debit; same key with a
+        // different payload is refused. No key keeps legacy behaviour.
+        // Callers that do not pass a key explicitly still honour a
+        // client Idempotency-Key header / idempotency_key field, so
+        // developer API retries never re-debit (P2-03).
+        if ($idempotencyKey === null) {
+            $idempotencyKey = trim((string) (request()->header('Idempotency-Key') ?: request()->input('idempotency_key', ''))) ?: null;
+            if ($idempotencyKey !== null && $payload === null) {
+                $payload = ['order_type' => $orderType, 'amount' => round($amount, 2)];
+                foreach (['number', 'tracking_id', 'nin', 'bvn', 'phone', 'mode', 'validation_reason'] as $field) {
+                    if (request()->filled($field)) {
+                        $payload[$field] = IdempotencyService::canonicalIdentifier((string) request()->input($field));
+                    }
+                }
+            }
+        }
+        $idem = app(IdempotencyService::class);
+        $claim = null;
+        if ($idempotencyKey !== null && trim($idempotencyKey) !== '' && $amount > 0) {
+            $verdict = $idem->claim('paid_action:' . $txIdPrefix, $user->id, trim($idempotencyKey),
+                $payload ?? ['order_type' => $orderType, 'amount' => round($amount, 2)]);
+            if ($verdict['state'] === 'conflict') {
+                return ['ok' => false, 'conflict' => true, 'message' => 'This request reference was already used for a different request. Please use a new reference.'];
+            }
+            if ($verdict['state'] === 'replay') {
+                $stored = (array) ($verdict['record']->response ?? []);
+                $stored['replayed'] = true;
+                return $stored;
+            }
+            if ($verdict['state'] === 'processing') {
+                return ['ok' => false, 'pending' => true, 'message' => 'This request is already processing. Please do not repeat it.'];
+            }
+            if ($verdict['state'] === 'processing_stale') {
+                $verdict = $idem->claim('paid_action:' . $txIdPrefix, $user->id, trim($idempotencyKey),
+                    $payload ?? ['order_type' => $orderType, 'amount' => round($amount, 2)]);
+            }
+            $claim = $verdict['record'] ?? null;
+        }
+        $finish = function (array $out) use ($idem, $claim) {
+            // Only terminal outcomes are replayable. A debit failure
+            // (insufficient balance) releases the key for a real retry.
+            if (($out['ok'] ?? false) || !empty($out['txId'])) {
+                $idem->complete($claim, $out, $out['txId'] ?? null);
+            } else {
+                $idem->release($claim);
+            }
+            return $out;
+        };
 
         // Free action (e.g., status check, requery): execute directly without generating a ₦0.00 wallet debit
         if ($amount <= 0.0) {
@@ -39,12 +89,15 @@ class PaidActionService
         }
 
         $wallet = app(WalletService::class);
-        $debit = $wallet->debit($user, $amount, $orderType, $txIdPrefix);
+        $deterministicTxId = ($idempotencyKey !== null && trim($idempotencyKey) !== '')
+            ? $txIdPrefix . '-' . strtoupper(substr(hash('sha256', $user->id . '|' . trim($idempotencyKey)), 0, 16))
+            : null;
+        $debit = $wallet->debit($user, $amount, $orderType, $txIdPrefix, $deterministicTxId);
         if (!$debit['ok']) {
-            return [
+            return $finish([
                 'ok' => false,
                 'message' => $debit['message'] ?? 'Unable to debit wallet.',
-            ];
+            ]);
         }
 
         try {
@@ -58,7 +111,7 @@ class PaidActionService
             if (is_array($result) && (($result['ok'] ?? null) === false || ($result['status'] ?? null) === false)) {
                 $refund = $wallet->failAndRefundDetailed($user, $amount, $orderType, $debit['txId']);
                 $message = $this->customerMessage($result['message'] ?? null);
-                return [
+                return $finish([
                     'ok' => false,
                     'txId' => $debit['txId'],
                     'result' => $result,
@@ -66,34 +119,44 @@ class PaidActionService
                     'message' => $message . ($refund['ok']
                         ? ' Your wallet has been refunded.'
                         : ' Your refund could not be completed automatically. Our team has been alerted; please contact support if it does not arrive shortly.'),
-                ];
+                ]);
             }
 
-            $wallet->markTransactionSuccess($debit['txId']);
-
-            // Process matrix commission if the action was successful
-            try {
-                app(ReferralService::class)->processTransaction($user, $amount);
-            } catch (\Throwable $re) {
-                \Illuminate\Support\Facades\Log::warning('Matrix commission non-fatal failure', ['error' => $re->getMessage()]);
+            // Commission only on a genuinely successful terminal
+            // outcome (P2-05): a pending job keeps its debit and pays
+            // nothing until it completes; if it later fails and
+            // refunds, the refund path claws back any commission.
+            $pending = is_array($result) && (
+                ($result['pending'] ?? false) === true
+                || in_array(strtolower((string) ($result['status'] ?? '')), ['pending', 'waiting_for_review', 'processing', 'queued', 'submitted', 'in_progress'], true)
+                || in_array(strtolower((string) ($result['request_status'] ?? '')), ['pending', 'processing', 'queued'], true)
+            );
+            if (!$pending) {
+                $wallet->markTransactionSuccess($debit['txId']);
+                try {
+                    app(ReferralService::class)->processTransaction($user, $amount, $debit['txId']);
+                } catch (\Throwable $re) {
+                    \Illuminate\Support\Facades\Log::warning('Matrix commission non-fatal failure', ['error' => $re->getMessage()]);
+                }
             }
 
-            return [
+            return $finish([
                 'ok' => true,
+                'pending' => $pending,
                 'txId' => $debit['txId'],
                 'result' => $result,
-            ];
+            ]);
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning('Paid action failed', ['error' => $e->getMessage()]);
             $refund = $wallet->failAndRefundDetailed($user, $amount, $orderType, $debit['txId']);
-            return [
+            return $finish([
                 'ok' => false,
                 'txId' => $debit['txId'],
                 'refunded' => $refund['ok'],
                 'message' => $this->customerMessage($e->getMessage()) . ($refund['ok']
                     ? ' Your wallet has been refunded.'
                     : ' Your refund could not be completed automatically. Our team has been alerted; please contact support if it does not arrive shortly.'),
-            ];
+            ]);
         }
     }
 }

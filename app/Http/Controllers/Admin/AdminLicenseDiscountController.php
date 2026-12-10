@@ -55,10 +55,11 @@ class AdminLicenseDiscountController extends Controller
 
     public function destroy($codeId)
     {
+        // Deactivate only (P2-12): deleting cascaded redemption
+        // history, and delete plus recreate reset every user's use.
         $discount = LicenseDiscountCode::findOrFail($codeId);
-        $code = $discount->code;
-        $discount->delete();
+        $discount->update(['is_active' => false]);
 
-        return back()->with('success', "Discount code {$code} deleted.");
+        return back()->with('success', "Discount code {$discount->code} deactivated. Its redemption history is kept.");
     }
 }

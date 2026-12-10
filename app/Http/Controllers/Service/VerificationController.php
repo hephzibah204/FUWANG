@@ -55,6 +55,76 @@ class VerificationController extends Controller
         );
     }
 
+    /**
+     * Duplicate-submit guard (P2-03): an in-flight record for the
+     * same user, service and canonical identifier is returned
+     * before any debit, so a double-click or retry never creates a
+     * second debit or a second provider job. A client idempotency
+     * key reused with a different identifier is refused.
+     *
+     * @return array{0: mixed, 1: mixed} [errorOrReplayResponse|null, claimRecord|null]
+     */
+    private function duplicateSubmitGuard(Request $request, $user, string $serviceType, string $identifier, bool $wantsJson): array
+    {
+        $canonical = \App\Services\IdempotencyService::canonicalIdentifier($identifier);
+        $idemKey = trim((string) ($request->header('Idempotency-Key') ?: $request->input('idempotency_key', '')));
+        $claim = null;
+        if ($idemKey !== '') {
+            $idem = app(\App\Services\IdempotencyService::class);
+            $verdict = $idem->claim('submit:' . $serviceType, (int) $user->id, $idemKey, ['identifier' => $canonical]);
+            if ($verdict['state'] === 'conflict') {
+                $msg = 'This request reference was already used for a different request. Please use a new reference.';
+                return [$wantsJson ? response()->json(['status' => false, 'message' => $msg], 409) : back()->with('error', $msg), null];
+            }
+            if ($verdict['state'] === 'replay') {
+                $stored = (array) ($verdict['record']->response ?? []);
+                return [$wantsJson
+                    ? response()->json($stored + ['replayed' => true])
+                    : back()->with('success', 'This request was already submitted. Reference: ' . ($stored['reference_id'] ?? '')), null];
+            }
+            if ($verdict['state'] === 'processing') {
+                $msg = 'This request is already processing. Please do not repeat it.';
+                return [$wantsJson ? response()->json(['status' => false, 'message' => $msg, 'pending' => true], 409) : back()->with('error', $msg), null];
+            }
+            $claim = $verdict['record'] ?? null;
+        }
+
+        $pending = VerificationResult::where('user_id', $user->id)
+            ->whereIn('service_type', $serviceType === 'validation' ? ['validation', 'nin_validation'] : [$serviceType])
+            ->whereIn('status', ['pending', 'waiting_for_review', 'processing'])
+            ->latest()
+            ->get()
+            ->first(fn ($record) => \App\Services\IdempotencyService::canonicalIdentifier((string) $record->identifier) === $canonical);
+
+        if ($pending) {
+            if ($claim) {
+                app(\App\Services\IdempotencyService::class)->complete($claim, [
+                    'status' => true, 'pending' => true,
+                    'message' => 'This request is already in progress.',
+                    'reference_id' => $pending->reference_id, 'result_id' => $pending->id,
+                ], $pending->reference_id);
+            }
+            $msg = 'This request is already in progress. Please wait for its outcome instead of submitting again.';
+            return [$wantsJson
+                ? response()->json(['status' => true, 'pending' => true, 'message' => $msg,
+                    'reference_id' => $pending->reference_id, 'result_id' => $pending->id])
+                : back()->with('error', $msg), null];
+        }
+
+        return [null, $claim];
+    }
+
+    private function completeSubmitClaim($claim, ?string $referenceId): void
+    {
+        if ($claim && $referenceId) {
+            app(\App\Services\IdempotencyService::class)->complete($claim, [
+                'status' => true, 'pending' => true,
+                'message' => 'Request submitted successfully.',
+                'reference_id' => $referenceId,
+            ], $referenceId);
+        }
+    }
+
     /** Plain customer wording for any provider or engine error. */
     private function customerSafeMessage(mixed $raw, string $fallback = 'Verification is temporarily unavailable. Please try again shortly.'): string
     {
@@ -1264,6 +1334,10 @@ class VerificationController extends Controller
         }
 
         // Mode: Submit new validation request
+        [$duplicateResponse, $submitClaim] = $this->duplicateSubmitGuard($request, $user, 'validation', $ninNumber, $expectsJson);
+        if ($duplicateResponse) {
+            return $duplicateResponse;
+        }
         $firstVPrice = VerificationPrice::first();
         $defaultValPrice = ($firstVPrice && (float) $firstVPrice->validation_price > 0)
             ? (float) $firstVPrice->validation_price
@@ -1284,6 +1358,7 @@ class VerificationController extends Controller
             $referenceId = 'VAL-' . strtoupper(bin2hex(random_bytes(4)));
             $failedSubmitRecord = null;
             // Pending record first (P2-02): debit is never orphaned.
+            $this->completeSubmitClaim($submitClaim ?? null, $referenceId);
             VerificationResult::create([
                 'user_id' => $user->id, 'service_type' => 'validation',
                 'identifier' => $ninNumber, 'provider_name' => 'Pending Submission',
@@ -1903,6 +1978,10 @@ class VerificationController extends Controller
         }
 
         // Mode: Submit new clearance request
+        [$duplicateResponse, $submitClaim] = $this->duplicateSubmitGuard($request, $user, 'ipe_clearance', $trackingId, $wantsJson);
+        if ($duplicateResponse) {
+            return $duplicateResponse;
+        }
         $firstVPrice = VerificationPrice::first();
         $defaultClearPrice = ($firstVPrice && (float) $firstVPrice->ipe_clearance_price > 0)
             ? (float) $firstVPrice->ipe_clearance_price
@@ -1922,6 +2001,7 @@ class VerificationController extends Controller
         try {
             $referenceId = 'CLR-' . strtoupper(bin2hex(random_bytes(4)));
             $failedSubmitRecord = null;
+            $this->completeSubmitClaim($submitClaim ?? null, $referenceId);
             VerificationResult::create([
                 'user_id' => $user->id, 'service_type' => 'ipe_clearance',
                 'identifier' => $trackingId, 'provider_name' => 'Pending Submission',
@@ -2605,6 +2685,10 @@ class VerificationController extends Controller
         }
 
         // SUBMIT MODE (charged on submission; terminal failure refunds, D5)
+        [$duplicateResponse, $submitClaim] = $this->duplicateSubmitGuard($request, $user, 'personalization', $trackingId, true);
+        if ($duplicateResponse) {
+            return $duplicateResponse;
+        }
         $price = \App\Services\Pricing\PriceResolverService::resolve(Auth::user(), 'personalization_price', 100);
 
         $wallet = app(WalletService::class);

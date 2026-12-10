@@ -52,6 +52,9 @@ class ReferralService
 
     public function recordRegistration(User $referrer, User $referred, string $code, ?array $context = null): void
     {
+        if ((int) $referrer->id === (int) $referred->id) {
+            return; // self-referral never earns (P2-05)
+        }
         $referral = Referral::create([
             'referrer_user_id' => $referrer->id,
             'referred_user_id' => $referred->id,
@@ -81,11 +84,17 @@ class ReferralService
             ->where('status', 'registered')
             ->first();
 
-        if (!$referral) {
+        if (!$referral || (int) $referral->referrer_user_id === (int) $fundedUser->id) {
             return;
         }
 
         DB::transaction(function () use ($referral, $amount, $transactionId) {
+            // Lock and recheck: webhook + manual verify racing must
+            // pay the reward once, never twice (P2-05).
+            $referral = Referral::query()->where('id', $referral->id)->lockForUpdate()->first();
+            if (!$referral || $referral->status !== 'registered') {
+                return;
+            }
             $referral->update([
                 'status' => 'funded',
                 'first_funded_at' => now(),
@@ -153,6 +162,7 @@ class ReferralService
     {
         $upline = [];
         $currentUser = $user;
+        $visited = [(int) $user->id => true];
 
         for ($i = 1; $i <= $maxLevel; $i++) {
             $referral = Referral::query()
@@ -160,9 +170,10 @@ class ReferralService
                 ->with('referrer') // Eager load the referrer
                 ->first();
 
-            if (!$referral || !$referral->referrer) {
-                break;
+            if (!$referral || !$referral->referrer || isset($visited[(int) $referral->referrer->id])) {
+                break; // cycle or self-referral: stop, never pay the buyer (P2-05)
             }
+            $visited[(int) $referral->referrer->id] = true;
 
             $upline[$i] = $referral->referrer;
             $currentUser = $referral->referrer;
@@ -171,7 +182,7 @@ class ReferralService
         return $upline;
     }
 
-    public function processTransaction(User $user, float $amount): void
+    public function processTransaction(User $user, float $amount, ?string $sourceTransactionId = null): void
     {
         if ((string) SystemSetting::get('matrix_enabled', 'false') !== 'true') {
             return;
@@ -185,7 +196,7 @@ class ReferralService
         $upline = $this->getUpline($user, $maxLevel);
 
         foreach ($upline as $level => $referrer) {
-            $this->payoutCommission($user, $referrer, $level, $amount);
+            $this->payoutCommission($user, $referrer, $level, $amount, $sourceTransactionId);
         }
     }
 
@@ -254,13 +265,15 @@ class ReferralService
             return;
         }
 
-        $commission = ($fundedAmount * $tier->commission_rate) / 100;
+        $base = $this->cappedBase($fundedAmount, 'referral_reward_max_base');
+        $commission = round(($base * $tier->commission_rate) / 100, 2);
 
         if ($commission <= 0) {
             return;
         }
 
-        $rewardTx = 'REF-' . $referral->id . '-' . strtoupper(bin2hex(random_bytes(3)));
+        // Deterministic id: a replayed funding event credits once.
+        $rewardTx = 'REF-REWARD-' . $referral->id;
         $credit = app(WalletService::class)->credit($referrer, (float) $commission, 'Referral Reward', $rewardTx);
 
         if ($credit['ok'] ?? false) {
@@ -283,26 +296,89 @@ class ReferralService
         }
     }
 
-    private function payoutCommission(User $originalUser, User $referrer, int $level, float $originalAmount): void
+    private function payoutCommission(User $originalUser, User $referrer, int $level, float $originalAmount, ?string $sourceTransactionId = null): void
     {
+        if ((int) $referrer->id === (int) $originalUser->id) {
+            return;
+        }
         $commissionRate = (float) SystemSetting::get('matrix_level_' . $level . '_percentage', 0);
         if ($commissionRate <= 0) {
             return;
         }
 
-        $commission = ($originalAmount * $commissionRate) / 100;
+        $base = $this->cappedBase($originalAmount, 'matrix_commission_max_base');
+        $commission = round(($base * $commissionRate) / 100, 2);
         if ($commission <= 0) {
             return;
         }
 
-        $txId = 'COMM-' . $level . '-' . strtoupper(bin2hex(random_bytes(4)));
-        app(WalletService::class)->credit($referrer, $commission, 'Matrix Commission (Level ' . $level . ')', $txId);
+        // Deterministic id from the source debit: retries and
+        // duplicate success callbacks credit exactly once (P2-05).
+        $txId = $sourceTransactionId
+            ? 'COMM-' . strtoupper(substr(hash('sha256', $sourceTransactionId . '|' . $level . '|' . $referrer->id), 0, 20))
+            : 'COMM-' . $level . '-' . strtoupper(bin2hex(random_bytes(4)));
+        $credit = app(WalletService::class)->credit($referrer, $commission, 'Matrix Commission (Level ' . $level . ')', $txId);
 
-        $this->audit(null, null, $referrer->id, $originalUser->id, 'matrix_commission_paid', 'succeeded', null, [
+        $paid = (bool) ($credit['ok'] ?? false);
+        $this->audit(null, null, $referrer->id, $originalUser->id, 'matrix_commission_paid', $paid ? 'succeeded' : 'failed', $paid ? null : 'Commission credit failed', [
             'level' => $level,
-            'amount' => round($commission, 2),
+            'amount' => $commission,
             'tx' => $txId,
+            'source_tx' => $sourceTransactionId,
             'original_tx_amount' => $originalAmount,
+            'duplicate' => (bool) ($credit['duplicate'] ?? false),
         ]);
+    }
+
+    private function cappedBase(float $amount, string $settingKey): float
+    {
+        $cap = (float) SystemSetting::get($settingKey, 0);
+        return $cap > 0 ? min($amount, $cap) : $amount;
+    }
+
+    /**
+     * Reverse every matrix commission paid for a source debit when
+     * that debit is refunded (P2-05). Idempotent: the clawback
+     * debit id is deterministic, so a repeated refund callback
+     * claws back once. A referrer whose balance cannot cover the
+     * reversal is audited for manual recovery; the customer refund
+     * itself is never blocked.
+     */
+    public function clawbackForTransaction(string $sourceTransactionId): int
+    {
+        $logs = ReferralAuditLog::query()
+            ->where('action', 'matrix_commission_paid')
+            ->where('description', 'succeeded')
+            ->where('metadata', 'like', '%' . $sourceTransactionId . '%')
+            ->get();
+
+        $clawed = 0;
+        foreach ($logs as $log) {
+            $meta = is_array($log->metadata) ? $log->metadata : (json_decode((string) $log->metadata, true) ?: []);
+            if (($meta['source_tx'] ?? null) !== $sourceTransactionId || !empty($meta['duplicate'])) {
+                continue;
+            }
+            $amount = round((float) ($meta['amount'] ?? 0), 2);
+            $referrer = User::find($log->user_id);
+            if ($amount <= 0 || !$referrer) {
+                continue;
+            }
+            $clawTx = 'COMM-RV-' . strtoupper(substr(hash('sha256', $sourceTransactionId . '|' . ($meta['level'] ?? '') . '|' . $referrer->id), 0, 20));
+            $debit = app(WalletService::class)->debit($referrer, $amount, 'Admin Commission Reversal', 'COMMRV', $clawTx);
+            $done = (bool) ($debit['ok'] ?? false)
+                || \App\Models\Transaction::where('transaction_id', $clawTx)->exists();
+            if ($done && ($debit['ok'] ?? false)) {
+                $clawed++;
+            }
+            $this->audit(null, null, $referrer->id, $log->metadata['referred_user_id'] ?? null,
+                'matrix_commission_clawback', $done ? 'succeeded' : 'failed',
+                $done ? null : 'Clawback debit failed, manual recovery needed', [
+                    'level' => $meta['level'] ?? null,
+                    'amount' => $amount,
+                    'tx' => $clawTx,
+                    'source_tx' => $sourceTransactionId,
+                ]);
+        }
+        return $clawed;
     }
 }

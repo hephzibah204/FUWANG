@@ -163,21 +163,57 @@ class AdminController extends Controller
         return view('admin.users.show', compact('user', 'kycData', 'transactions', 'hasTransactions'));
     }
 
+    /**
+     * Admin money-move idempotency (P2-03): client key when sent,
+     * otherwise a 2-minute server fingerprint of admin + target +
+     * amount + note so a double-click credits once. Returns
+     * [errorResponse|null, claimRecord|null, deterministicReference].
+     */
+    private function adminMoneyClaim(Request $request, string $scope, User $target, float $amount, string $note): array
+    {
+        $admin = Auth::guard('admin')->user();
+        $clientKey = trim((string) ($request->header('Idempotency-Key') ?: $request->input('idempotency_key', '')));
+        $key = $clientKey !== '' ? $clientKey
+            : 'fp:' . hash('sha256', implode('|', [$admin?->id, $target->id, round($amount, 2), $note, intdiv(time(), 120)]));
+        $idem = app(\App\Services\IdempotencyService::class);
+        $verdict = $idem->claim($scope, $target->id, $key, [
+            'admin_id' => $admin?->id, 'email' => $target->email,
+            'amount' => round($amount, 2), 'note' => $note,
+        ], $clientKey !== '' ? 48 : 1);
+        if ($verdict['state'] === 'conflict') {
+            return [response()->json(['status' => false, 'message' => 'This request reference was already used for a different request.'], 409), null, null];
+        }
+        if ($verdict['state'] === 'replay') {
+            $stored = (array) ($verdict['record']->response ?? []);
+            return [response()->json($stored + ['replayed' => true]), null, null];
+        }
+        if ($verdict['state'] === 'processing') {
+            return [response()->json(['status' => false, 'message' => 'This operation is already processing. Please do not repeat it.'], 409), null, null];
+        }
+        $reference = 'ADM-' . strtoupper(substr(hash('sha256', $scope . '|' . $target->id . '|' . $key), 0, 20));
+        return [null, $verdict['record'] ?? null, $reference];
+    }
+
     public function fundUser(Request $request)
     {
         $request->validate([
             'email'  => 'required|email|exists:users,email',
-            'amount' => 'required|numeric|min:0.01',
+            'amount' => 'required|numeric|min:0.01|max:10000000',
             'note'   => 'nullable|string|max:255',
+            'idempotency_key' => 'nullable|string|max:191',
         ]);
+
+        $user = User::where('email', $request->email)->firstOrFail();
+        $amount = (float) $request->amount;
+        $note = trim((string) ($request->note ?? ''));
+        [$claimError, $claim, $reference] = $this->adminMoneyClaim($request, 'admin_fund', $user, $amount, $note);
+        if ($claimError) {
+            return $claimError;
+        }
+        $reference = $reference ?: (string) Str::uuid();
 
         try {
             DB::beginTransaction();
-
-            $user = User::where('email', $request->email)->firstOrFail();
-            $reference = (string) Str::uuid();
-            $amount = (float) $request->amount;
-            $note = trim((string) ($request->note ?? ''));
 
             // Business Logic: Perform the credit
             $result = app(WalletService::class)->credit($user, $amount, 'Admin Credit' . ($note !== '' ? (': ' . $note) : ''), $reference);
@@ -226,13 +262,17 @@ class AdminController extends Controller
 
             DB::commit();
 
-            return response()->json([
+            $out = [
                 'status'  => true,
                 'message' => "✅ Successfully funded ₦" . number_format($amount, 2) . ". Reference: " . $reference,
-            ]);
+                'reference' => $reference,
+            ];
+            app(\App\Services\IdempotencyService::class)->complete($claim, $out, $reference);
+            return response()->json($out);
 
         } catch (\Throwable $e) {
             DB::rollBack();
+            app(\App\Services\IdempotencyService::class)->release($claim);
             Log::error('Admin wallet credit failed', [
                 'error' => $e->getMessage(),
                 'email' => $request->email,
@@ -251,24 +291,33 @@ class AdminController extends Controller
     {
         $request->validate([
             'email'  => 'required|email|exists:users,email',
-            'amount' => 'required|numeric|min:0.01',
+            'amount' => 'required|numeric|min:0.01|max:10000000',
             'note'   => 'nullable|string|max:255',
+            'idempotency_key' => 'nullable|string|max:191',
         ]);
+
+        $user = User::where('email', $request->email)->firstOrFail();
+        $amount = (float) $request->amount;
+        $note = trim((string) ($request->note ?? ''));
+        [$claimError, $claim, $claimReference] = $this->adminMoneyClaim($request, 'admin_deduct', $user, $amount, $note);
+        if ($claimError) {
+            return $claimError;
+        }
 
         try {
             DB::beginTransaction();
 
-            $user = User::where('email', $request->email)->firstOrFail();
-            $amount = (float) $request->amount;
-            $note = trim((string) ($request->note ?? ''));
-            
             $debit = app(WalletService::class)->debit(
                 $user,
                 $amount,
-                'Admin Deduction' . ($note !== '' ? (': ' . $note) : '')
+                'Admin Deduction' . ($note !== '' ? (': ' . $note) : ''),
+                'ADMDED',
+                $claimReference
             );
 
             if (!($debit['ok'] ?? false)) {
+                DB::rollBack();
+                app(\App\Services\IdempotencyService::class)->release($claim);
                 return response()->json([
                     'status' => false,
                     'message' => $debit['message'] ?? 'Insufficient balance or debit failed.',
@@ -309,13 +358,17 @@ class AdminController extends Controller
 
             DB::commit();
 
-            return response()->json([
+            $out = [
                 'status'  => true,
                 'message' => "✅ Successfully deducted ₦" . number_format($amount, 2) . ". Reference: " . $reference,
-            ]);
+                'reference' => $reference,
+            ];
+            app(\App\Services\IdempotencyService::class)->complete($claim, $out, $reference);
+            return response()->json($out);
 
         } catch (\Throwable $e) {
             DB::rollBack();
+            app(\App\Services\IdempotencyService::class)->release($claim);
             Log::error('Admin wallet deduction failed', [
                 'error' => $e->getMessage(),
                 'email' => $request->email,

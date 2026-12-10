@@ -207,7 +207,11 @@ class AgentLicenseController extends Controller
         ]);
 
         if ($dq['discount']) {
-            app(LicenseDiscountService::class)->reserve($dq['discount'], $user, $agent, $reference, $dq['discount_amount']);
+            try {
+                app(LicenseDiscountService::class)->reserve($dq['discount'], $user, $agent, $reference, $dq['discount_amount']);
+            } catch (\DomainException $discountRace) {
+                return response()->json(['status' => false, 'message' => $discountRace->getMessage()], 422);
+            }
         }
 
         return response()->json([
@@ -417,7 +421,42 @@ class AgentLicenseController extends Controller
         }
         $payable = $dq['payable'];
         $ownedBefore = $agent->licensesOwned();
-        $reference = 'LIC-WLT-' . $agent->id . '-' . date('YmdHis') . '-' . strtoupper(Str::random(4));
+
+        // Idempotency (P2-03): a client key makes the wallet debit
+        // reference deterministic, so a double-click or retry can
+        // never debit twice; the same key with a different discount
+        // payload is refused. No key keeps the legacy reference.
+        $idemKey = trim((string) ($request->header('Idempotency-Key') ?: $request->input('idempotency_key', '')));
+        $idem = app(\App\Services\IdempotencyService::class);
+        $claim = null;
+        if ($idemKey !== '') {
+            $verdict = $idem->claim('license_wallet_pay', $user->id, $idemKey, [
+                'agent_id' => $agent->id,
+                'discount_code' => strtoupper(trim((string) $request->input('discount_code', ''))),
+            ]);
+            if ($verdict['state'] === 'conflict') {
+                $msg = 'This request reference was already used for a different request. Please use a new reference.';
+                return ($request->expectsJson() || $request->ajax())
+                    ? response()->json(['status' => false, 'message' => $msg], 409)
+                    : back()->with('error', $msg);
+            }
+            if ($verdict['state'] === 'replay') {
+                $stored = (array) ($verdict['record']->response ?? []);
+                return ($request->expectsJson() || $request->ajax())
+                    ? response()->json($stored + ['replayed' => true])
+                    : back()->with('success', $stored['message'] ?? 'Licence fee already paid.');
+            }
+            if ($verdict['state'] === 'processing') {
+                $msg = 'This payment is already processing. Please do not repeat it.';
+                return ($request->expectsJson() || $request->ajax())
+                    ? response()->json(['status' => false, 'message' => $msg], 409)
+                    : back()->with('error', $msg);
+            }
+            $claim = $verdict['record'] ?? null;
+            $reference = 'LIC-WLT-' . $agent->id . '-' . strtoupper(substr(hash('sha256', $user->id . '|' . $idemKey), 0, 16));
+        } else {
+            $reference = 'LIC-WLT-' . $agent->id . '-' . date('YmdHis') . '-' . strtoupper(Str::random(4));
+        }
 
         $debitResult = $walletService->debit(
             $user,
@@ -428,6 +467,7 @@ class AgentLicenseController extends Controller
         );
 
         if (!($debitResult['ok'] ?? false)) {
+            $idem->release($claim);
             $msg = $debitResult['message'] ?? 'Insufficient wallet balance. Please fund your wallet or pay via Paystack.';
             if ($request->expectsJson() || $request->ajax()) {
                 return response()->json(['status' => false, 'message' => $msg], 422);
@@ -435,8 +475,10 @@ class AgentLicenseController extends Controller
             return back()->with('error', $msg);
         }
 
-        $previousPaid = (float) ($agent->license_fee_paid ?? 0);
-        DB::transaction(function () use ($agent, $user, $fee, $payable, $dq, $reference, $previousPaid) {
+        try {
+        DB::transaction(function () use ($agent, $user, $fee, $payable, $dq, $reference) {
+            $lockedAgent = \App\Models\EnrollmentAgent::where('id', $agent->id)->lockForUpdate()->first() ?? $agent;
+            $previousPaid = (float) ($lockedAgent->license_fee_paid ?? 0);
             $agent->update([
                 'license_status' => 'paid',
                 'license_fee_amount' => $payable,
@@ -468,6 +510,17 @@ class AgentLicenseController extends Controller
                 app(LicenseDiscountService::class)->reserve($dq['discount'], $user, $agent, $reference, $dq['discount_amount'], 'completed');
             }
         });
+        } catch (\Throwable $postDebitError) {
+            // Debit landed but the licence update failed: refund the
+            // exact debit instead of stranding the money (P2-03).
+            $walletService->failAndRefund($user, $payable, 'NIN License Fee', $reference);
+            $idem->release($claim);
+            \Illuminate\Support\Facades\Log::error('Licence wallet pay post-debit failure', ['reference' => $reference, 'error' => $postDebitError->getMessage()]);
+            $msg = 'Payment could not be completed and your wallet has been refunded. Please try again.';
+            return ($request->expectsJson() || $request->ajax())
+                ? response()->json(['status' => false, 'message' => $msg], 500)
+                : back()->with('error', $msg);
+        }
 
         $msg = 'Success! License fee of ₦' . number_format($payable, 2) . ' deducted from your wallet. Your NIN license is now officially accredited.';
 
@@ -475,8 +528,9 @@ class AgentLicenseController extends Controller
         // (owner spec 2026-11-27). Additional licenses stay on the dashboard.
         $nextRoute = $ownedBefore === 0 ? route('agent.license.onboarding') : route('agent.dashboard');
 
+        $idem->complete($claim, ['status' => true, 'message' => $msg, 'redirect' => $nextRoute, 'reference' => $reference], $reference);
         if ($request->expectsJson() || $request->ajax()) {
-            return response()->json(['status' => true, 'message' => $msg, 'redirect' => $nextRoute]);
+            return response()->json(['status' => true, 'message' => $msg, 'redirect' => $nextRoute, 'reference' => $reference]);
         }
 
         return $ownedBefore === 0

@@ -245,8 +245,11 @@ class VtuHubService
         if (!$user) { return ['status' => false, 'message' => 'Unauthenticated user.']; }
         $key = (string) ($params['request_id'] ?? request()->header('Idempotency-Key') ?? request()->input('request_id', ''));
         if ($key === '') {
+            // No client key: fingerprint only collapses an immediate
+            // double-click (15s). Forms send a per-attempt request_id,
+            // so a deliberate repeat purchase is a new attempt (P2-13).
             $fingerprint = hash('sha256', json_encode([$user->id, $params['service_type'] ?? '', $params['provider_id'] ?? null, $params['payload'] ?? []]));
-            $key = Cache::remember('vtu-retry:'.$fingerprint, 120, fn () => 'VTU-'.bin2hex(random_bytes(12)));
+            $key = Cache::remember('vtu-retry:'.$fingerprint, 15, fn () => 'VTU-'.bin2hex(random_bytes(12)));
         }
         if (strlen($key) > 100 || !preg_match('/^[A-Za-z0-9_-]+$/', $key)) {
             return ['status' => false, 'message' => 'Invalid request reference.'];

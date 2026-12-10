@@ -27,6 +27,13 @@ class VtuTransaction extends Model
         'error_message',
     ];
 
+    public function setProviderReferenceAttribute($value): void
+    {
+        // Column widened to text in Batch 15; cap defensively so a
+        // long provider reference can never 500 the settlement.
+        $this->attributes['provider_reference'] = $value !== null ? substr((string) $value, 0, 1000) : null;
+    }
+
     protected $casts = [
         'request_payload' => 'array',
         'response_payload' => 'array',

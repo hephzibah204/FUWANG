@@ -16,6 +16,13 @@ class EpinCatalogService
         return $products;
     }
 
+    /** The one price source for education PINs (P2-13). */
+    public function priceFor(string $key): float
+    {
+        $product = $this->findByKey($key);
+        return (float) ($product['amount'] ?? 0);
+    }
+
     public function findByKey(string $key): ?array
     {
         $all = $this->all();

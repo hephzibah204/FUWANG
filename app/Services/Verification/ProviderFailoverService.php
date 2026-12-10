@@ -6,6 +6,8 @@ use App\Models\ApiCenter;
 use App\Models\CustomApi;
 use App\Models\VerificationResult;
 use App\Services\DataVerify\DataVerifyClient;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -69,7 +71,32 @@ class ProviderFailoverService
             return false;
         }
 
+        // Atomic claim (P2-04): two status checks racing must not
+        // both resubmit and double-charge at the second provider.
+        $lock = Cache::lock('failover-claim:' . $record->id, 180);
+        if (!$lock->get()) {
+            return false;
+        }
         try {
+            $claimed = DB::transaction(function () use ($record) {
+                $fresh = VerificationResult::where('id', $record->id)->lockForUpdate()->first();
+                $freshData = is_array($fresh?->response_data) ? $fresh->response_data : [];
+                if (!$fresh || $fresh->isTerminal() || !empty($freshData['failover_attempted']) || !empty($freshData['failover_claimed_at'])) {
+                    return false;
+                }
+                $freshData['failover_claimed_at'] = now()->toDateTimeString();
+                // Stable client reference for this record across routes.
+                $freshData['client_reference'] = $freshData['client_reference'] ?? $fresh->reference_id;
+                $fresh->response_data = $freshData;
+                $fresh->save();
+                return true;
+            });
+            if (!$claimed) {
+                return false;
+            }
+            $record->refresh();
+            $data = is_array($record->response_data) ? $record->response_data : $data;
+
             $client = new DataVerifyClient($dvProvider);
 
             if (in_array($record->service_type, ['validation', 'nin_validation'], true)) {
@@ -80,6 +107,15 @@ class ProviderFailoverService
             }
 
             if (!($res['ok'] ?? false)) {
+                $resMessage = strtolower((string) ($res['message'] ?? ''));
+                if (str_contains($resMessage, 'already') && (str_contains($resMessage, 'exist') || str_contains($resMessage, 'submitted') || str_contains($resMessage, 'processing'))) {
+                    $data['failover_attempted'] = true;
+                    $data['failover_already_exists'] = true;
+                    $record->response_data = $data;
+                    $record->status = 'waiting_for_review';
+                    $record->save();
+                    return true;
+                }
                 Log::warning('Provider failover resubmission was not accepted', [
                     'record_id' => $record->id,
                     'service_type' => $record->service_type,
@@ -115,6 +151,8 @@ class ProviderFailoverService
                 'service_type' => $record->service_type,
             ]);
             return false;
+        } finally {
+            $lock->release();
         }
     }
 
