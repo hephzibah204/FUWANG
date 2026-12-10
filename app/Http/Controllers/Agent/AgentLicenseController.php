@@ -255,8 +255,28 @@ class AgentLicenseController extends Controller
 
         $reference = trim((string) $request->reference);
 
-        if (AgentLicenseTransaction::where('reference', $reference)->where('status', 'completed')->exists()) {
+        if ($gate = $this->documentGateMessage($agent)) {
+            return response()->json(['status' => false, 'message' => $gate], 422);
+        }
+
+        // A payment proves only what it was for: licence credit
+        // requires a pending licence checkout started by this agent
+        // for this exact reference. A wallet-funding reference, or
+        // another agent's checkout, can never accredit a licence
+        // (Batch 2, P0-09).
+        $initTxn = AgentLicenseTransaction::where('reference', $reference)->first();
+        if ($initTxn && $initTxn->status === 'completed'
+            && (int) $initTxn->agent_id === (int) $agent->id) {
             return response()->json(['status' => true, 'message' => 'This license payment was already confirmed.', 'redirect' => route('agent.dashboard')]);
+        }
+        if (!$initTxn || $initTxn->status !== 'pending'
+            || (int) $initTxn->agent_id !== (int) $agent->id
+            || (int) $initTxn->user_id !== (int) $user->id) {
+            return response()->json(['status' => false, 'message' => 'This payment was not started as a license checkout for your account.'], 422);
+        }
+        if (DB::getSchemaBuilder()->hasTable('fundings')
+            && DB::table('fundings')->where('reference', $reference)->exists()) {
+            return response()->json(['status' => false, 'message' => 'This payment was not started as a license checkout for your account.'], 422);
         }
 
         $ownedBeforeVerify = $agent->licensesOwned();
@@ -266,7 +286,7 @@ class AgentLicenseController extends Controller
         $secretKey = $paystack['secret_key'];
 
         if (!$secretKey) {
-            return response()->json(['status' => false, 'message' => 'Paystack secret credentials missing.'], 422);
+            return response()->json(['status' => false, 'message' => 'Payment verification is not available right now.'], 422);
         }
 
         $res = Http::timeout(45)
@@ -274,7 +294,7 @@ class AgentLicenseController extends Controller
             ->get('https://api.paystack.co/transaction/verify/' . urlencode($reference));
 
         if (!$res->successful()) {
-            return response()->json(['status' => false, 'message' => 'Unable to verify payment with Paystack.'], 502);
+            return response()->json(['status' => false, 'message' => 'Unable to verify payment.'], 502);
         }
 
         $payload = $res->json();
@@ -290,24 +310,44 @@ class AgentLicenseController extends Controller
             return response()->json(['status' => false, 'message' => 'Payment email mismatch.'], 422);
         }
 
+        if (strtoupper((string) ($data['currency'] ?? '')) !== 'NGN') {
+            return response()->json(['status' => false, 'message' => 'Unsupported currency.'], 422);
+        }
+
+        $metadata = (array) ($data['metadata'] ?? []);
+        $metaPaymentType = Str::lower(trim((string) ($metadata['payment_type'] ?? '')));
+        if ($metaPaymentType !== '' && $metaPaymentType !== 'agent_license') {
+            return response()->json(['status' => false, 'message' => 'This payment was not made for a license.'], 422);
+        }
+        if (isset($metadata['agent_id']) && (int) $metadata['agent_id'] !== (int) $agent->id) {
+            return response()->json(['status' => false, 'message' => 'This payment was not made for your license.'], 422);
+        }
+        if (isset($metadata['user_id']) && (int) $metadata['user_id'] !== (int) $user->id) {
+            return response()->json(['status' => false, 'message' => 'This payment was not made for your license.'], 422);
+        }
+
         $amountKobo = (int) ($data['amount'] ?? 0);
         $amount = round($amountKobo / 100, 2);
 
-        // The amount due is the one locked in at checkout init (which already
-        // reflects any discount code), not the fee as it stands now.
-        $initTxn = AgentLicenseTransaction::where('reference', $reference)->first();
-        $expectedFee = $initTxn && (float) $initTxn->amount > 0
-            ? (float) $initTxn->amount
-            : EnrollmentAgent::getEffectiveLicenseFee();
-        if ($expectedFee === null) {
+        // The amount due is the one locked in at checkout init (which
+        // already reflects any discount code), not the fee as it
+        // stands now.
+        $expectedFee = (float) $initTxn->amount;
+        if ($expectedFee <= 0) {
             return response()->json(['status' => false, 'message' => $this->licenseFeeUnavailableMessage()], 503);
         }
         if ($amount < ($expectedFee - 1)) {
             return response()->json(['status' => false, 'message' => 'Paid amount does not match required license fee.'], 422);
         }
 
-        $previousPaid = (float) ($agent->license_fee_paid ?? 0);
-        DB::transaction(function () use ($agent, $user, $amount, $reference, $data, $previousPaid) {
+        DB::transaction(function () use ($agent, $user, $amount, $reference, $data) {
+            $lockedTxn = AgentLicenseTransaction::where('reference', $reference)->lockForUpdate()->first();
+            if (!$lockedTxn || $lockedTxn->status !== 'pending') {
+                return;
+            }
+            $lockedAgent = EnrollmentAgent::where('id', $agent->id)->lockForUpdate()->first() ?: $agent;
+            $previousPaid = (float) ($lockedAgent->license_fee_paid ?? 0);
+            $agent = $lockedAgent;
             $agent->update([
                 'license_status' => 'paid',
                 'license_fee_amount' => $amount,

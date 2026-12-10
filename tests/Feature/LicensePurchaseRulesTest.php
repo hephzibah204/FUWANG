@@ -114,7 +114,7 @@ class LicensePurchaseRulesTest extends TestCase
         Http::fake([
             'https://api.paystack.co/transaction/verify/*' => Http::response([
                 'status' => true,
-                'data' => ['id' => 777001, 'status' => 'success', 'reference' => $reference, 'amount' => 20000000, 'customer' => ['email' => $this->user->email]],
+                'data' => ['id' => 777001, 'status' => 'success', 'reference' => $reference, 'amount' => 20000000, 'currency' => 'NGN', 'customer' => ['email' => $this->user->email], 'metadata' => ['payment_type' => 'agent_license', 'agent_id' => $this->agent->id, 'user_id' => $this->user->id]],
             ], 200),
         ]);
 
@@ -134,7 +134,7 @@ class LicensePurchaseRulesTest extends TestCase
         Http::fake([
             'https://api.paystack.co/transaction/verify/*' => Http::response([
                 'status' => true,
-                'data' => ['id' => 777002, 'status' => 'success', 'reference' => $reference, 'amount' => 20000000, 'customer' => ['email' => $this->user->email]],
+                'data' => ['id' => 777002, 'status' => 'success', 'reference' => $reference, 'amount' => 20000000, 'currency' => 'NGN', 'customer' => ['email' => $this->user->email], 'metadata' => ['payment_type' => 'agent_license', 'agent_id' => $this->agent->id, 'user_id' => $this->user->id]],
             ], 200),
         ]);
 

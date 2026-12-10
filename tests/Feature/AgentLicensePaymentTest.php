@@ -109,6 +109,17 @@ class AgentLicensePaymentTest extends TestCase
     {
         $ref = 'LIC-' . strtoupper(uniqid());
 
+        // Genuine flow: checkout init locks in a pending transaction
+        // for this agent and reference before payment (Batch 2).
+        AgentLicenseTransaction::create([
+            'agent_id' => $this->agent->id,
+            'user_id' => $this->agentUser->id,
+            'amount' => 100000,
+            'payment_method' => 'paystack',
+            'reference' => $ref,
+            'status' => 'pending',
+        ]);
+
         Http::fake([
             'https://api.paystack.co/transaction/verify/*' => Http::response([
                 'status' => true,
@@ -116,6 +127,7 @@ class AgentLicensePaymentTest extends TestCase
                     'status' => 'success',
                     'reference' => $ref,
                     'amount' => 10000000, // 100,000 in kobo
+                    'currency' => 'NGN',
                     'channel' => 'card',
                     'customer' => ['email' => $this->agentUser->email],
                     'metadata' => [
@@ -384,6 +396,16 @@ class AgentLicensePaymentTest extends TestCase
         $balanceRecord = AccountBalance::where('user_id', $this->agentUser->id)->first();
         $initialBalance = (float) $balanceRecord->user_balance;
         $ref = 'LIC-WEBHOOK-' . strtoupper(uniqid());
+
+        // Genuine flow: checkout init created the pending record.
+        AgentLicenseTransaction::create([
+            'agent_id' => $this->agent->id,
+            'user_id' => $this->agentUser->id,
+            'amount' => 100000,
+            'payment_method' => 'paystack',
+            'reference' => $ref,
+            'status' => 'pending',
+        ]);
 
         $payload = [
             'event' => 'charge.success',

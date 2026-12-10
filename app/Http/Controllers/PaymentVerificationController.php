@@ -36,6 +36,40 @@ class PaymentVerificationController extends Controller
         return false;
     }
 
+    /**
+     * A payment proves only what it was for. Licence checkouts carry
+     * LIC- references and payment_type=agent_license metadata; either
+     * marker means the money was never wallet funding and must not be
+     * re-claimed as a wallet credit (Batch 2, P0-08).
+     */
+    private function isNonFundingPayment(string $reference, mixed $metadata): bool
+    {
+        if (str_starts_with(strtoupper(trim($reference)), 'LIC-')) {
+            return true;
+        }
+
+        if (is_string($metadata)) {
+            $decoded = json_decode($metadata, true);
+            $metadata = is_array($decoded) ? $decoded : [];
+        }
+        if (!is_array($metadata)) {
+            return false;
+        }
+
+        $paymentType = Str::lower(trim((string) ($metadata['payment_type'] ?? '')));
+        if ($paymentType !== '' && !in_array($paymentType, ['wallet_funding', 'funding', 'wallet'], true)) {
+            return true;
+        }
+
+        // A licence checkout record for this reference settles it,
+        // whatever the metadata claims.
+        if (DB::getSchemaBuilder()->hasTable('agent_license_transactions')) {
+            return DB::table('agent_license_transactions')->where('reference', trim($reference))->exists();
+        }
+
+        return false;
+    }
+
     public function verifyPaystack(Request $request)
     {
         $request->validate([
@@ -77,6 +111,10 @@ class PaymentVerificationController extends Controller
         $currency = strtoupper((string) ($data['currency'] ?? ''));
         if ($currency !== 'NGN') {
             return response()->json(['status' => false, 'message' => 'Unsupported currency.'], 422);
+        }
+
+        if ($this->isNonFundingPayment($reference, $data['metadata'] ?? null)) {
+            return response()->json(['status' => false, 'message' => 'This payment was not made for wallet funding.'], 422);
         }
 
         $paidEmail = Str::lower(trim((string) ($data['customer']['email'] ?? '')));
@@ -318,16 +356,84 @@ class PaymentVerificationController extends Controller
         $txStatus = strtoupper((string) ($tx['status'] ?? ''));
 
         if ($txStatus !== 'SUCCESSFUL' && $txStatus !== 'SUCCESS') {
-            return response()->json(['status' => false, 'message' => 'Payment not successful. Status: ' . $txStatus], 422);
+            return response()->json(['status' => false, 'message' => 'Payment not successful.'], 422);
         }
 
-        $amount = (float) ($tx['amount'] ?? 0);
-        
+        if ($this->isNonFundingPayment($reference, $tx['metadata'] ?? $data['metadata'] ?? null)) {
+            return response()->json(['status' => false, 'message' => 'This payment was not made for wallet funding.'], 422);
+        }
+
+        $currency = strtoupper(trim((string) ($tx['currency'] ?? $data['order']['currency'] ?? $data['currency'] ?? '')));
+        if ($currency !== '' && $currency !== 'NGN') {
+            return response()->json(['status' => false, 'message' => 'Unsupported currency.'], 422);
+        }
+
+        $amount = (float) ($tx['amount'] ?? $data['order']['settlement_amount'] ?? $data['amount'] ?? 0);
+        if ($amount <= 0) {
+            return response()->json(['status' => false, 'message' => 'Invalid payment amount.'], 422);
+        }
+
+        // Ownership: the payer must be this user, proven by payer
+        // email, a funding intent they created, or the destination
+        // virtual account being theirs. Without one of those, anyone
+        // holding a reference could claim another customer's transfer
+        // into their own wallet (Batch 2, P0-07).
+        $paidEmail = Str::lower(trim((string) (
+            $tx['customer']['email'] ?? $tx['email'] ?? $tx['customer_email']
+            ?? $data['customer']['email'] ?? $data['email'] ?? ''
+        )));
+        $userEmail = Str::lower(trim((string) $user->email));
+        $intent = PaymentIntent::where('reference', $reference)->first();
+        $accountNumber = trim((string) (
+            $tx['bank_account'] ?? $tx['account_number']
+            ?? $data['order']['bank_account'] ?? $data['order']['account_number']
+            ?? $data['account_number'] ?? ''
+        ));
+        $accountMatches = false;
+        if ($accountNumber !== '') {
+            $cleanAcct = preg_replace('/\D/', '', $accountNumber);
+            $variants = array_values(array_unique(array_filter([
+                $accountNumber, $cleanAcct, ltrim($cleanAcct, '0'),
+                str_pad($cleanAcct, 10, '0', STR_PAD_LEFT),
+            ])));
+            if (DB::getSchemaBuilder()->hasTable('virtual_accounts')) {
+                $accountMatches = DB::table('virtual_accounts')
+                    ->whereIn('account_number', $variants)
+                    ->where('user_id', $user->id)
+                    ->exists();
+            }
+            if (!$accountMatches && DB::getSchemaBuilder()->hasTable('bank_details')) {
+                $accountMatches = DB::table('bank_details')
+                    ->where('email', $user->email)
+                    ->where(function ($q) use ($variants) {
+                        $q->whereIn('psb9', $variants)
+                          ->orWhereIn('palmpay', $variants)
+                          ->orWhereIn('Wema_account', $variants)
+                          ->orWhereIn('Moniepoint_account', $variants)
+                          ->orWhereIn('Sterling_account', $variants)
+                          ->orWhereIn('GTBank_account', $variants);
+                    })
+                    ->exists();
+            }
+        }
+
+        $emailMatches = ($paidEmail !== '' && $userEmail === $paidEmail);
+        $intentMatches = ($intent && (int) $intent->user_id === (int) $user->id);
+        if (!$emailMatches && !$intentMatches && !$accountMatches) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Payment verification mismatch. This transaction does not belong to your account.'
+            ], 422);
+        }
+
         try {
             DB::transaction(function () use ($user, $amount, $reference) {
                 if ($this->alreadyProcessed($reference)) return;
 
-                app(WalletService::class)->credit($user, $amount, 'Wallet Funding – Payvessel', $reference);
+                $credit = app(WalletService::class)->credit($user, $amount, 'Wallet Funding', $reference);
+                if (!$credit['ok']) {
+                    throw new \RuntimeException('Wallet credit was declined.');
+                }
 
                 $intent = PaymentIntent::where('reference', $reference)->lockForUpdate()->first();
                 if ($intent) {
@@ -416,6 +522,10 @@ class PaymentVerificationController extends Controller
             return response()->json(['status' => false, 'message' => 'Invalid transaction reference.'], 422);
         }
 
+        if ($this->isNonFundingPayment($reference, $data['meta'] ?? $data['metadata'] ?? null)) {
+            return response()->json(['status' => false, 'message' => 'This payment was not made for wallet funding.'], 422);
+        }
+
         $intent = PaymentIntent::where('reference', $reference)->first();
         $emailMatches = ($paidEmail !== '' && $userEmail === $paidEmail);
         $intentMatches = ($intent && (int) $intent->user_id === (int) $user->id);
@@ -449,7 +559,10 @@ class PaymentVerificationController extends Controller
                     return;
                 }
 
-                app(WalletService::class)->credit($user, $amount, 'Wallet Funding – Flutterwave', $reference);
+                $credit = app(WalletService::class)->credit($user, $amount, 'Wallet Funding', $reference);
+                if (!$credit['ok']) {
+                    throw new \RuntimeException('Wallet credit was declined.');
+                }
 
                 // Handle referral logic
                 try {

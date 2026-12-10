@@ -185,7 +185,12 @@ class PaymentPointService
                 $transaction = $data['data'] ?? $data ?? [];
                 
                 $status = strtolower($transaction['status'] ?? 'pending');
-                $isSuccessful = in_array($status, ['success', 'successful', 'completed', 'paid']);
+                $txReference = trim((string) ($transaction['reference'] ?? ''));
+                $txCurrency = strtoupper(trim((string) ($transaction['currency'] ?? '')));
+                $isSuccessful = in_array($status, ['success', 'successful', 'completed', 'paid'], true)
+                    && $txReference !== '' && $txReference === trim($reference)
+                    && $txCurrency === 'NGN'
+                    && (float) ($transaction['amount'] ?? 0) > 0;
                 
                 return [
                     'ok' => true,
@@ -238,9 +243,12 @@ class PaymentPointService
      */
     public function handleWebhook(array $payload): array
     {
-        // Verify webhook signature if available
+        // Signatures fail closed: a missing signature or an
+        // unconfigured secret rejects the webhook outright. An
+        // unsigned forged payload must never read as paid
+        // (Batch 2, P0-12).
         $signature = request()->header('X-PaymentPoint-Signature');
-        if ($signature && !$this->verifyWebhookSignature($payload, $signature)) {
+        if (!$signature || empty($this->secretKey) || !$this->verifyWebhookSignature($payload, $signature)) {
             return [
                 'ok' => false,
                 'message' => 'Invalid webhook signature'
@@ -249,8 +257,15 @@ class PaymentPointService
 
         $event = $payload['event'] ?? '';
         $data = $payload['data'] ?? [];
-        
-        if ($event === 'payment.successful' && !empty($data)) {
+
+        $status = strtolower(trim((string) ($data['status'] ?? '')));
+        $currency = strtoupper(trim((string) ($data['currency'] ?? '')));
+        $reference = trim((string) ($data['reference'] ?? ''));
+        $amount = (float) ($data['amount'] ?? 0);
+        $explicitSuccess = $event === 'payment.successful'
+            && ($status === '' || in_array($status, ['success', 'successful', 'completed', 'paid'], true));
+
+        if ($explicitSuccess && $reference !== '' && $amount > 0 && $currency === 'NGN') {
             return [
                 'ok' => true,
                 'message' => 'Payment successful',

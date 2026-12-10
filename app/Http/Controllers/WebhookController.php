@@ -315,7 +315,7 @@ class WebhookController extends Controller
 
         $event = $this->storeEvent(
             'payvessel',
-            (string) ($data['event'] ?? 'transfer.success'),
+            (string) ($data['event'] ?? ''),
             (string) ($data['transaction']['id'] ?? $reference),
             (string) $reference,
             $email ? (string) $email : null,
@@ -397,7 +397,7 @@ class WebhookController extends Controller
 
         $event = $this->storeEvent(
             $provider,
-            (string) ($data['event'] ?? 'transfer.success'),
+            (string) ($data['event'] ?? ''),
             (string) ($data['transaction_id'] ?? $reference),
             (string) $reference,
             $email ? (string) $email : null,
@@ -546,7 +546,14 @@ class WebhookController extends Controller
         $secretHash = (string) (config('services.flutterwave.webhook_hash') ?: '');
         $incomingHash = (string) ($request->header('verif-hash', '') ?: $request->header('verifi-hash', ''));
 
-        if ($secretHash !== '' && !hash_equals($secretHash, $incomingHash)) {
+        // Fail closed: an unconfigured hash must never mean
+        // "accept unsigned", or anyone can POST a card balance
+        // (Batch 2, P0-11).
+        if ($secretHash === '') {
+            $this->storeEvent('flutterwave_card', (string) ($data['event'] ?? 'card.event'), null, null, null, null, null, false, $incomingHash ?: null, (array) $data);
+            return response()->json(['message' => 'Webhook secret not configured'], 403);
+        }
+        if (!hash_equals($secretHash, $incomingHash)) {
             $this->storeEvent('flutterwave_card', (string) ($data['event'] ?? 'card.event'), null, null, null, null, null, false, $incomingHash ?: null, (array) $data);
             return response()->json(['message' => 'Invalid signature'], 403);
         }

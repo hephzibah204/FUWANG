@@ -516,41 +516,89 @@ class ProcessPaymentWebhookEvent implements ShouldQueue
         $isAgentLicense = ($paymentType === 'agent_license') || str_starts_with($reference, 'LIC-');
 
         if ($isAgentLicense) {
-            DB::transaction(function () use ($email, $amount, $reference, $metadata, $obj) {
-                $user = $this->findUserForPayment($email, null, $reference);
-                if (!$user) {
-                    throw new \RuntimeException("User not found for Paystack payment (email: '{$email}')");
+            // A payment proves only what it was for. Licence credit
+            // requires the pending checkout record created at init
+            // for this exact reference; client-set metadata alone
+            // (agent_id is set in the browser) proves nothing, and
+            // the amount must cover the locked-in fee. The completed
+            // checkout record is the processed marker: replays are
+            // no-ops and cannot re-mark a revoked licence paid
+            // (Batch 2, P0-10).
+            $initTxn = \App\Models\AgentLicenseTransaction::where('reference', $reference)->first();
+            if ($initTxn && $initTxn->status === 'completed') {
+                $this->markSucceeded($event);
+                return;
+            }
+            if (!$initTxn || $initTxn->status !== 'pending') {
+                Log::warning('Licence webhook without a pending checkout record; ignored', [
+                    'reference' => $reference,
+                    'email' => $email,
+                    'amount' => $amount,
+                ]);
+                $this->markIgnored($event, 'Licence payment without checkout record');
+                return;
+            }
+
+            $owner = User::query()->find($initTxn->user_id);
+            $metaAgentId = $metadata['agent_id'] ?? null;
+            $metaUserId = $metadata['user_id'] ?? null;
+            $ownershipOk = $owner
+                && $email !== ''
+                && Str::lower(trim((string) $owner->email)) === $email
+                && ($metaAgentId === null || (int) $metaAgentId === (int) $initTxn->agent_id)
+                && ($metaUserId === null || (int) $metaUserId === (int) $initTxn->user_id);
+            if (!$ownershipOk) {
+                Log::warning('Licence webhook ownership mismatch; ignored', [
+                    'reference' => $reference,
+                    'email' => $email,
+                ]);
+                $this->markIgnored($event, 'Licence payment ownership mismatch');
+                return;
+            }
+
+            $expectedFee = (float) $initTxn->amount;
+            if ($expectedFee <= 0 || $amount < ($expectedFee - 1)) {
+                Log::warning('Licence webhook amount below locked-in fee; ignored', [
+                    'reference' => $reference,
+                    'expected' => $expectedFee,
+                    'paid' => $amount,
+                ]);
+                $this->markIgnored($event, 'Licence payment below required fee');
+                return;
+            }
+
+            DB::transaction(function () use ($owner, $amount, $reference, $obj) {
+                $lockedTxn = \App\Models\AgentLicenseTransaction::where('reference', $reference)
+                    ->lockForUpdate()->first();
+                if (!$lockedTxn || $lockedTxn->status !== 'pending') {
+                    return;
                 }
 
-                $agentId = $metadata['agent_id'] ?? null;
-                $agent = $agentId 
-                    ? \App\Models\EnrollmentAgent::find($agentId) 
-                    : $user->enrollmentAgent;
-
-                if ($agent) {
-                    $agent->update([
-                        'license_status' => 'paid',
-                        'license_fee_amount' => $amount,
-                        'license_fee_paid' => $amount,
-                        'license_payment_method' => 'paystack',
-                        'license_payment_reference' => $reference,
-                        'license_paid_at' => now(),
-                        'license_rejection_reason' => null,
-                    ]);
-
-                    \App\Models\AgentLicenseTransaction::updateOrCreateSafe(
-                        ['reference' => $reference],
-                        [
-                            'agent_id' => $agent->id,
-                            'user_id' => $user->id,
-                            'amount' => $amount,
-                            'payment_method' => 'paystack',
-                            'gateway_reference' => (string) ($obj['id'] ?? $reference),
-                            'status' => 'completed',
-                            'meta' => $obj,
-                        ]
-                    );
+                $agent = \App\Models\EnrollmentAgent::where('id', $lockedTxn->agent_id)
+                    ->lockForUpdate()->first();
+                if (!$agent) {
+                    return;
                 }
+
+                $agent->update([
+                    'license_status' => 'paid',
+                    'license_fee_amount' => $amount,
+                    'license_fee_paid' => (float) ($agent->license_fee_paid ?? 0) + $amount,
+                    'license_payment_method' => 'paystack',
+                    'license_payment_reference' => $reference,
+                    'license_paid_at' => now(),
+                    'license_rejection_reason' => null,
+                ]);
+
+                $lockedTxn->update([
+                    'amount' => $amount,
+                    'payment_method' => 'paystack',
+                    'gateway_reference' => (string) ($obj['id'] ?? $reference),
+                    'status' => 'completed',
+                    'meta' => array_merge((array) ($lockedTxn->meta ?? []), ['gateway' => $obj]),
+                ]);
+
+                app(\App\Services\LicenseDiscountService::class)->completeByReference($reference);
             });
 
             $this->markSucceeded($event);
@@ -738,6 +786,35 @@ class ProcessPaymentWebhookEvent implements ShouldQueue
             return;
         }
 
+        // Only an explicit success credits. A signed pending,
+        // failed or reversal event must never fund a wallet, and
+        // non-NGN money is not wallet money (Batch 2, P0-12).
+        $pvEvent = Str::lower(trim((string) ($payload['event'] ?? $event->event_type ?? '')));
+        $pvStatus = Str::lower(trim((string) (
+            $payload['transaction']['status'] ?? $payload['order']['status']
+            ?? $payload['status'] ?? ''
+        )));
+        $pvSuccessEvents = ['transfer.success', 'payment.successful', 'payment.success', 'charge.success', 'transaction.successful'];
+        $pvSuccessStatuses = ['success', 'successful', 'completed', 'paid'];
+        $pvExplicitSuccess = in_array($pvEvent, $pvSuccessEvents, true)
+            || in_array($pvStatus, $pvSuccessStatuses, true);
+        $pvExplicitFailure = ($pvStatus !== '' && !in_array($pvStatus, $pvSuccessStatuses, true))
+            || str_contains($pvEvent, 'fail')
+            || str_contains($pvEvent, 'pending')
+            || str_contains($pvEvent, 'revers');
+        if (!$pvExplicitSuccess || $pvExplicitFailure) {
+            $this->markIgnored($event, 'Ignored non-success transaction');
+            return;
+        }
+        $pvCurrency = Str::upper(trim((string) (
+            $payload['order']['currency'] ?? $payload['transaction']['currency']
+            ?? $payload['currency'] ?? ''
+        )));
+        if ($pvCurrency !== '' && $pvCurrency !== 'NGN') {
+            $this->markIgnored($event, 'Unsupported currency');
+            return;
+        }
+
         if ($this->alreadyProcessed($reference)) {
             $this->markSucceeded($event);
             return;
@@ -825,10 +902,24 @@ class ProcessPaymentWebhookEvent implements ShouldQueue
             ?? $payload['data']['customer']['phone'] 
             ?? ''
         ));
-        $status = (string) ($payload['transaction_status'] ?? $payload['status'] ?? '');
+        $status = Str::lower(trim((string) (
+            $payload['transaction_status'] ?? $payload['status']
+            ?? $payload['data']['transaction_status'] ?? $payload['data']['status'] ?? ''
+        )));
+        $ppEvent = Str::lower(trim((string) ($payload['event'] ?? $event->event_type ?? '')));
 
-        if ($status !== '' && !in_array(strtolower($status), ['success', 'successful', 'completed'], true)) {
+        // Explicit success only: an absent status used to credit.
+        $ppExplicitSuccess = in_array($status, ['success', 'successful', 'completed', 'paid'], true)
+            || in_array($ppEvent, ['transfer.success', 'payment.successful', 'payment.success', 'charge.success'], true);
+        if (!$ppExplicitSuccess) {
             $this->markIgnored($event, 'Ignored non-success transaction');
+            return;
+        }
+        $ppCurrency = Str::upper(trim((string) (
+            $payload['currency'] ?? $payload['data']['currency'] ?? ''
+        )));
+        if ($ppCurrency !== '' && $ppCurrency !== 'NGN') {
+            $this->markIgnored($event, 'Unsupported currency');
             return;
         }
 
