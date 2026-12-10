@@ -27,6 +27,19 @@
         <div class="row align-items-center position-relative">
             <div class="col-lg-7 mb-4 mb-lg-0">
                 <div class="hero-welcome-text">
+                    <div class="welcome-shield" aria-hidden="true">
+                        <svg viewBox="0 0 160 130" role="presentation" focusable="false">
+                            <circle cx="118" cy="34" r="30" class="ws-blob-a"/>
+                            <circle cx="140" cy="96" r="22" class="ws-blob-b"/>
+                            <rect x="6" y="66" width="76" height="48" rx="10" class="ws-card"/>
+                            <circle cx="30" cy="86" r="9" class="ws-person"/>
+                            <path d="M16 108c3-8 8-12 14-12s11 4 14 12z" class="ws-person"/>
+                            <rect x="48" y="80" width="26" height="5" rx="2.5" class="ws-line"/>
+                            <rect x="48" y="92" width="20" height="5" rx="2.5" class="ws-line"/>
+                            <path d="M112 8l34 12v30c0 30-14 50-34 62C92 100 78 80 78 50V20z" class="ws-shield"/>
+                            <path d="M96 58l12 12 22-24" class="ws-check"/>
+                        </svg>
+                    </div>
                     <div class="d-flex align-items-center gap-2 mb-3 hero-badges">
                         <span class="badge px-3 py-1 font-weight-medium rounded-pill" style="background: #E6F8F5; color: #0E7C66; font-size: 0.78rem;">
                             <i class="fa-solid fa-circle-user me-1"></i> {{ (Auth::user()->role ?? 'user') === 'admin' ? 'Administrator' : 'Personal Account' }}
@@ -81,7 +94,8 @@
                                 <span class="small fw-bold">Accounts</span>
                             </a>
                             <a href="{{ route('history') }}" class="btn btn-glass px-3 d-flex align-items-center justify-content-center" title="History & Ledger">
-                                <i class="fa-solid fa-clock-rotate-left"></i>
+                                <i class="fa-solid fa-clock-rotate-left me-1"></i>
+                                <span class="small fw-bold">History</span>
                             </a>
                         </div>
                     </div>

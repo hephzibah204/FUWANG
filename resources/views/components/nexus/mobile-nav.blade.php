@@ -41,7 +41,7 @@
         <span>Home</span>
     </a>
     <a href="{{ Route::has('services.nin.suite') ? route('services.nin.suite') : url('services/nin/suite') }}" class="mobile-nav-link {{ request()->is('services*') ? 'active' : '' }}">
-        <i class="fa-solid fa-grid-2"></i>
+        <i class="fa-solid fa-screwdriver-wrench"></i>
         <span>Services</span>
     </a>
     <a href="{{ Route::has('wallet.fund') ? route('wallet.fund') : url('wallet/fund') }}" class="mobile-nav-link mobile-nav-highlight {{ request()->is('wallet*') ? 'active' : '' }}">

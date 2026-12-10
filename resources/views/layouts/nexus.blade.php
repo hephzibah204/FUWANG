@@ -1002,6 +1002,11 @@
                 <i class="fa-solid fa-bars" aria-hidden="true"></i>
             </button>
 
+            <a href="{{ route('dashboard') }}" class="topbar-logo d-lg-none" aria-label="{{ $siteName }} dashboard">
+                @if($siteLogo)<img src="{{ $siteLogo }}" alt="" loading="lazy" decoding="async">@endif
+                <span>fuwa<em>.ng</em></span>
+            </a>
+
             <div class="topbar-search d-none d-lg-block flex-grow-1 mx-4">
                 <div class="search-hub-wrapper">
                     <i class="fa-solid fa-magnifying-glass"></i>
