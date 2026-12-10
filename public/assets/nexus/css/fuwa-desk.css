@@ -448,3 +448,89 @@ body .service-page .output-card-text small{margin-top:2px; line-height:1.35;}
 body .service-page .section-label{justify-content:flex-start; text-align:left;}
 body .service-page{border-top:1px solid var(--fuwa-line-2);}
 html[data-theme="dark"] body .service-page{border-top-color:rgba(255,255,255,.28);}
+
+/* Round 9 sample match 2026-12-10: proportions measured against owner
+   samples at 390px. Taller header, bigger logo/balance/bell, deeper wave,
+   taller bottom nav with bigger raised Wallet, roomier slip cards.
+   Owner rulings kept: logo alone, theme toggle kept, wallet amount capped. */
+body .top-header .action-btn{position:relative;}
+body .notification-dot{top:2px; right:2px; width:10px; height:10px; border:2px solid var(--fuwa-navy);}
+@media (max-width:991px){
+  body .top-header{padding:14px 14px 40px 78px!important; gap:10px; align-items:center;}
+  body .mobile-toggle{width:52px; height:52px; left:14px; top:14px; border-radius:16px!important; font-size:22px;}
+  body .topbar-logo img{height:38px;}
+  body .top-header .header-actions{gap:8px; align-items:center;}
+  body .top-header .wallet-balance{border-radius:18px!important; padding:8px 16px;}
+  body .top-header .wallet-balance span{font-size:12px;}
+  body .top-header .wallet-balance h5{font-size:19px;}
+  body .top-header .action-btn{font-size:24px; padding:6px;}
+  body .top-header #themeToggle{font-size:17px; width:38px; height:38px; border-radius:50%; background:var(--fuwa-navy-2); display:flex; align-items:center; justify-content:center; flex:none;}
+  body .top-header::after{height:36px;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 390 36' preserveAspectRatio='none'%3E%3Cpath d='M0 36 C60 6 140 0 220 12 C290 22 345 24 390 10 L390 36 Z' fill='%23F2FBFA'/%3E%3Cpath d='M220 12 C290 22 345 24 390 10 L390 17 C340 30 285 28 218 18 Z' fill='%232DC4AF' opacity='.45'/%3E%3C/svg%3E") center/100% 100% no-repeat;}
+  html[data-theme="dark"] body .top-header::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 390 36' preserveAspectRatio='none'%3E%3Cpath d='M0 36 C60 6 140 0 220 12 C290 22 345 24 390 10 L390 36 Z' fill='%230D1B34'/%3E%3Cpath d='M220 12 C290 22 345 24 390 10 L390 17 C340 30 285 28 218 18 Z' fill='%232DC4AF' opacity='.45'/%3E%3C/svg%3E");}
+  body .dashboard-content{padding:14px 16px 110px!important;}
+}
+@media (max-width:430px){
+  body .top-header{padding-left:76px!important;}
+  body .topbar-logo img{height:34px;}
+  body .top-header .wallet-balance{padding:7px 12px;}
+  body .top-header .wallet-balance h5{font-size:17px;}
+  body .top-header #themeToggle{width:34px; height:34px; font-size:15px;}
+}
+/* Bottom nav sample proportions */
+body .nexus-mobile-bottom-nav{height:84px; border-radius:28px 28px 0 0; padding:8px 12px calc(8px + env(safe-area-inset-bottom));}
+body .mobile-nav-link{font-size:13px; gap:4px;}
+body .mobile-nav-link i{font-size:24px;}
+body .mobile-nav-link.active::after{width:42px; height:4px; bottom:0;}
+body .mobile-nav-highlight .highlight-icon{width:66px!important; height:66px!important; margin-top:-42px; border-width:5px!important;}
+body .mobile-nav-highlight .highlight-icon i{font-size:28px;}
+/* Slip cards sample proportions: title on one line, bigger icon/check */
+body .service-page .section-label{font-size:17px!important; gap:10px; margin-bottom:14px;}
+body .service-page .section-label i{font-size:22px;}
+body .service-page .output-type-cards{gap:14px;}
+body .service-page .output-card-inner{min-height:98px; border-radius:20px!important; padding:18px 16px; gap:14px;}
+body .service-page .output-card-inner > i{font-size:34px;}
+body .service-page .output-card-text{min-width:0;}
+body .service-page .output-card-text strong{font-size:15.5px!important; line-height:1.3;}
+body .service-page .output-card-text small{font-size:13px!important;}
+body .service-page .output-card.active .output-card-inner::after,
+body .service-page .output-card input:checked + .output-card-inner::after{width:24px; height:24px; top:10px; right:10px; font-size:14px;}
+body .service-page .form-control,body .service-page select.form-control{min-height:56px; border-radius:14px!important; padding:14px 16px;}
+body .service-page #provider-hint{border-radius:16px; padding:16px; font-size:14.5px; line-height:1.5;}
+
+/* Round 9 iteration 2 + HTML reference metrics: bell back in frame,
+   service icon tiles, form panel sheet, slip titles unwrapped */
+@media (max-width:991px){
+  body .topbar-logo img{height:32px;}
+  body .top-header #themeToggle{width:34px; height:34px; font-size:15px;}
+  body .top-header .wallet-balance{padding:7px 12px; min-width:104px; text-align:center;}
+  body .top-header .wallet-balance h5{font-size:17px;}
+  body .top-header .action-btn{font-size:23px; padding:5px; flex:none;}
+  body .top-header .header-actions{gap:6px; flex:none;}
+}
+@media (max-width:430px){ body .topbar-logo img{height:29px;} }
+body .service-page{border-radius:24px; padding:24px 18px; box-shadow:0 12px 32px rgba(13,27,52,.08);}
+body .service-page .output-card-inner{min-height:92px; padding:14px 12px; gap:10px;}
+body .service-page .output-card-inner > i{font-size:29px;}
+body .service-page .output-card-text strong{font-size:14.5px!important; white-space:nowrap;}
+body .service-page .output-card-text small{font-size:12px!important;}
+body .service-page .form-control,body .service-page select.form-control{border-radius:12px!important;}
+html[data-theme="dark"] body .service-page{box-shadow:none;}
+
+/* Round 9 iteration 3: bell inside frame, slip grid contained */
+@media (max-width:991px){
+  body .topbar-logo img{height:27px;}
+  body .top-header #themeToggle{width:31px; height:31px; font-size:14px;}
+  body .top-header .wallet-balance{min-width:96px; padding:6px 10px;}
+  body .top-header .wallet-balance h5{font-size:16px;}
+  body .top-header .action-btn{font-size:22px; padding:3px;}
+  body .top-header{padding-right:10px!important;}
+}
+body .service-page .output-type-cards{grid-template-columns:repeat(2,minmax(0,1fr));}
+body .service-page .output-card{min-width:0;}
+body .service-page .output-card-inner{overflow:hidden;}
+body .service-page.suite-page{background:transparent!important; border:0!important; box-shadow:none!important; padding:0!important;}
+body .service-page .output-card-text strong{white-space:normal; font-size:14px!important;}
+body .service-page .output-card-inner > i{font-size:27px;}
+body .service-page .output-card.active .output-card-inner,
+body .service-page .output-card input:checked + .output-card-inner{padding-right:36px;}

@@ -247,7 +247,7 @@
                                             <div class="output-card-inner">
                                                 <i class="fa-solid fa-qrcode text-success"></i>
                                                 <div class="output-card-text">
-                                                    <strong>vNIN Slip</strong>
+                                                    <strong>Virtual Token Slip</strong>
                                                     <small>Virtual Token Slip</small>
                                                 </div>
                                             </div>
@@ -257,8 +257,8 @@
                                             <div class="output-card-inner">
                                                 <i class="fa-solid fa-display text-muted"></i>
                                                 <div class="output-card-text">
-                                                    <strong>Info Page</strong>
-                                                    <small>On-Screen Data Only</small>
+                                                    <strong>On-Screen Data</strong>
+                                                    <small>Only</small>
                                                 </div>
                                             </div>
                                         </label>

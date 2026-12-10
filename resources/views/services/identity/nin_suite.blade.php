@@ -25,29 +25,29 @@
 
     <div class="suite-list">
             <a class="suite-row" href="{{ route('services.nin') }}">
-                <span class="suite-icon" aria-hidden="true"><i class="fa-solid fa-id-card"></i></span><span class="suite-icon" aria-hidden="true"><i class="fa-solid fa-print"></i></span><span class="suite-icon" aria-hidden="true"><i class="fa-solid fa-file-circle-check"></i></span><span class="suite-icon" aria-hidden="true"><i class="fa-solid fa-users"></i></span><span class="suite-icon" aria-hidden="true"><i class="fa-solid fa-user-check"></i></span><span class="suite-icon" aria-hidden="true"><i class="fa-solid fa-camera"></i></span><span class="suite-icon" aria-hidden="true"><i class="fa-solid fa-phone"></i></span><span class="suite-icon" aria-hidden="true"><i class="fa-solid fa-magnifying-glass"></i></span><span class="suite-main"><span class="suite-title">NIN Verification</span><span class="suite-desc">Check an 11-digit NIN and see the record.</span></span>
+                <span class="suite-icon" aria-hidden="true"><i class="fa-solid fa-id-card"></i></span><span class="suite-main"><span class="suite-title">NIN Verification</span><span class="suite-desc">Check an 11-digit NIN and see the record.</span></span>
                 <span class="suite-side">
                     @if(!empty($suitePrices['nin']['is_discounted']))
                         <span class="suite-price"><del>₦{{ number_format($suitePrices['nin']['standard'], 2) }}</del> ₦{{ number_format($suitePrices['nin']['effective'], 2) }}</span>
                     @else
                         <span class="suite-price">₦{{ number_format($suitePrices['nin']['effective'] ?? 200, 2) }}</span>
                     @endif
-                    <span class="suite-action">Open <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+                    <span class="suite-action">Launch <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
                 </span>
             </a>
             <a class="suite-row" href="{{ route('services.nin') }}">
-                <span class="suite-main"><span class="suite-title">Print NIN Slip</span><span class="suite-desc">Standard, premium, regular and vNIN slips.</span></span>
+                <span class="suite-icon" aria-hidden="true"><i class="fa-solid fa-print"></i></span><span class="suite-main"><span class="suite-title">Print NIN Slip</span><span class="suite-desc">Standard, premium, regular and vNIN slips.</span></span>
                 <span class="suite-side">
                     @if(!empty($suitePrices['nin']['is_discounted']))
                         <span class="suite-price"><del>₦{{ number_format($suitePrices['nin']['standard'], 2) }}</del> ₦{{ number_format($suitePrices['nin']['effective'], 2) }}</span>
                     @else
                         <span class="suite-price">₦{{ number_format($suitePrices['nin']['effective'] ?? 200, 2) }}</span>
                     @endif
-                    <span class="suite-action">Print slip <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+                    <span class="suite-action">Print <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
                 </span>
             </a>
             <a class="suite-row" href="{{ route('services.validation') }}">
-                <span class="suite-main"><span class="suite-title">NIN Validation</span><span class="suite-desc">Fix Record Not Found on bank and SIM registration.</span></span>
+                <span class="suite-icon" aria-hidden="true"><i class="fa-solid fa-file-circle-check"></i></span><span class="suite-main"><span class="suite-title">NIN Validation</span><span class="suite-desc">Fix Record Not Found on bank and SIM registration.</span></span>
                 <span class="suite-side">
                     @if(!empty($suitePrices['validation']['is_discounted']))
                         <span class="suite-price"><del>₦{{ number_format($suitePrices['validation']['standard'], 2) }}</del> ₦{{ number_format($suitePrices['validation']['effective'], 2) }}</span>
@@ -58,40 +58,40 @@
                 </span>
             </a>
             <a class="suite-row" href="{{ route('services.personalization') }}">
-                <span class="suite-main"><span class="suite-title">Personalization</span><span class="suite-desc">Personalise a tracking ID and get a printable NIN slip. The tracking ID stays the same.</span></span>
+                <span class="suite-icon" aria-hidden="true"><i class="fa-solid fa-users"></i></span><span class="suite-main"><span class="suite-title">Personalization</span><span class="suite-desc">Personalise a tracking ID and get a printable NIN slip. The tracking ID stays the same.</span></span>
                 <span class="suite-side">
                     @if(!empty($suitePrices['personalization']['is_discounted']))
                         <span class="suite-price"><del>₦{{ number_format($suitePrices['personalization']['standard'], 2) }}</del> ₦{{ number_format($suitePrices['personalization']['effective'], 2) }}</span>
                     @else
                         <span class="suite-price">₦{{ number_format($suitePrices['personalization']['effective'] ?? 200, 2) }}</span>
                     @endif
-                    <span class="suite-action">Personalise <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+                    <span class="suite-action">Personalize <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
                 </span>
             </a>
             <a class="suite-row" href="{{ route('services.clearance') }}">
-                <span class="suite-main"><span class="suite-title">IPE Clearance</span><span class="suite-desc">Clear an in-processing error. You get a new tracking ID.</span></span>
+                <span class="suite-icon" aria-hidden="true"><i class="fa-solid fa-user-check"></i></span><span class="suite-main"><span class="suite-title">IPE Clearance</span><span class="suite-desc">Clear an in-processing error. You get a new tracking ID.</span></span>
                 <span class="suite-side">
                     @if(!empty($suitePrices['clearance']['is_discounted']))
                         <span class="suite-price"><del>₦{{ number_format($suitePrices['clearance']['standard'], 2) }}</del> ₦{{ number_format($suitePrices['clearance']['effective'], 2) }}</span>
                     @else
                         <span class="suite-price">₦{{ number_format($suitePrices['clearance']['effective'] ?? 800, 2) }}</span>
                     @endif
-                    <span class="suite-action">Clear error <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+                    <span class="suite-action">Clear Error <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
                 </span>
             </a>
             <a class="suite-row" href="{{ route('services.nin_face') }}">
-                <span class="suite-main"><span class="suite-title">Face Verification</span><span class="suite-desc">Match a selfie against the NIN record.</span></span>
+                <span class="suite-icon" aria-hidden="true"><i class="fa-solid fa-camera"></i></span><span class="suite-main"><span class="suite-title">Face Verification</span><span class="suite-desc">Match a selfie against the NIN record.</span></span>
                 <span class="suite-side">
                     @if(!empty($suitePrices['selfie']['is_discounted']))
                         <span class="suite-price"><del>₦{{ number_format($suitePrices['selfie']['standard'], 2) }}</del> ₦{{ number_format($suitePrices['selfie']['effective'], 2) }}</span>
                     @else
                         <span class="suite-price">₦{{ number_format($suitePrices['selfie']['effective'] ?? 250, 2) }}</span>
                     @endif
-                    <span class="suite-action">Match face <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+                    <span class="suite-action">Verify Face <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
                 </span>
             </a>
             <a class="suite-row" href="{{ route('services.nin', ['mode' => 'phone']) }}">
-                <span class="suite-main"><span class="suite-title">Phone Lookup</span><span class="suite-desc">Find the NIN linked to a registered phone number.</span></span>
+                <span class="suite-icon" aria-hidden="true"><i class="fa-solid fa-phone"></i></span><span class="suite-main"><span class="suite-title">Phone Lookup</span><span class="suite-desc">Find the NIN linked to a registered phone number.</span></span>
                 <span class="suite-side">
                     @if(!empty($suitePrices['phone']['is_discounted']))
                         <span class="suite-price"><del>₦{{ number_format($suitePrices['phone']['standard'], 2) }}</del> ₦{{ number_format($suitePrices['phone']['effective'], 2) }}</span>
@@ -102,7 +102,7 @@
                 </span>
             </a>
             <a class="suite-row" href="{{ route('services.nin', ['mode' => 'tracking']) }}">
-                <span class="suite-main"><span class="suite-title">Tracking ID Lookup</span><span class="suite-desc">Retrieve the NIN record from an enrolment tracking ID.</span></span>
+                <span class="suite-icon" aria-hidden="true"><i class="fa-solid fa-magnifying-glass"></i></span><span class="suite-main"><span class="suite-title">Tracking ID Lookup</span><span class="suite-desc">Retrieve the NIN record from an enrolment tracking ID.</span></span>
                 <span class="suite-side">
                     @if(!empty($suitePrices['tracking']['is_discounted']))
                         <span class="suite-price"><del>₦{{ number_format($suitePrices['tracking']['standard'], 2) }}</del> ₦{{ number_format($suitePrices['tracking']['effective'], 2) }}</span>
@@ -166,6 +166,22 @@
     html[data-theme="dark"] .suite-page .suite-row:nth-child(3n) .suite-icon{color:#E8B74C;}
     html[data-theme="dark"] .suite-page h1{color:#ffffff;}
     @media (max-width:360px){.suite-page .suite-list{gap:10px;} .suite-page .suite-title{font-size:15px;}}
+
+    /* Round 9 sample match: bigger icons, taller pills, roomier cards */
+    .suite-page .suite-list{gap:16px;}
+    .suite-page .suite-row{border-radius:24px; padding:24px 14px 18px; gap:8px; box-shadow:0 10px 26px rgba(13,27,52,.07);}
+    .suite-page .suite-icon{font-size:42px; margin-bottom:2px;}
+    .suite-page .suite-title{font-size:17px; line-height:1.25;}
+    .suite-page .suite-price{font-size:20px;}
+    .suite-page .suite-side{gap:12px;}
+    .suite-page .suite-action{min-height:48px; font-size:15px; padding:12px;}
+    .suite-page .suite-head{margin-bottom:14px;}
+
+    .suite-page .suite-icon{width:56px; height:56px; border-radius:16px; display:grid; place-items:center;
+        background:var(--fuwa-navy-tint,#E7EAF0); font-size:27px; margin-bottom:4px;}
+    .suite-page .suite-row:nth-child(3n+2) .suite-icon{background:var(--fuwa-teal-tint,#E6F8F5);}
+    .suite-page .suite-row:nth-child(3n) .suite-icon{background:var(--fuwa-gold-tint,#FBF3DF);}
+    html[data-theme="dark"] .suite-page .suite-icon{background:#0D1B34;}
 </style>
 @endpush
 @endsection

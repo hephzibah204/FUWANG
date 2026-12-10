@@ -604,5 +604,46 @@
     html[data-theme="dark"] .qa-icon { color: #2DC4AF; }
     html[data-theme="dark"] .quick-grid .qa-card:nth-child(3n) .qa-icon { color: #E8B74C; }
     html[data-theme="dark"] .qa-label { color: #ffffff; }
+
+    /* Round 9 sample match: welcome/stat/wallet proportions at 390px */
+    .hero-welcome-text { border-radius: 28px; padding: 26px 22px 22px; margin-bottom: 16px; }
+    .welcome-shield { width: 158px; top: 16px; right: 0; }
+    .welcome-heading { font-size: clamp(27px, 7.6vw, 34px); padding-bottom: 12px; }
+    .welcome-heading::after { width: 64px; height: 6px; border-radius: 3px; }
+    .welcome-subtext { font-size: 16px; line-height: 1.5; max-width: 60%; }
+    .hero-badges { margin-bottom: 14px !important; }
+    .hero-badges .badge, .hero-badges .kyc-status-badge { font-size: 11.5px !important; padding: 4px 10px !important; }
+    .hero-stats-row { gap: 12px; }
+    .h-stat { border-radius: 22px; padding: 18px 6px 16px; }
+    .h-stat > i, .h-stat .h-stat-icon { font-size: 32px; margin-bottom: 10px; }
+    .h-stat-label { font-size: 10.5px; letter-spacing: 0.3px; margin-bottom: 5px; line-height: 1.35; }
+    .h-stat-val { font-size: clamp(17px, 5.4vw, 22px); }
+    .hero-wallet-card { border-radius: 28px; padding: 24px 22px 22px; }
+    .hw-wallet-icon { width: 46px; height: 46px; border-radius: 50%; background: #202D44; color: #ffffff;
+        display: inline-flex; align-items: center; justify-content: center; font-size: 20px; flex: none; }
+    .hw-label { color: rgba(255,255,255,0.85); font-size: 15px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; }
+    .hw-circle-btn { width: 46px; height: 46px; min-width: 46px; min-height: 46px; border-radius: 50%;
+        background: #202D44; color: #ffffff; border: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 18px; }
+    .hw-amount { font-size: clamp(36px, 10vw, 48px); letter-spacing: -0.5px; }
+    .hw-actions { gap: 10px !important; }
+    .hw-actions .btn { border-radius: 18px !important; min-height: 58px; font-size: 15px; }
+    .hw-fund-plus { width: 30px; height: 30px; border-radius: 50%; background: #2DC4AF; color: #0D1B34;
+        display: inline-flex; align-items: center; justify-content: center; font-size: 15px; margin-right: 8px; flex: none; }
+    .hw-fund-text { text-align: left; line-height: 1.15; font-weight: 800; }
+    .hw-actions .btn-glass { border: 1px solid rgba(255,255,255,0.35); color: #ffffff; background: rgba(255,255,255,0.06); }
+    .hw-actions .btn-glass i { font-size: 19px; }
+    .hw-actions .btn-glass .small { font-size: 15px; }
+    @media (max-width: 991px) { .welcome-shield { width: 140px; top: 30px; } }
+    @media (max-width: 430px) {
+        .welcome-shield { width: 128px; top: 38px; }
+        .welcome-subtext { max-width: 62%; }
+        .hw-actions .btn { font-size: 14px; }
+    }
+
+    /* Round 9 iteration 2: heading clears shield, subtext two lines */
+    .welcome-heading { font-size: clamp(25px, 6.8vw, 31px); max-width: 74%; }
+    .welcome-subtext { font-size: 15px; max-width: 64%; }
+    .welcome-shield { top: 44px; }
+    @media (max-width: 430px) { .welcome-shield { width: 118px; top: 52px; } }
 </style>
 @endpush

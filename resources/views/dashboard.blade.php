@@ -73,21 +73,24 @@
             <div class="col-lg-5">
                 <div class="hero-wallet-card" data-step="2" data-intro="This is your wallet. You can fund it to start using our services.">
                     <div class="hw-content">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <div class="d-flex align-items-center">
-                                <span class="text-white-50 small fw-bold text-uppercase" style="letter-spacing: 0.5px;">Wallet Balance</span>
-                                <button type="button" class="balance-toggle-btn" id="balanceToggleBtn" title="Toggle balance visibility" onclick="toggleBalanceVisibility()">
+                        <div class="d-flex justify-content-between align-items-center mb-3 hw-head">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="hw-wallet-icon" aria-hidden="true"><i class="fa-solid fa-wallet"></i></span>
+                                <span class="hw-label">Wallet Balance</span>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <button type="button" class="balance-toggle-btn hw-circle-btn" id="balanceToggleBtn" title="Toggle balance visibility" onclick="toggleBalanceVisibility()">
                                     <i class="fa-solid fa-eye" id="balanceToggleIcon"></i>
                                 </button>
+                                <span class="hw-circle-btn" aria-hidden="true"><i class="fa-regular fa-credit-card"></i></span>
                             </div>
-                            <i class="fa-solid fa-wallet text-white-50" style="font-size: 1rem;"></i>
                         </div>
                         <div class="hw-amount mb-4" id="walletBalanceDisplay" data-actual-balance="₦{{ number_format($balance, 2) }}">
                             ₦{{ number_format($balance, 2) }}
                         </div>
                         <div class="hw-actions d-flex gap-2">
                             <button class="btn flex-grow-1 fw-bold py-2" data-bs-toggle="modal" data-bs-target="#fundWalletModal" style="border-radius: 10px; background: #ffffff; color: #0D1B34; border: none; font-size: 0.9rem;">
-                                <i class="fa-solid fa-plus-circle me-1"></i> Fund Wallet
+                                <span class="hw-fund-plus" aria-hidden="true"><i class="fa-solid fa-plus"></i></span><span class="hw-fund-text">Fund<br>Wallet</span>
                             </button>
                             <a href="{{ route('wallet.fund') }}" class="btn btn-glass px-3 d-flex align-items-center justify-content-center" title="Virtual Accounts & Transfers">
                                 <i class="fa-solid fa-building-columns me-1"></i>
