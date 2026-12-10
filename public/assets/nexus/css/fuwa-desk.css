@@ -146,3 +146,20 @@ body .search-hub-wrapper input:focus{box-shadow:none!important; outline:2px soli
 
 .service-page .btn:active,.service-page .s-tab:active{transform:translateY(1px);}
 .service-page h1,.service-page h2{text-wrap:balance;}
+
+/* Header and hamburger: logo palette, no overlap with content.
+   The mobile toggle is fixed, so the sticky header reserves its space
+   and content starts below the header, never under the balance box. */
+body .top-header{position:sticky; top:0; z-index:100; background:var(--fuwa-shell)!important; backdrop-filter:none!important; border-bottom:1px solid var(--fuwa-shell-line)!important; color:var(--fuwa-shell-text);}
+body .top-header .topbar-greeting{color:var(--fuwa-shell-muted);}
+body .top-header .topbar-greeting span{color:var(--fuwa-shell-text);}
+body .wallet-balance{position:static; color:var(--fuwa-shell-text);}
+body .wallet-balance span{color:var(--fuwa-shell-muted)!important;}
+body .wallet-balance h5{color:var(--fuwa-shell-text);}
+body .mobile-toggle{background:var(--fuwa-navy)!important; color:var(--fuwa-white)!important; border:1px solid var(--fuwa-shell-line)!important; box-shadow:none!important; border-radius:var(--radius-lg)!important;}
+body .mobile-toggle:hover,body .mobile-toggle:focus-visible{color:var(--fuwa-teal)!important; outline:2px solid var(--fuwa-teal); outline-offset:2px;}
+@media (max-width:991px){
+  body .top-header{padding-left:72px!important; min-height:60px;}
+  body .dashboard-content{padding-top:24px!important;}
+}
+body .top-header .header-actions{margin-left:auto;}

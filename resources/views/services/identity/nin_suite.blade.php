@@ -1,351 +1,144 @@
 @extends('layouts.nexus')
 
-@section('title', 'NIN Verification Suite - ' . \App\Models\SystemSetting::get('site_name', 'Fuwa.NG'))
+@section('title', 'NIN services - ' . \App\Models\SystemSetting::get('site_name', 'Fuwa.NG'))
 
 @section('content')
-<div class="service-page">
-    <!-- Header -->
-    <div class="d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-3 mb-4">
+<div class="service-page suite-page">
+    <div class="suite-head">
         <div>
-            <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
-                <span class="badge-accent"><i class="fa-solid fa-id-card me-1 text-primary"></i> NIN services</span>
-                <span class="badge-accent text-success"><i class="fa-solid fa-circle-check me-1"></i> Available</span>
-                @if(!empty($isAgent))
-                    <span class="badge-accent text-warning border-warning"><i class="fa-solid fa-tag me-1"></i> Enrollment Agent Wholesale (15% Off)</span>
-                @endif
-            </div>
-            <h1 class="h3 fw-bold mb-1 text-white">NIN Verification Suite</h1>
-            <p class="text-muted small mb-0">NIN checks, slip printing, validation and biometric services.</p>
-        </div>
-        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <p class="suite-kicker">NIN services</p>
+            <h1>NIN services</h1>
+            <p class="suite-lede">NIN checks, slip printing, validation and clearance. Pick a service. The fee is charged from your wallet when you submit and refunded if it fails.</p>
             @if(!empty($isAgent))
-                <a href="{{ route('agent.dashboard') }}" class="btn btn-primary btn-sm">
-                    <i class="fa-solid fa-gauge me-1"></i> Agent dashboard
-                </a>
-                <a href="{{ route('agent.switch_mode', ['mode' => 'user']) }}" class="btn btn-outline-info btn-sm">
-                    <i class="fa-solid fa-arrow-right-arrow-left me-1"></i> User Dashboard
-                </a>
-            @else
-                <a href="{{ route('dashboard') }}" class="btn btn-outline-secondary btn-sm w-100 w-sm-auto text-center">
-                    <i class="fa-solid fa-arrow-left me-2"></i> Back to Dashboard
-                </a>
+                <p class="suite-agent">Agent wholesale rates applied: 15% off the fees below.</p>
             @endif
         </div>
+        @if(!empty($isAgent))
+            <div class="suite-head-actions">
+                <a href="{{ route('agent.dashboard') }}" class="btn btn-primary btn-sm">Agent dashboard</a>
+                <a href="{{ route('agent.switch_mode', ['mode' => 'user']) }}" class="btn btn-outline-secondary btn-sm">User dashboard</a>
+            </div>
+        @else
+            <a href="{{ route('dashboard') }}" class="btn btn-outline-secondary btn-sm">Back to dashboard</a>
+        @endif
     </div>
 
-    @if(!empty($isAgent))
-        <!-- Agent Wholesale Pricing & Multi-service Notice -->
-        <div class="alert border-0 rounded-4 p-3 mb-4 d-flex align-items-center justify-content-between flex-wrap gap-3" style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.15), rgba(6, 78, 59, 0.25)); border: 1px solid rgba(16, 185, 129, 0.3) !important;">
-            <div class="d-flex align-items-center gap-3">
-                <div class="rounded-circle p-2 text-center" style="background: rgba(16, 185, 129, 0.2); width: 42px; height: 42px;">
-                    <i class="fa-solid fa-certificate text-success fa-lg"></i>
-                </div>
-                <div>
-                    <h6 class="text-white fw-bold mb-0">Enrollment Agent Wholesale Rates Applied</h6>
-                    <span class="text-white-50 small">You receive an automatic 15% discount on all verification and slip fees. For consumer services (VTU, utility bills, CAC registration, virtual cards), switch freely to the User Dashboard with your shared wallet balance.</span>
-                </div>
-            </div>
-            <a href="{{ route('agent.switch_mode', ['mode' => 'user']) }}" class="btn btn-outline-light btn-sm rounded-pill px-3 py-1.5 fw-bold">
-                <i class="fa-solid fa-layer-group me-1"></i> Explore Consumer Services
+    <div class="suite-list">
+            <a class="suite-row" href="{{ route('services.nin') }}">
+                <span class="suite-main"><span class="suite-title">NIN Verification</span><span class="suite-desc">Check an 11-digit NIN and see the record.</span></span>
+                <span class="suite-side">
+                    @if(!empty($suitePrices['nin']['is_discounted']))
+                        <span class="suite-price"><del>₦{{ number_format($suitePrices['nin']['standard'], 2) }}</del> ₦{{ number_format($suitePrices['nin']['effective'], 2) }}</span>
+                    @else
+                        <span class="suite-price">₦{{ number_format($suitePrices['nin']['effective'] ?? 200, 2) }}</span>
+                    @endif
+                    <span class="suite-action">Open</span>
+                </span>
             </a>
-        </div>
-    @endif
-
-    <!-- Suite Grid -->
-    <div class="row g-3 g-md-4">
-        <!-- 1. NIN Verification -->
-        <div class="col-6 col-md-4 col-xl-3 mb-3">
-            <a href="{{ route('services.nin') }}" class="suite-card h-100 text-decoration-none">
-                <div class="suite-card-body">
-                    <div class="suite-icon-wrap bg-primary-soft text-primary">
-                        <i class="fa-regular fa-id-card"></i>
-                    </div>
-                    <h5 class="suite-title">NIN Verification</h5>
-                    <p class="suite-desc d-none d-sm-block">Instant identity verification by 11-digit NIN.</p>
-                    <div class="suite-price mb-2">
-                        @if(!empty($suitePrices['nin']['is_discounted']))
-                            <del class="text-muted small me-1">₦{{ number_format($suitePrices['nin']['standard'], 2) }}</del>
-                            <span class="text-success fw-bold">₦{{ number_format($suitePrices['nin']['effective'], 2) }}</span>
-                        @else
-                            <span class="text-white fw-bold">₦{{ number_format($suitePrices['nin']['effective'] ?? 200, 2) }}</span>
-                        @endif
-                    </div>
-                    <span class="suite-action text-primary">
-                        Launch <i class="fa-solid fa-arrow-right ms-1"></i>
-                    </span>
-                </div>
+            <a class="suite-row" href="{{ route('services.nin') }}">
+                <span class="suite-main"><span class="suite-title">Print NIN Slip</span><span class="suite-desc">Standard, premium, regular and vNIN slips.</span></span>
+                <span class="suite-side">
+                    @if(!empty($suitePrices['nin']['is_discounted']))
+                        <span class="suite-price"><del>₦{{ number_format($suitePrices['nin']['standard'], 2) }}</del> ₦{{ number_format($suitePrices['nin']['effective'], 2) }}</span>
+                    @else
+                        <span class="suite-price">₦{{ number_format($suitePrices['nin']['effective'] ?? 200, 2) }}</span>
+                    @endif
+                    <span class="suite-action">Print slip</span>
+                </span>
             </a>
-        </div>
-
-        <!-- 2. Print NIN Slip -->
-        <div class="col-6 col-md-4 col-xl-3 mb-3">
-            <a href="{{ route('services.nin') }}" class="suite-card h-100 text-decoration-none">
-                <div class="suite-card-body">
-                    <div class="suite-icon-wrap bg-info-soft text-info">
-                        <i class="fa-solid fa-print"></i>
-                    </div>
-                    <h5 class="suite-title">Print NIN Slip</h5>
-                    <p class="suite-desc d-none d-sm-block">Standard, Premium, Regular, and vNIN slips.</p>
-                    <div class="suite-price mb-2">
-                        @if(!empty($suitePrices['nin']['is_discounted']))
-                            <del class="text-muted small me-1">₦{{ number_format($suitePrices['nin']['standard'], 2) }}</del>
-                            <span class="text-success fw-bold">₦{{ number_format($suitePrices['nin']['effective'], 2) }}</span>
-                        @else
-                            <span class="text-white fw-bold">₦{{ number_format($suitePrices['nin']['effective'] ?? 200, 2) }}</span>
-                        @endif
-                    </div>
-                    <span class="suite-action text-info">
-                        Print <i class="fa-solid fa-arrow-right ms-1"></i>
-                    </span>
-                </div>
+            <a class="suite-row" href="{{ route('services.validation') }}">
+                <span class="suite-main"><span class="suite-title">NIN Validation</span><span class="suite-desc">Fix Record Not Found on bank and SIM registration.</span></span>
+                <span class="suite-side">
+                    @if(!empty($suitePrices['validation']['is_discounted']))
+                        <span class="suite-price"><del>₦{{ number_format($suitePrices['validation']['standard'], 2) }}</del> ₦{{ number_format($suitePrices['validation']['effective'], 2) }}</span>
+                    @else
+                        <span class="suite-price">₦{{ number_format($suitePrices['validation']['effective'] ?? 700, 2) }}</span>
+                    @endif
+                    <span class="suite-action">Validate</span>
+                </span>
             </a>
-        </div>
-
-        <!-- 3. Validation -->
-        <div class="col-6 col-md-4 col-xl-3 mb-3">
-            <a href="{{ route('services.validation') }}" class="suite-card h-100 text-decoration-none">
-                <div class="suite-card-body">
-                    <div class="suite-icon-wrap bg-success-soft text-success">
-                        <i class="fa-solid fa-file-shield"></i>
-                    </div>
-                    <h5 class="suite-title">NIN Validation</h5>
-                    <p class="suite-desc d-none d-sm-block">Resolve Record Not Found on banks & SIM registration.</p>
-                    <div class="suite-price mb-2">
-                        @if(!empty($suitePrices['validation']['is_discounted']))
-                            <del class="text-muted small me-1">₦{{ number_format($suitePrices['validation']['standard'], 2) }}</del>
-                            <span class="text-success fw-bold">₦{{ number_format($suitePrices['validation']['effective'], 2) }}</span>
-                        @else
-                            <span class="text-white fw-bold">₦{{ number_format($suitePrices['validation']['effective'] ?? 700, 2) }}</span>
-                        @endif
-                    </div>
-                    <span class="suite-action text-success">
-                        Validate <i class="fa-solid fa-arrow-right ms-1"></i>
-                    </span>
-                </div>
+            <a class="suite-row" href="{{ route('services.personalization') }}">
+                <span class="suite-main"><span class="suite-title">Personalization</span><span class="suite-desc">Personalise a tracking ID and get a printable NIN slip. The tracking ID stays the same.</span></span>
+                <span class="suite-side">
+                    @if(!empty($suitePrices['personalization']['is_discounted']))
+                        <span class="suite-price"><del>₦{{ number_format($suitePrices['personalization']['standard'], 2) }}</del> ₦{{ number_format($suitePrices['personalization']['effective'], 2) }}</span>
+                    @else
+                        <span class="suite-price">₦{{ number_format($suitePrices['personalization']['effective'] ?? 200, 2) }}</span>
+                    @endif
+                    <span class="suite-action">Personalise</span>
+                </span>
             </a>
-        </div>
-
-        <!-- 4. Personalization -->
-        <div class="col-6 col-md-4 col-xl-3 mb-3">
-            <a href="{{ route('services.personalization') }}" class="suite-card h-100 text-decoration-none">
-                <div class="suite-card-body">
-                    <div class="suite-icon-wrap bg-purple-soft text-purple">
-                        <i class="fa-solid fa-user-gear"></i>
-                    </div>
-                    <h5 class="suite-title">Personalization</h5>
-                    <p class="suite-desc d-none d-sm-block">Personalize tracking ID & generate active NIN slip.</p>
-                    <div class="suite-price mb-2">
-                        @if(!empty($suitePrices['personalization']['is_discounted']))
-                            <del class="text-muted small me-1">₦{{ number_format($suitePrices['personalization']['standard'], 2) }}</del>
-                            <span class="text-success fw-bold">₦{{ number_format($suitePrices['personalization']['effective'], 2) }}</span>
-                        @else
-                            <span class="text-white fw-bold">₦{{ number_format($suitePrices['personalization']['effective'] ?? 200, 2) }}</span>
-                        @endif
-                    </div>
-                    <span class="suite-action text-purple">
-                        Personalize <i class="fa-solid fa-arrow-right ms-1"></i>
-                    </span>
-                </div>
+            <a class="suite-row" href="{{ route('services.clearance') }}">
+                <span class="suite-main"><span class="suite-title">IPE Clearance</span><span class="suite-desc">Clear an in-processing error. You get a new tracking ID.</span></span>
+                <span class="suite-side">
+                    @if(!empty($suitePrices['clearance']['is_discounted']))
+                        <span class="suite-price"><del>₦{{ number_format($suitePrices['clearance']['standard'], 2) }}</del> ₦{{ number_format($suitePrices['clearance']['effective'], 2) }}</span>
+                    @else
+                        <span class="suite-price">₦{{ number_format($suitePrices['clearance']['effective'] ?? 800, 2) }}</span>
+                    @endif
+                    <span class="suite-action">Clear error</span>
+                </span>
             </a>
-        </div>
-
-        <!-- 5. IPE Clearance -->
-        <div class="col-6 col-md-4 col-xl-3 mb-3">
-            <a href="{{ route('services.clearance') }}" class="suite-card h-100 text-decoration-none">
-                <div class="suite-card-body">
-                    <div class="suite-icon-wrap bg-warning-soft text-warning">
-                        <i class="fa-solid fa-user-check"></i>
-                    </div>
-                    <h5 class="suite-title">IPE Clearance</h5>
-                    <p class="suite-desc d-none d-sm-block">Resolve In-processing Errors without NIN.</p>
-                    <div class="suite-price mb-2">
-                        @if(!empty($suitePrices['clearance']['is_discounted']))
-                            <del class="text-muted small me-1">₦{{ number_format($suitePrices['clearance']['standard'], 2) }}</del>
-                            <span class="text-success fw-bold">₦{{ number_format($suitePrices['clearance']['effective'], 2) }}</span>
-                        @else
-                            <span class="text-white fw-bold">₦{{ number_format($suitePrices['clearance']['effective'] ?? 700, 2) }}</span>
-                        @endif
-                    </div>
-                    <span class="suite-action text-warning">
-                        Clear Error <i class="fa-solid fa-arrow-right ms-1"></i>
-                    </span>
-                </div>
+            <a class="suite-row" href="{{ route('services.nin_face') }}">
+                <span class="suite-main"><span class="suite-title">Face Verification</span><span class="suite-desc">Match a selfie against the NIN record.</span></span>
+                <span class="suite-side">
+                    @if(!empty($suitePrices['selfie']['is_discounted']))
+                        <span class="suite-price"><del>₦{{ number_format($suitePrices['selfie']['standard'], 2) }}</del> ₦{{ number_format($suitePrices['selfie']['effective'], 2) }}</span>
+                    @else
+                        <span class="suite-price">₦{{ number_format($suitePrices['selfie']['effective'] ?? 250, 2) }}</span>
+                    @endif
+                    <span class="suite-action">Match face</span>
+                </span>
             </a>
-        </div>
-
-        <!-- 6. Face Verification -->
-        <div class="col-6 col-md-4 col-xl-3 mb-3">
-            <a href="{{ route('services.nin_face') }}" class="suite-card h-100 text-decoration-none">
-                <div class="suite-card-body">
-                    <div class="suite-icon-wrap bg-pink-soft text-pink">
-                        <i class="fa-solid fa-camera"></i>
-                    </div>
-                    <h5 class="suite-title">Face Verification</h5>
-                    <p class="suite-desc d-none d-sm-block">Biometric selfie facial matching with NIMC.</p>
-                    <div class="suite-price mb-2">
-                        @if(!empty($suitePrices['selfie']['is_discounted']))
-                            <del class="text-muted small me-1">₦{{ number_format($suitePrices['selfie']['standard'], 2) }}</del>
-                            <span class="text-success fw-bold">₦{{ number_format($suitePrices['selfie']['effective'], 2) }}</span>
-                        @else
-                            <span class="text-white fw-bold">₦{{ number_format($suitePrices['selfie']['effective'] ?? 250, 2) }}</span>
-                        @endif
-                    </div>
-                    <span class="suite-action text-pink">
-                        Match Face <i class="fa-solid fa-arrow-right ms-1"></i>
-                    </span>
-                </div>
+            <a class="suite-row" href="{{ route('services.nin', ['mode' => 'phone']) }}">
+                <span class="suite-main"><span class="suite-title">Phone Lookup</span><span class="suite-desc">Find the NIN linked to a registered phone number.</span></span>
+                <span class="suite-side">
+                    @if(!empty($suitePrices['phone']['is_discounted']))
+                        <span class="suite-price"><del>₦{{ number_format($suitePrices['phone']['standard'], 2) }}</del> ₦{{ number_format($suitePrices['phone']['effective'], 2) }}</span>
+                    @else
+                        <span class="suite-price">₦{{ number_format($suitePrices['phone']['effective'] ?? 250, 2) }}</span>
+                    @endif
+                    <span class="suite-action">Find by phone</span>
+                </span>
             </a>
-        </div>
-
-        <!-- 7. Phone Lookup -->
-        <div class="col-6 col-md-4 col-xl-3 mb-3">
-            <a href="{{ route('services.nin', ['mode' => 'phone']) }}" class="suite-card h-100 text-decoration-none">
-                <div class="suite-card-body">
-                    <div class="suite-icon-wrap bg-teal-soft text-teal">
-                        <i class="fa-solid fa-phone"></i>
-                    </div>
-                    <h5 class="suite-title">Phone Lookup</h5>
-                    <p class="suite-desc d-none d-sm-block">Find linked NIN using registered phone number.</p>
-                    <div class="suite-price mb-2">
-                        @if(!empty($suitePrices['phone']['is_discounted']))
-                            <del class="text-muted small me-1">₦{{ number_format($suitePrices['phone']['standard'], 2) }}</del>
-                            <span class="text-success fw-bold">₦{{ number_format($suitePrices['phone']['effective'], 2) }}</span>
-                        @else
-                            <span class="text-white fw-bold">₦{{ number_format($suitePrices['phone']['effective'] ?? 250, 2) }}</span>
-                        @endif
-                    </div>
-                    <span class="suite-action text-teal">
-                        Find by Phone <i class="fa-solid fa-arrow-right ms-1"></i>
-                    </span>
-                </div>
+            <a class="suite-row" href="{{ route('services.nin', ['mode' => 'tracking']) }}">
+                <span class="suite-main"><span class="suite-title">Tracking ID Lookup</span><span class="suite-desc">Retrieve the NIN record from an enrolment tracking ID.</span></span>
+                <span class="suite-side">
+                    @if(!empty($suitePrices['tracking']['is_discounted']))
+                        <span class="suite-price"><del>₦{{ number_format($suitePrices['tracking']['standard'], 2) }}</del> ₦{{ number_format($suitePrices['tracking']['effective'], 2) }}</span>
+                    @else
+                        <span class="suite-price">₦{{ number_format($suitePrices['tracking']['effective'] ?? 200, 2) }}</span>
+                    @endif
+                    <span class="suite-action">Search</span>
+                </span>
             </a>
-        </div>
-
-        <!-- 8. Tracking ID -->
-        <div class="col-6 col-md-4 col-xl-3 mb-3">
-            <a href="{{ route('services.nin', ['mode' => 'tracking']) }}" class="suite-card h-100 text-decoration-none">
-                <div class="suite-card-body">
-                    <div class="suite-icon-wrap bg-amber-soft text-amber">
-                        <i class="fa-solid fa-fingerprint"></i>
-                    </div>
-                    <h5 class="suite-title">Tracking ID</h5>
-                    <p class="suite-desc d-none d-sm-block">Retrieve full NIN record using enrollment tracking ID.</p>
-                    <div class="suite-price mb-2">
-                        @if(!empty($suitePrices['tracking']['is_discounted']))
-                            <del class="text-muted small me-1">₦{{ number_format($suitePrices['tracking']['standard'], 2) }}</del>
-                            <span class="text-success fw-bold">₦{{ number_format($suitePrices['tracking']['effective'], 2) }}</span>
-                        @else
-                            <span class="text-white fw-bold">₦{{ number_format($suitePrices['tracking']['effective'] ?? 200, 2) }}</span>
-                        @endif
-                    </div>
-                    <span class="suite-action text-amber">
-                        Search ID <i class="fa-solid fa-arrow-right ms-1"></i>
-                    </span>
-                </div>
-            </a>
-        </div>
     </div>
 </div>
 
 @push('styles')
 <style>
-    .suite-card {
-        display: block;
-        background: var(--clr-bg-card, rgba(255, 255, 255, 0.03));
-        backdrop-filter: blur(20px);
-        -webkit-backdrop-filter: blur(20px);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 16px;
-        transition: all 0.25s ease;
-        overflow: hidden;
-    }
-    .suite-card:hover, .suite-card:active {
-        transform: translateY(-4px);
-        border-color: rgba(59, 130, 246, 0.4);
-        box-shadow: 0 12px 28px -6px rgba(0, 0, 0, 0.35);
-    }
-    .suite-card-body {
-        padding: 20px 16px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        text-align: center;
-        height: 100%;
-    }
-    .suite-icon-wrap {
-        width: 54px;
-        height: 54px;
-        border-radius: 14px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 24px;
-        margin-bottom: 14px;
-        flex-shrink: 0;
-    }
-    .suite-title {
-        color: #ffffff;
-        font-weight: 700;
-        font-size: 1rem;
-        margin-bottom: 6px;
-    }
-    .suite-desc {
-        color: var(--clr-text-muted, #94a3b8);
-        font-size: 0.8rem;
-        line-height: 1.4;
-        margin-bottom: 14px;
-        flex-grow: 1;
-    }
-    .suite-action {
-        font-size: 0.8rem;
-        font-weight: 600;
-        display: inline-flex;
-        align-items: center;
-        margin-top: auto;
-    }
-
-    /* Soft Color Themes */
-    .bg-primary-soft { background: rgba(59, 130, 246, 0.12); }
-    .bg-info-soft { background: rgba(14, 165, 233, 0.12); }
-    .bg-success-soft { background: rgba(16, 185, 129, 0.12); }
-    .bg-purple-soft { background: rgba(139, 92, 246, 0.12); }
-    .text-purple { color: #8b5cf6 !important; }
-    .bg-warning-soft { background: rgba(245, 158, 11, 0.12); }
-    .bg-pink-soft { background: rgba(236, 72, 153, 0.12); }
-    .text-pink { color: #ec4899 !important; }
-    .bg-teal-soft { background: rgba(20, 184, 166, 0.12); }
-    .text-teal { color: #14b8a6 !important; }
-    .bg-amber-soft { background: rgba(217, 119, 6, 0.12); }
-    .text-amber { color: #f59e0b !important; }
-
-    .badge-accent {
-        background: rgba(255, 255, 255, 0.05);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        padding: 4px 10px;
-        border-radius: 999px;
-        font-size: 0.75rem;
-        font-weight: 600;
-        color: var(--clr-text-muted, #94a3b8);
-    }
-
-    @media (max-width: 576px) {
-        .suite-card-body {
-            padding: 16px 10px;
-        }
-        .suite-icon-wrap {
-            width: 44px;
-            height: 44px;
-            border-radius: 12px;
-            font-size: 20px;
-            margin-bottom: 10px;
-        }
-        .suite-title {
-            font-size: 0.88rem;
-            margin-bottom: 4px;
-        }
-        .suite-action {
-            font-size: 0.72rem;
-        }
+    /* Logo palette only: navy #0D1B34, teal #2DC4AF, gold #E8B74C, white #FFFFFF, stated tints. */
+    .suite-page .suite-head{display:flex; flex-wrap:wrap; gap:16px; align-items:flex-start; justify-content:space-between; border-bottom:1px solid var(--fuwa-line); padding-bottom:20px; margin-bottom:8px;}
+    .suite-page .suite-kicker{font-size:12px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--fuwa-teal-ink); margin:0 0 8px;}
+    .suite-page h1{font-size:30px; font-weight:750; line-height:1.15; margin:0 0 8px; color:var(--fuwa-navy);}
+    .suite-page .suite-lede{color:var(--fuwa-ink-2); max-width:62ch; margin:0;}
+    .suite-page .suite-agent{color:var(--fuwa-teal-ink); font-weight:650; margin:10px 0 0;}
+    .suite-page .suite-head-actions{display:flex; gap:8px; flex-wrap:wrap;}
+    .suite-page .suite-list{border-top:2px solid var(--fuwa-navy);}
+    .suite-page .suite-row{display:flex; gap:16px; align-items:center; justify-content:space-between; padding:18px 4px; border-bottom:1px solid var(--fuwa-line); text-decoration:none; min-height:44px;}
+    .suite-page .suite-row:hover{background:var(--fuwa-hover);}
+    .suite-page .suite-row:focus-visible{outline:2px solid var(--fuwa-teal); outline-offset:2px;}
+    .suite-page .suite-main{display:block; min-width:0;}
+    .suite-page .suite-title{display:block; font-size:17px; font-weight:700; color:var(--fuwa-navy);}
+    .suite-page .suite-desc{display:block; color:var(--fuwa-ink-2); font-size:14px; margin-top:2px;}
+    .suite-page .suite-side{display:flex; flex-direction:column; align-items:flex-end; gap:2px; flex-shrink:0; text-align:right;}
+    .suite-page .suite-price{font-size:17px; font-weight:750; color:var(--fuwa-navy); white-space:nowrap;}
+    .suite-page .suite-price del{color:var(--fuwa-ink-2); font-weight:500; font-size:14px;}
+    .suite-page .suite-action{font-size:14px; font-weight:650; color:var(--fuwa-teal-ink); white-space:nowrap;}
+    @media (max-width:640px){
+        .suite-page h1{font-size:24px;}
+        .suite-page .suite-row{padding:16px 2px;}
+        .suite-page .suite-title{font-size:16px;}
     }
 </style>
 @endpush
