@@ -1775,13 +1775,15 @@ class VerificationController extends Controller
                         if ($existing) {
                             $exData = $existing->response_data ?? [];
                             $exData['provider_last_status'] = $apiData;
-                            if (in_array($apiStatus, ['successful', 'success', 'cleared', 'completed', 'true', '1']) || !empty($newTid)) {
+                            // Cleared means a NEW tracking ID was issued.
+                            // A bare status:true only means the API call
+                            // worked; the original ID echoed back is not
+                            // a clearance (2026-12-10, CLR-0FA45A74).
+                            if (!empty($newTid)) {
                                 $existing->status = 'successful';
-                                if ($newTid) {
-                                    $exData['new_tracking_id'] = $newTid;
-                                }
+                                $exData['new_tracking_id'] = $newTid;
                                 $existing->admin_note = $apiData['message'] ?? 'Cleared successfully via verification desk.';
-                            } elseif (in_array($apiStatus, ['failed', 'rejected', 'error', 'false', '0'])) {
+                            } elseif (in_array($apiStatus, ['failed', 'rejected'])) {
                                 $existing->admin_note = $apiData['message'] ?? 'Clearance rejected during verification.';
                                 if (app(\App\Services\Verification\ProviderFailoverService::class)->tryFailover($existing)) {
                                     $existing->refresh();

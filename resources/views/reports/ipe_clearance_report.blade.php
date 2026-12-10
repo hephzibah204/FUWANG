@@ -192,6 +192,13 @@
             $d = $result->response_data ?? [];
             $status = $result->status ?? 'waiting_for_review';
             $newTrackingId = $result->resolved_new_tracking_id ?? ($d['new_tracking_id'] ?? null);
+            // A clearance is only complete when a NEW tracking ID has
+            // been issued. Records marked successful without one are
+            // still in progress; never present the original ID as
+            // cleared (2026-12-10, CLR-0FA45A74).
+            if ($status === 'successful' && empty($newTrackingId)) {
+                $status = 'waiting_for_review';
+            }
             $category = $d['category'] ?? 'Improcessing Error';
             $adminNote = $result->admin_note ?: ($d['admin_note'] ?? null);
             $applicantName = $d['user_name'] ?? ($result->user?->fullname ?? 'Applicant');
@@ -561,7 +568,7 @@
                         @if(!empty($newTrackingId))
                             <p>The enrollment improcessing error (IPE) for this identity has been resolved. A new NIMC Tracking ID has been issued.</p>
                         @else
-                            <p>The enrollment improcessing error (IPE) on your Tracking ID has been cleared directly by NIMC. Your original Tracking ID is now active and unlocked for personalization and slip retrieval.</p>
+                            <p>Your clearance is still being processed. A new Tracking ID will be issued when it completes.</p>
                         @endif
                     @elseif($status === 'failed')
                         <h2><i class="fa-solid fa-circle-xmark"></i> Clearance Request Unsuccessful</h2>
@@ -590,7 +597,7 @@
                             @if(!empty($newTrackingId))
                                 <span class="badge" style="background:#059669; color:#fff; font-size:11px; padding:3px 8px; border-radius:4px; margin-right:6px;">NEW ID ISSUED</span> Newly Assigned NIMC Tracking ID
                             @else
-                                <span class="badge" style="background:#2563eb; color:#fff; font-size:11px; padding:3px 8px; border-radius:4px; margin-right:6px;">DIRECT CLEARANCE</span> Cleared NIMC Tracking ID (Unlocked)
+                                <span class="badge" style="background:#2563eb; color:#fff; font-size:11px; padding:3px 8px; border-radius:4px; margin-right:6px;">IN PROGRESS</span> Submitted Tracking ID
                             @endif
                         </div>
                         <div class="tracking-number" id="spotlightTrackingId">{{ $newTrackingId ?: $result->identifier }}</div>
@@ -598,7 +605,7 @@
                             @if(!empty($newTrackingId))
                                 Your previous enrollment error was resolved with a new Tracking ID. Use this newly issued ID to personalize or retrieve your slip in the NIN Suite.
                             @else
-                                NIMC has resolved the improcessing error directly on your submitted record. <strong>No new tracking ID is required</strong> because your original Tracking ID has been cleared, validated, and unlocked for Personalization or Slip retrieval.
+                                Your clearance has not completed yet. When it does, a <strong>new Tracking ID</strong> will be issued for personalization and slip retrieval.
                             @endif
                         </div>
                     </div>

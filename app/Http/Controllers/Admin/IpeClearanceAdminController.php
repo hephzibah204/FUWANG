@@ -172,13 +172,13 @@ class IpeClearanceAdminController extends Controller
                 $apiStatus = strtolower((string) ($data['status'] ?? $data['data']['status'] ?? ''));
                 $newTid = \App\Models\VerificationResult::extractNewTrackingId($data, $verification->identifier);
 
-                if (in_array($apiStatus, ['successful', 'success', 'cleared', 'completed', 'true', '1'])) {
+                // Cleared means a NEW tracking ID was issued; a bare
+                // status:true is only a successful API call.
+                if (!empty($newTid)) {
                     $verification->status = 'successful';
-                    if ($newTid) {
-                        $responseData['new_tracking_id'] = $newTid;
-                    }
+                    $responseData['new_tracking_id'] = $newTid;
                     $verification->admin_note = $data['message'] ?? 'Cleared via Robosttech API sync.';
-                } elseif (in_array($apiStatus, ['failed', 'rejected', 'error', 'false', '0'])) {
+                } elseif (in_array($apiStatus, ['failed', 'rejected'])) {
                     $verification->admin_note = $data['message'] ?? 'Rejected via Robosttech API sync.';
                     if (app(\App\Services\Verification\ProviderFailoverService::class)->tryFailover($verification)) {
                         $verification->refresh();

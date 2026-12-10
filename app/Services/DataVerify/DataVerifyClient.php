@@ -908,11 +908,23 @@ class DataVerifyClient
         $newTid = \App\Models\VerificationResult::extractNewTrackingId($json, $trackingId);
         $newNin = $json['newNIN'] ?? $json['new_nin'] ?? $json['data']['newNIN'] ?? $json['data']['new_nin'] ?? null;
 
+        // A clearance is only done when a NEW tracking ID (or new
+        // NIN) has been issued. The provider's top-level status:true
+        // merely means the API call succeeded; its request_status
+        // carries the real state (e.g. "pending"). Treating
+        // status:true as cleared marked still-pending clearances
+        // successful with the original tracking ID echoed back
+        // (production case 2026-12-10, CLR-0FA45A74).
         $normalizedStatus = 'waiting_for_review';
-        if (in_array($rawReqStatus, ['completed', 'successful', 'success', 'cleared', 'resolved', '1', 'true'], true) || ($json['status'] ?? null) === true || !empty($newTid) || !empty($newNin)) {
+        if (!empty($newTid) || !empty($newNin)) {
             $normalizedStatus = 'successful';
-        } elseif (in_array($rawReqStatus, ['failed', 'rejected', 'error', '0', 'false'], true) || ($json['status'] ?? null) === false) {
+        } elseif (in_array($rawReqStatus, ['failed', 'rejected'], true)) {
             $normalizedStatus = 'failed';
+        } elseif (in_array($rawReqStatus, ['completed', 'successful', 'success', 'cleared', 'resolved'], true)) {
+            \Illuminate\Support\Facades\Log::warning('Provider claims IPE clearance completed but issued no new tracking ID; keeping under review', [
+                'tracking_id' => $trackingId,
+                'request_status' => $rawReqStatus,
+            ]);
         }
 
         return [

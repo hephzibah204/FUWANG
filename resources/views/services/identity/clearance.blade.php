@@ -712,10 +712,15 @@
                 $('#modalNewTrackingHelp').text('Use this newly issued Tracking ID to personalize or retrieve your standard/premium slip.');
                 $('#modalCopyBtnText').text('Copy New ID');
             } else {
-                $('#modalNewTrackingLabel').html('<i class="fa-solid fa-circle-check me-1"></i> Original Tracking ID Cleared (Direct Clearance):');
+                // Successful without a new tracking ID is not a completed
+                // clearance; it is still in progress.
+                banner.css('background', 'linear-gradient(135deg, rgba(245, 158, 11, 0.25), rgba(217, 119, 6, 0.15))').css('border', '1px solid rgba(245, 158, 11, 0.4)');
+                $('#modalStatusTitle').text('In Progress / Under Review');
+                modalBadge.removeClass('badge-success badge-danger text-white').addClass('badge-warning text-dark').html('<i class="fa-solid fa-clock me-1"></i> Processing');
+                $('#modalNewTrackingLabel').html('<i class="fa-solid fa-clock me-1"></i> Submitted Tracking ID:');
                 $('#modalNewTrackingId').text(trackingId);
-                $('#modalNewTrackingHelp').text('NIMC cleared the error directly on your record. No new tracking ID is required — your original ID is now unlocked and active for personalization and slip retrieval.');
-                $('#modalCopyBtnText').text('Copy Cleared ID');
+                $('#modalNewTrackingHelp').text('Your clearance is still being processed. A new Tracking ID will be issued when it completes.');
+                $('#modalCopyBtnText').text('Copy Tracking ID');
             }
             $('#modalNewTrackingWrap').show();
             $('#modalLiveCheckBtn').hide();
