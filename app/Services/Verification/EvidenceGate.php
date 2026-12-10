@@ -69,6 +69,71 @@ class EvidenceGate
     }
 
     /**
+     * Classify a personalisation payload. Owner ruling 2026-12-10:
+     * personalisation does NOT change the tracking ID; it returns a
+     * printable NIN slip. Completion needs explicit terminal
+     * success plus slip evidence (slip PDF/URL, or an 11-digit NIN
+     * with slip identity fields). The same tracking ID is expected.
+     * Echoed name/NIN with no slip evidence and no terminal success
+     * stays pending. The new-tracking-ID rule is clearance only.
+     *
+     * @return 'successful'|'failed'|'pending'
+     */
+    public static function classifyPersonalization(array $json): string
+    {
+        $reqStatus = strtolower(trim((string) (
+            $json['request_status'] ?? $json['data']['request_status'] ?? ''
+        )));
+        $statusWord = strtolower(trim((string) ($json['status'] ?? $json['data']['status'] ?? '')));
+
+        $inProgress = ($json['in-progress'] ?? $json['in_progress'] ?? $json['data']['in-progress'] ?? $json['data']['in_progress'] ?? false) === true
+            || in_array($reqStatus, self::PENDING_WORDS, true)
+            || ($reqStatus === '' && in_array($statusWord, self::PENDING_WORDS, true));
+        if ($inProgress) {
+            return 'pending';
+        }
+        if (in_array($reqStatus, self::FAILURE_WORDS, true)
+            || (in_array($statusWord, self::FAILURE_WORDS, true)
+                && (($json['success'] ?? null) === false || $reqStatus !== ''))) {
+            return 'failed';
+        }
+
+        $terminalSuccess = in_array($reqStatus, self::SUCCESS_WORDS, true)
+            || in_array($statusWord, ['completed', 'complete', 'successful', 'done', 'approved', 'personalized', 'personalised'], true)
+            || (($json['personalized'] ?? $json['personalised'] ?? false) === true && $reqStatus === '');
+        if (!$terminalSuccess) {
+            return 'pending';
+        }
+
+        return self::slipEvidence($json) ? 'successful' : 'pending';
+    }
+
+    /** Printable-slip evidence in a personalisation payload. */
+    public static function slipEvidence(array $json): bool
+    {
+        $flat = self::flatten($json);
+        foreach (['pdf_base64', 'pdf', 'slip_pdf', 'slip_base64', 'slip_url', 'pdf_url', 'slip'] as $key) {
+            $value = $flat[$key] ?? null;
+            if (is_string($value) && trim($value) !== '') {
+                return true;
+            }
+        }
+        $nin = preg_replace('/\D/', '', (string) ($flat['nin'] ?? ''));
+        if (strlen($nin) !== 11) {
+            return false;
+        }
+        $first = trim((string) ($flat['firstname'] ?? $flat['first_name'] ?? $flat['firstName'] ?? ''));
+        $last = trim((string) ($flat['surname'] ?? $flat['lastname'] ?? $flat['last_name'] ?? $flat['lastName'] ?? ''));
+        $fullName = trim((string) ($flat['full_name'] ?? $flat['fullname'] ?? $flat['name'] ?? ''));
+        $hasName = ($first !== '' && $last !== '') || $fullName !== '';
+        $hasSlipField = false;
+        foreach (['dob', 'birthdate', 'date_of_birth', 'gender', 'sex', 'photo', 'image', 'photo_base64', 'photoBase64'] as $key) {
+            if (!empty($flat[$key])) { $hasSlipField = true; break; }
+        }
+        return $hasName && $hasSlipField;
+    }
+
+    /**
      * Whether a submit response proves the provider accepted a job
      * we can poll later. Explicit failure anywhere rejects, even
      * when a transaction id or success flag is also present.

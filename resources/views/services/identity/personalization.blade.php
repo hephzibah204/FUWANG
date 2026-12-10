@@ -469,7 +469,7 @@
                 <div class="p-4 rounded-4 mb-4" style="background: rgba(220, 38, 38, 0.08); border: 1px solid rgba(220, 38, 38, 0.35);">
                     <span class="badge bg-danger text-white px-3 py-1.5 fw-bold">Personalization Failed</span>
                     <h4 class="text-white fw-bold mt-3 mb-2">This request could not be completed</h4>
-                    <p class="text-white-50 mb-4">No new tracking ID was issued for <strong>${tid}</strong>. Check the tracking ID and submit again, or contact support with reference <code>${ref}</code>.</p>
+                    <p class="text-white-50 mb-4">No printable NIN slip was returned for <strong>${tid}</strong>. Check the tracking ID and submit again, or contact support with reference <code>${ref}</code>.</p>
                     <button type="button" class="btn btn-outline-light px-3 py-2" onclick="resetPersonalization()">Submit Another</button>
                 </div>
             `;

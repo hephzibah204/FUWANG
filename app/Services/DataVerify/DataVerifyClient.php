@@ -738,16 +738,17 @@ class DataVerifyClient
             ?? 'pending'
         )));
 
-        // Personalization is done only when a NEW tracking ID,
-        // different from the submitted one, has been generated.
-        // An echoed NIN, name or PDF, or a completed word while
-        // the request is still pending, is not completion.
+        // Personalisation keeps the same tracking ID and returns a
+        // printable NIN slip (owner ruling 2026-12-10). Done only
+        // on terminal success plus slip evidence; the
+        // new-tracking-ID rule applies to IPE clearance only.
         $newTid = \App\Models\VerificationResult::extractNewTrackingId($json, $trackingId);
-        $isFailed = in_array($rawReqStatus, ['failed', 'fail', 'rejected', 'error', 'record_not_found', 'not_found'], true);
-        $isCompleted = !$isFailed && !empty($newTid);
+        $classification = \App\Services\Verification\EvidenceGate::classifyPersonalization($json);
+        $isFailed = $classification === 'failed';
+        $isCompleted = $classification === 'successful';
         if (!$isCompleted && !$isFailed
             && in_array($rawReqStatus, ['completed', 'complete', 'successful', 'success', 'done', 'approved'], true)) {
-            Log::warning('Provider claims personalization completed but issued no new tracking ID; keeping pending', [
+            Log::warning('Provider claims personalization completed but returned no slip evidence; keeping pending', [
                 'tracking_id' => $trackingId,
                 'request_status' => $rawReqStatus,
             ]);

@@ -825,13 +825,12 @@ class PdfReportController extends Controller
                     }
                     $resStatus = strtolower(trim((string) $rawReqStatus));
 
-                    // P1-08: done only when a NEW tracking ID,
-                    // different from the submitted one, exists.
-                    // Echoed NIN, name or PDF never overrides a
-                    // pending or failed status.
-                    $newTid = VerificationResult::extractNewTrackingId($apiData, $trackingId);
-                    $isFailed = in_array($resStatus, ['failed', 'fail', 'rejected', 'error', 'record_not_found', 'not_found'], true);
-                    $isCompleted = !$isFailed && !empty($newTid);
+                    // Personalisation keeps the same tracking ID
+                    // and returns a printable NIN slip. Done on
+                    // terminal success plus slip evidence only.
+                    $classification = \App\Services\Verification\EvidenceGate::classifyPersonalization($apiData);
+                    $isFailed = $classification === 'failed';
+                    $isCompleted = $classification === 'successful';
 
                     $mergedData = array_merge($responseData, $apiData);
                     $userData = $apiData['user_data'] ?? $apiData['data']['user_data'] ?? $apiData['data'] ?? [];

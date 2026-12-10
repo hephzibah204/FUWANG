@@ -2569,12 +2569,12 @@ class VerificationController extends Controller
                         }
                         $resStatus = strtolower(trim((string) $rawReqStatus));
 
-                        // Done only when a NEW tracking ID different
-                        // from the submitted one exists. Echoed NIN,
-                        // name or PDF overriding pending is not done.
-                        $newTid = \App\Models\VerificationResult::extractNewTrackingId(is_array($apiData) ? $apiData : [], $trackingId);
-                        $isFailed = in_array($resStatus, ['failed', 'fail', 'rejected', 'error', 'record_not_found', 'not_found'], true);
-                        $isCompleted = !$isFailed && !empty($newTid);
+                        // Personalisation keeps the same tracking ID
+                        // and returns a printable NIN slip. Done on
+                        // terminal success plus slip evidence only.
+                        $classification = \App\Services\Verification\EvidenceGate::classifyPersonalization(is_array($apiData) ? $apiData : []);
+                        $isFailed = $classification === 'failed';
+                        $isCompleted = $classification === 'successful';
 
                         $mergedData = array_merge($currentData, is_array($apiData) ? $apiData : []);
 
@@ -2744,15 +2744,11 @@ class VerificationController extends Controller
                     }
                     $resStatus = strtolower(trim((string) $rawReqStatus));
 
-                    $hasCompletedPayload = !empty($data['nin']) 
-                        || !empty($data['data']['nin']) 
-                        || !empty($data['user_data']['nin']) 
-                        || !empty($data['pdf_base64']) 
-                        || !empty($data['data']['pdf_base64'])
-                        || (!empty($data['user_data']) && is_array($data['user_data']) && (!empty($data['user_data']['firstname']) || !empty($data['user_data']['nin'])));
-
-                    $isCompleted = in_array($resStatus, ['completed', 'complete', 'successful', 'success', 'done', 'approved', 'active'], true) || $hasCompletedPayload;
-                    $isFailed = in_array($resStatus, ['failed', 'fail', 'rejected', 'error'], true) && !$isAlreadyExists;
+                    // Same slip-evidence gate as status checks:
+                    // echoed NIN/name alone never completes.
+                    $classification = \App\Services\Verification\EvidenceGate::classifyPersonalization($data);
+                    $isCompleted = $classification === 'successful';
+                    $isFailed = $classification === 'failed' && !$isAlreadyExists;
                     $initialStatus = $isCompleted ? 'successful' : ($isFailed ? 'failed' : 'pending');
 
                     return [

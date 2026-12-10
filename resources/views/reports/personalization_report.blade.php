@@ -21,7 +21,7 @@
     $applicantName = ($firstname || $lastname) ? trim("$lastname $firstname $middlename") : ($result->user?->fullname ?? 'Applicant');
     $apiMessage = $isSuccess
         ? ($d['message'] ?? 'Personalization completed.')
-        : ($isPending ? 'Personalization is still in progress. A new tracking ID has not been issued yet.' : 'Personalization could not be completed.');
+        : ($isPending ? 'Personalization is still in progress. Your printable NIN slip is not ready yet.' : 'Personalization could not be completed.');
 
     // Clean vendor names
     $cleanApiMessage = preg_replace('/robosttech|dataverify|vuvaa/i', 'Gateway', (string) $apiMessage);

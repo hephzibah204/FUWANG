@@ -62,7 +62,7 @@ class Batch8EvidenceGatesTest extends TestCase
     }
 
     #[Test]
-    public function personalization_same_tracking_id_is_not_success(): void
+    public function personalization_same_tracking_id_with_slip_succeeds(): void
     {
         Http::fake(['*' => Http::response([
             'status' => true,
@@ -75,12 +75,14 @@ class Batch8EvidenceGatesTest extends TestCase
 
         $res = $this->client()->checkPersonalizationStatus('0TGVNYESQK2ANBF');
 
-        $this->assertSame('pending', $res['status']);
+        // Owner ruling 2026-12-10: personalisation keeps the same
+        // tracking ID and returns a printable NIN slip.
+        $this->assertSame('successful', $res['status']);
         $this->assertNull($res['new_tracking_id']);
     }
 
     #[Test]
-    public function personalization_new_tracking_id_succeeds(): void
+    public function personalization_new_tracking_id_without_slip_stays_pending(): void
     {
         Http::fake(['*' => Http::response([
             'status' => true,
@@ -91,7 +93,7 @@ class Batch8EvidenceGatesTest extends TestCase
 
         $res = $this->client()->checkPersonalizationStatus('0TGVNYESQK2ANBF');
 
-        $this->assertSame('successful', $res['status']);
+        $this->assertSame('pending', $res['status']);
         $this->assertSame('9XYZNEWTRACKING123', $res['new_tracking_id']);
     }
 

@@ -239,7 +239,7 @@ class AiController extends Controller
 
         // 3. IPE Clearance and Personalisation
         if (str_contains($lower, 'ipe') || str_contains($lower, 'personalisation') || str_contains($lower, 'personalization') || str_contains($lower, 'clearance')) {
-            return "IPE means in-processing error. It is the error on a NIMC enrolment record that stops the record from being completed.\n\n- **IPE Clearance**: Submit the tracking ID on the [IPE Clearance Page](/services/clearance).\n- **Personalisation**: Submit the tracking ID on the [Personalisation Page](/services/personalization).\n- When clearance or personalisation is completed, a **new tracking ID** is generated. Use that new tracking ID to print your slip.\n- If you still have only the same tracking ID you submitted, the job is not done yet. Please keep checking the status.";
+            return "IPE means in-processing error. It is the error on a NIMC enrolment record that stops the record from being completed.\n\n- **IPE Clearance**: Submit the tracking ID on the [IPE Clearance Page](/services/clearance).\n- **Personalisation**: Submit the tracking ID on the [Personalisation Page](/services/personalization).\n- When clearance is completed, a **new tracking ID** is generated. If you still have only the same tracking ID you submitted for clearance, it is not done yet.\n- Personalisation does not change your tracking ID. When it is completed, you get a printable NIN slip to download and print.";
         }
 
         // 4. NIN Verification
