@@ -2347,6 +2347,15 @@ body .text-body {
     color: var(--clr-text-main) !important;
 }
 
+/* Yellow surfaces keep dark text. The .text-dark remap above would
+   otherwise put near-white text on yellow buttons and badges. */
+body .btn-warning,
+body .btn-warning:hover,
+body .btn-warning:focus,
+body .badge.bg-warning {
+    color: #212529 !important;
+}
+
 body .bg-white,
 body .bg-light {
     background-color: var(--clr-bg-card) !important;

@@ -5,10 +5,10 @@
 @section('content')
 <div class="container py-4">
     <!-- Top Welcome & Mode Switcher Bar -->
-    <div class="card border-0 rounded-4 p-4 mb-4" style="background: linear-gradient(135deg, rgba(30, 58, 138, 0.6), rgba(15, 23, 42, 0.8)); border: 1px solid rgba(59, 130, 246, 0.3) !important;">
-        <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
-            <div class="d-flex align-items-center gap-3">
-                <div class="position-relative">
+    <div class="card border-0 rounded-4 p-4 mb-4 agent-hero-card" style="background: linear-gradient(135deg, rgba(30, 58, 138, 0.6), rgba(15, 23, 42, 0.8)); border: 1px solid rgba(59, 130, 246, 0.3) !important;">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 agent-hero-row">
+            <div class="d-flex align-items-center gap-3 agent-hero-main">
+                <div class="position-relative agent-avatar-wrap">
                     @if($agent->picture_path)
                         <img src="{{ $agent->picture_url }}" alt="{{ $agent->full_name }}" class="rounded-circle border border-primary border-3" style="width: 70px; height: 70px; object-fit: cover;">
                         <button type="button" class="btn btn-sm btn-primary rounded-circle position-absolute bottom-0 end-0 p-1" style="width: 26px; height: 26px; line-height: 1;" data-toggle="modal" data-bs-toggle="modal" data-target="#uploadPhotoModal" data-bs-target="#uploadPhotoModal" title="Update Profile Picture">
@@ -23,8 +23,8 @@
                         </button>
                     @endif
                 </div>
-                <div>
-                    <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+                <div class="agent-hero-text">
+                    <div class="d-flex align-items-center gap-2 mb-1 flex-wrap agent-hero-badges">
                         <span class="badge bg-primary px-3 py-1 rounded-pill text-uppercase font-monospace">Agency Mode Active</span>
                         @if($agent->isLicensePaid())
                             <span class="badge bg-success px-3 py-1 rounded-pill"><i class="fa-solid fa-certificate me-1"></i>NIN Licensed</span>
@@ -37,11 +37,11 @@
                             <span class="badge bg-danger px-3 py-1 rounded-pill"><i class="fa-solid fa-exclamation-triangle me-1"></i>Profile Photo Required for Full Activation</span>
                         @endif
                     </div>
-                    <h3 class="text-white fw-bold mb-1"><i class="fa-solid fa-id-card-clip text-primary me-2"></i>Welcome, Agent {{ $agent->full_name }}</h3>
-                    <p class="text-white-50 mb-0">Station: {{ $agent->meta['station_name'] ?? 'Primary Terminal' }} | IMEI: <code class="text-info">{{ $agent->machine_imei }}</code></p>
+                    <h3 class="text-white fw-bold mb-1 agent-hero-name"><i class="fa-solid fa-id-card-clip text-primary me-2"></i>Welcome, Agent {{ $agent->full_name }}</h3>
+                    <p class="text-white-50 mb-0 agent-hero-station">Station: {{ $agent->meta['station_name'] ?? 'Primary Terminal' }} | IMEI: <code class="text-info">{{ $agent->machine_imei }}</code></p>
                 </div>
             </div>
-            <div>
+            <div class="agent-hero-switch">
                 <a href="{{ route('agent.switch_mode', ['mode' => 'user']) }}" class="btn btn-outline-light rounded-pill px-4 py-2 font-weight-bold">
                     <i class="fa-solid fa-user me-2"></i>Switch to Ordinary User View
                 </a>
@@ -51,7 +51,7 @@
 
     <!-- NIN License Status Banner -->
     @if(!$agent->isLicensePaid())
-        <div class="alert border-0 rounded-4 p-4 mb-4 d-flex align-items-center justify-content-between flex-wrap gap-3" style="background: linear-gradient(135deg, rgba(234, 179, 8, 0.2), rgba(180, 83, 9, 0.3)); border: 1px solid rgba(234, 179, 8, 0.4) !important;">
+        <div class="alert border-0 rounded-4 p-4 mb-4 d-flex align-items-center justify-content-between flex-wrap gap-3 agent-license-banner" style="background: linear-gradient(135deg, rgba(234, 179, 8, 0.2), rgba(180, 83, 9, 0.3)); border: 1px solid rgba(234, 179, 8, 0.4) !important;">
             <div class="d-flex align-items-center gap-3">
                 <div class="rounded-circle p-3 text-center" style="background: rgba(234, 179, 8, 0.3); width: 54px; height: 54px;">
                     <i class="fa-solid fa-certificate text-warning fa-xl"></i>
@@ -78,7 +78,7 @@
                     @endif
                 </div>
             </div>
-            <div>
+            <div class="agent-license-actions">
                 @if(!empty($missingDocuments ?? []))
                     <a href="{{ route('agent.onboarding.index') }}" class="btn btn-warning text-dark rounded-pill px-4 py-2 fw-bold">
                         <i class="fa-solid fa-upload me-2"></i>Upload Required Documents
@@ -96,7 +96,7 @@
         </div>
     @else
         <!-- Already licensed: show holdings and allow buying additional licenses -->
-        <div class="alert border-0 rounded-4 p-4 mb-4 d-flex align-items-center justify-content-between flex-wrap gap-3" style="background: linear-gradient(135deg, rgba(34, 197, 94, 0.15), rgba(21, 128, 61, 0.25)); border: 1px solid rgba(34, 197, 94, 0.4) !important;">
+        <div class="alert border-0 rounded-4 p-4 mb-4 d-flex align-items-center justify-content-between flex-wrap gap-3 agent-license-banner" style="background: linear-gradient(135deg, rgba(34, 197, 94, 0.15), rgba(21, 128, 61, 0.25)); border: 1px solid rgba(34, 197, 94, 0.4) !important;">
             <div class="d-flex align-items-center gap-3">
                 <div class="rounded-circle p-3 text-center" style="background: rgba(34, 197, 94, 0.3); width: 54px; height: 54px;">
                     <i class="fa-solid fa-certificate text-success fa-xl"></i>
@@ -107,7 +107,7 @@
                     <p class="text-white-50 mb-0">Need a license for another station or terminal? You can purchase an additional license at ₦{{ number_format($effectiveFee, 2) }}.</p>
                 </div>
             </div>
-            <div class="d-flex gap-2 flex-wrap">
+            <div class="d-flex gap-2 flex-wrap agent-license-actions">
                 <a href="{{ route('agent.license.onboarding') }}" class="btn btn-outline-light rounded-pill px-4 py-2 fw-bold">
                     <i class="fa-solid fa-list-check me-2"></i>Onboarding Instructions
                 </a>
@@ -747,6 +747,31 @@
     .license-modal-backdrop { position: fixed; inset: 0; background: rgba(2, 6, 17, 0.75); z-index: 1079; }
     #dashLicensePaymentTabs .nav-link { color: #cbd5e1; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.14); }
     #dashLicensePaymentTabs .nav-link.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+
+    /* Mobile layout for the welcome header and license banner. Without
+       these, the badge row forces the text block wider than the phone
+       screen and the agent's name slides under the avatar/camera button
+       (reported 2026-12-10). */
+    .agent-avatar-wrap { flex-shrink: 0; }
+    .agent-hero-main { min-width: 0; flex: 1 1 auto; }
+    .agent-hero-text { min-width: 0; flex: 1 1 auto; }
+    .agent-hero-name { overflow-wrap: break-word; }
+    .agent-hero-station { overflow-wrap: break-word; }
+    @media (max-width: 576px) {
+        .agent-hero-card { padding: 1rem !important; }
+        .agent-hero-row { gap: 0.75rem !important; }
+        .agent-hero-main { gap: 0.75rem !important; align-items: flex-start !important; }
+        .agent-avatar-wrap img,
+        .agent-avatar-wrap > div { width: 56px !important; height: 56px !important; }
+        .agent-hero-badges .badge { font-size: 0.62rem; padding: 0.3rem 0.6rem !important; }
+        .agent-hero-name { font-size: 1.15rem; line-height: 1.3; }
+        .agent-hero-station { font-size: 0.82rem; }
+        .agent-hero-switch { width: 100%; }
+        .agent-hero-switch .btn { width: 100%; }
+        .agent-license-banner { padding: 1rem !important; }
+        .agent-license-actions { width: 100%; }
+        .agent-license-actions .btn { width: 100%; }
+    }
 </style>
 <script>
 window.licenseFee = {{ (float)($effectiveFee ?? 0) }};
