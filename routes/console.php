@@ -32,7 +32,15 @@ Artisan::command('payments:reprocess-webhooks {--limit=50} {--all : Reprocess al
         return 1;
     }
 
-    $query = \App\Models\PaymentWebhookEvent::whereIn('processing_status', ['pending', 'failed'])
+    // Stale 'processing' rows are reclaimed: a worker that died
+    // mid-process must not strand a paid funding (P2-07).
+    $query = \App\Models\PaymentWebhookEvent::where(function ($q) {
+            $q->whereIn('processing_status', ['pending', 'failed'])
+              ->orWhere(function ($q2) {
+                  $q2->where('processing_status', 'processing')
+                     ->where('updated_at', '<=', now()->subMinutes(10));
+              });
+        })
         ->orderBy('id', 'asc');
 
     if ($recentOnly) {

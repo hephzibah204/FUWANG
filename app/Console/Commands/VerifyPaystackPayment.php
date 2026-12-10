@@ -6,6 +6,8 @@ use App\Models\ApiCenter;
 use App\Models\PaymentIntent;
 use App\Models\PaymentWebhookEvent;
 use App\Models\User;
+use App\Services\Payments\FundingCreditor;
+use App\Services\Payments\FundingNetAmountResolver;
 use App\Services\Payments\ManualCreditDetector;
 use App\Services\WalletService;
 use App\Support\PaymentProviderCredentials;
@@ -60,16 +62,16 @@ class VerifyPaystackPayment extends Command
             return self::FAILURE;
         }
 
-        $amountKobo = (int) ($data['amount'] ?? 0);
-        $amount = round($amountKobo / 100, 2);
+        $amount = app(FundingNetAmountResolver::class)->paystack((array) $data)['net'];
         $paidEmail = Str::lower(trim((string) ($data['customer']['email'] ?? '')));
         $gatewayRef = (string) ($data['reference'] ?? $reference);
 
         $this->line("Gateway Status: {$status} | Amount: NGN {$amount} | Customer Email: {$paidEmail} | Gateway Ref: {$gatewayRef}");
 
         // Check if already processed
-        if (DB::table('fundings')->where('reference', $reference)->orWhere('reference', $gatewayRef)->exists()) {
-            $this->warn("Payment '{$reference}' / '{$gatewayRef}' has already been processed in fundings table.");
+        if (app(FundingCreditor::class)->alreadyCredited($reference)
+            || app(FundingCreditor::class)->alreadyCredited($gatewayRef)) {
+            $this->warn("Payment '{$reference}' / '{$gatewayRef}' has already been credited to a wallet.");
             return self::SUCCESS;
         }
 
@@ -124,18 +126,8 @@ class VerifyPaystackPayment extends Command
 
         // Credit wallet
         try {
-            DB::transaction(function () use ($walletService, $user, $amount, $reference, $gatewayRef, $intent) {
-                $credit = $walletService->credit($user, $amount, 'Wallet Funding – Paystack', $reference);
-                if (!$credit['ok']) {
-                    throw new \RuntimeException('Wallet credit was declined.');
-                }
-
-                // Handle referral
-                try {
-                    app(\App\Services\Referrals\ReferralService::class)->handleFunding($user, $amount, $reference, 'Wallet Funding – Paystack');
-                } catch (\Throwable $e) {
-                    // Ignore referral error
-                }
+            DB::transaction(function () use ($user, $amount, $reference, $gatewayRef, $intent) {
+                app(FundingCreditor::class)->creditOnce($user, $amount, $reference, 'Wallet Funding – Paystack');
 
                 if ($intent) {
                     $intent->gateway = 'paystack';
@@ -143,18 +135,6 @@ class VerifyPaystackPayment extends Command
                     $intent->save();
                 }
 
-                DB::table('fundings')->insert([
-                    'email' => $user->email,
-                    'amount' => $amount,
-                    'reference' => $reference,
-                    'description' => 'Funding Wallet',
-                    'funding_type' => 'Card Funding',
-                    'fullname' => $user->fullname ?? $user->username ?? null,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
-
-                // Update webhook event if one exists
                 PaymentWebhookEvent::where('provider', 'paystack')
                     ->where(function ($q) use ($reference, $gatewayRef) {
                         $q->where('reference', $reference)

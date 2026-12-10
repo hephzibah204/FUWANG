@@ -380,7 +380,7 @@ class PaymentWebhookFundingTest extends TestCase
     }
 
     #[Test]
-    public function it_does_not_double_credit_user_who_was_already_manually_credited()
+    public function similar_manual_credit_does_not_suppress_a_genuine_webhook()
     {
         BankDetail::create([
             'email' => $this->user->email,
@@ -438,14 +438,15 @@ class PaymentWebhookFundingTest extends TestCase
         // Run the processor job
         \App\Jobs\ProcessPaymentWebhookEvent::dispatchSync($event->id);
 
-        // Check user balance: MUST STILL BE 4950.00, NOT 9900.00!
+        // Batch 11, P1-18: amount similarity proves nothing. The
+        // manual credit carried a different reference, so this
+        // genuine transfer credits on top: 4950 + 4950.
         $balanceAfter = AccountBalance::where('email', $this->user->email)->first();
-        $this->assertEquals(4950.00, (float) $balanceAfter->user_balance);
+        $this->assertEquals(9900.00, (float) $balanceAfter->user_balance);
 
-        // Event should be marked succeeded with manual credit note
         $event->refresh();
         $this->assertEquals('succeeded', $event->processing_status);
-        $this->assertStringContainsString('Resolved via existing manual credit', (string) $event->processing_error);
+        $this->assertStringNotContainsString('Resolved via existing manual credit', (string) $event->processing_error);
     }
 
     #[Test]

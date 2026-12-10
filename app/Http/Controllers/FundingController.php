@@ -149,7 +149,7 @@ class FundingController extends Controller
         $userRef = trim((string) $request->reference);
         $safeRef = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $userRef));
         $safeRef = $safeRef ?: 'REF';
-        $reference = 'MANUAL-' . substr($safeRef, 0, 24) . '-' . strtoupper(bin2hex(random_bytes(3)));
+        $reference = 'MANUAL-' . substr($safeRef, 0, 24) . '-' . strtoupper(bin2hex(random_bytes(8)));
 
         DB::table('fundings')->insert([
             'email' => $user->email,

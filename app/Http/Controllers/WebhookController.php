@@ -50,13 +50,9 @@ class WebhookController extends Controller
 
     private function transactionAlreadyProcessed(string $reference): bool
     {
-        if ($this->hasFundingsTable()) {
-            return DB::table('fundings')->where('reference', $reference)->exists();
-        }
-        if ($this->hasPaymentTransactionsTable()) {
-            return DB::table('payment_transactions')->where('reference', $reference)->exists();
-        }
-        return false;
+        // Completed wallet credit only; a fundings row can be a
+        // manual funding request that moved no money (P1-19).
+        return app(\App\Services\Payments\FundingCreditor::class)->alreadyCredited($reference);
     }
 
     private function ensureWebhookEventsTable(): void
@@ -111,6 +107,14 @@ class WebhookController extends Controller
             ->exists();
     }
 
+    /**
+     * Store a delivery insert-first (Batch 11, P2-06, P2-07).
+     * One row per (provider, provider_event_id): a redelivery of
+     * an unfinished event revives and re-enqueues it instead of
+     * being ignored, and an early non-success event no longer
+     * poisons the later success for the same transaction. A
+     * succeeded event stays succeeded; nothing re-credits.
+     */
     private function storeEvent(
         string $provider,
         ?string $eventType,
@@ -125,28 +129,70 @@ class WebhookController extends Controller
     ): PaymentWebhookEvent {
         $this->ensureWebhookEventsTable();
 
+        if ($providerEventId) {
+            $existing = PaymentWebhookEvent::where('provider', $provider)
+                ->where('provider_event_id', $providerEventId)
+                ->first();
+            if ($existing) {
+                if ($existing->processing_status === 'succeeded') {
+                    return $existing;
+                }
+                if ($existing->processing_status === 'ignored'
+                    && $existing->event_type === $eventType
+                    && !$reference) {
+                    return $existing;
+                }
+                $existing->update([
+                    'event_type' => $eventType ?: $existing->event_type,
+                    'reference' => $reference ?: $existing->reference,
+                    'email' => $email ?: $existing->email,
+                    'amount' => $amount ?? $existing->amount,
+                    'currency' => $currency ?: $existing->currency,
+                    'signature_valid' => $signatureValid || $existing->signature_valid,
+                    'signature' => $signature ?: $existing->signature,
+                    'payload' => $payload,
+                    'processing_status' => 'pending',
+                    'processing_error' => null,
+                    'processed_at' => null,
+                ]);
+                return $existing->refresh();
+            }
+        }
+
         $status = 'pending';
-        if ($this->eventAlreadyLogged($provider, $providerEventId)) {
-            $status = 'ignored';
-        } elseif ($reference && $this->transactionAlreadyProcessed($reference)) {
+        if ($reference && $this->transactionAlreadyProcessed($reference)) {
             $status = 'ignored';
         }
 
-        return PaymentWebhookEvent::create([
-            'provider' => $provider,
-            'event_type' => $eventType,
-            'provider_event_id' => $providerEventId,
-            'reference' => $reference,
-            'email' => $email,
-            'amount' => $amount,
-            'currency' => $currency,
-            'signature_valid' => $signatureValid,
-            'signature' => $signature,
-            'payload' => $payload,
-            'processing_status' => $status,
-            'processed_at' => $status === 'ignored' ? now() : null,
-            'processing_error' => $status === 'ignored' ? 'Already processed' : null,
-        ]);
+        try {
+            return PaymentWebhookEvent::create([
+                'provider' => $provider,
+                'event_type' => $eventType,
+                'provider_event_id' => $providerEventId,
+                'reference' => $reference,
+                'email' => $email,
+                'amount' => $amount,
+                'currency' => $currency,
+                'signature_valid' => $signatureValid,
+                'signature' => $signature,
+                'payload' => $payload,
+                'processing_status' => $status,
+                'processed_at' => $status === 'ignored' ? now() : null,
+                'processing_error' => $status === 'ignored' ? 'Already processed' : null,
+            ]);
+        } catch (\Illuminate\Database\QueryException $e) {
+            // Unique (provider, provider_event_id): a concurrent
+            // delivery won the insert. Use its row.
+            if ($providerEventId) {
+                $existing = PaymentWebhookEvent::where('provider', $provider)
+                    ->where('provider_event_id', $providerEventId)
+                    ->first();
+                if ($existing) {
+                    return $existing;
+                }
+            }
+            throw $e;
+        }
     }
 
     private function logFunding(string $email, float $amount, string $reference, string $description, string $fundingType, string $fullname): void
@@ -186,48 +232,44 @@ class WebhookController extends Controller
 
     private function resolveUserEmailFromAccount(?string $accountNumber): ?string
     {
-        if (!$accountNumber) {
+        // Exact account number only; zero-padding variants
+        // credited strangers (Batch 11, P2-08). Ambiguity
+        // resolves to nobody, never to first().
+        $raw = trim((string) $accountNumber);
+        if ($raw === '') {
             return null;
         }
 
-        $raw = trim((string) $accountNumber);
-        $clean = preg_replace('/\D/', '', $raw);
-        $variants = array_unique(array_filter([
-            $raw,
-            $clean,
-            ltrim($clean, '0'),
-            str_pad($clean, 10, '0', STR_PAD_LEFT),
-        ]));
-
+        $emails = collect();
         if (Schema::hasTable('virtual_accounts')) {
-            $userId = DB::table('virtual_accounts')
-                ->whereIn('account_number', $variants)
-                ->value('user_id');
-            if ($userId) {
-                $email = DB::table('users')->where('id', $userId)->value('email');
-                if ($email) {
-                    return $email;
-                }
+            $userIds = DB::table('virtual_accounts')
+                ->where('account_number', $raw)
+                ->where('status', 'active')
+                ->pluck('user_id')->filter()->unique();
+            if ($userIds->count() > 1) {
+                return null;
+            }
+            if ($userIds->count() === 1) {
+                $emails->push(DB::table('users')->where('id', $userIds->first())->value('email'));
             }
         }
 
         if (Schema::hasTable('bank_details')) {
-            $email = DB::table('bank_details')
-                ->where(function ($q) use ($variants) {
-                    $q->whereIn('psb9', $variants)
-                      ->orWhereIn('palmpay', $variants)
-                      ->orWhereIn('Wema_account', $variants)
-                      ->orWhereIn('Sterling_account', $variants)
-                      ->orWhereIn('Moniepoint_account', $variants)
-                      ->orWhereIn('GTBank_account', $variants);
+            $found = DB::table('bank_details')
+                ->where(function ($q) use ($raw) {
+                    $q->where('psb9', $raw)
+                      ->orWhere('palmpay', $raw)
+                      ->orWhere('Wema_account', $raw)
+                      ->orWhere('Sterling_account', $raw)
+                      ->orWhere('Moniepoint_account', $raw)
+                      ->orWhere('GTBank_account', $raw);
                 })
-                ->value('email');
-            if ($email) {
-                return $email;
-            }
+                ->pluck('email');
+            $emails = $emails->merge($found);
         }
 
-        return null;
+        $emails = $emails->filter()->map(fn ($e) => strtolower(trim((string) $e)))->unique()->values();
+        return $emails->count() === 1 ? $emails->first() : null;
     }
 
     public function handlePayvessel(Request $request)

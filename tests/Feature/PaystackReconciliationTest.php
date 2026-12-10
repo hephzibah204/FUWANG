@@ -65,7 +65,7 @@ class PaystackReconciliationTest extends TestCase
     }
 
     #[Test]
-    public function verify_paystack_refuses_to_double_credit_a_manually_funded_user(): void
+    public function similar_manual_credit_does_not_suppress_verify_and_net_is_credited(): void
     {
         $this->makeIntent('NXS-MANUAL1', 1000);
 
@@ -96,11 +96,13 @@ class PaystackReconciliationTest extends TestCase
 
         $exit = Artisan::call('payments:verify-paystack', ['reference' => 'NXS-MANUAL1']);
 
+        // Batch 11, P1-18 + P2-09: a similar manual credit with a
+        // different reference does not suppress this payment, and
+        // the wallet gets the net: 1000 less 1.5% charge = 985.
         $this->assertSame(0, $exit);
-        $this->assertStringContainsString('already credited manually', Artisan::output());
-        $this->assertEquals(0, (float) AccountBalance::where('user_id', $this->user->id)->value('user_balance'));
-        $this->assertSame(0, DB::table('fundings')->where('reference', 'NXS-MANUAL1')->count());
-        $this->assertSame('pending', PaymentIntent::where('reference', 'NXS-MANUAL1')->value('status'));
+        $this->assertEquals(985.00, (float) AccountBalance::where('user_id', $this->user->id)->value('user_balance'));
+        $this->assertSame(1, DB::table('fundings')->where('reference', 'NXS-MANUAL1')->count());
+        $this->assertSame('succeeded', PaymentIntent::where('reference', 'NXS-MANUAL1')->value('status'));
     }
 
     #[Test]

@@ -189,7 +189,8 @@ class PaymentClaimingSecurityTest extends TestCase
         $this->actingAs($this->user)
             ->postJson('/payment/verify/flutterwave', ['tx_ref' => 'NXS-FLW-GENUINE'])
             ->assertOk();
-        $this->assertEquals(5000, $this->balance($this->user));
+        // Net of the gateway charge (D8): 5000 less 1.4% = 4930.
+        $this->assertEquals(4930, $this->balance($this->user));
     }
 
     // ---- P0-07: Payvessel verify ownership ----
@@ -242,7 +243,9 @@ class PaymentClaimingSecurityTest extends TestCase
         $response = $this->callVerifyPayvessel($this->user, 'PV-OWN-REF');
 
         $this->assertSame(200, $response->getStatusCode());
-        $this->assertEquals(7000, $this->balance($this->user));
+        // Same net as the webhook path: 7000 less the configured
+        // 50 deduction = 6950 (Batch 11, P2-09 parity).
+        $this->assertEquals(6950, $this->balance($this->user));
     }
 
     // ---- P0-09: licence verify mirror ----

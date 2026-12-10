@@ -26,12 +26,17 @@ class ReprocessWebhooksCommand extends Command
 
         $query = PaymentWebhookEvent::query();
 
-        if ($all) {
-            $query->whereIn('processing_status', ['pending', 'failed']);
-        } elseif ($reference) {
+        if ($reference && !$all) {
             $query->where('reference', $reference);
         } else {
-            $query->whereIn('processing_status', ['pending', 'failed']);
+            // Include stale 'processing' rows for reclaim (P2-07).
+            $query->where(function ($q) {
+                $q->whereIn('processing_status', ['pending', 'failed'])
+                  ->orWhere(function ($q2) {
+                      $q2->where('processing_status', 'processing')
+                         ->where('updated_at', '<=', now()->subMinutes(10));
+                  });
+            });
         }
 
         if ($provider) {

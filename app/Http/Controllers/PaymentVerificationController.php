@@ -3,7 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\ApiCenter;
-use App\Services\WalletService;
+use App\Services\Payments\FundingCreditor;
+use App\Services\Payments\FundingNetAmountResolver;
 use App\Support\PaymentProviderCredentials;
 use App\Models\PaymentIntent;
 use Illuminate\Http\Request;
@@ -16,24 +17,25 @@ class PaymentVerificationController extends Controller
 {
     private function alreadyProcessed(string $reference): bool
     {
-        $reference = trim($reference);
-        if ($reference === '') {
-            return false;
-        }
-        if (DB::table('fundings')->where('reference', $reference)->exists()) {
-            return true;
-        }
-        if (DB::getSchemaBuilder()->hasTable('payment_transactions')) {
-            if (DB::table('payment_transactions')->where('reference', $reference)->exists()) {
-                return true;
+        // Completed wallet credit only. A fundings row can be a
+        // manual funding request that moved no money, and
+        // treating it as processed burned the reference (P1-19).
+        return app(FundingCreditor::class)->alreadyCredited($reference);
+    }
+
+    private function applyCredit($user, float $netAmount, string $reference, string $label, string $gateway, string $fundingType = 'Card Funding'): void
+    {
+        DB::transaction(function () use ($user, $netAmount, $reference, $label, $gateway, $fundingType) {
+            // Throws on a declined credit; callers never report
+            // success for money that did not move (P1-19).
+            app(FundingCreditor::class)->creditOnce($user, $netAmount, $reference, $label, $fundingType);
+            $intent = PaymentIntent::where('reference', $reference)->lockForUpdate()->first();
+            if ($intent) {
+                $intent->gateway = $gateway;
+                $intent->status = 'succeeded';
+                $intent->save();
             }
-        }
-        if (DB::getSchemaBuilder()->hasTable('transactions')) {
-            if (DB::table('transactions')->where('transaction_id', $reference)->exists()) {
-                return true;
-            }
-        }
-        return false;
+        });
     }
 
     /**
@@ -147,10 +149,9 @@ class PaymentVerificationController extends Controller
         // the customer set out to fund. The verify response's own
         // fee figure is authoritative; the formula is a fallback.
         // Never refuse identified money over an amount difference.
-        $fee = isset($data['fees'])
-            ? round(((int) $data['fees']) / 100, 2)
-            : min(round($paidAmount * 0.015, 2) + ($paidAmount >= 2500 ? 100.00 : 0.00), 2000.00);
-        $amount = round($paidAmount - $fee, 2);
+        $resolved = app(FundingNetAmountResolver::class)->paystack((array) $data);
+        $fee = $resolved['fee'];
+        $amount = $resolved['net'];
         if ($amount <= 0) {
             return response()->json(['status' => false, 'message' => 'Payment does not cover gateway charges.'], 422);
         }
@@ -165,41 +166,7 @@ class PaymentVerificationController extends Controller
         }
 
         try {
-            DB::transaction(function () use ($user, $amount, $reference) {
-                $intent = PaymentIntent::where('reference', $reference)->lockForUpdate()->first();
-                if ($this->alreadyProcessed($reference)) {
-                    return;
-                }
-
-                $credit = app(WalletService::class)->credit($user, $amount, 'Wallet Funding - Paystack', $reference);
-                if (!$credit['ok']) {
-                    throw new \RuntimeException('Wallet credit was declined.');
-                }
-
-                // Handle referral logic
-                try {
-                    app(\App\Services\Referrals\ReferralService::class)->handleFunding($user, $amount, $reference, 'Wallet Funding – Paystack');
-                } catch (\Throwable $e) {
-                    \Illuminate\Support\Facades\Log::warning('Referral funding handler failed', ['error' => $e->getMessage()]);
-                }
-
-                if ($intent) {
-                    $intent->gateway = 'paystack';
-                    $intent->status = 'succeeded';
-                    $intent->save();
-                }
-
-                DB::table('fundings')->insert([
-                    'email' => $user->email,
-                    'amount' => $amount,
-                    'reference' => $reference,
-                    'description' => 'Funding Wallet',
-                    'funding_type' => 'Card Funding',
-                    'fullname' => $user->fullname ?? $user->username ?? null,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
-            });
+            $this->applyCredit($user, $amount, $reference, 'Wallet Funding - Paystack', 'paystack');
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error('Paystack funding verification failed', [
                 'error' => $e->getMessage(),
@@ -269,7 +236,10 @@ class PaymentVerificationController extends Controller
             return response()->json(['status' => false, 'message' => 'Payment not successful. Status: ' . $status], 422);
         }
 
-        $amount = (float) ($data['amountPaid'] ?? 0);
+        $amount = app(FundingNetAmountResolver::class)->monnify((array) $data)['net'];
+        if ($amount <= 0) {
+            return response()->json(['status' => false, 'message' => 'Invalid payment amount.'], 422);
+        }
         $paidEmail = Str::lower(trim((string) ($data['customer']['email'] ?? '')));
         $userEmail = Str::lower(trim((string) $user->email));
 
@@ -285,29 +255,7 @@ class PaymentVerificationController extends Controller
         }
 
         try {
-            DB::transaction(function () use ($user, $amount, $reference) {
-                if ($this->alreadyProcessed($reference)) return;
-
-                app(WalletService::class)->credit($user, $amount, 'Wallet Funding – Monnify', $reference);
-
-                $intent = PaymentIntent::where('reference', $reference)->lockForUpdate()->first();
-                if ($intent) {
-                    $intent->gateway = 'monnify';
-                    $intent->status = 'succeeded';
-                    $intent->save();
-                }
-
-                DB::table('fundings')->insert([
-                    'email' => $user->email,
-                    'amount' => $amount,
-                    'reference' => $reference,
-                    'description' => 'Funding Wallet',
-                    'funding_type' => 'Card/Transfer Funding',
-                    'fullname' => $user->fullname ?? $user->username ?? null,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
-            });
+            $this->applyCredit($user, $amount, $reference, 'Wallet Funding – Monnify', 'monnify', 'Card/Transfer Funding');
         } catch (\Throwable $e) {
             return response()->json(['status' => false, 'message' => 'Unable to apply wallet credit.'], 500);
         }
@@ -368,7 +316,7 @@ class PaymentVerificationController extends Controller
             return response()->json(['status' => false, 'message' => 'Unsupported currency.'], 422);
         }
 
-        $amount = (float) ($tx['amount'] ?? $data['order']['settlement_amount'] ?? $data['amount'] ?? 0);
+        $amount = app(FundingNetAmountResolver::class)->payvessel(array_merge((array) $data, ['transaction' => $tx]), $user)['net'];
         if ($amount <= 0) {
             return response()->json(['status' => false, 'message' => 'Invalid payment amount.'], 422);
         }
@@ -391,28 +339,18 @@ class PaymentVerificationController extends Controller
         ));
         $accountMatches = false;
         if ($accountNumber !== '') {
-            $cleanAcct = preg_replace('/\D/', '', $accountNumber);
-            $variants = array_values(array_unique(array_filter([
-                $accountNumber, $cleanAcct, ltrim($cleanAcct, '0'),
-                str_pad($cleanAcct, 10, '0', STR_PAD_LEFT),
-            ])));
+            // Exact account number only (P2-08).
             if (DB::getSchemaBuilder()->hasTable('virtual_accounts')) {
                 $accountMatches = DB::table('virtual_accounts')
-                    ->whereIn('account_number', $variants)
+                    ->where('account_number', $accountNumber)
+                    ->where('status', 'active')
                     ->where('user_id', $user->id)
                     ->exists();
             }
             if (!$accountMatches && DB::getSchemaBuilder()->hasTable('bank_details')) {
                 $accountMatches = DB::table('bank_details')
                     ->where('email', $user->email)
-                    ->where(function ($q) use ($variants) {
-                        $q->whereIn('psb9', $variants)
-                          ->orWhereIn('palmpay', $variants)
-                          ->orWhereIn('Wema_account', $variants)
-                          ->orWhereIn('Moniepoint_account', $variants)
-                          ->orWhereIn('Sterling_account', $variants)
-                          ->orWhereIn('GTBank_account', $variants);
-                    })
+                    ->where('psb9', $accountNumber)
                     ->exists();
             }
         }
@@ -427,32 +365,7 @@ class PaymentVerificationController extends Controller
         }
 
         try {
-            DB::transaction(function () use ($user, $amount, $reference) {
-                if ($this->alreadyProcessed($reference)) return;
-
-                $credit = app(WalletService::class)->credit($user, $amount, 'Wallet Funding', $reference);
-                if (!$credit['ok']) {
-                    throw new \RuntimeException('Wallet credit was declined.');
-                }
-
-                $intent = PaymentIntent::where('reference', $reference)->lockForUpdate()->first();
-                if ($intent) {
-                    $intent->gateway = 'payvessel';
-                    $intent->status = 'succeeded';
-                    $intent->save();
-                }
-
-                DB::table('fundings')->insert([
-                    'email' => $user->email,
-                    'amount' => $amount,
-                    'reference' => $reference,
-                    'description' => 'Funding Wallet',
-                    'funding_type' => 'Payvessel Funding',
-                    'fullname' => $user->fullname ?? $user->username ?? null,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
-            });
+            $this->applyCredit($user, $amount, $reference, 'Wallet Funding', 'payvessel', 'Payvessel Funding');
         } catch (\Throwable $e) {
             return response()->json(['status' => false, 'message' => 'Unable to apply wallet credit.'], 500);
         }
@@ -538,57 +451,25 @@ class PaymentVerificationController extends Controller
             return response()->json(['status' => true, 'message' => 'Already processed', 'reference' => $reference]);
         }
 
-        $amount = (float) ($data['amount'] ?? 0);
-        $amount = round($amount, 2);
+        $resolved = app(FundingNetAmountResolver::class)->flutterwave((array) $data);
+        $amount = $resolved['net'];
         if ($amount <= 0) {
-            return response()->json(['status' => false, 'message' => 'Invalid payment amount.'], 422);
+            return response()->json(['status' => false, 'message' => 'Payment does not cover gateway charges.'], 422);
         }
 
         $intent = PaymentIntent::where('reference', $reference)->first();
-        if ($intent && $intent->amount_expected !== null && abs((float) $intent->amount_expected - (float) $amount) > 0.01) {
-            \Illuminate\Support\Facades\Log::warning('Funding amount differs from intent; crediting the received amount', [
+        if ($intent && $intent->amount_expected !== null && abs((float) $intent->amount_expected - (float) $amount) > 1.00) {
+            \Illuminate\Support\Facades\Log::warning('Funding net differs from intent; crediting the net received', [
                 'reference' => $reference,
                 'expected' => (float) $intent->amount_expected,
-                'received' => (float) $amount,
+                'paid' => (float) $resolved['gross'],
+                'gateway_charge' => (float) $resolved['fee'],
+                'credited' => (float) $amount,
             ]);
         }
 
         try {
-            DB::transaction(function () use ($user, $amount, $reference) {
-                if ($this->alreadyProcessed($reference)) {
-                    return;
-                }
-
-                $credit = app(WalletService::class)->credit($user, $amount, 'Wallet Funding', $reference);
-                if (!$credit['ok']) {
-                    throw new \RuntimeException('Wallet credit was declined.');
-                }
-
-                // Handle referral logic
-                try {
-                    app(\App\Services\Referrals\ReferralService::class)->handleFunding($user, $amount, $reference, 'Wallet Funding – Flutterwave');
-                } catch (\Throwable $e) {
-                    \Illuminate\Support\Facades\Log::warning('Referral funding handler failed', ['error' => $e->getMessage()]);
-                }
-
-                $intent = PaymentIntent::where('reference', $reference)->lockForUpdate()->first();
-                if ($intent) {
-                    $intent->gateway = 'flutterwave';
-                    $intent->status = 'succeeded';
-                    $intent->save();
-                }
-
-                DB::table('fundings')->insert([
-                    'email' => $user->email,
-                    'amount' => $amount,
-                    'reference' => $reference,
-                    'description' => 'Funding Wallet',
-                    'funding_type' => 'Card Funding',
-                    'fullname' => $user->fullname ?? $user->username ?? null,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
-            });
+            $this->applyCredit($user, $amount, $reference, 'Wallet Funding', 'flutterwave');
         } catch (\Throwable $e) {
             return response()->json(['status' => false, 'message' => 'Unable to apply wallet credit.'], 500);
         }
