@@ -27,83 +27,36 @@ class AgentRegistrationController extends Controller
         $agent = $user ? $user->enrollmentAgent : null;
         $initialType = $request->query('type', 'new');
 
-        $preApprovedAgents = PreApprovedAgent::where('is_claimed', false)
-            ->select('agent_code', 'full_name', 'email', 'phone_number')
-            ->get()
-            ->map(function($a) {
-                $maskedEmail = $this->maskEmail($a->email);
-                $maskedPhone = $this->maskPhone($a->phone_number);
-
-                return [
-                    'agent_code' => $a->agent_code,
-                    'full_name' => $a->full_name,
-                    'email' => $maskedEmail,
-                    'phone_number' => $maskedPhone,
-                    'masked_email' => $maskedEmail,
-                    'masked_phone' => $maskedPhone
-                ];
-            });
-
-        return view('agent.register', compact('agent', 'initialType', 'preApprovedAgents'));
+        // The unclaimed roster is never embedded in the public page:
+        // names and codes of pre-approved agents are not public data,
+        // and listing them fed claim-OTP attacks (P0-14).
+        return view('agent.register', compact('agent', 'initialType'));
     }
 
     public function searchPreApproved(Request $request)
     {
-        $q = trim((string) $request->query('q', ''));
+        // Exact agent-code lookup only. No name, email or phone search:
+        // the roster must not be enumerable from the public page (P0-14).
+        $q = strtoupper(trim((string) $request->query('q', '')));
 
-        if (strlen($q) < 3) {
+        if ($q === '') {
             return response()->json(['agents' => []]);
         }
 
-        $tokens = array_filter(preg_split('/\s+/', $q));
+        $agent = PreApprovedAgent::where('is_claimed', false)
+            ->whereRaw('UPPER(agent_code) = ?', [$q])
+            ->first(['agent_code', 'first_name', 'last_name', 'full_name', 'email', 'phone_number']);
 
-        $query = PreApprovedAgent::query()->where('is_claimed', false);
+        if (!$agent) {
+            return response()->json(['agents' => []]);
+        }
 
-        $query->where(function ($subQuery) use ($tokens, $q) {
-            $subQuery->where('full_name', 'LIKE', "%{$q}%")
-                ->orWhere('agent_code', 'LIKE', "%{$q}%")
-                ->orWhere('email', 'LIKE', "%{$q}%")
-                ->orWhere('phone_number', 'LIKE', "%{$q}%");
-
-            if (count($tokens) > 1) {
-                $subQuery->orWhere(function ($multiWordQuery) use ($tokens) {
-                    foreach ($tokens as $token) {
-                        $multiWordQuery->where(function ($tokenQuery) use ($token) {
-                            $tokenQuery->where('full_name', 'LIKE', "%{$token}%")
-                                ->orWhere('first_name', 'LIKE', "%{$token}%")
-                                ->orWhere('last_name', 'LIKE', "%{$token}%")
-                                ->orWhere('agent_code', 'LIKE', "%{$token}%")
-                                ->orWhere('phone_number', 'LIKE', "%{$token}%");
-                        });
-                    }
-                });
-            }
-        });
-
-        $agents = $query
-            ->orderBy('full_name', 'asc')
-            ->limit(15)
-            ->get(['id', 'agent_code', 'first_name', 'last_name', 'full_name', 'email', 'phone_number'])
-            ->map(function ($agent) {
-                $name = $agent->full_name ?: trim($agent->first_name . ' ' . $agent->last_name);
-                $maskedEmail = $this->maskEmail($agent->email);
-                $maskedPhone = $this->maskPhone($agent->phone_number);
-
-                return [
-                    'id' => $agent->id,
-                    'agent_code' => $agent->agent_code,
-                    'first_name' => $agent->first_name,
-                    'last_name' => $agent->last_name,
-                    'full_name' => $name,
-                    'email' => $maskedEmail,
-                    'phone_number' => $maskedPhone,
-                    'masked_email' => $maskedEmail,
-                    'masked_phone' => $maskedPhone,
-                    'fast_track_eligible' => true,
-                ];
-            });
-
-        return response()->json(['agents' => $agents]);
+        return response()->json(['agents' => [[
+            'agent_code' => $agent->agent_code,
+            'full_name' => $agent->full_name ?: trim($agent->first_name . ' ' . $agent->last_name),
+            'masked_email' => $this->maskEmail($agent->email),
+            'masked_phone' => $this->maskPhone($agent->phone_number),
+        ]]]);
     }
 
     private function maskEmail(?string $email): string
@@ -134,6 +87,20 @@ class AgentRegistrationController extends Controller
         return substr($clean, 0, 3) . '****' . substr($clean, -4);
     }
 
+    private function claimOtpCacheKey(string $agentCode): string
+    {
+        // Bound to a random token held in this browser session, so
+        // the OTP issued to one session cannot be redeemed from
+        // another, even if the session id itself regenerates.
+        $token = session('claim_otp_token');
+        if (!is_string($token) || $token === '') {
+            $token = Str::random(40);
+            session(['claim_otp_token' => $token]);
+        }
+
+        return 'agent_claim_otp_' . strtoupper($agentCode) . '_' . hash('sha256', $token);
+    }
+
     public function sendClaimOtp(Request $request)
     {
         $validated = $request->validate([
@@ -161,17 +128,30 @@ class AgentRegistrationController extends Controller
             ], 422);
         }
 
+        // Cap OTP sends per agent code so requesting a fresh code
+        // cannot reset the attempt limit indefinitely (P0-13).
+        $sendCountKey = 'agent_claim_otp_sends_' . $preApproved->agent_code;
+        $sendCount = (int) Cache::get($sendCountKey, 0);
+        if ($sendCount >= 5) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Too many verification codes requested for this agent code. Please wait an hour and try again, or contact support.',
+            ], 429);
+        }
+        Cache::put($sendCountKey, $sendCount + 1, 3600);
+
         $otp = (string) random_int(100000, 999999);
         $expiresAt = now()->addMinutes(15);
 
-        // Store OTP in both Session and Cache to prevent session-loss issues
-        session([
-            'claim_otp_code_' . $preApproved->agent_code => $otp,
-            'claim_otp_expires_' . $preApproved->agent_code => $expiresAt,
-        ]);
-        Cache::put('agent_claim_otp_' . $preApproved->agent_code, [
-            'code' => $otp,
-            'expires_at' => $expiresAt,
+        // The OTP is stored hashed, bound to this browser session, the
+        // agent code and the roster email, with a hard attempt cap.
+        // A shared cache entry keyed by code alone let anyone brute
+        // force 6 digits against an unthrottled endpoint (P0-13).
+        Cache::put($this->claimOtpCacheKey($preApproved->agent_code), [
+            'hash' => hash('sha256', $otp),
+            'email' => strtolower($targetEmail),
+            'attempts' => 0,
+            'expires_at' => $expiresAt->toIso8601String(),
         ], 900); // 15 minutes
 
         $mailSent = false;
@@ -365,93 +345,76 @@ class AgentRegistrationController extends Controller
             $validated['has_machine'] = true;
         }
 
-        // If existing agent profile selected, verify OTP and claim atomic pre-approved roster profile
+        // Existing-agent registration is a claim on a specific
+        // unclaimed roster row, proven by OTP. A code that matches no
+        // unclaimed row is rejected plainly: no fast-track, no
+        // self-chosen company code (P0-32).
         $preApprovedRecord = null;
+        $claimOtpProven = false;
         if ($validated['agent_type'] === 'existing') {
-            $code = $validated['company_agent_code'] ?? null;
-            $email = $validated['email'] ?? null;
-            $phone = $validated['phone_number'] ?? null;
+            $code = strtoupper(trim((string) ($validated['company_agent_code'] ?? '')));
 
-            $preApprovedQuery = PreApprovedAgent::where('is_claimed', false);
-            if (!empty($code)) {
-                $preApprovedRecord = $preApprovedQuery->where('agent_code', $code)->first();
-            } elseif (!empty($email) || !empty($phone)) {
-                $preApprovedRecord = $preApprovedQuery->where(function ($q) use ($email, $phone) {
-                    if (!empty($email)) {
-                        $q->where('email', $email);
-                    }
-                    if (!empty($phone)) {
-                        $q->orWhere('phone_number', $phone);
-                    }
-                })->first();
-            }
+            $preApprovedRecord = PreApprovedAgent::where('is_claimed', false)
+                ->whereRaw('UPPER(agent_code) = ?', [$code])
+                ->first();
 
             if (!$preApprovedRecord) {
-                // Check if account was already claimed by someone else
-                $claimedQuery = PreApprovedAgent::where('is_claimed', true);
-                if (!empty($code)) {
-                    $alreadyClaimed = $claimedQuery->where('agent_code', $code)->first();
-                } else {
-                    $alreadyClaimed = $claimedQuery->where(function ($q) use ($email, $phone) {
-                        if (!empty($email)) {
-                            $q->where('email', $email);
-                        }
-                        if (!empty($phone)) {
-                            $q->orWhere('phone_number', $phone);
-                        }
-                    })->first();
-                }
+                $alreadyClaimed = PreApprovedAgent::where('is_claimed', true)
+                    ->whereRaw('UPPER(agent_code) = ?', [$code])
+                    ->exists();
 
-                if ($alreadyClaimed) {
-                    return back()
-                        ->withInput()
-                        ->withErrors(['company_agent_code' => 'This pre-approved agent profile has already been claimed by another registered user account. Multi-claiming is prohibited.']);
-                }
+                return back()
+                    ->withInput()
+                    ->withErrors(['company_agent_code' => $alreadyClaimed
+                        ? 'This pre-approved agent profile has already been claimed. If this is your profile, log in to your account or contact support.'
+                        : 'We could not find an unclaimed pre-approved agent profile with that agent code. Check the code and try again, or register as a new agent.']);
             }
 
-            // Verify Email Claim OTP if preApprovedRecord exists
-            if ($preApprovedRecord) {
-                if (empty($validated['claim_otp'])) {
-                    return back()
-                        ->withInput()
-                        ->withErrors(['claim_otp' => 'Profile Claim Verification OTP is required to claim this pre-approved agent profile. Please click "Send Email OTP" to verify account ownership.']);
-                }
+            if (empty($validated['claim_otp'])) {
+                return back()
+                    ->withInput()
+                    ->withErrors(['claim_otp' => 'Profile Claim Verification OTP is required to claim this pre-approved agent profile. Please click "Send Email OTP" to verify account ownership.']);
+            }
 
-                $savedOtp = session('claim_otp_code_' . $preApprovedRecord->agent_code);
-                $expiresAt = session('claim_otp_expires_' . $preApprovedRecord->agent_code);
+            $otpKey = $this->claimOtpCacheKey($preApprovedRecord->agent_code);
+            $entry = Cache::get($otpKey);
+            $otpValid = is_array($entry)
+                && !empty($entry['hash'])
+                && !empty($entry['expires_at'])
+                && now()->lessThanOrEqualTo(\Carbon\Carbon::parse($entry['expires_at']))
+                && strtolower(trim((string) $preApprovedRecord->email)) === ($entry['email'] ?? null)
+                && hash_equals($entry['hash'], hash('sha256', (string) $validated['claim_otp']));
 
-                if (!$savedOtp) {
-                    $cached = Cache::get('agent_claim_otp_' . $preApprovedRecord->agent_code);
-                    if ($cached && is_array($cached)) {
-                        $savedOtp = $cached['code'] ?? null;
-                        $expiresAt = $cached['expires_at'] ?? null;
+            if (!$otpValid) {
+                // Count the failure against this OTP and destroy it
+                // after 5 wrong attempts, so 6 digits cannot be
+                // brute forced inside the 15 minute window (P0-13).
+                if (is_array($entry)) {
+                    $attempts = (int) ($entry['attempts'] ?? 0) + 1;
+                    if ($attempts >= 5) {
+                        Cache::forget($otpKey);
+                    } else {
+                        $entry['attempts'] = $attempts;
+                        Cache::put($otpKey, $entry, 900);
                     }
                 }
 
-                if (!$savedOtp || !$expiresAt || now()->greaterThan($expiresAt) || (string)$savedOtp !== (string)$validated['claim_otp']) {
-                    return back()
-                        ->withInput()
-                        ->withErrors(['claim_otp' => 'Invalid or expired email verification OTP. Please click "Send Email OTP" to receive a fresh verification code.']);
-                }
-
-                // Clear OTP once successfully validated
-                session()->forget([
-                    'claim_otp_code_' . $preApprovedRecord->agent_code,
-                    'claim_otp_expires_' . $preApprovedRecord->agent_code,
-                ]);
-                Cache::forget('agent_claim_otp_' . $preApprovedRecord->agent_code);
+                return back()
+                    ->withInput()
+                    ->withErrors(['claim_otp' => 'Invalid or expired email verification OTP. Please click "Send Email OTP" to receive a fresh verification code.']);
             }
 
-            // Lock prefilled info from preApprovedRecord if found
-            if ($preApprovedRecord) {
-                $validated['company_agent_code'] = $preApprovedRecord->agent_code;
-                $validated['full_name'] = $preApprovedRecord->full_name ?: trim($preApprovedRecord->first_name . ' ' . $preApprovedRecord->last_name);
-                if (!empty($preApprovedRecord->email)) {
-                    $validated['email'] = $preApprovedRecord->email;
-                }
-                if (!empty($preApprovedRecord->phone_number)) {
-                    $validated['phone_number'] = $preApprovedRecord->phone_number;
-                }
+            Cache::forget($otpKey);
+            $claimOtpProven = true;
+
+            // Lock prefilled info from the roster record.
+            $validated['company_agent_code'] = $preApprovedRecord->agent_code;
+            $validated['full_name'] = $preApprovedRecord->full_name ?: trim($preApprovedRecord->first_name . ' ' . $preApprovedRecord->last_name);
+            if (!empty($preApprovedRecord->email)) {
+                $validated['email'] = $preApprovedRecord->email;
+            }
+            if (!empty($preApprovedRecord->phone_number)) {
+                $validated['phone_number'] = $preApprovedRecord->phone_number;
             }
         }
 
@@ -470,6 +433,15 @@ class AgentRegistrationController extends Controller
                     ->withErrors(['email' => 'An account with this email address already exists. Please log in to your account first to link your enrollment agent profile.']);
             }
 
+            // Email is only marked verified when ownership was just
+            // proven: the claim OTP was sent to this same address.
+            // Everyone else gets the normal verification email, so
+            // registering with another person's email grants nothing
+            // and does not lock the real owner out (P0-31).
+            $emailProven = $claimOtpProven
+                && $preApprovedRecord
+                && strtolower(trim((string) $preApprovedRecord->email)) === strtolower(trim($validated['email']));
+
             $user = User::create([
                 'fullname' => $validated['full_name'],
                 'number' => $validated['phone_number'],
@@ -477,9 +449,20 @@ class AgentRegistrationController extends Controller
                 'username' => User::generateUniqueUsername($validated['email']),
                 'password' => Hash::make($validated['password']),
                 'user_status' => 'active',
-                'email_verified_at' => now(),
+                'email_verified_at' => $emailProven ? now() : null,
             ]);
             Auth::login($user);
+
+            if (!$emailProven) {
+                try {
+                    $user->sendEmailVerificationNotification();
+                } catch (\Throwable $e) {
+                    Log::warning('Agent registration verification email failed', [
+                        'user_id' => $user->id,
+                        'error' => $e->getMessage(),
+                    ]);
+                }
+            }
         }
 
         if ($user->enrollmentAgent && $user->enrollmentAgent->isApproved()) {
@@ -558,28 +541,12 @@ class AgentRegistrationController extends Controller
         );
 
         // Mark pre-approved record as claimed atomically inside transaction
-        if ($validated['agent_type'] === 'existing') {
-            $code = $validated['company_agent_code'] ?? null;
-            $email = $validated['email'] ?? null;
-            $phone = $validated['phone_number'] ?? null;
-
-            DB::transaction(function () use ($code, $email, $phone, $user, $agent) {
-                $preApprovedQuery = PreApprovedAgent::where('is_claimed', false);
-
-                if (!empty($code)) {
-                    $preApproved = $preApprovedQuery->where('agent_code', $code)->lockForUpdate()->first();
-                } elseif (!empty($email) || !empty($phone)) {
-                    $preApproved = $preApprovedQuery->where(function ($q) use ($email, $phone) {
-                        if (!empty($email)) {
-                            $q->where('email', $email);
-                        }
-                        if (!empty($phone)) {
-                            $q->orWhere('phone_number', $phone);
-                        }
-                    })->lockForUpdate()->first();
-                } else {
-                    $preApproved = null;
-                }
+        if ($preApprovedRecord) {
+            DB::transaction(function () use ($preApprovedRecord, $user, $agent) {
+                $preApproved = PreApprovedAgent::where('is_claimed', false)
+                    ->whereKey($preApprovedRecord->id)
+                    ->lockForUpdate()
+                    ->first();
 
                 if ($preApproved) {
                     $preApproved->update([
@@ -601,20 +568,21 @@ class AgentRegistrationController extends Controller
                             'license_admin_notes' => $preApproved->license_notes ?: 'Accredited via master pre-approved roster',
                         ]);
                     }
-
-                    // Clean up OTP from session upon successful claim
-                    session()->forget([
-                        'claim_otp_code_' . $preApproved->agent_code,
-                        'claim_otp_expires_' . $preApproved->agent_code,
-                    ]);
                 }
             });
+        }
+
+        if (!$user->hasVerifiedEmail()) {
+            return redirect()->route('verification.notice')
+                ->with('success', 'Registration received. We sent a verification link to your email. Click it to verify your account, then continue your agent onboarding.');
         }
 
         $msg = $ninServerStatus === 'verified'
             ? 'Phase 1 registration complete! Your NIN was verified. Welcome to your Agent Dashboard.'
             : 'Phase 1 registration complete! (NIN server is currently offline; your NIN will be verified in the background). Welcome to your Agent Dashboard.';
 
-        return redirect()->route('agent.dashboard')->with('success', $msg);
+        // Pending agents continue on the onboarding portal; the
+        // dashboard opens once the application is approved.
+        return redirect()->route($agent->isApproved() ? 'agent.dashboard' : 'agent.onboarding.index')->with('success', $msg);
     }
 }

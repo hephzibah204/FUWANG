@@ -151,8 +151,10 @@ class AgentDashboardManagementAndIdCardTest extends TestCase
             'status' => 'pending',
         ]);
 
+        // EnsureApprovedAgent now blocks unapproved agents before the
+        // controller, redirecting them to onboarding (P0-16).
         $response = $this->actingAs($user)->get(route('agent.id_card'));
-        $response->assertStatus(403);
+        $response->assertRedirect(route('agent.onboarding.index'));
     }
 
     public function test_agent_landing_promo_section_displays_during_promo_and_hides_after_promo_date(): void

@@ -13,14 +13,29 @@ class EnrollmentAgentSystemTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_user_can_submit_agent_enrollment_application(): void
+    /** Request a claim OTP through the real endpoint and read it from the mail fake. */
+    private function requestClaimOtp(string $code): string
     {
+        \Illuminate\Support\Facades\Mail::fake();
+        $this->postJson(route('agent.send_claim_otp'), ['company_agent_code' => $code])->assertOk();
+        $otp = null;
+        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\AgentClaimVerificationMail::class, function ($mail) use (&$otp) {
+            $otp = $mail->otp;
+            return true;
+        });
+        return (string) $otp;
+    }
+
+    public function test_existing_agent_with_unknown_code_is_rejected_not_fast_tracked(): void
+    {
+        // P0-32: self-declared "existing agent" with a code matching no
+        // unclaimed roster row must be rejected, not fast-tracked.
         $user = User::factory()->create([
             'email_verified_at' => now(),
             'user_status' => 'active',
         ]);
 
-        $response = $this->actingAs($user)->post(route('agent.register.submit'), [
+        $response = $this->actingAs($user)->from(route('agent.register'))->post(route('agent.register.submit'), [
             'agent_type' => 'existing',
             'company_agent_code' => 'FUWA-AGT-8842',
             'full_name' => 'John Doe Agent',
@@ -35,12 +50,38 @@ class EnrollmentAgentSystemTest extends TestCase
             'machine_imei' => '864201041234567',
         ]);
 
-        $response->assertRedirect(route('agent.dashboard'));
+        $response->assertRedirect(route('agent.register'));
+        $response->assertSessionHasErrors(['company_agent_code']);
+        $this->assertDatabaseMissing('enrollment_agents', ['user_id' => $user->id]);
+    }
+
+    public function test_user_can_submit_new_agent_enrollment_application(): void
+    {
+        $user = User::factory()->create([
+            'email_verified_at' => now(),
+            'user_status' => 'active',
+        ]);
+
+        $response = $this->actingAs($user)->post(route('agent.register.submit'), [
+            'agent_type' => 'new',
+            'full_name' => 'John Doe Agent',
+            'email' => $user->email,
+            'phone_number' => '08012345678',
+            'state' => 'Lagos',
+            'residential_address' => '123 Main Street, Ikeja',
+            'office_address' => '456 Commercial Avenue, Ikeja',
+            'bvn' => '12345678901',
+            'nin' => '10987654321',
+            'has_machine' => '1',
+            'machine_imei' => '864201041234567',
+        ]);
+
+        // Pending agents continue on onboarding; dashboard opens on approval.
+        $response->assertRedirect(route('agent.onboarding.index'));
         $this->assertDatabaseHas('enrollment_agents', [
             'user_id' => $user->id,
-            'agent_type' => 'existing',
-            'company_agent_code' => 'FUWA-AGT-8842',
-            'is_fast_tracked' => true,
+            'agent_type' => 'new',
+            'is_fast_tracked' => false,
             'full_name' => 'John Doe Agent',
             'bvn' => '12345678901',
             'nin' => '10987654321',
@@ -311,14 +352,12 @@ class EnrollmentAgentSystemTest extends TestCase
         $response->assertRedirect(route('agent.register'));
         $response->assertSessionHasErrors(['claim_otp']);
 
-        // Now submit with valid OTP in session
-        $responseSuccess = $this->actingAs($user)->withSession([
-            'claim_otp_code_FUWA-OTP-001' => '654321',
-            'claim_otp_expires_FUWA-OTP-001' => now()->addMinutes(15),
-        ])->post(route('agent.register.submit'), [
+        // Now submit with the OTP issued to this session
+        $otp = $this->requestClaimOtp('FUWA-OTP-001');
+        $responseSuccess = $this->actingAs($user)->post(route('agent.register.submit'), [
             'agent_type' => 'existing',
             'company_agent_code' => 'FUWA-OTP-001',
-            'claim_otp' => '654321',
+            'claim_otp' => $otp,
             'full_name' => 'OTP Claim Agent',
             'email' => 'otpagent@example.com',
             'phone_number' => '08077665544',
@@ -331,7 +370,7 @@ class EnrollmentAgentSystemTest extends TestCase
             'machine_imei' => '864201041234567',
         ]);
 
-        $responseSuccess->assertRedirect(route('agent.dashboard'));
+        $responseSuccess->assertRedirect(route('agent.onboarding.index'));
         $this->assertDatabaseHas('enrollment_agents', [
             'user_id' => $user->id,
             'company_agent_code' => 'FUWA-OTP-001',
@@ -364,8 +403,10 @@ class EnrollmentAgentSystemTest extends TestCase
             return $mail->hasTo('sendotp@example.com');
         });
 
-        $this->assertNotNull(session('claim_otp_code_FUWA-SEND-999'));
-        $this->assertNotNull(\Illuminate\Support\Facades\Cache::get('agent_claim_otp_FUWA-SEND-999'));
+        // OTP is stored hashed and bound to the session, never in
+        // plaintext session/cache entries keyed by code alone (P0-13).
+        $this->assertNull(session('claim_otp_code_FUWA-SEND-999'));
+        $this->assertNull(\Illuminate\Support\Facades\Cache::get('agent_claim_otp_FUWA-SEND-999'));
         $this->assertEquals('s***@example.com', $response->json('masked_email'));
     }
 
@@ -425,10 +466,11 @@ class EnrollmentAgentSystemTest extends TestCase
             'machine_imei' => '864201041234567',
         ]);
 
-        $response->assertRedirect(route('agent.dashboard'));
+        $response->assertRedirect(route('verification.notice'));
         $this->assertDatabaseHas('users', [
             'email' => 'guestagent@example.com',
             'fullname' => 'Guest New Agent',
+            'email_verified_at' => null,
         ]);
     }
 
@@ -452,7 +494,7 @@ class EnrollmentAgentSystemTest extends TestCase
             'machine_imei' => '',
         ]);
 
-        $response->assertRedirect(route('agent.dashboard'));
+        $response->assertRedirect(route('verification.notice'));
         $this->assertDatabaseHas('enrollment_agents', [
             'full_name' => 'No Device Agent',
             'has_machine' => false,
@@ -492,17 +534,21 @@ class EnrollmentAgentSystemTest extends TestCase
             'is_claimed' => false,
         ]);
 
-        // 1. Verify search autocomplete returns masked credentials
-        $searchResponse = $this->getJson(route('agent.search_preapproved', ['q' => 'Masked']));
+        // 1. Name search finds nothing; exact code returns masked credentials
+        $nameSearch = $this->getJson(route('agent.search_preapproved', ['q' => 'Masked']));
+        $nameSearch->assertOk();
+        $this->assertSame([], $nameSearch->json('agents'));
+
+        $searchResponse = $this->getJson(route('agent.search_preapproved', ['q' => 'FUWA-MASK-001']));
         $searchResponse->assertOk();
         $agents = $searchResponse->json('agents');
         $this->assertNotEmpty($agents);
         $found = collect($agents)->firstWhere('agent_code', 'FUWA-MASK-001');
         $this->assertNotNull($found);
-        $this->assertStringContainsString('***', $found['email']);
-        $this->assertStringContainsString('****', $found['phone_number']);
-        $this->assertStringNotContainsString('maskedagent@example.com', $found['email']);
-        $this->assertStringNotContainsString('08012345678', $found['phone_number']);
+        $this->assertStringContainsString('***', $found['masked_email']);
+        $this->assertStringContainsString('****', $found['masked_phone']);
+        $this->assertStringNotContainsString('maskedagent@example.com', json_encode($found));
+        $this->assertStringNotContainsString('08012345678', json_encode($found));
 
         // 2. Submit registration with the prefilled masked values
         $user = User::factory()->create([
@@ -510,16 +556,14 @@ class EnrollmentAgentSystemTest extends TestCase
             'user_status' => 'active',
         ]);
 
-        $submitResponse = $this->actingAs($user)->withSession([
-            'claim_otp_code_FUWA-MASK-001' => '998877',
-            'claim_otp_expires_FUWA-MASK-001' => now()->addMinutes(15),
-        ])->post(route('agent.register.submit'), [
+        $otp = $this->requestClaimOtp('FUWA-MASK-001');
+        $submitResponse = $this->actingAs($user)->post(route('agent.register.submit'), [
             'agent_type' => 'existing',
             'company_agent_code' => 'FUWA-MASK-001',
-            'claim_otp' => '998877',
+            'claim_otp' => $otp,
             'full_name' => 'Masked Profile Agent',
-            'email' => $found['email'], // Masked email prefilled in field
-            'phone_number' => $found['phone_number'], // Masked phone prefilled in field
+            'email' => $found['masked_email'], // Masked email prefilled in field
+            'phone_number' => $found['masked_phone'], // Masked phone prefilled in field
             'state' => 'Lagos',
             'residential_address' => 'Sample Address',
             'office_address' => 'Sample Office',
@@ -529,7 +573,7 @@ class EnrollmentAgentSystemTest extends TestCase
             'machine_imei' => '864201041234567',
         ]);
 
-        $submitResponse->assertRedirect(route('agent.dashboard'));
+        $submitResponse->assertRedirect(route('agent.onboarding.index'));
 
         // 3. Confirm enrollment agent has the authentic unmasked details
         $this->assertDatabaseHas('enrollment_agents', [

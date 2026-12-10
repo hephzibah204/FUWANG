@@ -89,28 +89,50 @@ class AgentDashboardController extends Controller
 
         if ($mode === 'agency') {
             if (! $user->enrollmentAgent) {
-                // Auto-link pre-approved agent record if available
-                $preApproved = \App\Models\PreApprovedAgent::where('claimed_by_user_id', $user->id)
-                    ->orWhere('email', $user->email)
-                    ->first();
+                // An email match with the pre-approved roster proves
+                // nothing on its own. Claiming a profile goes through
+                // the registration claim flow with its email OTP;
+                // never create or approve an agent here (P0-15).
+                $onRoster = \App\Models\PreApprovedAgent::where('claimed_by_user_id', $user->id)
+                    ->orWhere(function ($q) use ($user) {
+                        $q->where('email', $user->email)->where('is_claimed', false);
+                    })
+                    ->exists();
 
-                if ($preApproved) {
-                    \App\Models\EnrollmentAgent::firstOrCreate(
-                        ['user_id' => $user->id],
-                        [
-                            'agent_code' => $preApproved->agent_code,
-                            'status' => 'approved',
-                            'state_of_operation' => $preApproved->state ?? 'FCT',
-                            'lga_of_operation' => $preApproved->lga ?? 'Abuja',
-                            'nin' => $preApproved->nin ?? '',
-                        ]
-                    );
-                    $user->load('enrollmentAgent');
+                if ($onRoster) {
+                    $message = 'We found a pre-approved agent profile for your email. Complete the claim verification to activate it.';
+                    if ($request->expectsJson() || $request->ajax()) {
+                        return response()->json([
+                            'status' => 'error',
+                            'message' => $message,
+                            'redirect' => route('agent.register', ['type' => 'existing']),
+                        ], 403);
+                    }
+
+                    return redirect()->route('agent.register', ['type' => 'existing'])->with('info', $message);
                 }
+
+                if ($request->expectsJson() || $request->ajax()) {
+                    return response()->json([
+                        'status' => 'error',
+                        'message' => 'You must be an enrollment agent to access Agency mode.',
+                    ], 403);
+                }
+
+                return redirect()->route('dashboard')->with('error', 'You must be an enrollment agent to access Agency mode.');
             }
 
-            if (! $user->enrollmentAgent) {
-                return redirect()->route('dashboard')->with('error', 'You must be an enrollment agent to access Agency mode.');
+            if (! $user->enrollmentAgent->isApproved()) {
+                $message = 'Your agent application is not approved yet. Complete your onboarding while you wait.';
+                if ($request->expectsJson() || $request->ajax()) {
+                    return response()->json([
+                        'status' => 'error',
+                        'message' => $message,
+                        'redirect' => route('agent.onboarding.index'),
+                    ], 403);
+                }
+
+                return redirect()->route('agent.onboarding.index')->with('info', $message);
             }
         }
 

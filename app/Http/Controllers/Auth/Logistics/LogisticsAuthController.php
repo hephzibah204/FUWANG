@@ -58,12 +58,24 @@ class LogisticsAuthController extends Controller
             'username' => User::generateUniqueUsername($validated['email']),
             'password' => Hash::make($validated['password']),
             'user_status' => 'active',
-            'email_verified_at' => now(),
+            // No auto-verification: registering with another person's
+            // email must not mark it verified (P0-31).
+            'email_verified_at' => null,
         ]);
 
         Auth::login($user);
 
-        return redirect()->route('logistics.dashboard');
+        try {
+            $user->sendEmailVerificationNotification();
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Registration verification email failed', [
+                'user_id' => $user->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
+
+        return redirect()->route('verification.notice')
+            ->with('success', 'Registration received. We sent a verification link to your email. Click it to verify your account.');
     }
 
     public function ssoLogin(Request $request, SSOBridgeService $ssoService)

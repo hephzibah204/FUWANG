@@ -363,15 +363,20 @@ class AgentLicensePaymentTest extends TestCase
             'number' => '08055667788',
         ]);
 
+        // Claim OTP issued through the real endpoint (P0-13).
+        \Illuminate\Support\Facades\Mail::fake();
+        $this->postJson(route('agent.send_claim_otp'), ['company_agent_code' => 'AGT-PRE-991'])->assertOk();
+        $otp = null;
+        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\AgentClaimVerificationMail::class, function ($mail) use (&$otp) {
+            $otp = $mail->otp;
+            return true;
+        });
+
         $response = $this->actingAs($rosterUser)
-            ->withSession([
-                'claim_otp_code_AGT-PRE-991' => '123456',
-                'claim_otp_expires_AGT-PRE-991' => now()->addMinutes(15),
-            ])
             ->post(route('agent.register.submit'), [
                 'agent_type' => 'existing',
                 'company_agent_code' => 'AGT-PRE-991',
-                'claim_otp' => '123456',
+                'claim_otp' => $otp,
                 'full_name' => 'Roster Pre-Paid Agent',
                 'phone_number' => '08055667788',
                 'email' => 'roster_prepaid@fuwa.ng',

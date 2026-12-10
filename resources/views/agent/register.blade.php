@@ -135,16 +135,16 @@
                             <label class="form-label text-white fw-bold mb-0">
                                 <i class="fa-solid fa-magnifying-glass text-gold me-2"></i>Find & Link Your Pre-Approved Profile
                             </label>
-                            <span class="badge-gold">Search by Name or Code</span>
+                            <span class="badge-gold">Enter Your Agent Code</span>
                         </div>
                         <p class="text-muted small mb-3">
-                            Type your <strong>Full Name</strong> (first or last), <strong>Station Code</strong>, <strong>Email</strong>, or <strong>Phone Number</strong>. Selecting your profile will instantly link and validate your record:
+                            Enter your full <strong>Agent Code</strong> exactly as issued. We will show your profile so you can confirm it and receive a verification code by email:
                         </p>
 
                         <div class="position-relative" id="autocompleteWrapper">
                             <div class="input-wrap">
                                 <i class="fa-solid fa-search input-icon text-gold"></i>
-                                <input type="text" id="preApprovedSearch" class="form-input text-white pe-5" placeholder="Type your name (e.g. John Doe) or agent code (e.g. FUWA-LO001)..." autocomplete="off">
+                                <input type="text" id="preApprovedSearch" class="form-input text-white pe-5" placeholder="Enter your agent code (e.g. FUWA-LO001)" autocomplete="off">
                                 <button type="button" id="clearSearchBtn" class="btn-clear-search d-none" aria-label="Clear Search">
                                     <i class="fa-solid fa-xmark"></i>
                                 </button>
@@ -740,7 +740,6 @@
 
 @push('scripts')
 <script nonce="{{ $cspNonce ?? '' }}">
-    const preApprovedData = @json($preApprovedAgents);
 function toggleAgentType(type) {
     const searchCard = document.getElementById('existingAgentSearchCard');
     const cardNew = document.getElementById('cardTypeNew');
@@ -1089,49 +1088,55 @@ document.addEventListener('DOMContentLoaded', function () {
 
         if (spinner) spinner.classList.remove('d-none');
 
-        var q = query.toLowerCase();
-        var results = preApprovedData.filter(function(a) {
-            return (a.full_name && a.full_name.toLowerCase().indexOf(q) !== -1) ||
-                   (a.agent_code && a.agent_code.toLowerCase().indexOf(q) !== -1) ||
-                   (a.email && a.email.toLowerCase().indexOf(q) !== -1) ||
-                   (a.phone_number && a.phone_number.indexOf(q) !== -1);
-        }).slice(0, 50);
+        // Exact agent-code lookup on the server. The roster is not
+        // shipped to the browser and cannot be browsed (P0-14).
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(function () {
+            fetch(`{{ route('agent.search_preapproved') }}?q=` + encodeURIComponent(query.trim()), {
+                headers: { 'Accept': 'application/json' }
+            })
+            .then(function (res) { return res.json(); })
+            .then(function (data) {
+                if (spinner) spinner.classList.add('d-none');
+                resultsContainer.innerHTML = '';
+                currentResults = data.agents || [];
+                selectedIndex = -1;
 
-        if (spinner) spinner.classList.add('d-none');
-        resultsContainer.innerHTML = '';
-        currentResults = results;
-        selectedIndex = -1;
-
-        if (currentResults.length > 0) {
-            if (unmatchedNotice) unmatchedNotice.classList.add('d-none');
-            currentResults.forEach(function(agent) {
-                var item = document.createElement('div');
-                item.className = 'autocomplete-item';
-                item.setAttribute('role', 'option');
-                item.setAttribute('tabindex', '0');
-                var parts = (agent.full_name || 'AG').split(' ');
-                var initials = parts.slice(0, 2).map(function(n){ return n[0] || ''; }).join('').toUpperCase();
-                item.innerHTML =
-                    '<div class="d-flex align-items-center gap-3">' +
-                        '<div class="agent-avatar-chip">' + initials + '</div>' +
-                        '<div>' +
-                            '<div class="d-flex align-items-center gap-2">' +
-                                '<strong class="text-white">' + agent.full_name + '</strong>' +
-                                '<span class="badge-gold font-monospace">' + agent.agent_code + '</span>' +
+                if (currentResults.length > 0) {
+                    if (unmatchedNotice) unmatchedNotice.classList.add('d-none');
+                    currentResults.forEach(function(agent) {
+                        var item = document.createElement('div');
+                        item.className = 'autocomplete-item';
+                        item.setAttribute('role', 'option');
+                        item.setAttribute('tabindex', '0');
+                        var parts = (agent.full_name || 'AG').split(' ');
+                        var initials = parts.slice(0, 2).map(function(n){ return n[0] || ''; }).join('').toUpperCase();
+                        item.innerHTML =
+                            '<div class="d-flex align-items-center gap-3">' +
+                                '<div class="agent-avatar-chip">' + initials + '</div>' +
+                                '<div>' +
+                                    '<div class="d-flex align-items-center gap-2">' +
+                                        '<strong class="text-white">' + agent.full_name + '</strong>' +
+                                        '<span class="badge-gold font-monospace">' + agent.agent_code + '</span>' +
+                                    '</div>' +
+                                    '<div class="text-muted small">' + (agent.masked_email || '') + '</div>' +
+                                '</div>' +
                             '</div>' +
-                            '<div class="text-muted small">' + (agent.masked_email || '') + '</div>' +
-                        '</div>' +
-                    '</div>' +
-                    '<span class="badge-select-pill">Select</span>';
-                item.addEventListener('click', function () { selectAgent(agent); });
-                resultsContainer.appendChild(item);
+                            '<span class="badge-select-pill">Select</span>';
+                        item.addEventListener('click', function () { selectAgent(agent); });
+                        resultsContainer.appendChild(item);
+                    });
+                    resultsContainer.classList.remove('d-none');
+                } else {
+                    if (unmatchedNotice) unmatchedNotice.classList.remove('d-none');
+                    resultsContainer.innerHTML = '<div class="p-3 text-center text-muted small"><i class="fa-solid fa-circle-question me-1"></i> No unclaimed profile with that exact agent code.</div>';
+                    resultsContainer.classList.remove('d-none');
+                }
+            })
+            .catch(function () {
+                if (spinner) spinner.classList.add('d-none');
             });
-            resultsContainer.classList.remove('d-none');
-        } else {
-            if (unmatchedNotice) unmatchedNotice.classList.remove('d-none');
-            resultsContainer.innerHTML = '<div class="p-3 text-center text-muted small"><i class="fa-solid fa-circle-question me-1"></i> No matching agent found.</div>';
-            resultsContainer.classList.remove('d-none');
-        }
+        }, 400);
     });
 
     // Keyboard Navigation for Autocomplete

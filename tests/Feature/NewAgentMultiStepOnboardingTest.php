@@ -32,7 +32,8 @@ class NewAgentMultiStepOnboardingTest extends TestCase
             'machine_imei' => '864201041112223',
         ]);
 
-        $response->assertRedirect(route('agent.dashboard'));
+        // New agents verify email first (P0-31), then onboarding.
+        $response->assertRedirect(route('verification.notice'));
         $this->assertAuthenticated();
 
         $user = User::where('email', 'newagent@example.com')->first();
@@ -66,7 +67,8 @@ class NewAgentMultiStepOnboardingTest extends TestCase
             'machine_imei' => '864201041112223',
         ]);
 
-        $response->assertRedirect(route('agent.dashboard'));
+        // New agents verify email first (P0-31), then onboarding.
+        $response->assertRedirect(route('verification.notice'));
         $this->assertAuthenticated();
 
         $user = User::where('email', 'fallbackagent@example.com')->first();
