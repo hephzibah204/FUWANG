@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Activitylog\LogOptions;
@@ -29,6 +30,32 @@ class VerificationResult extends Model
     protected $appends = [
         'resolved_new_tracking_id',
     ];
+
+    /**
+     * Provider payloads sometimes carry their message as a nested array.
+     * admin_note is a string column; coerce anything non-string to a
+     * readable string so a save can never die with "Array to string
+     * conversion" (personalization setup, 2026-12-10).
+     */
+    protected function adminNote(): Attribute
+    {
+        return Attribute::make(
+            set: function ($value) {
+                if ($value === null || is_string($value)) {
+                    return $value;
+                }
+                if (is_array($value)) {
+                    foreach ($value as $item) {
+                        if (is_string($item) && trim($item) !== '') {
+                            return $item;
+                        }
+                    }
+                    return json_encode($value) ?: null;
+                }
+                return is_scalar($value) ? (string) $value : null;
+            }
+        );
+    }
 
     /**
      * Robustly extract a newly assigned tracking ID from any response payload or nested structure.

@@ -271,4 +271,30 @@ class PersonalizationSmartSwitchAndBandsTest extends TestCase
         $this->assertEquals('successful', $result->status);
         $this->assertEquals('99887766554', $result->response_data['nin'] ?? null);
     }
+
+    public function test_array_error_message_does_not_crash_personalization_setup(): void
+    {
+        // Regression 2026-12-10: an agent's personalization setup failed
+        // with "Array to string conversion" shown to the customer when the
+        // provider's error payload carried its message as a nested array.
+        Http::fake([
+            'https://robosttech.com/api/personalization' => Http::response([
+                'success' => false,
+                'message' => ['Invalid tracking ID', 'Try again'],
+            ], 400),
+        ]);
+
+        $response = $this->actingAs($this->user)->postJson(route('services.personalization.verify'), [
+            'tracking_id' => 'TRK-ARRAY-MSG-01',
+            'network_band' => 'band_1',
+        ]);
+
+        $response->assertOk();
+        $response->assertJsonPath('status', false);
+        $this->assertStringNotContainsString('Array to string', (string) $response->json('message'));
+
+        // The failed setup must not leave the customer charged.
+        $balance = AccountBalance::where('user_id', $this->user->id)->value('user_balance');
+        $this->assertEquals(50000.00, (float) $balance);
+    }
 }

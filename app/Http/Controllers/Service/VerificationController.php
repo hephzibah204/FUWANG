@@ -2564,12 +2564,15 @@ class VerificationController extends Controller
                 ]);
 
                 $payload = $response->json();
+                // Provider error payloads sometimes carry the message as a
+                // nested array; stripos() needs a string (2026-12-10).
+                $payloadMessage = is_array($payload) && is_string($payload['message'] ?? null) ? $payload['message'] : '';
                 $isAlreadyExists = !$response->successful() && is_array($payload) && (
                     ($payload['exist'] ?? false) === true
-                    || stripos((string)($payload['message'] ?? ''), 'already exist') !== false
-                    || stripos((string)($payload['message'] ?? ''), 'already submit') !== false
-                    || stripos((string)($payload['message'] ?? ''), 'duplicate') !== false
-                    || stripos((string)($payload['message'] ?? ''), 'in progress') !== false
+                    || stripos($payloadMessage, 'already exist') !== false
+                    || stripos($payloadMessage, 'already submit') !== false
+                    || stripos($payloadMessage, 'duplicate') !== false
+                    || stripos($payloadMessage, 'in progress') !== false
                 );
 
                 if ($response->successful() || $isAlreadyExists) {
@@ -2611,8 +2614,10 @@ class VerificationController extends Controller
                     ];
                 }
 
-                $rawMsg = (is_array($payload) ? ($payload['message'] ?? $payload['detail'] ?? null) : null)
-                    ?: ('Robosttech submission failed (HTTP ' . $response->status() . ')');
+                $rawMsg = (is_array($payload) ? ($payload['message'] ?? $payload['detail'] ?? null) : null);
+                if (!is_string($rawMsg) || $rawMsg === '') {
+                    $rawMsg = 'Robosttech submission failed (HTTP ' . $response->status() . ')';
+                }
                 return ['ok' => false, 'message' => $rawMsg];
             };
 
@@ -2721,12 +2726,20 @@ class VerificationController extends Controller
                 ]);
             }
 
-            $failMsg = $attempt['message'] ?? 'Personalization submission failed on all available network bands.';
-            $cleanMsg = preg_replace('/robosttech|dataverify|vuvaa/i', 'Gateway', (string) $failMsg);
+            $failMsg = $attempt['message'] ?? null;
+            if (!is_string($failMsg) || $failMsg === '') {
+                $failMsg = 'Personalization submission failed on all available network bands.';
+            }
+            $cleanMsg = preg_replace('/robosttech|dataverify|vuvaa/i', 'Gateway', $failMsg);
             throw new \Exception($cleanMsg);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             $wallet->failAndRefund($user, (float) $price, 'Personalization', $debit['txId']);
             $msg = preg_replace('/robosttech|dataverify|vuvaa/i', 'Gateway', $e->getMessage());
+            // Never show raw engine errors to the customer.
+            if (preg_match('/array to string|undefined (array key|variable|index)|call to a member function|typeerror|syntax error/i', $msg)) {
+                Log::error('Personalization submission engine error: ' . $e->getMessage());
+                $msg = 'Personalization setup failed. Your wallet has been refunded; please try again or contact support.';
+            }
             return response()->json(['status' => false, 'message' => $msg]);
         }
     }

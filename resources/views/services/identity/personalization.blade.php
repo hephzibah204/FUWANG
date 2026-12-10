@@ -18,14 +18,14 @@
     <div class="row">
         <div class="col-lg-12">
             <div class="tab-strip mb-4">
-                <button class="s-tab active" onclick="switchMainPanel('verify', this)">Personalize Identity</button>
+                <button class="s-tab active" onclick="switchMainPanel('verify', this)">New Personalization</button>
                 <button class="s-tab" onclick="switchMainPanel('vault', this)">Personalization Vault ({{ $history->count() }})</button>
             </div>
 
             <div id="panel-verify" class="main-panel active">
                 <div class="panel-card p-4 mb-4" id="searchPanel">
                     <div class="d-flex align-items-center mb-4 pb-3 border-bottom border-white-5">
-                        <h2 class="h6 font-weight-bold m-0"><i class="fa-solid fa-magnifying-glass mr-2 text-primary"></i> Personalization Setup</h2>
+                        <h2 class="h6 font-weight-bold m-0"><i class="fa-solid fa-magnifying-glass mr-2 text-primary"></i> Submit Tracking ID for Personalization</h2>
                         <span class="ml-auto badge badge-primary py-2 px-3">₦{{ number_format($price ?? 100, 2) }}</span>
                     </div>
 
@@ -39,7 +39,7 @@
                                     <input type="text" id="tracking_id" name="tracking_id" class="form-control" value="{{ request('tracking_id') ?? request('number') }}" placeholder="Enter NIMC Tracking ID (e.g., ABC12345XYZ)" required>
                                 </div>
                                 <small class="text-muted mt-2 d-block">
-                                    <i class="fa-solid fa-circle-info mr-1 text-primary"></i> Submitting a tracking ID initiates identity profile personalization on NIMC records.
+                                    <i class="fa-solid fa-circle-info mr-1 text-primary"></i> Submitting a tracking ID sends it for personalization on NIMC records.
                                 </small>
                             </div>
                             <div class="col-md-6 mb-4">
@@ -58,7 +58,7 @@
                             </div>
                             <div class="col-12 text-right mt-2 d-flex align-items-end justify-content-end">
                                 <button type="submit" class="btn btn-primary btn-lg px-5 w-100" id="submit-btn" style="height: 50px;">
-                                    <i class="fa-solid fa-bolt mr-2"></i> Set Up Profile
+                                    <i class="fa-solid fa-bolt mr-2"></i> Submit for Personalization
                                 </button>
                             </div>
                         </div>
@@ -442,7 +442,7 @@
                         </div>
                         <h4 class="text-white font-weight-bold mb-2">Ticket Accepted — Polling for Outcome</h4>
                         <p class="text-white-50 mx-auto mb-4" style="max-width: 540px;" id="pollStatusMsg">
-                            Your tracking ID <strong>${tid}</strong> has been submitted. The gateway is personalizing your profile and generating your printable NIN slip. We are checking status automatically...
+                            Your tracking ID <strong>${tid}</strong> has been submitted. Personalization is in progress and your printable NIN slip will be generated when it completes. We are checking status automatically...
                         </p>
                         <div class="d-flex justify-content-center gap-3 flex-wrap">
                             <button type="button" class="btn btn-warning font-weight-bold px-4 py-2" id="manualPollBtn" onclick="pollStatusNow('${tid}', '${ref}', ${resId})">
@@ -702,7 +702,7 @@
                                     color: '#fff'
                                 });
                             } else {
-                                Swal.fire({ title: 'Setup Failed', text: response.message, icon: 'error', background: '#0a0a0f', color: '#fff' });
+                                Swal.fire({ title: 'Personalization Failed', text: response.message, icon: 'error', background: '#0a0a0f', color: '#fff' });
                             }
                         },
                         error: function(xhr) {
