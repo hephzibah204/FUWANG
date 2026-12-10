@@ -1,19 +1,40 @@
-/* Hallmark · genre: modern-minimal (app screen) · theme: brand (Fuwa navy/teal/gold, kept) · redesign: full, content and wiring kept
+/* Hallmark · genre: modern-minimal (app screen) · theme: brand (logo palette, kept) · redesign: full, content and wiring kept
    Hallmark · pre-emit critique: P4 H5 E4 S4 R5 V3 · weakest: V, every service page shares one desk shape on purpose; variety lives in the facts strip, not decoration
    Consolidated 2026-12-10 from hallmark + frontend-design + ui-ux-pro-max + banner/logo/email brand rules.
-   Loaded after nexus.css. Tokens first; no literal colour below the token block except inside var() fallbacks already in legacy markup overrides. */
+   Brand colours are the four in the logo pack (fuwa-logo/final-B SVGs): navy #0D1B34, teal #2DC4AF,
+   gold #E8B74C, white #FFFFFF. Every other token below is a stated tint/shade of those four
+   (navy or teal mixed toward white, teal/gold darkened for AA text), plus functional error red.
+   Contrast (WCAG): navy on white 17.2, navy on teal 7.9, navy on gold 9.2, teal/gold on navy 7.9/9.2,
+   white on teal 2.2 and white on gold 1.9 FAIL, so text on teal/gold is always navy.
+   Loaded after nexus.css. Tokens first; no literal colour below the token block. */
 :root{
-  --fuwa-navy:#0d1b34; --fuwa-navy-2:#16294d; --fuwa-teal:#2dc4af; --fuwa-teal-ink:#0e7c66;
-  --fuwa-gold:#e8b74c; --fuwa-gold-ink:#8a5a00;
-  --fuwa-paper:#f7f5ef; --fuwa-paper-2:#fffdf8; --fuwa-ink:#0d1b34; --fuwa-ink-2:#3d4a63;
-  --fuwa-line:#ddd6c7; --fuwa-line-2:#c9c0ab; --fuwa-bad:#b42318; --fuwa-warn:#8a5a00;
-  --fuwa-shell:#0b1424; --fuwa-shell-2:#101d33; --fuwa-shell-line:rgba(247,245,239,.14);
-  --fuwa-shell-text:#f7f5ef; --fuwa-shell-muted:#aeb9cc;
+  /* Logo palette, exact */
+  --fuwa-navy:#0D1B34; --fuwa-teal:#2DC4AF; --fuwa-gold:#E8B74C; --fuwa-white:#FFFFFF;
+  /* Tints/shades of the logo four only */
+  --fuwa-navy-2:#202D44;        /* navy 92% + white 8% (shell hover, button hover) */
+  --fuwa-ink:var(--fuwa-navy);
+  --fuwa-ink-2:#4A5467;         /* navy 75% + white 25% (secondary text, 7.6 on white) */
+  --fuwa-paper:var(--fuwa-white);
+  --fuwa-paper-2:#F2FBFA;       /* teal 6% + white 94% (panel tint) */
+  --fuwa-line:#E2E4E7;          /* navy 12% + white 88% */
+  --fuwa-line-2:#C2C6CC;        /* navy 25% + white 75% (input borders) */
+  --fuwa-teal-ink:#0E7C66;      /* teal darkened for AA text on white (5.1) */
+  --fuwa-gold-ink:#8A5A00;      /* gold darkened for AA text on white (5.9) */
+  --fuwa-shell:var(--fuwa-navy);
+  --fuwa-shell-2:var(--fuwa-navy-2);
+  --fuwa-shell-line:rgba(255,255,255,.14);
+  --fuwa-shell-text:var(--fuwa-white);
+  --fuwa-shell-muted:#A3A8B2;   /* navy 38% + white 62% (muted on navy) */
+  --fuwa-placeholder:#6E7685;   /* navy 60% + white 40% */
+  --fuwa-hover:#E6F8F5;         /* teal 12% + white 88% */
+  --fuwa-row-hover:#F2FBFA;     /* teal 6% + white 94% */
+  --fuwa-focus-ring:rgba(45,196,175,.45); /* logo teal at 45% */
+  --fuwa-bad:#B42318;           /* functional error red, the one non-logo colour */
+  --fuwa-warn:var(--fuwa-gold-ink);
   --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:24px; --space-6:32px; --space-7:48px;
   --radius:4px; --radius-lg:6px;
   --font-body:'Outfit',system-ui,-apple-system,'Segoe UI',sans-serif;
   --font-mono:ui-monospace,Menlo,Consolas,monospace;
-  --fuwa-placeholder:var(--fuwa-placeholder); --fuwa-hover:var(--fuwa-hover); --fuwa-row-hover:var(--fuwa-row-hover); --fuwa-focus-ring:var(--fuwa-focus-ring);
   --clr-primary:var(--fuwa-teal-ink); --clr-primary-hover:var(--fuwa-navy-2);
   --clr-accent-1:var(--fuwa-teal); --clr-accent-2:var(--fuwa-gold); --clr-accent-3:var(--fuwa-gold);
 }
@@ -24,7 +45,7 @@ body{font-family:var(--font-body);}
   *,*::before,*::after{animation:none!important; transition:none!important;}
 }
 .bg-glow,.blob-1,.blob-2{display:none!important;}
-.gradient-text{background:none!important; -webkit-text-fill-color:currentColor; color:var(--fuwa-teal)!important;}
+.gradient-text{background:none!important; -webkit-text-fill-color:currentColor; color:var(--fuwa-teal-ink)!important;}
 
 /* Shell: flat navy, hairlines, no glass or glow (hallmark floor; ui-ux-pro-max nav) */
 body .sidebar{background:var(--fuwa-shell)!important; backdrop-filter:none!important; border-right:1px solid var(--fuwa-shell-line)!important; box-shadow:none!important;}
