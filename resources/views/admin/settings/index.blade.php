@@ -127,17 +127,17 @@
             <div class="p-3 rounded-3 mb-4" style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.2);">
                 <div class="row align-items-center">
                     <div class="col-md-4 mb-3 mb-md-0">
-                        <label class="text-white-50 small mb-1 fw-bold">Agent Default Discount Rate (%)</label>
+                        <label class="text-white-50 small mb-1 fw-bold">Agent NIN Services Discount Rate (%)</label>
                         <div class="input-group">
-                            <input type="number" step="0.5" name="agent_discount_percentage" class="form-control text-white rounded-3 font-monospace fw-bold" value="{{ $agentDiscountPercentage ?? 15.0 }}" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(16, 185, 129, 0.4);">
+                            <input type="number" step="0.5" name="agent_discount_percentage" class="form-control text-white rounded-3 font-monospace fw-bold" value="{{ $agentDiscountPercentage ?? 10.0 }}" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(16, 185, 129, 0.4);">
                             <span class="input-group-text bg-dark text-white border-secondary">%</span>
                         </div>
-                        <small class="text-white-50 text-2xs mt-1 d-block">Applies a 15% discount across all services without custom overrides.</small>
+                        <small class="text-white-50 text-2xs mt-1 d-block">Applies the agent discount across NIN services only without custom overrides.</small>
                     </div>
                     <div class="col-md-8">
                         <div class="small text-white-50">
                             <i class="fa-solid fa-circle-info text-success me-1"></i>
-                            Approved NIN Enrollment Agents automatically pay the wholesale price for identity verification and slip services. You can override specific service rates below or leave blank to inherit the 15% discount.
+                            Approved NIN Enrollment Agents automatically pay the wholesale price for NIN verification and slip services. You can override specific service rates below or leave blank to inherit the agent discount.
                         </div>
                     </div>
                 </div>

@@ -896,3 +896,17 @@ html[data-theme="dark"] .agent-onboarding .tab-content{background:var(--fuwa-nav
   border-color:rgba(255,255,255,.28)!important;}
 html[data-theme="dark"] .doc-view-btn{background:transparent!important; color:var(--fuwa-teal)!important;}
 body .doc-view-btn{height:34px!important; min-height:34px!important; line-height:1!important; width:auto!important;}
+
+/* Agent NIN identity step */
+.nin-identity-card{min-height:64px}
+a.nin-identity-card{border:1px solid rgba(232,183,76,.55)!important;background:rgba(232,183,76,.08)!important}
+.nin-identity-cta{color:#8a6508}
+html[data-theme="dark"] .nin-identity-cta{color:#E8B74C}
+.nin-identity-step{background:#fff;color:#0D1B34;border:1px solid rgba(13,27,52,.12)}
+.nin-identity-step p{color:#43536b}
+.nin-identity-input{min-height:48px;font-size:16px}
+.nin-identity-step .nin-identity-btn{min-height:48px;background:#0D1B34!important;color:#fff;border:0;padding:0 20px;white-space:nowrap}
+.nin-identity-step .nin-identity-btn:hover{background:#12325f!important;color:#fff}
+html[data-theme="dark"] .nin-identity-step{background:#13294d;color:#fff}
+html[data-theme="dark"] .nin-identity-step p{color:#c7d2e4}
+html[data-theme="dark"] .nin-identity-step .nin-identity-btn{background:#2DC4AF!important;color:#0D1B34}

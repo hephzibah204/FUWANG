@@ -10,7 +10,7 @@
             <h1>NIN services</h1>
             <p class="suite-lede">NIN checks, slip printing, validation and clearance. Pick a service. The fee is charged from your wallet when you submit and refunded if it fails.</p>
             @if(!empty($isAgent))
-                <p class="suite-agent">Agent wholesale rates applied: 15% off the fees below.</p>
+                <p class="suite-agent">Agent wholesale rates applied: {{ rtrim(rtrim(number_format(\App\Services\Pricing\PriceResolverService::agentDiscountPercent(),1),'0'),'.') }}% off the fees below.</p>
             @endif
         </div>
         @if(!empty($isAgent))

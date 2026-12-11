@@ -270,14 +270,18 @@
                         </div>
                     </div>
                     <div class="col-6">
-                        <div class="p-2 rounded-3 text-start" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05);">
+                        @if($agent->nin_verified)
+                        <div class="p-2 rounded-3 text-start nin-identity-card" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05);">
                             <span class="text-white-50 d-block" style="font-size: 11px;">NIN Identity</span>
-                            @if($agent->nin_verified)
-                                <span class="text-success fw-bold"><i class="fa-solid fa-circle-check me-1"></i>Verified</span>
-                            @else
-                                <span class="text-warning fw-bold"><i class="fa-solid fa-clock me-1"></i>Pending</span>
-                            @endif
+                            <span class="text-success fw-bold"><i class="fa-solid fa-circle-check me-1"></i>Verified</span>
                         </div>
+                        @else
+                        <a href="#nin-identity-step" class="p-2 rounded-3 text-start d-block text-decoration-none nin-identity-card" aria-label="Complete your NIN identity verification">
+                            <span class="text-white-50 d-block" style="font-size: 11px;">NIN Identity</span>
+                            <span class="text-warning fw-bold"><i class="fa-solid fa-clock me-1"></i>Pending</span>
+                            <span class="d-block small fw-bold mt-1 nin-identity-cta">Tap to verify <i class="fa-solid fa-arrow-down ms-1"></i></span>
+                        </a>
+                        @endif
                     </div>
                     <div class="col-6">
                         <div class="p-2 rounded-3 text-start" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05);">
@@ -304,6 +308,22 @@
         </div>
     </div>
 
+    @if(!$agent->nin_verified)
+    <div class="card border-0 rounded-4 p-4 mb-4 nin-identity-step" id="nin-identity-step">
+        <h5 class="fw-bold mb-2">Complete your NIN identity</h5>
+        <p class="small mb-2">You do not upload a NIN slip here. Confirm your 11-digit NIN below and tap <strong>Verify my NIN</strong>. We check it and update this card to Verified.</p>
+        <p class="small mb-3">If the check cannot finish, your NIN stays saved as Pending and we retry automatically. You do not need to enter it again.</p>
+        @if($errors->has('nin'))<div class="alert alert-danger py-2 small">{{ $errors->first('nin') }}</div>@endif
+        <form method="POST" action="{{ route('agent.nin_verify') }}" class="d-flex flex-column flex-sm-row gap-2">
+            @csrf
+            <label class="visually-hidden" for="agent-nin">11-digit NIN</label>
+            <input id="agent-nin" name="nin" inputmode="numeric" autocomplete="off" maxlength="11" pattern="[0-9]{11}" required
+                   value="{{ old('nin', $agent->nin) }}" placeholder="11-digit NIN" class="form-control nin-identity-input">
+            <button type="submit" class="btn fw-bold nin-identity-btn">Verify my NIN</button>
+        </form>
+    </div>
+    @endif
+
     <!-- Quick Tools & NIN Suite Hub -->
     <div class="row g-3 mb-4">
         <div class="col-md-12">
@@ -316,7 +336,7 @@
                         <p class="text-white-50 small mb-0">Agent verification services. Wholesale pricing applied automatically where your account qualifies.</p>
                     </div>
                     <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 rounded-pill font-monospace">
-                        <i class="fa-solid fa-tag me-1"></i>15% Wholesale Agent Discount Active
+                        <i class="fa-solid fa-tag me-1"></i>{{ rtrim(rtrim(number_format(\App\Services\Pricing\PriceResolverService::agentDiscountPercent(),1),'0'),'.') }}% Wholesale Agent Discount on NIN Services
                     </span>
                 </div>
 

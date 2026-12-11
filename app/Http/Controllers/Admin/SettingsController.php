@@ -53,7 +53,7 @@ class SettingsController extends Controller
         $agentLicenseRegularPrice = \App\Models\EnrollmentAgent::configuredLicensePrice('agent_license_regular_price');
         $agentLicensePromoEndsAt = \App\Models\EnrollmentAgent::licensePromoEndsAt();
 
-        $agentDiscountPercentage = (float) SystemSetting::get('agent_discount_percentage', 15.0);
+        $agentDiscountPercentage = (float) SystemSetting::get('agent_discount_percentage', \App\Services\Pricing\PriceResolverService::DEFAULT_AGENT_DISCOUNT_PERCENT);
         $agentNinModificationPrice = SystemSetting::get('agent_nin_modification_price');
         $agentNinFacePrice = SystemSetting::get('agent_nin_face_verification_price');
         $agentBvnRetrievalPrice = SystemSetting::get('agent_bvn_retrieval_price');
@@ -162,7 +162,7 @@ class SettingsController extends Controller
         DB::table('verification_prices')->where('id', 1)->update($updateData);
 
         if ($request->has('agent_discount_percentage')) {
-            SystemSetting::set('agent_discount_percentage', (float) $request->input('agent_discount_percentage', 15.0), 'pricing');
+            SystemSetting::set('agent_discount_percentage', (float) $request->input('agent_discount_percentage', \App\Services\Pricing\PriceResolverService::DEFAULT_AGENT_DISCOUNT_PERCENT), 'pricing');
         }
 
         if ($request->filled('agent_nin_modification_price')) {

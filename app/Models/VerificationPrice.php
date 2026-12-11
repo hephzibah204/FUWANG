@@ -51,8 +51,8 @@ class VerificationPrice extends Model
             return (float) $this->{$agentCol};
         }
 
-        // Default 15% discount for enrollment agents
-        $discountPct = (float) SystemSetting::get('agent_discount_percentage', 15.0);
+        if (!\App\Services\Pricing\PriceResolverService::isNinServiceKey($serviceKey)) return $standardPrice;
+        $discountPct = \App\Services\Pricing\PriceResolverService::agentDiscountPercent();
         $factor = max(0.0, 1.0 - ($discountPct / 100.0));
 
         return round($standardPrice * $factor, 2);

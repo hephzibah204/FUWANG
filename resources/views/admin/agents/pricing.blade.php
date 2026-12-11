@@ -19,7 +19,7 @@
             <h3 class="text-white fw-bold mb-1">
                 <i class="fa-solid fa-tags text-emerald-400 me-2"></i>NIN Pricing for Enrollment Agents
             </h3>
-            <p class="text-white-50 mb-0">Configure wholesale rates and default discounts for licensed NIMC Enrollment Agents across all verification services.</p>
+            <p class="text-white-50 mb-0">Configure wholesale rates and default discounts for licensed NIMC Enrollment Agents across NIN verification services.</p>
         </div>
         <div class="d-flex gap-2 flex-wrap">
             <a href="{{ route('admin.agents.overview') }}" class="btn btn-outline-light rounded-pill fw-bold">
@@ -132,7 +132,7 @@
                     </div>
                     <div>
                         <h6 class="text-white fw-bold mb-0">Global Base Wholesale Discount Policy</h6>
-                        <span class="text-white-50 small">All approved enrollment agents receive this discount by default on all NIN Suite tools unless an explicit price override is set below.</span>
+                        <span class="text-white-50 small">All approved enrollment agents receive this discount by default on NIN Suite tools unless an explicit price override is set below.</span>
                     </div>
                 </div>
                 <div class="d-flex align-items-center gap-2">
@@ -193,7 +193,7 @@
                                             ₦{{ number_format($svc['effective'], 2) }}
                                         </h6>
                                         <span class="badge status-badge {{ $svc['has_override'] ? 'bg-warning text-dark' : 'bg-success-subtle text-success' }} text-2xs font-monospace mt-1">
-                                            {{ $svc['has_override'] ? 'Custom Fixed' : 'Auto 15% Off' }}
+                                            {{ $svc['has_override'] ? 'Custom Fixed' : 'Auto '.rtrim(rtrim(number_format($discountPercentage,1),'0'),'.').'% Off' }}
                                         </span>
                                     </div>
                                 </td>

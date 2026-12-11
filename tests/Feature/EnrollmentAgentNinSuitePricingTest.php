@@ -53,10 +53,10 @@ class EnrollmentAgentNinSuitePricingTest extends TestCase
 
         $response = $this->actingAs($user)->get(route('services.nin.suite'));
         $response->assertStatus(200);
-        $response->assertDontSee('Enrollment Agent Wholesale (15% Off)');
+        $response->assertDontSee('Agent wholesale rates applied: 10% off');
     }
 
-    public function test_approved_agent_receives_default_15_percent_discount(): void
+    public function test_approved_agent_receives_default_10_percent_discount_on_nin_services(): void
     {
         $user = User::factory()->create();
         $this->createApprovedAgent($user);
@@ -70,30 +70,29 @@ class EnrollmentAgentNinSuitePricingTest extends TestCase
             'personalization_price' => 200.0,
         ]);
 
-        // 15% discount off standard prices
-        // 200 * 0.85 = 170.00
-        // 250 * 0.85 = 212.50
-        // 300 * 0.85 = 255.00
-        // 700 * 0.85 = 595.00
-        $this->assertEquals(170.0, PriceResolverService::resolve($user, 'nin_by_nin_price'));
-        $this->assertEquals(212.50, PriceResolverService::resolve($user, 'nin_by_number_price'));
-        $this->assertEquals(255.0, PriceResolverService::resolve($user, 'nin_by_demography_price'));
-        $this->assertEquals(595.0, PriceResolverService::resolve($user, 'validation_price'));
-        $this->assertEquals(595.0, PriceResolverService::resolve($user, 'ipe_clearance_price'));
-        $this->assertEquals(170.0, PriceResolverService::resolve($user, 'personalization_price'));
+        // 10% discount off NIN standard prices
+        $this->assertEquals(180.0, PriceResolverService::resolve($user, 'nin_by_nin_price'));
+        $this->assertEquals(225.0, PriceResolverService::resolve($user, 'nin_by_number_price'));
+        $this->assertEquals(270.0, PriceResolverService::resolve($user, 'nin_by_demography_price'));
+        $this->assertEquals(630.0, PriceResolverService::resolve($user, 'validation_price'));
+        $this->assertEquals(630.0, PriceResolverService::resolve($user, 'ipe_clearance_price'));
+        $this->assertEquals(180.0, PriceResolverService::resolve($user, 'personalization_price'));
+
+        // Non-NIN services keep current rates: no agent percentage discount.
+        $this->assertEquals(100.0, PriceResolverService::resolve($user, 'bvn_by_bvn'));
 
         // Visit NIN Suite page
         $suiteResponse = $this->actingAs($user)->get(route('services.nin.suite'));
         $suiteResponse->assertStatus(200);
-        $suiteResponse->assertSee('Enrollment Agent Wholesale (15% Off)');
-        $suiteResponse->assertSee('₦170.00');
-        $suiteResponse->assertSee('₦595.00');
+        $suiteResponse->assertSee('Agent wholesale rates applied: 10% off');
+        $suiteResponse->assertSee('₦180.00');
+        $suiteResponse->assertSee('₦630.00');
 
         // Visit Agent Dashboard and check NIN Suite hub & user switcher
         $dashResponse = $this->actingAs($user)->get(route('agent.dashboard'));
         $dashResponse->assertStatus(200);
         $dashResponse->assertSee('NIN Suite & Verification Hub', false);
-        $dashResponse->assertSee('15% Wholesale Agent Discount Active');
+        $dashResponse->assertSee('10% Wholesale Agent Discount on NIN Services');
         $dashResponse->assertSee('Switch to User Dashboard');
     }
 
@@ -105,10 +104,10 @@ class EnrollmentAgentNinSuitePricingTest extends TestCase
 
         VerificationPrice::updateOrCreate([], [
             'nin_by_nin_price' => 200.0,
-            'agent_nin_by_nin_price' => null, // Initially using 15% default discount
+            'agent_nin_by_nin_price' => null, // Initially using 10% default NIN discount
         ]);
 
-        $this->assertEquals(170.0, PriceResolverService::resolve($agentUser, 'nin_by_nin_price'));
+        $this->assertEquals(180.0, PriceResolverService::resolve($agentUser, 'nin_by_nin_price'));
 
         // Admin updates pricing in admin settings
         $response = $this->actingAs($admin, 'admin')->post(route('admin.settings.pricing'), [
@@ -121,7 +120,7 @@ class EnrollmentAgentNinSuitePricingTest extends TestCase
             'validation_price' => 700.0,
             'ipe_clearance_price' => 700.0,
             'personalization_price' => 200.0,
-            'agent_discount_percentage' => 15,
+            'agent_discount_percentage' => 10,
             'agent_nin_by_nin_price' => 110.0,
             'agent_validation_price' => 550.0,
             'agent_nin_modification_price' => 2100.0,
@@ -129,7 +128,7 @@ class EnrollmentAgentNinSuitePricingTest extends TestCase
 
         $response->assertJson(['status' => true]);
 
-        // Override takes precedence over the 15% formula
+        // Override takes precedence over the 10% formula
         $this->assertEquals(110.0, PriceResolverService::resolve($agentUser, 'nin_by_nin_price'));
         $this->assertEquals(550.0, PriceResolverService::resolve($agentUser, 'validation_price'));
         $this->assertEquals(2100.0, PriceResolverService::resolve($agentUser, 'nin_modification_price'));
@@ -149,8 +148,8 @@ class EnrollmentAgentNinSuitePricingTest extends TestCase
             'agent_nin_by_nin_price' => null,
         ]);
 
-        // Default 15% discount
-        $this->assertEquals(170.0, PriceResolverService::resolve($agentUser, 'nin_by_nin_price'));
+        // Default 10% NIN discount
+        $this->assertEquals(180.0, PriceResolverService::resolve($agentUser, 'nin_by_nin_price'));
 
         // Admin updates global discount percentage to 25%
         SystemSetting::set('agent_discount_percentage', '25');

@@ -9,9 +9,25 @@ use App\Models\VerificationPrice;
 class PriceResolverService
 {
     /**
-     * Default discount percentage for approved enrollment agents (15%).
+     * Default discount percentage for approved enrollment agents (10%).
      */
-    public const DEFAULT_AGENT_DISCOUNT_PERCENT = 15.0;
+    public const DEFAULT_AGENT_DISCOUNT_PERCENT = 10.0;
+
+    public static function agentDiscountPercent(): float
+    {
+        return (float) SystemSetting::get('agent_discount_percentage', self::DEFAULT_AGENT_DISCOUNT_PERCENT);
+    }
+
+    /** Agent percentage discount applies to NIN services only. */
+    public static function isNinServiceKey(string $key): bool
+    {
+        return in_array(static::normalizeKey($key), [
+            'nin_by_nin_price','nin_by_number_price','nin_by_demography_price',
+            'verify_by_tracking_id','validation_price','ipe_clearance_price',
+            'personalization_price','nin_face_verification_price','nin_modification_price',
+            'selfie','share_code','nin_share_code_price',
+        ], true) || str_starts_with($key, 'nin_');
+    }
 
     /**
      * Resolve the effective price for a user and service.
@@ -66,7 +82,7 @@ class PriceResolverService
 
     /**
      * Get the agent wholesale price for a service.
-     * Hierarchy: Explicit agent override in verification_prices/SystemSetting -> 15% discount off standard price.
+     * Hierarchy: Explicit agent override in verification_prices/SystemSetting -> 10% discount off standard price.
      */
     public static function getAgentPrice(string $serviceKey, ?float $standardPrice = null): float
     {
@@ -90,8 +106,9 @@ class PriceResolverService
             return (float) $settingVal;
         }
 
-        // 3. Dynamic 15% discount policy for enrollment agents
-        $discountPct = (float) SystemSetting::get('agent_discount_percentage', self::DEFAULT_AGENT_DISCOUNT_PERCENT);
+        // 3. Agent percentage discount: NIN services only.
+        if (!static::isNinServiceKey($serviceKey)) return (float) $standardPrice;
+        $discountPct = static::agentDiscountPercent();
         if ($discountPct > 0 && $standardPrice > 0) {
             $factor = max(0.0, 1.0 - ($discountPct / 100.0));
             return round($standardPrice * $factor, 2);

@@ -172,6 +172,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('/accept-compliance', [App\Http\Controllers\Agent\AgentOnboardingController::class, 'acceptCompliance'])->name('accept_compliance');
         });
 
+        Route::post('/nin-verify', [App\Http\Controllers\Agent\AgentNinVerificationController::class, 'store'])->middleware('throttle:5,60')->name('nin_verify');
         Route::match(['GET', 'POST'], '/switch-mode', [App\Http\Controllers\Agent\AgentDashboardController::class, 'switchMode'])->name('switch_mode');
 
         // NIN License Accreditation Routes

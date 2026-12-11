@@ -70,7 +70,7 @@
                 <h5 class="text-white fw-bold mb-3"><i class="fa-solid fa-user-check text-primary me-2"></i>Verified Basic Details</h5>
                 <div class="row g-3 text-white-50 small">
                     <div class="col-md-4">Full Name: <strong class="text-white d-block">{{ $agent->full_name }}</strong></div>
-                    <div class="col-md-4">NIN Number: <strong class="text-info d-block">{{ $agent->nin }} (@if($agent->nin_verified) Verified @else Pending Background Verification @endif)</strong></div>
+                    <div class="col-md-4">NIN Number: <strong class="text-info d-block">{{ $agent->nin }} (@if($agent->nin_verified) Verified @else Pending. No upload needed; verification retries automatically, or verify from your dashboard when approved @endif)</strong></div>
                     <div class="col-md-4">BVN Number: <strong class="text-white d-block">{{ $agent->bvn }}</strong></div>
                     <div class="col-md-4">State: <strong class="text-white d-block">{{ $agent->state }}</strong></div>
                     <div class="col-md-4">Terminal IMEI: <code class="text-warning d-block">{{ $agent->machine_imei }}</code></div>

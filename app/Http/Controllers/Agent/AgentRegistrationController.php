@@ -587,7 +587,7 @@ class AgentRegistrationController extends Controller
                 $validated['nin']
             );
 
-            if (isset($verificationRes['status']) && strtolower((string)$verificationRes['status']) === 'success') {
+            if (($verificationRes['status'] ?? null) === true || strtolower((string)($verificationRes['status'] ?? '')) === 'success') {
                 $ninVerified = true;
                 $ninServerStatus = 'verified';
                 $ninVerificationMeta = $verificationRes;
