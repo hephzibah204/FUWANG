@@ -25,8 +25,8 @@ class VuvaaClientTest extends TestCase
             'endpoint' => 'https://verificationservice.vuvaa.com/NIN_Validation',
             'headers' => [],
             'config' => [
-                'username' => 'demoUser',
-                'password' => 'demoPass',
+                'username' => 'liveUser',
+                'password' => 'livePass',
                 'encryption_key' => 'some-32-byte-secrect-key-for-vuvaa',
                 'encryption_iv' => 'a-16-byte-iv-key',
             ],
@@ -216,7 +216,7 @@ class VuvaaClientTest extends TestCase
 
     public function test_token_is_reused_from_cache(): void
     {
-        Cache::put('vuvaa.token.' . md5('demoUser'), 'cached-token', 3600);
+        Cache::put('vuvaa.token.' . md5('liveUser'), 'cached-token', 3600);
 
         Http::fake([
             '*.vuvaa.com/NIN_Validation/verify_nin' => Http::response(['payload' => $this->crypto->encryptToBase64(['statusCode' => '00'])]),

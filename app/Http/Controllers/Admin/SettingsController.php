@@ -354,8 +354,7 @@ class SettingsController extends Controller
                 SystemSetting::set($k, (string) $v, 'integrations');
             }
 
-            $vuvaaApi = \App\Models\CustomApi::where('provider_identifier', 'vuvaa')->first();
-            if ($vuvaaApi) {
+            foreach (\App\Models\CustomApi::where('provider_identifier', 'vuvaa')->get() as $vuvaaApi) {
                 $cfg = is_array($vuvaaApi->config) ? $vuvaaApi->config : [];
                 if (!empty($vuvaaData['vuvaa_username'])) {
                     $cfg['username'] = $vuvaaData['vuvaa_username'];

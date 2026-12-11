@@ -466,21 +466,21 @@
                     <div class="col-12 pt-2 border-top border-white-10">
                         <div class="d-flex align-items-center gap-2 mb-1">
                             <span class="fw-bold small text-white">VUVAA Credentials</span>
-                            <span class="badge bg-secondary-subtle text-secondary small">Demo / Live</span>
+                            <span class="badge bg-secondary-subtle text-secondary small">Live</span>
                         </div>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label small fw-semibold text-white">VUVAA Username</label>
-                        <input type="text" name="vuvaa_username" class="form-control font-monospace bg-dark border-secondary text-white" value="{{ \App\Models\SystemSetting::get('vuvaa_username', 'fuwa_demo_0417190741') }}" placeholder="fuwa_demo_0417190741">
+                        <input type="text" name="vuvaa_username" class="form-control font-monospace bg-dark border-secondary text-white" value="{{ \App\Models\SystemSetting::get('vuvaa_username', '') }}" placeholder="Live Vuvaa username">
                     </div>
                     <div class="col-md-6">
                         <label class="form-label small fw-semibold text-white">VUVAA Password</label>
-                        <input type="text" name="vuvaa_password" class="form-control font-monospace bg-dark border-secondary text-white" value="{{ \App\Models\SystemSetting::get('vuvaa_password', 'Password') }}" placeholder="Password">
+                        <input type="password" autocomplete="new-password" name="vuvaa_password" class="form-control font-monospace bg-dark border-secondary text-white" value="" placeholder="Leave blank to keep existing">
                     </div>
                     <div class="col-12">
                         <label class="form-label small fw-semibold text-white">VUVAA Base Endpoint</label>
-                        <input type="text" name="vuvaa_endpoint" class="form-control font-monospace bg-dark border-secondary text-white" value="{{ \App\Models\SystemSetting::get('vuvaa_endpoint', 'https://premiere.vuvaa.com/demo/NIN_Validation_LIVE') }}" placeholder="https://premiere.vuvaa.com/demo/NIN_Validation_LIVE">
-                        <div class="form-text text-muted small">Default demo endpoint: <code>https://premiere.vuvaa.com/demo/NIN_Validation_LIVE</code></div>
+                        <input type="text" name="vuvaa_endpoint" class="form-control font-monospace bg-dark border-secondary text-white" value="{{ \App\Models\SystemSetting::get('vuvaa_endpoint', '') }}" placeholder="https://verificationservice.vuvaa.com/NIN_Validation">
+                        <div class="form-text text-muted small">Live endpoint only. Encryption key and IV are set in Admin Settings.</div>
                     </div>
                     <div class="col-12 pt-2 border-top border-white-10">
                         <div class="d-flex align-items-center gap-2 mb-1">

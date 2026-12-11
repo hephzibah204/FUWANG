@@ -23,17 +23,19 @@ class UpdateVuvaaCredentials extends Command
             return 1;
         }
 
-        $provider = CustomApi::where('provider_identifier', 'vuvaa')->first();
-        if (! $provider) {
+        $providers = CustomApi::where('provider_identifier', 'vuvaa')->get();
+        if ($providers->isEmpty()) {
             $this->error('No provider row found in custom_apis.');
             return 1;
         }
 
-        $config = $provider->config ?? [];
-        $config['username'] = $username;
-        $config['password'] = $password;
-        $provider->config = $config;
-        $provider->save();
+        foreach ($providers as $provider) {
+            $config = $provider->config ?? [];
+            $config['username'] = $username;
+            $config['password'] = $password;
+            $provider->config = $config;
+            $provider->save();
+        }
 
         $this->info('Provider credentials updated.');
         return 0;
