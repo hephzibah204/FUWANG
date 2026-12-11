@@ -123,13 +123,13 @@
                             </div>
                         </div>
                     </div>
-                    <div class="bi-card-footer d-flex justify-content-between align-items-center text-muted small mt-2 pt-2 border-top border-white-10">
-                        <span id="dataverify-msg" class="text-truncate me-2" style="max-width: 65%;">{{ $providerBalances['dataverify']['message'] ?? '' }}</span>
-                        <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                    <div class="bi-card-footer mt-2 pt-2">
+                        <div id="dataverify-msg" class="bi-provider-msg">{{ $providerBalances['dataverify']['message'] ?? '' }}</div>
+                        <div class="bi-actions">
                             @if(empty($providerBalances['dataverify']['configured']) || ($providerBalances['dataverify']['status'] ?? '') === 'error')
-                                <button type="button" class="btn btn-xs btn-outline-primary py-0 px-2" style="font-size: 11px;" data-bs-toggle="modal" data-bs-target="#editApiKeysModal" data-toggle="modal" data-target="#editApiKeysModal">Edit Key</button>
+                                <button type="button" class="bi-btn" data-bs-toggle="modal" data-bs-target="#editApiKeysModal" data-toggle="modal" data-target="#editApiKeysModal">Edit Key</button>
                             @endif
-                            <a href="https://dataverify.org" target="_blank" rel="noopener" class="bi-link">Top Up</a>
+                            <a href="https://dataverify.org" target="_blank" rel="noopener" class="bi-btn bi-btn-solid">Top Up</a>
                         </div>
                     </div>
                 </div>
@@ -154,13 +154,13 @@
                             </div>
                         </div>
                     </div>
-                    <div class="bi-card-footer d-flex justify-content-between align-items-center text-muted small mt-2 pt-2 border-top border-white-10">
-                        <span id="robost-msg" class="text-truncate me-2" style="max-width: 65%;">{{ $providerBalances['robosttech']['message'] ?? '' }}</span>
-                        <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                    <div class="bi-card-footer mt-2 pt-2">
+                        <div id="robost-msg" class="bi-provider-msg">{{ $providerBalances['robosttech']['message'] ?? '' }}</div>
+                        <div class="bi-actions">
                             @if(empty($providerBalances['robosttech']['configured']) || ($providerBalances['robosttech']['status'] ?? '') === 'error')
-                                <button type="button" class="btn btn-xs btn-outline-primary py-0 px-2" style="font-size: 11px;" data-bs-toggle="modal" data-bs-target="#editApiKeysModal" data-toggle="modal" data-target="#editApiKeysModal">Configure Key</button>
+                                <button type="button" class="bi-btn" data-bs-toggle="modal" data-bs-target="#editApiKeysModal" data-toggle="modal" data-target="#editApiKeysModal">Configure Key</button>
                             @endif
-                            <a href="https://robosttech.com" target="_blank" rel="noopener" class="bi-link">Top Up</a>
+                            <a href="https://robosttech.com" target="_blank" rel="noopener" class="bi-btn bi-btn-solid">Top Up</a>
                         </div>
                     </div>
                 </div>
@@ -185,13 +185,13 @@
                             </div>
                         </div>
                     </div>
-                    <div class="bi-card-footer d-flex justify-content-between align-items-center text-muted small mt-2 pt-2 border-top border-white-10">
-                        <span id="vuvaa-msg" class="text-truncate me-2" style="max-width: 65%;">{{ $providerBalances['vuvaa']['message'] ?? '' }}</span>
-                        <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                    <div class="bi-card-footer mt-2 pt-2">
+                        <div id="vuvaa-msg" class="bi-provider-msg">{{ $providerBalances['vuvaa']['message'] ?? '' }}</div>
+                        <div class="bi-actions">
                             @if(empty($providerBalances['vuvaa']['configured']) || ($providerBalances['vuvaa']['status'] ?? '') === 'error')
-                                <button type="button" class="btn btn-xs btn-outline-primary py-0 px-2" style="font-size: 11px;" data-bs-toggle="modal" data-bs-target="#editApiKeysModal" data-toggle="modal" data-target="#editApiKeysModal">Configure</button>
+                                <button type="button" class="bi-btn" data-bs-toggle="modal" data-bs-target="#editApiKeysModal" data-toggle="modal" data-target="#editApiKeysModal">Configure</button>
                             @endif
-                            <a href="https://premiere.vuvaa.com" target="_blank" rel="noopener" class="bi-link">Portal</a>
+                            <a href="https://premiere.vuvaa.com" target="_blank" rel="noopener" class="bi-btn bi-btn-solid">Portal</a>
                         </div>
                     </div>
                 </div>
@@ -216,13 +216,13 @@
                             </div>
                         </div>
                     </div>
-                    <div class="bi-card-footer d-flex justify-content-between align-items-center text-muted small mt-2 pt-2 border-top border-white-10">
-                        <span id="datasub-msg" class="text-truncate me-2" style="max-width: 65%;">{{ $providerBalances['datasub247']['message'] ?? '' }}</span>
-                        <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                    <div class="bi-card-footer mt-2 pt-2">
+                        <div id="datasub-msg" class="bi-provider-msg">{{ $providerBalances['datasub247']['message'] ?? '' }}</div>
+                        <div class="bi-actions">
                             @if(empty($providerBalances['datasub247']['configured']) || ($providerBalances['datasub247']['status'] ?? '') === 'error')
-                                <button type="button" class="btn btn-xs btn-outline-primary py-0 px-2" style="font-size: 11px;" data-bs-toggle="modal" data-bs-target="#editApiKeysModal" data-toggle="modal" data-target="#editApiKeysModal">Configure</button>
+                                <button type="button" class="bi-btn" data-bs-toggle="modal" data-bs-target="#editApiKeysModal" data-toggle="modal" data-target="#editApiKeysModal">Configure</button>
                             @endif
-                            <a href="https://datasub247.com" target="_blank" rel="noopener" class="bi-link">Top Up</a>
+                            <a href="https://datasub247.com" target="_blank" rel="noopener" class="bi-btn bi-btn-solid">Top Up</a>
                         </div>
                     </div>
                 </div>
@@ -466,12 +466,12 @@
                     <div class="col-12 pt-2 border-top border-white-10">
                         <div class="d-flex align-items-center gap-2 mb-1">
                             <span class="fw-bold small text-white">VUVAA Credentials</span>
-                            <span class="badge bg-secondary-subtle text-secondary small">Live</span>
+                            <span class="badge bg-secondary-subtle text-secondary small">Demo default, live overrides</span>
                         </div>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label small fw-semibold text-white">VUVAA Username</label>
-                        <input type="text" name="vuvaa_username" class="form-control font-monospace bg-dark border-secondary text-white" value="{{ \App\Models\SystemSetting::get('vuvaa_username', '') }}" placeholder="Live Vuvaa username">
+                        <input type="text" name="vuvaa_username" class="form-control font-monospace bg-dark border-secondary text-white" value="{{ \App\Models\SystemSetting::get('vuvaa_username', '') ?: \App\Services\Vuvaa\VuvaaClient::DEMO_CONFIG['username'] }}" placeholder="Live Vuvaa username">
                     </div>
                     <div class="col-md-6">
                         <label class="form-label small fw-semibold text-white">VUVAA Password</label>
@@ -479,8 +479,8 @@
                     </div>
                     <div class="col-12">
                         <label class="form-label small fw-semibold text-white">VUVAA Base Endpoint</label>
-                        <input type="text" name="vuvaa_endpoint" class="form-control font-monospace bg-dark border-secondary text-white" value="{{ \App\Models\SystemSetting::get('vuvaa_endpoint', '') }}" placeholder="https://verificationservice.vuvaa.com/NIN_Validation">
-                        <div class="form-text text-muted small">Live endpoint only. Encryption key and IV are set in Admin Settings.</div>
+                        <input type="text" name="vuvaa_endpoint" class="form-control font-monospace bg-dark border-secondary text-white" value="{{ \App\Models\SystemSetting::get('vuvaa_endpoint', '') ?: \App\Services\Vuvaa\VuvaaClient::DEMO_CONFIG['endpoint'] }}" placeholder="https://verificationservice.vuvaa.com/NIN_Validation">
+                        <div class="form-text text-muted small">Demo endpoint shown. Enter live endpoint and credentials to go live. Encryption key and IV are set in Admin Settings.</div>
                     </div>
                     <div class="col-12 pt-2 border-top border-white-10">
                         <div class="d-flex align-items-center gap-2 mb-1">
@@ -1012,8 +1012,8 @@
     .bi-provider-card {
         background: var(--bi-panel-2);
         border: 1px solid var(--bi-line);
-        border-radius: var(--bi-radius);
-        padding: 1rem 1.1rem;
+        border-radius: 14px;
+        padding: 0.85rem 0.95rem;
         transition: border-color 0.15s ease;
     }
     .bi-provider-card:hover {
@@ -1030,27 +1030,50 @@
     }
     .bi-balance-val {
         color: var(--bi-ink);
-        font-size: 1.45rem;
+        font-size: 1.18rem;
         font-weight: 750;
         line-height: 1.15;
         font-variant-numeric: tabular-nums;
         letter-spacing: -0.01em;
     }
     .bi-status-badge {
-        background: none !important;
-        border: none;
-        padding: 0;
-        font-size: 0.8rem;
+        background: rgba(232, 183, 76, 0.14) !important;
+        border: 1px solid rgba(232, 183, 76, 0.35);
+        border-radius: 999px;
+        padding: 0.14rem 0.55rem;
+        font-size: 0.74rem;
         font-weight: 650;
         color: var(--bi-muted);
         white-space: nowrap;
     }
-    .bi-status-badge.bg-success { color: var(--bi-good); }
+    .bi-status-badge.bg-success { color: var(--bi-good); background: rgba(45,196,175,0.13) !important; border-color: rgba(45,196,175,0.4); }
     .bi-status-badge.bg-warning { color: var(--bi-warn); }
-    .bi-status-badge.bg-danger { color: var(--bi-bad); }
+    .bi-status-badge.bg-danger { color: var(--bi-bad); background: rgba(248,113,113,0.12) !important; border-color: rgba(248,113,113,0.4); }
     .bi-status-badge.bg-info { color: var(--bi-info); }
     .bi-status-badge.bg-secondary { color: var(--bi-muted); }
     .bi-status-dot { display: none; }
+    .bi-card-footer { border-top: 1px solid var(--bi-line); }
+    .bi-provider-msg { color: var(--bi-muted); font-size: 0.8rem; line-height: 1.4; overflow-wrap: anywhere; }
+    .bi-actions { display: flex; gap: 0.5rem; margin-top: 0.6rem; }
+    .bi-btn {
+        display: inline-flex; align-items: center; justify-content: center;
+        height: 36px; min-height: 36px; padding: 0 0.9rem; line-height: 1; border-radius: 999px;
+        border: 1px solid var(--bi-accent); color: var(--bi-accent);
+        background: transparent; font-size: 0.8rem; font-weight: 650;
+        white-space: nowrap; text-decoration: none; cursor: pointer;
+    }
+    .bi-btn-solid { background: var(--bi-accent); color: #0d1b34; }
+    .bi-btn:hover { color: var(--bi-accent); text-decoration: none; }
+    .bi-btn-solid:hover { color: #0d1b34; }
+    html[data-theme="light"] .bi-btn-solid { color: #ffffff; }
+    html[data-theme="light"] .bi-btn-solid:hover { color: #ffffff; }
+    html[data-theme="light"] {
+        --bi-panel: #ffffff; --bi-panel-2: #f4f8f7;
+        --bi-line: rgba(13,27,52,0.14); --bi-line-strong: rgba(13,27,52,0.3);
+        --bi-ink: #0d1b34; --bi-body: #24344d; --bi-muted: #54657c;
+        --bi-accent: #0b7a6a; --bi-good: #0b7a6a; --bi-warn: #8a5f00;
+        --bi-bad: #b42318; --bi-info: #0b5cad;
+    }
 
     .bi-table {
         color: var(--bi-body);
@@ -1206,7 +1229,7 @@
             align-items: flex-start !important;
         }
         .bi-value { font-size: 1.15rem; }
-        .bi-balance-val { font-size: 1.3rem; }
+        .bi-balance-val { font-size: 1.12rem; }
         .bi-chart-box { height: calc(var(--h, 280px) * 0.78); }
         .bi-source-head { display: none; }
         .bi-source-row { grid-template-columns: 1fr 1fr 1fr; }

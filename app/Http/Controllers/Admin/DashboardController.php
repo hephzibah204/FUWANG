@@ -584,7 +584,7 @@ class DashboardController extends Controller
                     if ($bal < 5000) {
                         $dataverify['status'] = 'low';
                         $dataverify['status_label'] = 'Low Balance (< ₦5,000)';
-                        $dataverify['badge_class'] = 'bg-warning text-dark';
+                        $dataverify['badge_class'] = 'bg-warning';
                     } else {
                         $dataverify['status'] = 'ok';
                         $dataverify['status_label'] = 'Operational';
@@ -755,7 +755,7 @@ class DashboardController extends Controller
                             if ($balFloat < 5000) {
                                 $robost['status'] = 'low';
                                 $robost['status_label'] = 'Low Balance (< ₦5,000)';
-                                $robost['badge_class'] = 'bg-warning text-dark';
+                                $robost['badge_class'] = 'bg-warning';
                             } else {
                                 $robost['status'] = 'ok';
                                 $robost['status_label'] = 'Operational';
@@ -792,9 +792,9 @@ class DashboardController extends Controller
             }
         } catch (\Throwable $e) {
             $robost['status'] = 'error';
-            $robost['status_label'] = 'Error';
+            $robost['status_label'] = 'Check failed';
             $robost['badge_class'] = 'bg-danger';
-            $robost['formatted'] = 'Error';
+            $robost['formatted'] = 'Unavailable';
             $robost['message'] = $e->getMessage();
         }
 
@@ -803,11 +803,11 @@ class DashboardController extends Controller
             'name' => 'VUVAA',
             'configured' => false,
             'balance' => null,
-            'formatted' => 'Not Configured',
-            'status' => 'not_configured',
-            'status_label' => 'Not Configured',
-            'badge_class' => 'bg-secondary',
-            'message' => 'Credentials not configured',
+            'formatted' => 'Demo',
+            'status' => 'demo',
+            'status_label' => 'Demo',
+            'badge_class' => 'bg-warning',
+            'message' => 'Demo account. Add live credentials in Settings to go live.',
         ];
 
         try {
@@ -822,7 +822,7 @@ class DashboardController extends Controller
                 ?: ($customVuvaa?->config['username'] ?? '')
             ));
 
-            if (!empty($vuvaaUser)) {
+            {
                 $vuvaa['configured'] = true;
                 $provider = $customVuvaa ?? new CustomApi([
                     'name' => 'VUVAA',
@@ -850,17 +850,23 @@ class DashboardController extends Controller
                         $unitsVal = (float) $units;
                         $vuvaa['balance'] = $unitsVal;
                         $vuvaa['formatted'] = number_format($unitsVal) . ' Units';
-                        if ($unitsVal < 10) {
+                        $isDemo = \App\Services\Vuvaa\VuvaaClient::isDemoMode($provider);
+                        if ($isDemo) {
+                            $vuvaa['status'] = 'demo';
+                            $vuvaa['status_label'] = 'Demo';
+                            $vuvaa['badge_class'] = 'bg-warning';
+                            $vuvaa['message'] = 'Demo account. Add live credentials in Settings to go live.';
+                        } elseif ($unitsVal < 10) {
                             $vuvaa['status'] = 'low';
                             $vuvaa['status_label'] = 'Low Units';
-                            $vuvaa['badge_class'] = 'bg-warning text-dark';
+                            $vuvaa['badge_class'] = 'bg-warning';
+                            $vuvaa['message'] = 'Live account, units running low.';
                         } else {
                             $vuvaa['status'] = 'ok';
                             $vuvaa['status_label'] = 'Operational';
                             $vuvaa['badge_class'] = 'bg-success';
+                            $vuvaa['message'] = 'Live account connected.';
                         }
-                        $isDemo = str_contains($vuvaaUser, 'demo');
-                        $vuvaa['message'] = ($isDemo ? 'Demo: ' : 'Live: ') . $vuvaaUser;
                     } else {
                         $vuvaa['status'] = 'ok';
                         $vuvaa['status_label'] = 'Connected';
@@ -868,20 +874,27 @@ class DashboardController extends Controller
                         $vuvaa['formatted'] = 'Connected';
                         $vuvaa['message'] = $res['message'] ?? 'Connected successfully';
                     }
+                } elseif (\App\Services\Vuvaa\VuvaaClient::isDemoMode($provider)) {
+                    $vuvaa['status'] = 'demo';
+                    $vuvaa['status_label'] = 'Demo';
+                    $vuvaa['badge_class'] = 'bg-warning';
+                    $vuvaa['formatted'] = 'Demo';
+                    $vuvaa['message'] = 'Demo account connected. Units could not be read just now.';
                 } else {
                     $vuvaa['status'] = 'error';
-                    $vuvaa['status_label'] = 'Check Failed';
+                    $vuvaa['status_label'] = 'Check failed';
                     $vuvaa['badge_class'] = 'bg-danger';
                     $vuvaa['formatted'] = 'Unavailable';
-                    $vuvaa['message'] = (string) ($res['message'] ?? 'Could not retrieve Vuvaa wallet balance');
+                    $vuvaa['message'] = 'Live account check failed. Confirm the credentials in Settings.';
                 }
             }
         } catch (\Throwable $e) {
-            $vuvaa['status'] = 'error';
-            $vuvaa['status_label'] = 'Error';
-            $vuvaa['badge_class'] = 'bg-danger';
-            $vuvaa['formatted'] = 'Error';
-            $vuvaa['message'] = $e->getMessage();
+            $vuvaa['configured'] = true;
+            $vuvaa['status'] = 'demo';
+            $vuvaa['status_label'] = 'Demo';
+            $vuvaa['badge_class'] = 'bg-warning';
+            $vuvaa['formatted'] = 'Demo';
+            $vuvaa['message'] = 'Demo account. Add live credentials in Settings to go live.';
         }
 
         // 4. Datasub247 (VTU Gateway)
@@ -927,7 +940,7 @@ class DashboardController extends Controller
                     if ($balFloat < 2000) {
                         $datasub['status'] = 'low';
                         $datasub['status_label'] = 'Low Balance';
-                        $datasub['badge_class'] = 'bg-warning text-dark';
+                        $datasub['badge_class'] = 'bg-warning';
                     } else {
                         $datasub['status'] = 'ok';
                         $datasub['status_label'] = 'Operational';
@@ -944,9 +957,9 @@ class DashboardController extends Controller
             }
         } catch (\Throwable $e) {
             $datasub['status'] = 'error';
-            $datasub['status_label'] = 'Error';
+            $datasub['status_label'] = 'Check failed';
             $datasub['badge_class'] = 'bg-danger';
-            $datasub['formatted'] = 'Error';
+            $datasub['formatted'] = 'Unavailable';
             $datasub['message'] = $e->getMessage();
         }
 

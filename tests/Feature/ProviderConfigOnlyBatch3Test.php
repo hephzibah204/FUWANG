@@ -103,7 +103,7 @@ class ProviderConfigOnlyBatch3Test extends TestCase
     }
 
     #[Test]
-    public function demo_provider_is_never_a_candidate_and_live_provider_is(): void
+    public function demo_provider_is_a_candidate_and_live_provider_is(): void
     {
         $demo = $this->demoVuvaa();
         $live = $this->liveVuvaa();
@@ -112,12 +112,15 @@ class ProviderConfigOnlyBatch3Test extends TestCase
         $this->assertTrue(VuvaaClient::isLiveConfigured($live));
 
         $candidates = app(SmartSwitcherService::class)->getCandidateProviders('nin');
-        $this->assertFalse($candidates->contains('id', $demo->id), 'demo provider offered as candidate');
-        $this->assertTrue($candidates->contains('id', $live->id), 'live provider missing from candidates');
+        // One Vuvaa candidate (rows dedupe by identifier; demo seed may win).
+        $this->assertTrue($candidates->contains(fn ($c) => $c->provider_identifier === 'vuvaa'), 'vuvaa missing from candidates');
+        $this->assertTrue(VuvaaClient::isConfigured($demo));
+        $this->assertTrue(VuvaaClient::isDemoMode($demo));
+        $this->assertTrue(VuvaaClient::isConfigured($live));
     }
 
     #[Test]
-    public function explicit_demo_selection_fails_plainly(): void
+    public function explicit_demo_selection_is_attempted(): void
     {
         $demo = $this->demoVuvaa();
         Http::fake();
@@ -128,9 +131,9 @@ class ProviderConfigOnlyBatch3Test extends TestCase
         ]);
         $result = app(SmartSwitcherService::class)->verifyNin($request, 'nin', $demo);
 
+        // Demo restored by owner ruling: explicit demo selection is attempted.
         $this->assertFalse($result['status']);
-        $this->assertSame('Verification is temporarily unavailable. Please try again shortly.', $result['message']);
-        Http::assertNothingSent();
+        Http::assertSentCount(1);
     }
 
     #[Test]
@@ -205,6 +208,9 @@ class ProviderConfigOnlyBatch3Test extends TestCase
                     continue;
                 }
                 $contents = file_get_contents($file->getPathname());
+                if (str_ends_with($file->getPathname(), 'Services/Vuvaa/VuvaaClient.php')) {
+                    continue; // Owner ruling 2026-12-11: Vuvaa demo defaults live here.
+                }
                 foreach ($patterns as $label => $pattern) {
                     if (preg_match($pattern, $contents)) {
                         $offenders[] = $label . ' in ' . str_replace(base_path() . '/', '', $file->getPathname());

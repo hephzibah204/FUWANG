@@ -297,7 +297,7 @@ class VuvaaController extends Controller
     {
         if ($request->filled('api_provider_id')) {
             $p = CustomApi::find($request->integer('api_provider_id'));
-            if ($p && $p->status && VuvaaClient::isLiveConfigured($p)) {
+            if ($p && $p->status && VuvaaClient::isConfigured($p)) {
                 return $p;
             }
             return null;
@@ -312,7 +312,7 @@ class VuvaaController extends Controller
             ->orderByRaw("CASE WHEN service_type = 'nin_verification' THEN 0 WHEN service_type = 'nin_face_verification' THEN 1 ELSE 2 END")
             ->orderBy('priority', 'asc')
             ->get()
-            ->first(fn (CustomApi $candidate) => VuvaaClient::isLiveConfigured($candidate));
+            ->first(fn (CustomApi $candidate) => VuvaaClient::isConfigured($candidate));
     }
 
     private function store(Request $request, string $serviceType, string $identifier, string $providerName, mixed $data, string $status): ?VerificationResult

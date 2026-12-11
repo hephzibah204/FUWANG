@@ -40,7 +40,7 @@ class SmartSwitcherService
         }
 
         $allProviders = $query->get()->filter(fn (CustomApi $c) => $this->providerSupportsMode($c, $mode)
-            && (!VuvaaClient::isVuvaaProvider($c) || VuvaaClient::isLiveConfigured($c)))->values();
+            && (!VuvaaClient::isVuvaaProvider($c) || VuvaaClient::isConfigured($c)))->values();
 
         // Calculate dynamic health score:
         // Providers with recent technical failures in the circuit breaker get de-prioritized to the end
@@ -137,7 +137,7 @@ class SmartSwitcherService
 
         if ($isExplicitSelection && $preferredProvider
             && VuvaaClient::isVuvaaProvider($preferredProvider)
-            && !VuvaaClient::isLiveConfigured($preferredProvider)) {
+            && !VuvaaClient::isConfigured($preferredProvider)) {
             // Demo or unconfigured providers are never candidates, even
             // when selected explicitly.
             return [

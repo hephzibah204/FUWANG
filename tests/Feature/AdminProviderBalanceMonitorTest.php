@@ -50,7 +50,7 @@ class AdminProviderBalanceMonitorTest extends TestCase
                 'status' => 'success',
                 'balance' => '42000.50',
             ], 200),
-            'https://premiere.vuvaa.com/*/login' => Http::response([
+            'https://premiere.vuvaa.com/*login' => Http::response([
                 'payload' => $crypto->encryptToBase64([
                     'status' => 200,
                     'message' => 'Login Successful',
@@ -59,7 +59,7 @@ class AdminProviderBalanceMonitorTest extends TestCase
                     ],
                 ]),
             ], 200),
-            'https://premiere.vuvaa.com/*/get_wallet_details' => Http::response([
+            'https://premiere.vuvaa.com/*get_wallet_details' => Http::response([
                 'payload' => $crypto->encryptToBase64([
                     'status' => '00',
                     'message' => 'Successful',
@@ -95,7 +95,7 @@ class AdminProviderBalanceMonitorTest extends TestCase
                 'configured' => true,
                 'balance' => 63,
                 'formatted' => '63 Units',
-                'status' => 'ok',
+                'status' => 'demo',
             ],
         ]);
     }
@@ -122,7 +122,7 @@ class AdminProviderBalanceMonitorTest extends TestCase
                 'status' => 'success',
                 'balance' => '18500.00',
             ], 200),
-            'https://premiere.vuvaa.com/*/login' => Http::response([
+            'https://premiere.vuvaa.com/*login' => Http::response([
                 'payload' => $crypto->encryptToBase64([
                     'status' => 200,
                     'message' => 'Login Successful',
@@ -131,7 +131,7 @@ class AdminProviderBalanceMonitorTest extends TestCase
                     ],
                 ]),
             ], 200),
-            'https://premiere.vuvaa.com/*/get_wallet_details' => Http::response([
+            'https://premiere.vuvaa.com/*get_wallet_details' => Http::response([
                 'payload' => $crypto->encryptToBase64([
                     'status' => '00',
                     'message' => 'Successful',
@@ -279,7 +279,7 @@ class AdminProviderBalanceMonitorTest extends TestCase
                 'status' => 'success',
                 'balance' => '20000.00',
             ], 200),
-            'https://premiere.vuvaa.com/*/login' => Http::response([
+            'https://premiere.vuvaa.com/*login' => Http::response([
                 'payload' => $crypto->encryptToBase64([
                     'status' => 200,
                     'message' => 'Login Successful',
@@ -288,7 +288,7 @@ class AdminProviderBalanceMonitorTest extends TestCase
                     ],
                 ]),
             ], 200),
-            'https://premiere.vuvaa.com/*/get_wallet_details' => Http::response([
+            'https://premiere.vuvaa.com/*get_wallet_details' => Http::response([
                 'payload' => $crypto->encryptToBase64([
                     'status' => '00',
                     'message' => 'Successful',
@@ -305,10 +305,10 @@ class AdminProviderBalanceMonitorTest extends TestCase
         $response = $this->actingAs($admin, 'admin')->getJson(route('admin.provider_balances', ['refresh' => 1]));
 
         $response->assertStatus(200);
-        $response->assertJsonPath('vuvaa.status', 'ok');
+        $response->assertJsonPath('vuvaa.status', 'demo');
         $response->assertJsonPath('vuvaa.balance', 63);
         $response->assertJsonPath('vuvaa.formatted', '63 Units');
-        $response->assertJsonPath('vuvaa.status_label', 'Operational');
+        $response->assertJsonPath('vuvaa.status_label', 'Demo');
     }
 
     public function test_admin_can_update_vuvaa_credentials_from_dashboard(): void

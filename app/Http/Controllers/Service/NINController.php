@@ -75,7 +75,7 @@ class NINController extends Controller
                             ->orderBy('priority', 'asc')
                             ->get()
                             ->filter(fn (CustomApi $provider) => !VuvaaClient::isVuvaaProvider($provider)
-                                || VuvaaClient::isLiveConfigured($provider))
+                                || VuvaaClient::isConfigured($provider))
                             ->values();
 
         $providerModes = $ninProviders->mapWithKeys(function ($provider) {
@@ -621,7 +621,7 @@ class NINController extends Controller
         if ($providerId) {
             $provider = CustomApi::find($providerId);
 
-            if ($provider && VuvaaClient::isVuvaaProvider($provider) && !VuvaaClient::isLiveConfigured($provider)) {
+            if ($provider && VuvaaClient::isVuvaaProvider($provider) && !VuvaaClient::isConfigured($provider)) {
                 throw new \RuntimeException('Selected provider is not configured.');
             }
 
@@ -683,7 +683,7 @@ class NINController extends Controller
             ->orderBy('priority', 'asc')
             ->get()
             ->first(fn (CustomApi $candidate) => $this->providerSupportsMode($candidate, $mode)
-                && (!VuvaaClient::isVuvaaProvider($candidate) || VuvaaClient::isLiveConfigured($candidate)));
+                && (!VuvaaClient::isVuvaaProvider($candidate) || VuvaaClient::isConfigured($candidate)));
     }
 
     private function providerSupportsMode(CustomApi $provider, string $mode): bool

@@ -13,6 +13,16 @@ class VuvaaClient
 {
     private const TOKEN_TTL_SECONDS = 10800;
 
+    // Owner ruling 2026-12-11: Vuvaa demo restored. Demo is the default
+    // configuration; complete live credentials entered in admin override it.
+    public const DEMO_CONFIG = [
+        'endpoint' => 'https://premiere.vuvaa.com/demo/NIN_Validation_LIVE',
+        'username' => 'fuwa_demo_0417190741',
+        'password' => 'Password',
+        'encryption_key' => 'FD!-F=15B46BAD21',
+        'encryption_iv' => '0123456789012345',
+    ];
+
     public static function isVuvaaProvider(CustomApi $provider): bool
     {
         $id = strtolower((string) ($provider->provider_identifier ?? ''));
@@ -30,10 +40,10 @@ class VuvaaClient
     private readonly string $resolvedPassword;
 
     /**
-     * Resolve live configuration from admin settings, environment, or the
-     * provider row, in that order. There are no baked-in credentials and
-     * no demo fallback: a demo endpoint or demo username is treated as
-     * not configured, so demo results can never be sold as real.
+     * Resolve configuration: complete live credentials from admin
+     * settings, environment, or the provider row override the demo
+     * defaults. Partial or demo values fall back to the full demo set,
+     * so live and demo fields never mix.
      *
      * @return array{endpoint: string, username: string, password: string, encryption_key: string, encryption_iv: string}
      */
@@ -41,13 +51,20 @@ class VuvaaClient
     {
         $cfg = is_array($provider->config) ? $provider->config : [];
 
-        return [
+        $configured = [
             'endpoint' => trim((string) (SystemSetting::get('vuvaa_endpoint') ?: env('VUVAA_LIVE_URL') ?: ($provider->endpoint ?? ''))),
             'username' => trim((string) (SystemSetting::get('vuvaa_username') ?: env('VUVAA_USERNAME') ?: ($cfg['username'] ?? ''))),
             'password' => trim((string) (SystemSetting::get('vuvaa_password') ?: env('VUVAA_PASSWORD') ?: ($cfg['password'] ?? ''))),
             'encryption_key' => trim((string) (SystemSetting::get('vuvaa_encryption_key') ?: env('VUVAA_ENCRYPTION_KEY') ?: ($cfg['encryption_key'] ?? ''))),
             'encryption_iv' => trim((string) (SystemSetting::get('vuvaa_encryption_iv') ?: env('VUVAA_ENCRYPTION_IV') ?: ($cfg['encryption_iv'] ?? ''))),
         ];
+
+        $complete = !in_array('', $configured, true);
+        if ($complete && !self::isDemoConfig($configured)) {
+            return $configured;
+        }
+
+        return self::DEMO_CONFIG;
     }
 
     public static function isDemoConfig(array $config): bool
@@ -58,25 +75,25 @@ class VuvaaClient
         return str_contains($endpoint, '/demo') || str_contains($username, 'demo');
     }
 
-    /**
-     * True only when complete live credentials are configured. Candidate
-     * selection must use this so an unconfigured or demo provider is
-     * simply not a candidate.
-     */
-    public static function isLiveConfigured(CustomApi $provider): bool
+    public static function isDemoMode(CustomApi $provider): bool
+    {
+        return self::isDemoConfig(self::resolveConfig($provider));
+    }
+
+    /** Configured in either mode: demo defaults always count. */
+    public static function isConfigured(CustomApi $provider): bool
     {
         if (!self::isVuvaaProvider($provider)) {
             return false;
         }
 
-        $config = self::resolveConfig($provider);
+        return !in_array('', self::resolveConfig($provider), true);
+    }
 
-        return !self::isDemoConfig($config)
-            && $config['endpoint'] !== ''
-            && $config['username'] !== ''
-            && $config['password'] !== ''
-            && $config['encryption_key'] !== ''
-            && $config['encryption_iv'] !== '';
+    /** True only when complete live credentials override the demo. */
+    public static function isLiveConfigured(CustomApi $provider): bool
+    {
+        return self::isConfigured($provider) && !self::isDemoMode($provider);
     }
 
     public function __construct(private readonly CustomApi $provider)
@@ -84,8 +101,7 @@ class VuvaaClient
         $this->cfg = is_array($provider->config) ? $provider->config : [];
         $config = self::resolveConfig($provider);
 
-        if (self::isDemoConfig($config)
-            || $config['endpoint'] === ''
+        if ($config['endpoint'] === ''
             || $config['username'] === ''
             || $config['password'] === ''
             || $config['encryption_key'] === ''

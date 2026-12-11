@@ -160,7 +160,7 @@ class VerificationController extends Controller
         $headers = is_array($provider->headers) ? $provider->headers : [];
 
         if (VuvaaClient::isVuvaaProvider($provider)) {
-            if (!VuvaaClient::isLiveConfigured($provider)) {
+            if (!VuvaaClient::isConfigured($provider)) {
                 return ['status' => false, 'message' => 'Verification is temporarily unavailable. Please try again shortly.'];
             }
             if ($request->mode !== 'nin') {
