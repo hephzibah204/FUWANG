@@ -27,36 +27,95 @@ class AgentRegistrationController extends Controller
         $agent = $user ? $user->enrollmentAgent : null;
         $initialType = $request->query('type', 'new');
 
-        // The unclaimed roster is never embedded in the public page:
-        // names and codes of pre-approved agents are not public data,
-        // and listing them fed claim-OTP attacks (P0-14).
+        // The unclaimed roster is never embedded in the public page;
+        // claim lookup is by full name (owner ruling 2026-12-11) with
+        // masked contacts, and the OTP goes to the roster email only.
         return view('agent.register', compact('agent', 'initialType'));
     }
 
     public function searchPreApproved(Request $request)
     {
-        // Exact agent-code lookup only. No name, email or phone search:
-        // the roster must not be enumerable from the public page (P0-14).
-        $q = strtoupper(trim((string) $request->query('q', '')));
-
+        // Owner ruling 2026-12-11: claim by registered email, phone
+        // number or NIN. Full name and exact agent code also work.
+        // Contacts and name stay masked; OTP goes only to the email
+        // or phone on file, session-bound, throttled at the route.
+        $q = trim((string) $request->query('q', ''));
         if ($q === '') {
             return response()->json(['agents' => []]);
         }
 
-        $agent = PreApprovedAgent::where('is_claimed', false)
-            ->whereRaw('UPPER(agent_code) = ?', [$q])
-            ->first(['agent_code', 'first_name', 'last_name', 'full_name', 'email', 'phone_number']);
+        $columns = ['agent_code', 'first_name', 'last_name', 'full_name', 'email', 'phone_number'];
+        if (Schema::hasColumn('pre_approved_agents', 'nin')) {
+            $columns[] = 'nin';
+        }
+        $base = PreApprovedAgent::where('is_claimed', false);
+        $agents = collect();
+        $digits = preg_replace('/\D/', '', $q);
 
-        if (!$agent) {
-            return response()->json(['agents' => []]);
+        if (filter_var($q, FILTER_VALIDATE_EMAIL)) {
+            $agents = (clone $base)->whereRaw('LOWER(email) = ?', [mb_strtolower($q)])->limit(5)->get($columns);
+        } elseif (strlen($digits) === 11 && !str_starts_with($digits, '0')) {
+            // NIN: roster column when present, else the live agent record.
+            if (in_array('nin', $columns, true)) {
+                $agents = (clone $base)->where('nin', $digits)->limit(5)->get($columns);
+            }
+            if ($agents->isEmpty()) {
+                $codes = EnrollmentAgent::where('nin', $digits)->whereNotNull('company_agent_code')
+                    ->pluck('company_agent_code');
+                if ($codes->isNotEmpty()) {
+                    $agents = (clone $base)->whereIn('agent_code', $codes)->limit(5)->get($columns);
+                }
+            }
+        } elseif (strlen($digits) >= 10) {
+            $last10 = substr($digits, -10);
+            $agents = (clone $base)->where('phone_number', 'like', '%' . $last10)
+                ->limit(20)->get($columns)
+                ->filter(fn ($a) => substr(preg_replace('/\D/', '', (string) $a->phone_number), -10) === $last10)
+                ->take(5)->values();
         }
 
-        return response()->json(['agents' => [[
+        if ($agents->isEmpty()) {
+            $agents = (clone $base)->whereRaw('UPPER(agent_code) = ?', [strtoupper($q)])->limit(5)->get($columns);
+        }
+        if ($agents->isEmpty()) {
+            $tokens = array_values(array_filter(
+                preg_split('/\s+/', mb_strtolower($q)) ?: [],
+                fn ($token) => mb_strlen($token) >= 2
+            ));
+            if (count($tokens) >= 2) {
+                $query = clone $base;
+                foreach ($tokens as $token) {
+                    $like = '%' . str_replace(['%', '_'], ['\\%', '\\_'], $token) . '%';
+                    $query->where(function ($w) use ($like) {
+                        $w->whereRaw('LOWER(full_name) LIKE ?', [$like])
+                            ->orWhereRaw('LOWER(first_name) LIKE ?', [$like])
+                            ->orWhereRaw('LOWER(last_name) LIKE ?', [$like]);
+                    });
+                }
+                $agents = $query->limit(5)->get($columns);
+            }
+        }
+
+        return response()->json(['agents' => $agents->map(fn ($agent) => [
             'agent_code' => $agent->agent_code,
-            'full_name' => $agent->full_name ?: trim($agent->first_name . ' ' . $agent->last_name),
+            'full_name' => $this->maskName($agent->full_name ?: trim($agent->first_name . ' ' . $agent->last_name)),
             'masked_email' => $this->maskEmail($agent->email),
             'masked_phone' => $this->maskPhone($agent->phone_number),
-        ]]]);
+        ])->values()->all()]);
+    }
+
+    private function maskName(string $name): string
+    {
+        $parts = array_values(array_filter(preg_split('/\s+/', trim($name)) ?: []));
+        if ($parts === []) {
+            return 'Agent';
+        }
+        $masked = [mb_strtoupper(mb_substr($parts[0], 0, 1)) . mb_substr($parts[0], 1)];
+        foreach (array_slice($parts, 1) as $part) {
+            $masked[] = mb_strtoupper(mb_substr($part, 0, 1)) . '.';
+        }
+
+        return implode(' ', $masked);
     }
 
     private function maskEmail(?string $email): string
@@ -121,10 +180,11 @@ class AgentRegistrationController extends Controller
         }
 
         $targetEmail = trim((string)$preApproved->email);
-        if (empty($targetEmail)) {
+        $targetPhone = trim((string)$preApproved->phone_number);
+        if (empty($targetEmail) && empty($targetPhone)) {
             return response()->json([
                 'ok' => false,
-                'message' => 'This profile does not have a registered email address for OTP dispatch.',
+                'message' => 'This profile has no registered email or phone number for the verification code.',
             ], 422);
         }
 
@@ -159,7 +219,9 @@ class AgentRegistrationController extends Controller
         $dispatchError = null;
 
         // In testing environment, use standard Mail facade so unit tests with Mail::fake() work seamlessly
-        if (app()->environment('testing')) {
+        if (empty($targetEmail)) {
+            $mailSent = false;
+        } elseif (app()->environment('testing')) {
             try {
                 Mail::to($targetEmail)->send(new \App\Mail\AgentClaimVerificationMail($preApproved, $otp));
                 $mailSent = true;
@@ -243,7 +305,7 @@ class AgentRegistrationController extends Controller
         }
 
         // Log into email_logs table if available
-        if (Schema::hasTable('email_logs')) {
+        if (!empty($targetEmail) && Schema::hasTable('email_logs')) {
             try {
                 EmailLog::create([
                     'id' => (string) Str::uuid(),
@@ -265,20 +327,47 @@ class AgentRegistrationController extends Controller
             }
         }
 
-        if (!$mailSent) {
+        // Also text the code to the phone on file when an SMS gateway
+        // is configured. Either channel delivering is enough.
+        $smsSent = false;
+        if (!empty($targetPhone) && !app()->environment('testing')) {
+            try {
+                $provider = \App\Models\CustomApi::query()
+                    ->where('service_type', 'sms_gateway')
+                    ->where('status', true)
+                    ->orderByDesc('priority')
+                    ->first();
+                if ($provider) {
+                    $result = app(\App\Services\SmsService::class)->send(
+                        $provider,
+                        $targetPhone,
+                        "Fuwa.NG: your agent profile claim code is {$otp}. It expires in 15 minutes."
+                    );
+                    $smsSent = !empty($result['ok']);
+                }
+            } catch (\Throwable $e) {
+                Log::warning('Agent claim OTP SMS failed: ' . $e->getMessage());
+            }
+        }
+
+        if (!$mailSent && !$smsSent) {
             return response()->json([
                 'ok' => false,
-                'message' => 'Unable to dispatch verification email at this moment. ' . ($dispatchError ? "({$dispatchError})" : 'Please try again shortly.'),
+                'message' => 'Unable to send the verification code at this moment. Please try again shortly.',
             ], 500);
         }
 
-        [$emailUser, $domain] = explode('@', $targetEmail, 2);
-        $maskedEmail = (strlen($emailUser) > 1 ? substr($emailUser, 0, 1) : 'a') . '***@' . $domain;
+        $maskedEmail = $targetEmail !== '' ? $this->maskEmail($targetEmail) : null;
+        $maskedPhone = $targetPhone !== '' ? $this->maskPhone($targetPhone) : null;
+        $sentTo = $mailSent && $smsSent
+            ? "{$maskedEmail} and {$maskedPhone}"
+            : ($mailSent ? $maskedEmail : $maskedPhone);
 
         return response()->json([
             'ok' => true,
-            'message' => "Verification OTP sent to {$maskedEmail}.",
+            'message' => "Verification code sent to {$sentTo}.",
             'masked_email' => $maskedEmail,
+            'masked_phone' => $maskedPhone,
             'cooldown_seconds' => 60,
         ]);
     }

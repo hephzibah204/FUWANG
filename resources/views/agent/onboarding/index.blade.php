@@ -6,7 +6,7 @@
 @php
     $licenseFeeAvailable = isset($effectiveFee) && is_numeric($effectiveFee) && (float) $effectiveFee > 0;
 @endphp
-<div class="container py-4">
+<div class="container py-4 agent-onboarding">
     <div class="row justify-content-center">
         <div class="col-lg-10 fade-in">
             <!-- Onboarding Header -->
@@ -90,9 +90,9 @@
                             <label class="form-label text-white small fw-bold">1. Utility Bill Upload (Electricity, Water, or Waste Bill)</label>
                             <input type="file" name="utility_bill" accept="image/png,image/jpeg,image/webp,application/pdf" class="form-control mb-2">
                             @if($agent->utility_bill_path)
-                                <div class="d-flex align-items-center gap-2">
+                                <div class="doc-uploaded-row">
                                     <div class="badge bg-success"><i class="fa-solid fa-check me-1"></i>Utility Bill Uploaded</div>
-                                    <a href="{{ $agent->utility_bill_url }}" target="_blank" class="btn btn-xs btn-outline-info rounded-pill px-2.5 py-1 text-2xs"><i class="fa-solid fa-eye me-1"></i>View</a>
+                                    <a href="{{ $agent->utility_bill_url }}" target="_blank" class="btn doc-view-btn"><i class="fa-solid fa-eye me-1"></i>View</a>
                                 </div>
                             @else
                                 <small class="text-danger">* Required. PNG, JPG, WEBP, or PDF (max 5MB).</small>
@@ -103,10 +103,10 @@
                             <label class="form-label text-white small fw-bold">2. Agent Passport Picture / Live Photo</label>
                             <input type="file" name="picture" accept="image/png,image/jpeg,image/webp" class="form-control mb-2">
                             @if($agent->picture_path)
-                                <div class="d-flex align-items-center gap-2">
-                                    <img alt="" src="{{ $agent->picture_url }}" alt="Passport Photo" class="rounded border border-success" style="width: 44px; height: 44px; object-fit: cover;">
+                                <div class="doc-uploaded-row">
+                                    <img src="{{ $agent->picture_url }}" alt="Passport Photo" class="doc-thumb">
                                     <div class="badge bg-success"><i class="fa-solid fa-check me-1"></i>Passport Picture Uploaded</div>
-                                    <a href="{{ $agent->picture_url }}" target="_blank" class="btn btn-xs btn-outline-info rounded-pill px-2.5 py-1 text-2xs"><i class="fa-solid fa-eye me-1"></i>View</a>
+                                    <a href="{{ $agent->picture_url }}" target="_blank" class="btn doc-view-btn"><i class="fa-solid fa-eye me-1"></i>View</a>
                                 </div>
                             @else
                                 <small class="text-danger">* Required. PNG, JPG, or WEBP (max 5MB).</small>
@@ -123,24 +123,21 @@
                             <label class="form-label text-white small fw-bold">4. CAC / Business Registration Certificate <span class="badge bg-secondary font-monospace" style="font-size: 0.65rem;">Optional</span></label>
                             <input type="file" name="business_doc" accept="image/png,image/jpeg,image/webp,application/pdf" class="form-control mb-2">
                             @if($agent->business_registration_doc_path)
-                                <div class="d-flex align-items-center gap-2">
+                                <div class="doc-uploaded-row">
                                     <div class="badge bg-info"><i class="fa-solid fa-check me-1"></i>Business Document Uploaded</div>
-                                    <a href="{{ $agent->business_doc_url }}" target="_blank" class="btn btn-xs btn-outline-info rounded-pill px-2.5 py-1 text-2xs"><i class="fa-solid fa-eye me-1"></i>View</a>
+                                    <a href="{{ $agent->business_doc_url }}" target="_blank" class="btn doc-view-btn"><i class="fa-solid fa-eye me-1"></i>View</a>
                                 </div>
                             @else
                                 <small class="text-white-50" style="font-size: 0.75rem;">PNG, JPG, WEBP, or PDF (max 5MB). Increases profile trust rating.</small>
                             @endif
                         </div>
-                    </div>
-
-
                         <div class="col-md-6">
                             <label class="form-label text-white small fw-bold">5. Shop or Office Pictures <span class="badge bg-danger font-monospace" style="font-size: 0.65rem;">Required</span></label>
                             <input type="file" name="shop_pictures[]" accept="image/png,image/jpeg,image/webp" class="form-control mb-2" multiple>
                             @if(!empty($agent->shop_picture_paths))
-                                <div class="d-flex align-items-center gap-2 flex-wrap">
+                                <div class="doc-thumb-grid">
                                     @foreach($agent->shop_picture_urls as $shopUrl)
-                                        <a href="{{ $shopUrl }}" target="_blank" rel="noopener"><img src="{{ $shopUrl }}" alt="Shop or Office" class="rounded border border-success" style="width: 44px; height: 44px; object-fit: cover;"></a>
+                                        <a href="{{ $shopUrl }}" target="_blank" rel="noopener"><img src="{{ $shopUrl }}" alt="Shop or Office" class="doc-thumb"></a>
                                     @endforeach
                                     <span class="badge bg-success">{{ count($agent->shop_picture_paths) }} uploaded</span>
                                 </div>
@@ -162,7 +159,7 @@
                             <p class="text-warning small mb-2">The bank list is unavailable right now. Please reload this page shortly to provide your bank details.</p>
                             @endif
                             <input type="text" name="bank_account_number" id="bankAccountNumber" value="{{ old('bank_account_number', $agent->bank_account_number) }}" class="form-control mb-2" placeholder="Account number (10 digits)" maxlength="10" inputmode="numeric">
-                            <input type="text" id="bankAccountName" value="{{ $agent->bank_account_name }}" class="form-control mb-2" placeholder="Account name (confirmed with your bank)" readonly tabindex="-1">
+                            <input type="text" id="bankAccountName" value="{{ $agent->bank_account_name }}" title="{{ $agent->bank_account_name }}" class="form-control mb-2 account-name-input" placeholder="Account name (confirmed with your bank)" readonly tabindex="-1">
                             <small id="bankResolveStatus" class="d-block" style="font-size: 0.75rem;">The account name is confirmed with your bank. No agent payout scheme is active at present; bank details are kept on file for verification.</small>
                         </div>
 
@@ -455,7 +452,7 @@
                         <div class="form-check p-3 rounded-3 mb-3" style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.2);">
                             <input type="checkbox" name="agree_no_non_appearance" value="1" id="c1" class="form-check-input" required>
                             <label for="c1" class="form-check-label text-white fw-bold ms-2">
-                                🚫 Strict Physical Presence, NO NON-APPEARANCE ENROLLMENT
+                                Strict Physical Presence, NO NON-APPEARANCE ENROLLMENT
                             </label>
                             <p class="text-white-50 mb-0 ms-4 mt-1">I solemnly agree that every applicant undergoing NIN enrollment must be physically present at the station. Proxy, remote, or non-appearance enrollment is strictly prohibited and constitutes a criminal offense.</p>
                         </div>
@@ -463,7 +460,7 @@
                         <div class="form-check p-3 rounded-3 mb-3" style="background: rgba(234, 179, 8, 0.1); border: 1px solid rgba(234, 179, 8, 0.2);">
                             <input type="checkbox" name="agree_no_illegal_enrollment" value="1" id="c2" class="form-check-input" required>
                             <label for="c2" class="form-check-label text-white fw-bold ms-2">
-                                🚫 Anti-Fraud, NO ILLEGAL OR UNAUTHORIZED ENROLLMENT
+                                Anti-Fraud, NO ILLEGAL OR UNAUTHORIZED ENROLLMENT
                             </label>
                             <p class="text-white-50 mb-0 ms-4 mt-1">I agree not to capture fake biometric data, manipulate demographic information, or extort unauthorized charges beyond official NIMC fee structures.</p>
                         </div>
@@ -471,7 +468,7 @@
                         <div class="form-check p-3 rounded-3 mb-3" style="background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.2);">
                             <input type="checkbox" name="agree_data_privacy" value="1" id="c3" class="form-check-input" required>
                             <label for="c3" class="form-check-label text-white fw-bold ms-2">
-                                🔒 NDPR & Data Privacy Protection Compliance
+                                NDPR & Data Privacy Protection Compliance
                             </label>
                             <p class="text-white-50 mb-0 ms-4 mt-1">I agree to handle all biometric and personal data in accordance with the Nigeria Data Protection Act (NDPA). No enrollee data shall be retained, copied, shared, or disclosed to unauthorized parties.</p>
                         </div>
@@ -479,7 +476,7 @@
                         <div class="form-check p-3 rounded-3 mb-3" style="background: rgba(168, 85, 247, 0.1); border: 1px solid rgba(168, 85, 247, 0.2);">
                             <input type="checkbox" name="agree_no_terminal_tampering" value="1" id="c4" class="form-check-input" required>
                             <label for="c4" class="form-check-label text-white fw-bold ms-2">
-                                📱 Terminal & Machine IMEI Security Lock
+                                Terminal & Machine IMEI Security Lock
                             </label>
                             <p class="text-white-50 mb-0 ms-4 mt-1">I agree that my registered Machine IMEI and hardware terminals belong to my authorized station. I will not tamper with device firmware, clone IMEIs, or share terminal access with unauthorized third parties.</p>
                         </div>
@@ -487,7 +484,7 @@
                         <div class="form-check p-3 rounded-3 mb-3" style="background: rgba(34, 197, 94, 0.1); border: 1px solid rgba(34, 197, 94, 0.2);">
                             <input type="checkbox" name="agree_legal_liability" value="1" id="c5" class="form-check-input" required>
                             <label for="c5" class="form-check-label text-white fw-bold ms-2">
-                                ⚖️ Criminal Liability, Wallet Forfeiture & Termination
+                                Criminal Liability, Wallet Forfeiture & Termination
                             </label>
                             <p class="text-white-50 mb-0 ms-4 mt-1">I understand that any breach of these rules will result in immediate account deactivation, forfeiture of agency wallet funds, permanent blacklisting, and reporting to NIMC and law enforcement agencies.</p>
                         </div>

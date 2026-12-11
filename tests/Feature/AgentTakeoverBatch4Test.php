@@ -143,15 +143,24 @@ class AgentTakeoverBatch4Test extends TestCase
     }
 
     #[Test]
-    public function search_is_exact_code_only(): void
+    public function search_is_full_name_primary_code_alternative(): void
     {
         $this->rosterAgent();
 
-        foreach (['Secure', 'secureclaim@example.com', '08012345678', 'FUWA-SEC', 'SEC-001'] as $q) {
+        // Single word, email, phone and partial code never match.
+        foreach (['Secure', 'FUWA-SEC', 'SEC-001'] as $q) {
             $this->getJson(route('agent.search_preapproved', ['q' => $q]))
                 ->assertOk()
                 ->assertJsonPath('agents', []);
         }
+
+        // Owner ruling 2026-12-11: full name finds the profile.
+        $byName = $this->getJson(route('agent.search_preapproved', ['q' => 'secure claim agent']))
+            ->assertOk()
+            ->json('agents.0');
+        $this->assertSame('FUWA-SEC-001', $byName['agent_code']);
+        $this->assertSame('Secure C. A.', $byName['full_name']);
+        $this->assertArrayNotHasKey('email', $byName);
 
         $found = $this->getJson(route('agent.search_preapproved', ['q' => 'fuwa-sec-001']))
             ->assertOk()

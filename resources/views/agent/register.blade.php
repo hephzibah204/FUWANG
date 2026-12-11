@@ -130,21 +130,21 @@
 
                 <!-- Instant Autocomplete & Search for Existing Agents -->
                 <div id="existingAgentSearchCard" class="mb-4 {{ $currentType === 'existing' ? '' : 'd-none' }}">
-                    <div class="agent-lookup-box p-4 rounded-3">
+                    <div class="agent-lookup-box claim-card p-4 rounded-3">
                         <div class="d-flex align-items-center justify-content-between mb-2">
                             <label class="form-label text-white fw-bold mb-0">
                                 <i class="fa-solid fa-magnifying-glass text-gold me-2"></i>Find & Link Your Pre-Approved Profile
                             </label>
-                            <span class="badge-gold">Enter Your Agent Code</span>
+                            <span class="badge-gold">Email, Phone or NIN</span>
                         </div>
                         <p class="text-muted small mb-3">
-                            Enter your full <strong>Agent Code</strong> exactly as issued. We will show your profile so you can confirm it and receive a verification code by email:
+                            Enter your <strong>registered email, phone number or NIN</strong>. We will show your profile so you can confirm it is you, then send a verification code to the email or phone on file:
                         </p>
 
                         <div class="position-relative" id="autocompleteWrapper">
                             <div class="input-wrap">
                                 <i class="fa-solid fa-search input-icon text-gold"></i>
-                                <input type="text" id="preApprovedSearch" class="form-input text-white pe-5" placeholder="Enter your agent code (e.g. FUWA-LO001)" autocomplete="off">
+                                <input type="text" id="preApprovedSearch" class="form-input text-white pe-5" placeholder="Email, phone number or NIN" autocomplete="off">
                                 <button type="button" id="clearSearchBtn" class="btn-clear-search d-none" aria-label="Clear Search">
                                     <i class="fa-solid fa-xmark"></i>
                                 </button>
@@ -206,12 +206,12 @@
                             <div class="row g-3">
                                 <div class="col-md-6">
                                     <div class="d-flex align-items-center justify-content-between mb-1">
-                                        <label for="companyAgentCodeInput" class="text-white-50 small fw-bold mb-0">Company Agent Code / NIN License ID</label>
-                                        <span class="text-muted small" style="font-size: 0.75rem;">(Auto-filled)</span>
+                                        <label for="companyAgentCodeInput" class="text-white-50 small fw-bold mb-0">Agent Code</label>
+                                        <span class="text-muted small" style="font-size: 0.75rem;">(Filled for you)</span>
                                     </div>
                                     <div class="input-wrap">
                                         <i class="fa-solid fa-id-badge input-icon text-muted"></i>
-                                        <input type="text" id="companyAgentCodeInput" name="company_agent_code" class="form-input text-white" value="{{ old('company_agent_code') }}" placeholder="e.g. FUWA-LO001">
+                                        <input type="text" id="companyAgentCodeInput" name="company_agent_code" class="form-input text-white" value="{{ old('company_agent_code') }}" placeholder="Filled when you select your name">
                                     </div>
                                 </div>
                                 <div class="col-md-6">
@@ -219,7 +219,7 @@
                                         <label for="claimOtpInput" class="text-white-50 small fw-bold mb-0">Profile Claim Verification OTP <span class="text-danger">*</span></label>
                                         <span class="badge bg-warning/20 text-warning" style="font-size: 0.72rem;">Email OTP</span>
                                     </div>
-                                    <div class="d-flex gap-2">
+                                    <div class="otp-row">
                                         <div class="input-wrap flex-grow-1" style="position: relative;">
                                             <i class="fa-solid fa-key input-icon text-gold"></i>
                                             <input type="text" id="claimOtpInput" name="claim_otp" maxlength="6" inputmode="numeric" class="form-input text-white @error('claim_otp') is-invalid @enderror" value="{{ old('claim_otp') }}" placeholder="6-digit OTP" style="letter-spacing: 2px; font-weight: 700;">
@@ -228,7 +228,7 @@
                                             <i class="fa-solid fa-paper-plane me-1"></i> <span id="sendOtpBtnText">Send OTP</span>
                                         </button>
                                     </div>
-                                    <span id="otpStatusMsg" class="d-block small mt-1 text-muted" style="font-size: 0.75rem;">Select your profile above to automatically dispatch your OTP.</span>
+                                    <span id="otpStatusMsg" class="d-block small mt-1 text-muted" style="font-size: 0.75rem;">Find your profile above, confirm it is you, then tap Send OTP.</span>
                                     @error('claim_otp') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
                                 </div>
                             </div>
@@ -989,13 +989,21 @@ document.addEventListener('DOMContentLoaded', function () {
         if (verifiedBanner) verifiedBanner.classList.remove('d-none');
         if (unmatchedNotice) unmatchedNotice.classList.add('d-none');
 
-        searchInput.value = `${agent.full_name} (${agent.agent_code})`;
+        searchInput.value = agent.full_name;
         clearBtn.classList.remove('d-none');
         resultsContainer.innerHTML = '';
         resultsContainer.classList.add('d-none');
 
-        // Automatically dispatch OTP to the selected agent's email
-        dispatchOtp(agent.agent_code, true);
+        // Show the matched name first. The agent confirms it is them
+        // before any code is sent (owner ruling 2026-12-11).
+        if (sendOtpBtn) {
+            sendOtpBtn.disabled = false;
+            sendOtpBtn.innerHTML = '<i class="fa-solid fa-paper-plane me-1"></i> <span id="sendOtpBtnText">Send OTP</span>';
+        }
+        if (otpStatusMsg) {
+            otpStatusMsg.className = 'd-block small mt-1 text-muted';
+            otpStatusMsg.textContent = 'Is this you, ' + agent.full_name + '? Tap Send OTP and we will send your verification code to the email or phone on file.';
+        }
     }
 
     function clearSelection() {
@@ -1018,7 +1026,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
         if (otpStatusMsg) {
             otpStatusMsg.className = 'd-block small mt-1 text-muted';
-            otpStatusMsg.textContent = 'Selecting your profile above automatically dispatches your verification code.';
+            otpStatusMsg.textContent = 'Find your profile above, confirm it is you, then tap Send OTP.';
         }
         if (verifiedOtpBox) verifiedOtpBox.classList.add('d-none');
         if (verifiedBanner) verifiedBanner.classList.add('d-none');
@@ -1088,8 +1096,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
         if (spinner) spinner.classList.remove('d-none');
 
-        // Exact agent-code lookup on the server. The roster is not
-        // shipped to the browser and cannot be browsed (P0-14).
+        // Full-name lookup on the server (agent code also works).
+        // The roster itself is never shipped to the browser.
         clearTimeout(debounceTimer);
         debounceTimer = setTimeout(function () {
             fetch(`{{ route('agent.search_preapproved') }}?q=` + encodeURIComponent(query.trim()), {
@@ -1129,7 +1137,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     resultsContainer.classList.remove('d-none');
                 } else {
                     if (unmatchedNotice) unmatchedNotice.classList.remove('d-none');
-                    resultsContainer.innerHTML = '<div class="p-3 text-center text-muted small"><i class="fa-solid fa-circle-question me-1"></i> No unclaimed profile with that exact agent code.</div>';
+                    resultsContainer.innerHTML = '<div class="p-3 text-center text-muted small"><i class="fa-solid fa-circle-question me-1"></i> No unclaimed profile found. Check your email, phone number or NIN and try again.</div>';
                     resultsContainer.classList.remove('d-none');
                 }
             })

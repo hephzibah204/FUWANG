@@ -126,8 +126,18 @@ class AgentMediaController extends Controller
                     ->orWhere('picture_path', $path)
                     ->orWhere('business_registration_doc_path', $path)
                     ->orWhere('license_proof_path', $path)
-                    ->orWhere('shop_picture_paths', 'like', '%'.$path.'%')
                     ->value('user_id');
+                if ($ownerId === null) {
+                    // shop_picture_paths is JSON; stored slashes are escaped
+                    // (agent_kyc\/file.jpg), so a LIKE on the raw path never
+                    // matches and owner thumbnails 403'd while the passport
+                    // (plain column) worked. Compare decoded paths in PHP.
+                    $ownerId = \App\Models\EnrollmentAgent::query()
+                        ->whereNotNull('shop_picture_paths')
+                        ->get(['user_id', 'shop_picture_paths'])
+                        ->first(fn ($agent) => in_array($path, (array) $agent->shop_picture_paths, true))
+                        ?->user_id;
+                }
                 if ($ownerId !== null) {
                     return (int) $ownerId === (int) $user->id;
                 }

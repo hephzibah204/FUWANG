@@ -770,3 +770,129 @@ html[data-theme="dark"] body .auth-card label,html[data-theme="dark"] body .auth
 html[data-theme="dark"] body .auth-sub,html[data-theme="dark"] body .auth-card .text-white-50{color:var(--fuwa-shell-muted)!important;}
 html[data-theme="dark"] body .auth-card .form-input,html[data-theme="dark"] body .auth-card .form-control{
   background:var(--fuwa-navy)!important; border-color:rgba(255,255,255,.28)!important; color:var(--fuwa-white)!important;}
+
+/* Round 13 agent onboarding + claim 2026-12-11 (owner screenshots):
+   View pills squeezed vertical, broken shop thumbs, pale yellow text,
+   oversized headings/file inputs, claim card dark grey with invisible
+   labels and OTP input overflowing. Compact, readable, brand only. */
+.agent-onboarding .card,.agent-register-wrapper .auth-card .agent-lookup-box{
+  background:var(--fuwa-white)!important; border:1px solid var(--fuwa-line)!important;
+  border-radius:20px!important; color:var(--fuwa-ink)!important; box-shadow:none!important;}
+.agent-onboarding .card{padding:18px 16px!important;}
+.agent-onboarding h3{font-size:clamp(19px,5.4vw,24px)!important; line-height:1.25;}
+.agent-onboarding h5{font-size:16px!important;}
+.agent-onboarding h3,.agent-onboarding h5,.agent-onboarding h6,.agent-onboarding strong,
+.agent-onboarding .text-white,.agent-onboarding label,.agent-onboarding .form-check-label{
+  color:var(--fuwa-navy)!important;}
+.agent-onboarding .text-white-50,.agent-onboarding small,.agent-onboarding p{color:var(--fuwa-ink-2)!important;}
+.agent-onboarding .text-warning,.agent-onboarding .text-info{color:var(--fuwa-gold-ink)!important;}
+.agent-onboarding .text-success{color:var(--fuwa-teal-ink)!important;}
+.agent-onboarding .text-danger{color:var(--fuwa-bad)!important;}
+.agent-onboarding .badge{font-size:11px!important; padding:5px 10px!important; white-space:normal; text-align:left;}
+.agent-onboarding .badge[style*="fbbf24"],.agent-onboarding .badge.bg-warning{
+  background:#FBF0D3!important; color:var(--fuwa-gold-ink)!important; border:1px solid var(--fuwa-gold)!important;}
+.agent-onboarding .badge.bg-success{background:var(--fuwa-hover)!important; color:var(--fuwa-teal-ink)!important;
+  border:1px solid var(--fuwa-teal)!important;}
+.agent-onboarding .badge.bg-info{background:var(--fuwa-paper-2)!important; color:var(--fuwa-teal-ink)!important;
+  border:1px solid var(--fuwa-teal)!important;}
+.agent-onboarding .badge.bg-danger{background:#FDECEA!important; color:var(--fuwa-bad)!important;
+  border:1px solid #F3B8B2!important;}
+.agent-onboarding .badge.bg-secondary{background:var(--fuwa-line)!important; color:var(--fuwa-ink-2)!important;}
+.agent-onboarding .alert{background:var(--fuwa-paper-2)!important; color:var(--fuwa-ink)!important;
+  border:1px solid var(--fuwa-line)!important; font-size:14px;}
+.agent-onboarding .form-label{font-size:13.5px!important; margin-bottom:6px;}
+.agent-onboarding .form-control,.agent-onboarding select.form-control{
+  width:100%; max-width:100%; box-sizing:border-box; min-width:0; min-height:46px;
+  padding:10px 12px; font-size:14.5px; border-radius:12px!important;
+  background:var(--fuwa-paper-2)!important; border:1px solid var(--fuwa-line-2)!important;
+  color:var(--fuwa-ink)!important;}
+.agent-onboarding input[type="file"].form-control{padding:7px 10px; font-size:13.5px;}
+.agent-onboarding input[type="file"]::file-selector-button{
+  background:var(--fuwa-navy); color:var(--fuwa-white); border:0; border-radius:999px;
+  padding:7px 14px; margin-right:10px; font-weight:700; font-size:13px; cursor:pointer;}
+.agent-onboarding .account-name-input{font-size:13.5px!important; text-overflow:ellipsis;}
+.doc-uploaded-row{display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-top:4px;}
+.doc-view-btn{display:inline-flex!important; align-items:center; flex:0 0 auto; white-space:nowrap;
+  min-height:34px; padding:6px 14px!important; border-radius:999px!important; font-size:13px!important;
+  font-weight:700; background:var(--fuwa-white)!important; color:var(--fuwa-teal-ink)!important;
+  border:1px solid var(--fuwa-teal)!important; text-decoration:none;}
+.doc-view-btn i{font-size:13px;}
+.doc-thumb-grid{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:4px;}
+.doc-thumb{width:56px; height:56px; object-fit:cover; border-radius:12px;
+  border:1px solid var(--fuwa-line-2); display:block; background:var(--fuwa-paper-2);}
+.agent-onboarding .btn{font-size:14px;}
+.agent-onboarding .tab-content{background:var(--fuwa-paper-2)!important; border:1px solid var(--fuwa-line)!important;
+  border-radius:16px!important; padding:16px!important;}
+.agent-onboarding .form-check{padding:14px 14px 14px 40px!important; border-radius:14px!important;}
+.agent-onboarding .form-check-input{margin-left:-26px; width:18px; height:18px;}
+.agent-onboarding .form-check-label{font-size:14px; margin-left:0!important;}
+.agent-onboarding .form-check p{margin-left:0!important; font-size:13.5px;}
+/* Header mode-switch: icon-only on phones was a huge empty oval */
+@media (max-width:575px){
+  body .top-header .header-actions .btn{width:36px; height:36px; min-height:36px!important;
+    padding:0!important; border-radius:50%!important; justify-content:center; flex:0 0 auto;}
+  body .top-header .header-actions .btn i{font-size:15px; margin:0!important;}
+}
+/* Claim / OTP card (agent register) */
+.agent-register-wrapper .claim-card{padding:18px 16px!important;}
+.agent-register-wrapper .claim-card label,.agent-register-wrapper .claim-card .text-white,
+.agent-register-wrapper .claim-card strong{color:var(--fuwa-navy)!important;}
+.agent-register-wrapper .claim-card .text-white-50,.agent-register-wrapper .claim-card .text-muted{
+  color:var(--fuwa-ink-2)!important;}
+.agent-register-wrapper .claim-card .badge,.agent-register-wrapper .badge-gold,
+.agent-register-wrapper .badge-emerald{background:#FBF0D3!important; color:var(--fuwa-gold-ink)!important;
+  border:1px solid var(--fuwa-gold)!important; font-size:11px!important; padding:4px 9px!important;
+  border-radius:999px; white-space:nowrap;}
+.agent-register-wrapper .verified-agent-banner,.agent-register-wrapper .unmatched-agent-notice{
+  background:var(--fuwa-paper-2)!important; border:1px solid var(--fuwa-line)!important;
+  border-radius:14px!important; padding:14px!important; color:var(--fuwa-ink)!important;}
+.agent-register-wrapper .verified-agent-banner .text-emerald{color:var(--fuwa-bad)!important; font-size:13.5px;}
+.agent-register-wrapper .input-wrap{display:flex; align-items:center; gap:8px; width:100%;
+  max-width:100%; box-sizing:border-box; min-width:0; background:var(--fuwa-paper-2)!important;
+  border:1px solid var(--fuwa-line-2)!important; border-radius:12px!important; padding:0 12px;}
+.agent-register-wrapper .input-wrap .input-icon{position:static!important; flex:0 0 auto; font-size:15px;
+  color:var(--fuwa-ink-2)!important; transform:none!important;}
+.agent-register-wrapper .input-wrap .form-input{flex:1 1 auto; min-width:0; width:100%;
+  box-sizing:border-box; min-height:46px; padding:10px 2px!important; font-size:14.5px;
+  background:transparent!important; border:0!important; color:var(--fuwa-ink)!important;}
+.agent-register-wrapper .otp-row{display:flex; gap:8px; align-items:stretch;}
+.agent-register-wrapper .otp-row .input-wrap{flex:1 1 auto; min-width:0;}
+.agent-register-wrapper #sendOtpBtn{flex:0 0 auto; min-width:0!important; padding:0 14px!important;
+  font-size:13.5px!important; border-radius:12px!important; background:var(--fuwa-gold)!important;
+  color:var(--fuwa-navy)!important; border:0!important;}
+.agent-register-wrapper #otpStatusMsg{color:var(--fuwa-bad)!important;}
+.agent-register-wrapper .auth-card label,.agent-register-wrapper .auth-card .text-white{color:var(--fuwa-navy)!important;}
+.agent-register-wrapper .auth-card .text-white-50,.agent-register-wrapper .auth-card .text-muted{color:var(--fuwa-ink-2)!important;}
+.agent-register-wrapper .category-card{background:var(--fuwa-paper-2)!important; border:1px solid var(--fuwa-line)!important;
+  border-radius:16px!important; padding:14px!important;}
+.agent-register-wrapper .brand-headline{font-size:clamp(22px,6vw,30px)!important; color:var(--fuwa-navy)!important;}
+/* Dark: same surfaces in navy, readable ink */
+html[data-theme="dark"] .agent-onboarding .card,
+html[data-theme="dark"] .agent-register-wrapper .auth-card .agent-lookup-box,
+html[data-theme="dark"] .agent-register-wrapper .verified-agent-banner,
+html[data-theme="dark"] .agent-register-wrapper .unmatched-agent-notice,
+html[data-theme="dark"] .agent-register-wrapper .category-card{
+  background:var(--fuwa-navy-2)!important; border-color:var(--fuwa-shell-line)!important; color:var(--fuwa-white)!important;}
+html[data-theme="dark"] .agent-onboarding h3,html[data-theme="dark"] .agent-onboarding h5,
+html[data-theme="dark"] .agent-onboarding h6,html[data-theme="dark"] .agent-onboarding strong,
+html[data-theme="dark"] .agent-onboarding .text-white,html[data-theme="dark"] .agent-onboarding label,
+html[data-theme="dark"] .agent-onboarding .form-check-label,
+html[data-theme="dark"] .agent-register-wrapper .claim-card label,
+html[data-theme="dark"] .agent-register-wrapper .claim-card .text-white,
+html[data-theme="dark"] .agent-register-wrapper .claim-card strong,
+html[data-theme="dark"] .agent-register-wrapper .auth-card label,
+html[data-theme="dark"] .agent-register-wrapper .brand-headline{color:var(--fuwa-white)!important;}
+html[data-theme="dark"] .agent-onboarding .text-white-50,html[data-theme="dark"] .agent-onboarding small,
+html[data-theme="dark"] .agent-onboarding p,
+html[data-theme="dark"] .agent-register-wrapper .claim-card .text-white-50,
+html[data-theme="dark"] .agent-register-wrapper .claim-card .text-muted,
+html[data-theme="dark"] .agent-register-wrapper .auth-card .text-muted{color:var(--fuwa-shell-muted)!important;}
+html[data-theme="dark"] .agent-onboarding .text-warning{color:var(--fuwa-gold)!important;}
+html[data-theme="dark"] .agent-onboarding .form-control,
+html[data-theme="dark"] .agent-register-wrapper .input-wrap{background:var(--fuwa-navy)!important;
+  border-color:rgba(255,255,255,.28)!important; color:var(--fuwa-white)!important;}
+html[data-theme="dark"] .agent-register-wrapper .input-wrap .form-input{color:var(--fuwa-white)!important;}
+html[data-theme="dark"] .agent-onboarding .tab-content{background:var(--fuwa-navy)!important;
+  border-color:rgba(255,255,255,.28)!important;}
+html[data-theme="dark"] .doc-view-btn{background:transparent!important; color:var(--fuwa-teal)!important;}
+body .doc-view-btn{height:34px!important; min-height:34px!important; line-height:1!important; width:auto!important;}

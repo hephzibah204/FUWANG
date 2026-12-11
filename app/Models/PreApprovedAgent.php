@@ -21,6 +21,7 @@ class PreApprovedAgent extends Model
         'full_name',
         'email',
         'phone_number',
+        'nin',
         'is_claimed',
         'claimed_at',
         'claimed_by_user_id',
@@ -57,6 +58,9 @@ class PreApprovedAgent extends Model
                 }
                 if (!Schema::hasColumn('pre_approved_agents', 'license_payment_method')) {
                     $table->string('license_payment_method', 50)->nullable()->after('has_paid_license');
+                }
+                if (!Schema::hasColumn('pre_approved_agents', 'nin')) {
+                    $table->string('nin', 11)->nullable()->index();
                 }
                 if (!Schema::hasColumn('pre_approved_agents', 'license_notes')) {
                     $table->text('license_notes')->nullable()->after('license_payment_method');
