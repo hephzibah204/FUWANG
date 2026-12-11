@@ -2,7 +2,7 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Auctions') | {{ config('app.name') }}</title>
     
@@ -30,8 +30,8 @@
             --auction-border: rgba(255, 255, 255, 0.08);
             --auction-border-subtle: rgba(255, 255, 255, 0.04);
             --auction-text-main: #F2FBFA;
-            --auction-text-muted: #4A5467;
-            --auction-text-soft: #4A5467;
+            --auction-text-muted: #94A3B8;
+            --auction-text-soft: #94A3B8;
         }
 
         [data-theme="light"],

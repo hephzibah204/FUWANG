@@ -62,7 +62,6 @@
                     <div class="auth-card-header text-center text-sm-start mb-4">
                         <div class="d-lg-none mb-3">
                             <a href="/" class="auth-logo-text d-inline-block text-decoration-none">
-                                <span class="logo-icon"><i class="fa-solid fa-shield-halved"></i></span>
                                 <img src="{{ asset('images/logo-horizontal.png') }}" alt="Fuwa.NG" style="height: 30px; width: auto;">
                             </a>
                         </div>
@@ -232,7 +231,7 @@
         // Toggle password & PIN visibility
         document.querySelectorAll('.toggle-password').forEach(function (button) {
             button.addEventListener('click', function () {
-                var targetId = this.getAttribute('data-target');
+                var targetId = this.getAttribute('data-target') || this.getAttribute('data-bs-target');
                 var input = document.getElementById(targetId);
                 var icon = this.querySelector('i');
                 if (input.type === 'password') {

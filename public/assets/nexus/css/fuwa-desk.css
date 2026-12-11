@@ -611,10 +611,17 @@ body .dashboard-content .agent-hero-name{color:var(--fuwa-navy)!important; font-
 body .dashboard-content .agent-hero-station{color:var(--fuwa-ink-2)!important;}
 body .dashboard-content .agent-hero-station code{color:var(--fuwa-teal-ink)!important;}
 /* Auth + public sheets */
-body .auth-card,body .login-card,body .register-card,body .public-card{background:var(--fuwa-white)!important;
+body .auth-card,body .auth-card-glass,body .login-card,body .register-card,body .public-card{background:var(--fuwa-white)!important;
   border:1px solid var(--fuwa-line)!important; border-radius:28px!important; color:var(--fuwa-ink)!important;
   box-shadow:0 16px 40px rgba(13,27,52,.10)!important; padding:28px 24px;}
-body .auth-card h1,body .auth-card h2,body .login-card h1,body .login-card h2{color:var(--fuwa-navy)!important; font-weight:800;}
+body .auth-card h1,body .auth-card h2,body .auth-card-glass h1,body .auth-card-glass h2,body .login-card h1,body .login-card h2{color:var(--fuwa-navy)!important; font-weight:800;}
+body .auth-card-glass .auth-subtitle,body .auth-card-glass .text-white-50{color:var(--fuwa-ink-2)!important;}
+body .auth-card-glass .form-label-custom{color:var(--fuwa-navy)!important;}
+body .auth-card-glass .form-control-modern{background:var(--fuwa-paper-2)!important; border-color:var(--fuwa-line-2)!important; color:var(--fuwa-ink)!important;}
+body .auth-card-glass .form-control-modern::placeholder{color:var(--fuwa-placeholder)!important;}
+body .auth-card-glass .input-wrap-modern .input-icon,body .auth-card-glass .btn-input-action{color:var(--fuwa-ink-2)!important;}
+body .auth-card-glass .password-rules-box{background:var(--fuwa-paper-2)!important; border-color:var(--fuwa-line)!important;}
+body .auth-card-glass .password-rules-box .text-white-50{color:var(--fuwa-ink-2)!important;}
 /* Modals + SweetAlert in brand */
 body .modal-content{border-radius:24px!important; border:1px solid var(--fuwa-line)!important; background:var(--fuwa-white)!important; color:var(--fuwa-ink)!important;}
 body .modal-header{border-bottom:1px solid var(--fuwa-line)!important; padding:20px 24px;}
@@ -630,8 +637,10 @@ body .modal-title{color:var(--fuwa-navy)!important; font-weight:800;}
 /* Dark: same components, navy surfaces */
 html[data-theme="dark"] body .dashboard-content .card,html[data-theme="dark"] body .dashboard-content .agent-hero-card,
 html[data-theme="dark"] body .dashboard-content .agent-license-banner,html[data-theme="dark"] body .auth-card,
-html[data-theme="dark"] body .login-card,html[data-theme="dark"] body .register-card,html[data-theme="dark"] body .public-card{
+html[data-theme="dark"] body .auth-card-glass,html[data-theme="dark"] body .login-card,html[data-theme="dark"] body .register-card,html[data-theme="dark"] body .public-card{
   background:var(--fuwa-navy-2)!important; border-color:var(--fuwa-shell-line)!important; color:var(--fuwa-white)!important; box-shadow:none!important;}
+html[data-theme="dark"] body .auth-card-glass h2,html[data-theme="dark"] body .auth-card-glass .form-label-custom{color:var(--fuwa-white)!important;}
+html[data-theme="dark"] body .auth-card-glass .form-control-modern{background:var(--fuwa-navy)!important; border-color:rgba(255,255,255,.28)!important; color:var(--fuwa-white)!important;}
 html[data-theme="dark"] body .dashboard-content .agent-hero-name{color:var(--fuwa-white)!important;}
 html[data-theme="dark"] body .dashboard-content .agent-hero-station{color:var(--fuwa-shell-muted)!important;}
 html[data-theme="dark"] body .dashboard-content label,html[data-theme="dark"] body .dashboard-content .form-label{color:var(--fuwa-white)!important;}

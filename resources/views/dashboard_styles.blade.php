@@ -650,7 +650,7 @@
        nothing wraps or clips at 360px. */
     .hero-welcome-text { border-radius: 22px; padding: 18px 16px 16px; margin-bottom: 12px; }
     .welcome-shield { width: 94px; top: 44px; right: 2px; }
-    .welcome-heading { font-size: clamp(21px, 5.8vw, 26px); max-width: 72%; padding-bottom: 8px; }
+    .welcome-heading { font-size: clamp(21px, 5.8vw, 26px); max-width: 72%; padding-bottom: 8px; white-space: normal; overflow-wrap: break-word; }
     .welcome-heading::after { width: 48px; height: 4px; }
     .welcome-subtext { font-size: 13.5px; line-height: 1.45; max-width: 64%; }
     .hero-badges .badge, .hero-badges .kyc-status-badge { font-size: 10.5px !important; padding: 3px 8px !important; }
@@ -683,7 +683,9 @@
         .hw-actions .btn-glass .small { font-size: 13px; }
     }
     @media (max-width: 380px) {
-        .hw-actions { gap: 6px !important; }
+        .hw-actions { gap: 6px !important; flex-wrap: wrap !important; }
+        .hw-actions > button { flex: 1 1 100% !important; }
+        .hw-actions > a { flex: 1 1 calc(50% - 4px) !important; }
         .hw-actions .btn { font-size: 12.5px; padding: 6px !important; }
         .hw-actions .btn-glass .small { font-size: 12.5px; }
         .hw-actions .btn-glass i { font-size: 14px; }

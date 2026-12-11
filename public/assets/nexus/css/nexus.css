@@ -8,7 +8,7 @@
     --clr-bg-nav: rgba(13,27,52, 0.8);
 
     --clr-text-main: #FFFFFF;
-    --clr-text-muted: #4A5467;
+    --clr-text-muted: #94A3B8;
 
     --clr-primary: #0E7C66;
     --clr-primary-hover: #0E7C66;
@@ -2145,7 +2145,7 @@ a.btn.btn-outline:hover {
         left: 0;
         height: 100vh;
         background: #0D1B34;
-        z-index: 300;
+        z-index: 1060;
         transform: translateX(-100%);
         transition: transform 0.3s ease;
     }
@@ -2747,15 +2747,13 @@ textarea:focus-visible {
     box-shadow: 0 0 0 4px rgba(45,196,175, 0.25) !important;
 }
 
-/* Accessible Touch Targets (Minimum 44px on Mobile) */
+/* Accessible Touch Targets (Minimum 44px on Mobile, excluding compact inline controls) */
 @media (max-width: 768px) {
-    button,
-    .btn,
+    .btn:not(.btn-xs):not(.btn-sm),
     .mobile-nav-link,
     .form-control,
     .form-input {
         min-height: 44px;
-        min-width: 44px;
     }
 }
 

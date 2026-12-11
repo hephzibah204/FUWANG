@@ -2,7 +2,7 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Logistics Hub') | {{ config('app.name', 'Fuwa.NG') }}</title>
 
@@ -25,8 +25,8 @@
             --border-glass: rgba(255, 255, 255, 0.08);
             --border-glass-subtle: rgba(255, 255, 255, 0.05);
             --text-primary: #F2FBFA;
-            --text-secondary: #4A5467;
-            --text-muted: #4A5467;
+            --text-secondary: #94A3B8;
+            --text-muted: #94A3B8;
             --po-select-surface: #0D1B34;
             --po-select-surface-hover: #0D1B34;
             --po-select-surface-disabled: #0D1B34;
@@ -272,7 +272,7 @@
             <span class="text-white">Fuwa<span style="color:var(--po-primary)">Post</span></span>
         </a>
 
-        <button class="navbar-toggler text-white" type="button" data-bs-toggle="collapse" data-bs-target="#poNav" aria-controls="poNav" aria-expanded="false" aria-label="Toggle navigation">
+        <button class="navbar-toggler text-white" type="button" data-toggle="collapse" data-target="#poNav" data-bs-toggle="collapse" data-bs-target="#poNav" aria-controls="poNav" aria-expanded="false" aria-label="Toggle navigation">
             <i class="fa fa-bars"></i>
         </button>
 
@@ -289,7 +289,7 @@
                     <a href="{{ route('logistics.register') }}" class="btn btn-po-primary btn-sm px-4">Create Account</a>
                 @else
                     <div class="dropdown">
-                        <a href="#" class="d-flex align-items-center text-white text-decoration-none dropdown-toggle" data-bs-toggle="dropdown">
+                        <a href="#" class="d-flex align-items-center text-white text-decoration-none dropdown-toggle" data-toggle="dropdown" data-bs-toggle="dropdown">
                             <div class="me-2 text-end d-none d-md-block">
                                 <small class="d-block text-white-50">Wallet Balance</small>
                                 <span class="fw-bold" style="color:var(--po-primary)">₦{{ number_format((float) (auth()->user()->balance?->user_balance ?? 0), 2) }}</span>

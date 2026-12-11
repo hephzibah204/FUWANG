@@ -219,6 +219,12 @@
         grid-template-columns: repeat(4, 1fr);
         gap: 12px;
     }
+    @media (max-width: 576px) {
+        .network-grid {
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+    }
     .nexus-net-option {
         cursor: pointer;
         margin: 0;

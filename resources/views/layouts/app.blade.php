@@ -122,10 +122,16 @@
             font-family: 'Outfit', sans-serif;
         }
 
-        .container, .container-main, .main, .nexus-main {
-            margin: 0 !important;
-            padding: 0 !important;
+        .container-main, .main, .nexus-main {
+            margin: 0;
+            padding: 0;
             width: 100%;
+        }
+
+        @media (max-width: 991.98px) {
+            .topbar {
+                padding-left: 72px;
+            }
         }
 
         @media(min-width: 900px) {

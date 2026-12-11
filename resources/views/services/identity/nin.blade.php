@@ -67,7 +67,7 @@
                             </div>
 
                             <!-- Lookup Mode Tabs (NIN / Phone / Tracking ID / Demographic) -->
-                            <div class="nin-tabs mb-4">
+                            <div class="nin-tabs d-none d-md-flex mb-4">
                                 <button type="button" class="nin-tab {{ ($initialMode ?? 'nin') === 'nin' ? 'active' : '' }}" data-mode="nin" onclick="switchMode('nin', this)"><i class="fa-regular fa-id-card me-1.5"></i> Standard NIN</button>
                                 <button type="button" class="nin-tab {{ ($initialMode ?? 'nin') === 'selfie' ? 'active' : '' }}" data-mode="selfie" onclick="switchMode('selfie', this)"><i class="fa-solid fa-camera me-1.5"></i> Face (Selfie)</button>
                                 <button type="button" class="nin-tab {{ ($initialMode ?? 'nin') === 'phone' ? 'active' : '' }}" data-mode="phone" onclick="switchMode('phone', this)"><i class="fa-solid fa-phone me-1.5"></i> Phone Lookup</button>

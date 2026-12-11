@@ -375,9 +375,12 @@
     .vtu-balance-display {
         font-size: 2rem;
         font-weight: 800;
-        color: #ffffff;
+        color: var(--fuwa-ink, #0D1B34);
         letter-spacing: -0.02em;
         line-height: 1.1;
+    }
+    html[data-theme="dark"] .vtu-balance-display {
+        color: #ffffff;
     }
     .vtu-live-badge {
         font-size: 0.75rem;

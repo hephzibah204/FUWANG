@@ -326,7 +326,7 @@
         /* Mobile Navbar Fixes */
         @media (max-width: 991.98px) {
             .public-nav .navbar-collapse {
-                background: var(--clr-bg); /* Solid background to prevent content bleed */
+                background: #0D1B34 !important; /* Solid dark navy so .text-white links stay readable in light mode */
                 padding: 1.5rem;
                 border-radius: 1rem;
                 margin-top: 1rem;
@@ -908,6 +908,11 @@
             </form>
         </div>
     </aside>
+    <div class="sidebar-backdrop d-lg-none" id="sidebarBackdrop" aria-hidden="true"></div>
+    <style>
+        .sidebar-backdrop { display: none; position: fixed; inset: 0; background: rgba(13, 27, 52, 0.55); z-index: 1055; backdrop-filter: blur(2px); }
+        .sidebar-backdrop.show { display: block; }
+    </style>
     @endif
     @if(!$showDashboardChrome && !$hideNav)
         <!-- Public Top Navigation -->
@@ -1236,6 +1241,8 @@
             }
             var isOpen = sidebar.classList.toggle('open');
             mobileToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+            var backdrop = document.getElementById('sidebarBackdrop');
+            if (backdrop) backdrop.classList.toggle('show', isOpen);
             return false;
         };
 

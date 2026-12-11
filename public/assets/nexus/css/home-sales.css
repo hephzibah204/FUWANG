@@ -17,8 +17,8 @@
     --hm-border-hover: rgba(255, 255, 255, 0.16);
     --hm-border-active: rgba(56, 189, 248, 0.5);
     --hm-text: #F2FBFA;
-    --hm-text-muted: #4A5467;
-    --hm-text-dim: #4A5467;
+    --hm-text-muted: #94A3B8;
+    --hm-text-dim: #94A3B8;
     --hm-cyan: #0E7C66;
     --hm-emerald: #2DC4AF;
     --hm-emerald-bg: rgba(45,196,175, 0.12);
@@ -325,6 +325,7 @@
 
 .hm-demo-triggers {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
     margin-bottom: 16px;
@@ -1134,6 +1135,20 @@
 }
 
 @media (max-width: 640px) {
+    .hm-inspector-header {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .hm-inspector-tabs {
+        overflow-x: auto;
+        max-width: 100%;
+    }
+
+    .hm-inspector-input-wrap {
+        flex-direction: column;
+    }
+
     .hm-calc-row {
         grid-template-columns: 1fr;
     }

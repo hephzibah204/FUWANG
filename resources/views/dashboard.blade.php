@@ -288,7 +288,7 @@
                             <i class="fa-solid fa-coins text-warning"></i>
                             <div class="flex-grow-1">
                                 <div class="small text-muted" style="font-size: 0.75rem;">Referral Earnings</div>
-                                <div class="fw-bold" style="color: #f8fafc;">₦{{ number_format($referralStats['earnings'] ?? 0, 2) }}</div>
+                                <div class="fw-bold" style="color: var(--clr-text-main, #0D1B34);">₦{{ number_format($referralStats['earnings'] ?? 0, 2) }}</div>
                             </div>
                             <div class="small text-success fw-bold">Paid</div>
                         </div>
@@ -296,7 +296,7 @@
                             <i class="fa-solid fa-users text-primary"></i>
                             <div class="flex-grow-1">
                                 <div class="small text-muted" style="font-size: 0.75rem;">Active Referrals</div>
-                                <div class="fw-bold" style="color: #f8fafc;">{{ number_format($referralStats['funded'] ?? 0) }} Users</div>
+                                <div class="fw-bold" style="color: var(--clr-text-main, #0D1B34);">{{ number_format($referralStats['funded'] ?? 0) }} Users</div>
                             </div>
                             <div class="small"><a href="{{ route('referrals.index') }}" class="text-primary fw-bold">View</a></div>
                         </div>
@@ -640,11 +640,11 @@
                                     <i class="fa-solid ${iconClass}"></i>
                                 </div>
                                 <div class="flex-grow-1 min-w-0">
-                                    <div class="small fw-bold text-truncate" style="color: #f8fafc; font-size: 0.875rem;">${t.order_type}</div>
+                                    <div class="small fw-bold text-truncate" style="color: var(--clr-text-main, #0D1B34); font-size: 0.875rem;">${t.order_type}</div>
                                     <div class="x-small text-muted" style="letter-spacing: 0.3px;">${t.created_at || 'Recently'}</div>
                                 </div>
                                 <div class="text-end small flex-shrink-0">
-                                    <div class="fw-bold" style="color: #f8fafc; font-size: 0.9rem;">₦${t.balance_after}</div>
+                                    <div class="fw-bold" style="color: var(--clr-text-main, #0D1B34); font-size: 0.9rem;">₦${t.balance_after}</div>
                                     <span class="badge ${statusBadgeClass} px-2 py-0.5 mt-1" style="border-radius: 6px; font-size: 0.65rem;">${t.status}</span>
                                 </div>
                             </a>`;
