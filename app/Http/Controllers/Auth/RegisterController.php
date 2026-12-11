@@ -75,7 +75,17 @@ class RegisterController extends Controller
             ]);
 
             if ($referrer && $referralCode) {
-                $referralService->recordRegistration($referrer, $user, $referralCode);
+                try {
+                    $referralService->recordRegistration($referrer, $user, $referralCode);
+                } catch (Throwable $referralException) {
+                    // The account exists; a referral bookkeeping
+                    // failure must not turn a successful registration
+                    // into a generic 500 for the customer.
+                    Log::error('Referral recording failed after registration.', [
+                        'user_id' => $user->id,
+                        'message' => $referralException->getMessage(),
+                    ]);
+                }
             }
 
             if ($service === 'logistics') {
@@ -140,6 +150,31 @@ class RegisterController extends Controller
             }
 
             return redirect()->to($redirect);
+        } catch (\Illuminate\Database\QueryException $e) {
+            // A duplicate that slipped past validation (race between
+            // the unique check and the insert, or a production-only
+            // unique index) is a field error the customer can fix,
+            // not a generic 500.
+            if (in_array((string) $e->getCode(), ['23000', '23505'], true)) {
+                $field = null;
+                if (User::where('username', $request->input('username'))->exists()) {
+                    $field = 'username';
+                } elseif (User::where('email', $request->input('email'))->exists()) {
+                    $field = 'email';
+                }
+                if ($field !== null) {
+                    throw ValidationException::withMessages([
+                        $field => ['The ' . $field . ' has already been taken.'],
+                    ]);
+                }
+            }
+            Log::error('User registration failed with database exception.', [
+                'exception' => get_class($e),
+                'message' => $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+            ]);
+            throw $e;
         } catch (ValidationException $e) {
             Log::warning('User registration validation failed.', [
                 'url' => $request->fullUrl(),

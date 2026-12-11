@@ -87,8 +87,12 @@ class AppServiceProvider extends ServiceProvider
                 return;
             }
 
-            app(EmailNotificationService::class)->sendWelcome($event->user);
-            app(PushNotificationService::class)->sendWelcome($event->user);
+            try {
+                app(EmailNotificationService::class)->sendWelcome($event->user);
+                app(PushNotificationService::class)->sendWelcome($event->user);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Welcome notification failed: ' . $e->getMessage());
+            }
         });
 
         Event::listen(Login::class, function (Login $event) {
@@ -104,8 +108,14 @@ class AppServiceProvider extends ServiceProvider
             $ua = request()->userAgent();
             $at = now()->toIso8601String();
 
-            app(EmailNotificationService::class)->sendLoginAlert($event->user, $ip, $ua, $at);
-            app(PushNotificationService::class)->sendLoginAlert($event->user, $ip, $ua, $at);
+            try {
+                app(EmailNotificationService::class)->sendLoginAlert($event->user, $ip, $ua, $at);
+                app(PushNotificationService::class)->sendLoginAlert($event->user, $ip, $ua, $at);
+            } catch (\Throwable $e) {
+                // A login alert failure must never fail the login
+                // itself (registration logs the new user in).
+                \Illuminate\Support\Facades\Log::warning('Login alert failed: ' . $e->getMessage());
+            }
         });
 
         Event::listen(MessageSent::class, function (MessageSent $event) {

@@ -34,8 +34,18 @@ class ErrorHandler
                 ], $e->getCode() ?: 503);
             }
 
+            // Unhandled 500s email the admin (queued, deduplicated).
+            // The customer copy may say so only when that email was
+            // actually queued or had just been queued for the same
+            // error; otherwise the plain copy is used.
+            $adminNotified = false;
+            if (self::statusFor($e) >= 500) {
+                $result = app(\App\Services\AdminErrorNotifier::class)->notify($e, $request);
+                $adminNotified = $result !== \App\Services\AdminErrorNotifier::UNAVAILABLE;
+            }
+
             if ($request->is('api/*') || $request->wantsJson()) {
-                return self::renderJsonResponse($e, $request);
+                return self::renderJsonResponse($e, $request, $adminNotified);
             }
             return null; // Fallback to Laravel's default HTML response
         });
@@ -120,15 +130,36 @@ class ErrorHandler
     /**
      * Render standardized JSON response for APIs.
      */
-    protected static function renderJsonResponse(Throwable $e, Request $request)
+    protected static function statusFor(Throwable $e): int
+    {
+        if ($e instanceof LaravelValidationException) {
+            return 422;
+        }
+        if ($e instanceof LaravelAuthException) {
+            return 401;
+        }
+        if ($e instanceof AppException) {
+            return $e->getCode() ?: 500;
+        }
+        if ($e instanceof HttpExceptionInterface) {
+            return $e->getStatusCode();
+        }
+
+        return 500;
+    }
+
+    protected static function renderJsonResponse(Throwable $e, Request $request, bool $adminNotified = false)
     {
         $correlationId = $request->attributes->get('correlation_id');
+        $serverErrorMessage = $adminNotified
+            ? __('errors.server_error_notified')
+            : __('errors.server_error');
 
         $response = [
             'status' => false,
             'error' => [
                 'type' => 'server_error',
-                'message' => __('errors.server_error'),
+                'message' => $serverErrorMessage,
                 'reference_id' => $correlationId,
             ]
         ];
@@ -172,7 +203,9 @@ class ErrorHandler
         elseif ($e instanceof HttpExceptionInterface) {
             $statusCode = $e->getStatusCode();
             $response['error']['type'] = static::getTypeForHttpCode($statusCode);
-            $response['error']['message'] = static::getMessageForHttpCode($statusCode);
+            $response['error']['message'] = $statusCode >= 500
+                ? $serverErrorMessage
+                : static::getMessageForHttpCode($statusCode);
         }
 
         // Add trace and raw message in debug mode for unexpected errors
