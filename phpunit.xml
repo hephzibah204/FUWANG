@@ -23,5 +23,6 @@
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
+        <env name="PAYVESSEL_WEBHOOK_IPS" value="127.0.0.1,3.255.23.38,162.246.254.36"/>
     </php>
 </phpunit>

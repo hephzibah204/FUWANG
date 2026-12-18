@@ -278,6 +278,18 @@ class WebhookController extends Controller
             return response()->json(['status' => true, 'message' => 'PayVessel webhook endpoint active'], 200);
         }
 
+        // Source-IP whitelist (PayVessel approval 2026-12-18:
+        // 3.255.23.38). REMOTE_ADDR is the real TCP peer; the
+        // forwarded headers are spoofable under trustProxies('*'),
+        // so they are never used for this check. Signature
+        // verification below remains mandatory either way.
+        $allowedIps = \App\Support\PayvesselVirtualAccountPayload::webhookIps();
+        $remoteAddr = (string) $request->server('REMOTE_ADDR', '');
+        if ($allowedIps !== [] && !in_array($remoteAddr, $allowedIps, true)) {
+            Log::warning('Payvessel webhook rejected: source IP not whitelisted', ['ip' => $remoteAddr]);
+            return response()->json(['message' => 'Permission denied'], 403);
+        }
+
         $payload = $request->getContent();
         $signature = $this->getHeaderValue($request, 'PAYVESSEL_HTTP_SIGNATURE')
             ?: $this->getHeaderValue($request, 'payvessel-http-signature')
@@ -307,10 +319,7 @@ class WebhookController extends Controller
             || ($signature && $hashApi && hash_equals(strtolower((string) $hashApi), strtolower((string) $signature)));
 
         if (!$signatureValid) {
-            Log::warning('Payvessel signature validation failed', [
-                'expected_secret_hash' => $hashSecret,
-                'received' => $signature,
-            ]);
+            Log::warning('Payvessel signature validation failed', ['ip' => $remoteAddr]);
             return response()->json(['message' => 'Permission denied'], 403);
         }
 

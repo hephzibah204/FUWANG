@@ -72,6 +72,10 @@ return [
         'secret_key' => env('PAYVESSEL_SECRET_KEY'),
         'endpoint' => env('PAYVESSEL_ENDPOINT'),
         'business_id' => env('PAYVESSEL_BUSINESS_ID'),
+        'bank_code' => env('PAYVESSEL_BANK_CODE', '120001'),
+        // PayVessel webhook sender whitelist; 3.255.23.38 confirmed
+        // on business approval 2026-12-18.
+        'webhook_ips' => env('PAYVESSEL_WEBHOOK_IPS', '3.255.23.38,162.246.254.36'),
     ],
 
     'paymentpoint' => [

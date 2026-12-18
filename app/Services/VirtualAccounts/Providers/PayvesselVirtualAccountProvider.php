@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\VirtualAccount;
 use App\Services\VirtualAccounts\Dto\VirtualAccountCreationResult;
 use App\Support\PaymentProviderCredentials;
+use App\Support\PayvesselVirtualAccountPayload;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -34,13 +35,10 @@ class PayvesselVirtualAccountProvider extends AbstractHttpProvider
             return new VirtualAccountCreationResult(false, gateway: 'payvessel', message: 'Bank transfer accounts are not available right now.');
         }
 
-        $payload = [
-            'email' => $user->email,
-            'name' => $user->fullname ?? $user->username ?? $user->email,
-            'phoneNumber' => $user->number ?? null,
-        ];
-        if ($businessId) {
-            $payload['businessId'] = $businessId;
+        // PayVessel requires the verified NIN/BVN in the payload.
+        $payload = PayvesselVirtualAccountPayload::build($user, $businessId);
+        if ($payload === null) {
+            return new VirtualAccountCreationResult(false, gateway: 'payvessel', message: 'Complete identity verification (BVN or NIN) and try Load Accounts again.');
         }
 
         try {
@@ -48,6 +46,7 @@ class PayvesselVirtualAccountProvider extends AbstractHttpProvider
                 ->withHeaders([
                     'Content-Type' => 'application/json',
                     'api-key' => $apiKey,
+                    'api-secret' => $p['secret_key'],
                     'Accept' => 'application/json',
                 ])
                 ->post($endpoint, $payload);
