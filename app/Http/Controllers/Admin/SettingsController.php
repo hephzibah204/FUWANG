@@ -258,6 +258,31 @@ class SettingsController extends Controller
 
     public function updateApiKeys(Request $request)
     {
+        try {
+            return $this->updateApiKeysInner($request);
+        } catch (\Throwable $e) {
+            // Honest surfacing: name the failure plainly instead of
+            // Laravel's generic "Server Error", and claim admin
+            // notification only when the mail actually queued.
+            Log::error('Admin API keys save failed', [
+                'exception' => get_class($e),
+                'message' => $e->getMessage(),
+            ]);
+            $notified = app(\App\Services\AdminErrorNotifier::class)
+                ->notify($e, $request, 'Admin settings API keys save');
+
+            return response()->json([
+                'status' => false,
+                'message' => 'Settings could not be saved. The save stopped partway, so check the values and try again.'
+                    . ($notified !== \App\Services\AdminErrorNotifier::UNAVAILABLE
+                        ? ' The admin has been notified by email.'
+                        : ''),
+            ], 500);
+        }
+    }
+
+    private function updateApiKeysInner(Request $request)
+    {
         $allowed = [
             'dataverify_api_key',
             'dataverify_endpoint_nin',
@@ -358,10 +383,26 @@ class SettingsController extends Controller
         }
 
         if (!empty($data)) {
-            DB::table('api_centers')->updateOrInsert(
-                ['id' => DB::table('api_centers')->min('id') ?? 1],
-                $data
-            );
+            // The form submits every field, including prefilled
+            // defaults for columns a legacy api_centers table may
+            // not have (clubkonnect has no column at all). Writing
+            // an unknown column 500s the whole save before the
+            // Vuvaa/NINAuth sections run. Column-backed values go
+            // to api_centers; the rest are kept in system_settings
+            // so nothing entered is silently dropped.
+            $columns = \Illuminate\Support\Facades\Schema::hasTable('api_centers')
+                ? \Illuminate\Support\Facades\Schema::getColumnListing('api_centers')
+                : [];
+            $columnData = array_intersect_key($data, array_flip($columns));
+            foreach (array_diff_key($data, $columnData) as $key => $val) {
+                SystemSetting::set($key, (string) $val, 'integrations');
+            }
+            if (!empty($columnData)) {
+                DB::table('api_centers')->updateOrInsert(
+                    ['id' => DB::table('api_centers')->min('id') ?? 1],
+                    $columnData
+                );
+            }
         }
 
         if (!empty($vuvaaData)) {
@@ -388,7 +429,7 @@ class SettingsController extends Controller
                 if (!empty($vuvaaData['vuvaa_endpoint'])) {
                     $updates['endpoint'] = $vuvaaData['vuvaa_endpoint'];
                 }
-                $vuvaaApi->update($updates);
+                $vuvaaApi->update($this->onlyExistingColumns('custom_apis', $updates));
             }
         }
 
@@ -400,19 +441,35 @@ class SettingsController extends Controller
 
             // Mirror onto the provider row and enable it only once
             // base_url + credentials + enterprise_id are all set.
+            // Recreate the row if it is missing so a settings save
+            // can never silently enable nothing.
             $config = \App\Services\NinAuth\NinAuthClient::resolveConfig();
-            foreach (\App\Models\CustomApi::where('provider_identifier', 'ninauth')->get() as $ninauthApi) {
+            $ninauthApis = \App\Models\CustomApi::where('provider_identifier', 'ninauth')->get();
+            if ($ninauthApis->isEmpty()
+                && \Illuminate\Support\Facades\Schema::hasTable('custom_apis')) {
+                $ninauthApis = collect([\App\Models\CustomApi::create($this->onlyExistingColumns('custom_apis', [
+                    'name' => 'NINAuth',
+                    'provider_identifier' => 'ninauth',
+                    'service_type' => 'nin_verification',
+                    'supported_modes' => ['nin', 'phone', 'share_code', 'selfie'],
+                    'endpoint' => $config['base_url'],
+                    'config' => [],
+                    'status' => false,
+                    'priority' => 7,
+                ]))]);
+            }
+            foreach ($ninauthApis as $ninauthApi) {
                 $cfg = is_array($ninauthApi->config) ? $ninauthApi->config : [];
                 foreach (['base_url', 'client_id', 'client_secret', 'enterprise_id', 'request_reason'] as $field) {
                     if ($config[$field] !== '') {
                         $cfg[$field] = $config[$field];
                     }
                 }
-                $ninauthApi->update([
+                $ninauthApi->update($this->onlyExistingColumns('custom_apis', [
                     'endpoint' => $config['base_url'],
                     'config' => $cfg,
                     'status' => \App\Services\NinAuth\NinAuthClient::isConfigured($ninauthApi),
-                ]);
+                ]));
             }
         }
 
@@ -426,6 +483,19 @@ class SettingsController extends Controller
         }
 
         return response()->json(['status' => true, 'message' => 'API keys updated successfully.']);
+    }
+
+    /** Drop keys the (possibly legacy) table does not have. */
+    private function onlyExistingColumns(string $table, array $values): array
+    {
+        if (!\Illuminate\Support\Facades\Schema::hasTable($table)) {
+            return [];
+        }
+
+        return array_intersect_key(
+            $values,
+            array_flip(\Illuminate\Support\Facades\Schema::getColumnListing($table))
+        );
     }
 
     public function updateNotaryDocs(Request $request)
