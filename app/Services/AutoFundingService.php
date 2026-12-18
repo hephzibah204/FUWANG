@@ -6,7 +6,6 @@ use App\Models\ApiCenter;
 use App\Models\BankDetail;
 use App\Models\User;
 use App\Support\PaymentProviderCredentials;
-use App\Support\PayvesselVirtualAccountPayload;
 use App\Support\UserKycIdentifiers;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -103,10 +102,13 @@ class AutoFundingService
             return ['ok' => false, 'message' => 'Bank transfer accounts are not available right now.'];
         }
 
-        // PayVessel requires the verified NIN/BVN in the payload.
-        $payload = PayvesselVirtualAccountPayload::build($user, $businessId);
-        if ($payload === null) {
-            return ['ok' => false, 'message' => 'Complete identity verification (BVN or NIN) first.'];
+        $payload = [
+            'email' => $user->email,
+            'name' => $user->fullname ?? $user->username ?? $user->email,
+            'phoneNumber' => $user->number ?? null,
+        ];
+        if ($businessId) {
+            $payload['businessId'] = $businessId;
         }
 
         try {
@@ -114,7 +116,6 @@ class AutoFundingService
                 ->withHeaders([
                     'Content-Type' => 'application/json',
                     'api-key' => $apiKey,
-                    'api-secret' => $pv['secret_key'],
                 ])
                 ->post($endpoint, $payload);
 
@@ -324,7 +325,6 @@ class AutoFundingService
                 'Authorization' => 'Bearer '.$secretKey,
                 'Content-Type' => 'application/json',
                 'api-key' => $apiKey,
-                    'api-secret' => $pv['secret_key'],
             ])->timeout(60)->post($endpoint, $payload);
 
             $data = $res->json();
