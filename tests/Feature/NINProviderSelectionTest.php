@@ -28,15 +28,13 @@ class NINProviderSelectionTest extends TestCase
         ]);
 
         CustomApi::create([
-            'name' => 'Vuvaa Test',
-            'provider_identifier' => 'vuvaa',
+            'name' => 'NINAuth Test',
+            'provider_identifier' => 'ninauth',
             'service_type' => 'nin_verification',
-            'endpoint' => 'https://premiere.vuvaa.com/live/NIN_Validation_LIVE',
+            'endpoint' => 'https://app.ninauth.nimc.gov.ng',
             'config' => [
-                'username' => 'testLiveUser',
-                'password' => 'testLivePass',
-                'encryption_key' => 'test-encryption-key',
-                'encryption_iv' => 'test-encryption-iv',
+                'client_id' => 'ENT-TEST',
+                'client_secret' => 'live_sk_testonly',
             ],
             'price' => 500,
             'priority' => 2,
@@ -58,10 +56,10 @@ class NINProviderSelectionTest extends TestCase
         
         // Assert modes were passed correctly
         $dataverify = CustomApi::where('name', 'DataVerify Test')->first();
-        $vuvaa = CustomApi::where('name', 'Vuvaa Test')->first();
+        $ninauth = CustomApi::where('name', 'NINAuth Test')->first();
 
         $this->assertEquals(['nin', 'phone'], $modes[$dataverify->id]);
-        $this->assertEquals(['nin', 'selfie', 'share_code', 'requery'], $modes[$vuvaa->id]);
+        $this->assertEquals(['nin', 'phone', 'share_code', 'selfie'], $modes[$ninauth->id]);
     }
 
     public function test_nin_service_type_provider_is_included()

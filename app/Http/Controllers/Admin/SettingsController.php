@@ -366,10 +366,9 @@ class SettingsController extends Controller
             }
         }
 
-        $vuvaaData = array_filter(
-            $request->only($vuvaaKeys),
-            fn ($value) => $value !== null && $value !== ''
-        );
+        // Vuvaa is retired (replaced by NINAuth): legacy vuvaa_*
+        // inputs are ignored and its rows are disabled below.
+        $vuvaaData = [];
 
         // Blank client_secret keeps the stored one, like every
         // other masked secret field on this form.
@@ -387,7 +386,7 @@ class SettingsController extends Controller
             // defaults for columns a legacy api_centers table may
             // not have (clubkonnect has no column at all). Writing
             // an unknown column 500s the whole save before the
-            // Vuvaa/NINAuth sections run. Column-backed values go
+            // NINAuth section runs. Column-backed values go
             // to api_centers; the rest are kept in system_settings
             // so nothing entered is silently dropped.
             $columns = \Illuminate\Support\Facades\Schema::hasTable('api_centers')
@@ -405,33 +404,7 @@ class SettingsController extends Controller
             }
         }
 
-        if (!empty($vuvaaData)) {
-            foreach ($vuvaaData as $k => $v) {
-                SystemSetting::set($k, (string) $v, 'integrations');
-            }
-
-            foreach (\App\Models\CustomApi::where('provider_identifier', 'vuvaa')->get() as $vuvaaApi) {
-                $cfg = is_array($vuvaaApi->config) ? $vuvaaApi->config : [];
-                if (!empty($vuvaaData['vuvaa_username'])) {
-                    $cfg['username'] = $vuvaaData['vuvaa_username'];
-                }
-                if (!empty($vuvaaData['vuvaa_password'])) {
-                    $cfg['password'] = $vuvaaData['vuvaa_password'];
-                }
-                if (!empty($vuvaaData['vuvaa_encryption_key'])) {
-                    $cfg['encryption_key'] = $vuvaaData['vuvaa_encryption_key'];
-                }
-                if (!empty($vuvaaData['vuvaa_encryption_iv'])) {
-                    $cfg['encryption_iv'] = $vuvaaData['vuvaa_encryption_iv'];
-                }
-
-                $updates = ['config' => $cfg];
-                if (!empty($vuvaaData['vuvaa_endpoint'])) {
-                    $updates['endpoint'] = $vuvaaData['vuvaa_endpoint'];
-                }
-                $vuvaaApi->update($this->onlyExistingColumns('custom_apis', $updates));
-            }
-        }
+        \App\Models\CustomApi::where('provider_identifier', 'vuvaa')->update(['status' => false]);
 
         if (!empty($ninauthData)) {
             foreach ($ninauthData as $k => $v) {
@@ -455,7 +428,7 @@ class SettingsController extends Controller
                     'endpoint' => $config['base_url'],
                     'config' => [],
                     'status' => false,
-                    'priority' => 7,
+                    'priority' => 1,
                 ]))]);
             }
             foreach ($ninauthApis as $ninauthApi) {
@@ -468,6 +441,8 @@ class SettingsController extends Controller
                 $ninauthApi->update($this->onlyExistingColumns('custom_apis', [
                     'endpoint' => $config['base_url'],
                     'config' => $cfg,
+                    'priority' => 1,
+                    'supported_modes' => ['nin', 'phone', 'share_code', 'selfie'],
                     'status' => \App\Services\NinAuth\NinAuthClient::isConfigured($ninauthApi),
                 ]));
             }

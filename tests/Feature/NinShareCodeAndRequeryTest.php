@@ -28,44 +28,15 @@ class NinShareCodeAndRequeryTest extends TestCase
         ]);
 
         CustomApi::create([
-            'name' => 'VUVAA',
-            'provider_identifier' => 'vuvaa',
+            'name' => 'NINAuth', 'provider_identifier' => 'ninauth',
             'service_type' => 'nin_verification',
-            'endpoint' => 'https://premiere.vuvaa.com/live/NIN_Validation_LIVE',
-            'headers' => [],
-            'config' => [
-                'username' => 'testLiveUser',
-                'password' => 'testLivePass',
-                'encryption_key' => 'FD!-F=15B46BAD21',
-                'encryption_iv' => '0123456789012345',
-                'share_code_path' => 'share_code',
-                'share_code_field' => 'share_code',
-                'token_ttl_seconds' => 300,
-                'token_ttl_buffer_seconds' => 0,
-            ],
-            'status' => true,
-            'priority' => 1,
-            'price' => 0,
+            'endpoint' => 'https://app.ninauth.nimc.gov.ng', 'headers' => [],
+            'config' => ['client_id' => 'ENT-TEST', 'client_secret' => 'live_sk_testonly'],
+            'status' => true, 'priority' => 1, 'price' => 0,
+            'supported_modes' => ['nin', 'phone', 'share_code', 'selfie'],
         ]);
 
-        $crypto = new VuvaaCrypto('FD!-F=15B46BAD21', '0123456789012345');
-        $loginB64 = $crypto->encryptToBase64(['code' => '00', 'accessToken' => 'abc123']);
-        $shareB64 = $crypto->encryptToBase64(['code' => '00', 'reference_id' => 'REFS1', 'fname' => 'Ada', 'nin' => '74756011111']);
-        $walletB64 = $crypto->encryptToBase64(['code' => '00', 'wallet_units' => 100]);
-
-        Http::fake(function ($request) use ($loginB64, $shareB64, $walletB64) {
-            $url = (string) $request->url();
-            if (str_ends_with($url, '/login')) {
-                return Http::response(['payload' => $loginB64], 200);
-            }
-            if (str_ends_with($url, '/get_wallet_details')) {
-                return Http::response(['payload' => $walletB64], 200);
-            }
-            if (str_ends_with($url, '/share_code')) {
-                return Http::response(['payload' => $shareB64], 200);
-            }
-            return Http::response(['message' => 'not found'], 404);
-        });
+        Http::fake(['*' => Http::response(['status' => 200, 'success' => true, 'message' => 'Verified', 'data' => ['biographicData' => ['nin' => '74756011111', 'firstName' => 'Ada', 'lastName' => 'Lovelace']]], 200)]);
 
         $res = $this->actingAs($user)->post(route('services.nin.verify'), [
             'mode' => 'share_code',
@@ -79,7 +50,7 @@ class NinShareCodeAndRequeryTest extends TestCase
             'user_id' => $user->id,
             'service_type' => 'nin_verification',
             'identifier' => 'ABC123',
-            'status' => 'success',
+            'status' => 'successful',
         ]);
     }
 

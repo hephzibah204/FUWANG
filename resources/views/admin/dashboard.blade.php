@@ -166,32 +166,30 @@
                 </div>
             </div>
 
-            {{-- Vuvaa Card --}}
+            {{-- NINAuth Card (replaced Vuvaa) --}}
             <div class="col-lg-3 col-md-6">
                 <div class="bi-provider-card h-100 d-flex flex-column justify-content-between">
                     <div>
                         <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
                             <div>
-                                <div class="bi-provider-name">VUVAA API</div>
-                                <div class="bi-provider-service">In-person and selfie verification</div>
+                                <div class="bi-provider-name">NINAuth API</div>
+                                <div class="bi-provider-service">NIN, phone, share code and selfie</div>
                             </div>
-                            <span id="vuvaa-badge" class="bi-status-badge {{ $providerBalances['vuvaa']['badge_class'] ?? 'bg-secondary' }}">
-                                <span class="bi-status-text">{{ $providerBalances['vuvaa']['status_label'] ?? 'Unknown' }}</span>
+                            <span id="ninauth-badge" class="bi-status-badge {{ $providerBalances['ninauth']['badge_class'] ?? 'bg-secondary' }}">
+                                <span class="bi-status-text">{{ $providerBalances['ninauth']['status_label'] ?? 'Unknown' }}</span>
                             </span>
                         </div>
                         <div class="bi-balance-wrap my-2">
-                            <div class="bi-balance-val" id="vuvaa-balance-val">
-                                {{ $providerBalances['vuvaa']['formatted'] ?? ', ' }}
+                            <div class="bi-balance-val" id="ninauth-balance-val">
+                                {{ $providerBalances['ninauth']['formatted'] ?? 'Not configured' }}
                             </div>
                         </div>
                     </div>
                     <div class="bi-card-footer mt-2 pt-2">
-                        <div id="vuvaa-msg" class="bi-provider-msg">{{ $providerBalances['vuvaa']['message'] ?? '' }}</div>
+                        <div id="ninauth-msg" class="bi-provider-msg">{{ $providerBalances['ninauth']['message'] ?? '' }}</div>
                         <div class="bi-actions">
-                            @if(empty($providerBalances['vuvaa']['configured']) || ($providerBalances['vuvaa']['status'] ?? '') === 'error')
-                                <button type="button" class="bi-btn" data-bs-toggle="modal" data-bs-target="#editApiKeysModal" data-toggle="modal" data-target="#editApiKeysModal">Configure</button>
-                            @endif
-                            <a href="https://premiere.vuvaa.com" target="_blank" rel="noopener" class="bi-btn bi-btn-solid">Portal</a>
+                            <button type="button" class="bi-btn" data-bs-toggle="modal" data-bs-target="#editApiKeysModal" data-toggle="modal" data-target="#editApiKeysModal">Configure</button>
+                            <a href="{{ route('admin.settings.index') }}" class="bi-btn bi-btn-solid">Settings</a>
                         </div>
                     </div>
                 </div>
@@ -465,22 +463,22 @@
                     </div>
                     <div class="col-12 pt-2 border-top border-white-10">
                         <div class="d-flex align-items-center gap-2 mb-1">
-                            <span class="fw-bold small text-white">VUVAA Credentials</span>
-                            <span class="badge bg-secondary-subtle text-secondary small">Demo default, live overrides</span>
+                            <span class="fw-bold small text-white">NINAuth Credentials</span>
+                            <span class="badge bg-secondary-subtle text-secondary small">Band 1</span>
                         </div>
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label small fw-semibold text-white">VUVAA Username</label>
-                        <input type="text" name="vuvaa_username" class="form-control font-monospace bg-dark border-secondary text-white" value="{{ \App\Models\SystemSetting::get('vuvaa_username', '') ?: \App\Services\Vuvaa\VuvaaClient::DEMO_CONFIG['username'] }}" placeholder="Live Vuvaa username">
+                        <label class="form-label small fw-semibold text-white">NINAuth Client ID</label>
+                        <input type="text" name="ninauth_client_id" class="form-control font-monospace bg-dark border-secondary text-white" value="{{ \App\Models\SystemSetting::get('ninauth_client_id', '') }}" placeholder="ENT...">
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label small fw-semibold text-white">VUVAA Password</label>
-                        <input type="password" autocomplete="new-password" name="vuvaa_password" class="form-control font-monospace bg-dark border-secondary text-white" value="" placeholder="Leave blank to keep existing">
+                        <label class="form-label small fw-semibold text-white">NINAuth Client Secret</label>
+                        <input type="password" autocomplete="new-password" name="ninauth_client_secret" class="form-control font-monospace bg-dark border-secondary text-white" value="" placeholder="Leave blank to keep existing">
                     </div>
                     <div class="col-12">
-                        <label class="form-label small fw-semibold text-white">VUVAA Base Endpoint</label>
-                        <input type="text" name="vuvaa_endpoint" class="form-control font-monospace bg-dark border-secondary text-white" value="{{ \App\Models\SystemSetting::get('vuvaa_endpoint', '') ?: \App\Services\Vuvaa\VuvaaClient::DEMO_CONFIG['endpoint'] }}" placeholder="https://verificationservice.vuvaa.com/NIN_Validation">
-                        <div class="form-text text-muted small">Demo endpoint shown. Enter live endpoint and credentials to go live. Encryption key and IV are set in Admin Settings.</div>
+                        <label class="form-label small fw-semibold text-white">NINAuth Base URL</label>
+                        <input type="text" name="ninauth_base_url" class="form-control font-monospace bg-dark border-secondary text-white" value="{{ \App\Models\SystemSetting::get('ninauth_base_url', '') }}" placeholder="https://app.ninauth.nimc.gov.ng">
+                        <div class="form-text text-muted small">Leave blank for the official developers host. An ENT client ID doubles as enterprise ID.</div>
                     </div>
                     <div class="col-12 pt-2 border-top border-white-10">
                         <div class="d-flex align-items-center gap-2 mb-1">
@@ -1062,11 +1060,17 @@
         background: transparent; font-size: 0.8rem; font-weight: 650;
         white-space: nowrap; text-decoration: none; cursor: pointer;
     }
-    .bi-btn-solid { background: var(--bi-accent); color: #0d1b34; }
-    .bi-btn:hover { color: var(--bi-accent); text-decoration: none; }
-    .bi-btn-solid:hover { color: #0d1b34; }
-    html[data-theme="light"] .bi-btn-solid { color: #ffffff; }
-    html[data-theme="light"] .bi-btn-solid:hover { color: #ffffff; }
+    .bi-btn:hover, .bi-btn:focus, .bi-btn:active { color: var(--bi-accent); text-decoration: none; }
+    .bi-provider-card a.bi-btn-solid, .bi-provider-card button.bi-btn-solid,
+    .bi-provider-card a.bi-btn-solid:hover, .bi-provider-card a.bi-btn-solid:focus,
+    .bi-provider-card a.bi-btn-solid:active, .bi-provider-card a.bi-btn-solid:visited {
+        background: var(--bi-accent); color: #0d1b34 !important;
+    }
+    html[data-theme="light"] .bi-provider-card a.bi-btn-solid,
+    html[data-theme="light"] .bi-provider-card a.bi-btn-solid:hover,
+    html[data-theme="light"] .bi-provider-card a.bi-btn-solid:focus,
+    html[data-theme="light"] .bi-provider-card a.bi-btn-solid:active,
+    html[data-theme="light"] .bi-provider-card a.bi-btn-solid:visited { color: #ffffff !important; }
     html[data-theme="light"] {
         --bi-panel: #ffffff; --bi-panel-2: #f4f8f7;
         --bi-line: rgba(13,27,52,0.14); --bi-line-strong: rgba(13,27,52,0.3);
@@ -1517,7 +1521,7 @@
 
                     updateProviderCard('dataverify', 'dataverify-badge', 'dataverify-balance-val', 'dataverify-msg');
                     updateProviderCard('robosttech', 'robost-badge', 'robost-balance-val', 'robost-msg');
-                    updateProviderCard('vuvaa', 'vuvaa-badge', 'vuvaa-balance-val', 'vuvaa-msg');
+                    updateProviderCard('ninauth', 'ninauth-badge', 'ninauth-balance-val', 'ninauth-msg');
                     updateProviderCard('datasub247', 'datasub-badge', 'datasub-balance-val', 'datasub-msg');
 
                     if (data.checked_at) {

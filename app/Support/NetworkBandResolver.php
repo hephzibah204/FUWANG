@@ -32,7 +32,7 @@ final class NetworkBandResolver
         'prembly' => 5,
         'identitypass' => 5,
         'qoreid' => 6,
-        'ninauth' => 7,
+        'ninauth' => 1,
 
         // VTU & Utility API Vendors
         'vtpass' => 1,

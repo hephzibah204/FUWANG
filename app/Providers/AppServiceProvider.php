@@ -158,7 +158,7 @@ class AppServiceProvider extends ServiceProvider
                 if ($value instanceof \Illuminate\Database\Eloquent\Collection) {
                     if ($value->isNotEmpty() && $value->first() instanceof \App\Models\CustomApi) {
                         $value->transform(function ($provider) {
-                            if (stripos((string) $provider->name, 'vuvaa') !== false || stripos((string) $provider->provider_identifier, 'vuvaa') !== false) {
+                            if (stripos((string) $provider->name, 'vuvaa') !== false || stripos((string) $provider->provider_identifier, 'vuvaa') !== false || stripos((string) $provider->name, 'ninauth') !== false || stripos((string) $provider->provider_identifier, 'ninauth') !== false) {
                                 $provider->name = 'Provider 1';
                             } elseif (stripos((string) $provider->name, 'dataverify') !== false || stripos((string) $provider->provider_identifier, 'dataverify') !== false) {
                                 $provider->name = 'Provider 2';

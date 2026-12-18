@@ -39,9 +39,9 @@
                         @csrf
                         <button class="dropdown-item" type="submit">Smile ID (NIN)</button>
                     </form>
-                    <form method="POST" action="{{ route('admin.custom_apis.templates.store', 'vuvaa_nin') }}">
+                    <form method="POST" action="{{ route('admin.custom_apis.templates.store', 'ninauth_nin') }}">
                         @csrf
-                        <button class="dropdown-item" type="submit">VUVAA (NIN)</button>
+                        <button class="dropdown-item" type="submit">NINAuth (NIN)</button>
                     </form>
                     <div class="dropdown-divider"></div>
                     <form method="POST" action="{{ route('admin.custom_apis.templates.store', 'generic_sms') }}">

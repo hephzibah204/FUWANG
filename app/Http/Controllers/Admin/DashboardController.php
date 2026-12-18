@@ -306,9 +306,11 @@ class DashboardController extends Controller
             'robosttech_endpoint_nin' => ['nullable', 'string', 'max:500'],
             'robosttech_endpoint_validation' => ['nullable', 'string', 'max:500'],
             'robosttech_endpoint_clearance' => ['nullable', 'string', 'max:500'],
-            'vuvaa_username' => ['nullable', 'string', 'max:500'],
-            'vuvaa_password' => ['nullable', 'string', 'max:500'],
-            'vuvaa_endpoint' => ['nullable', 'string', 'max:500'],
+            'ninauth_client_id' => ['nullable', 'string', 'max:500'],
+            'ninauth_client_secret' => ['nullable', 'string', 'max:500'],
+            'ninauth_base_url' => ['nullable', 'string', 'max:500'],
+            'ninauth_enterprise_id' => ['nullable', 'string', 'max:500'],
+            'ninauth_request_reason' => ['nullable', 'string', 'max:500'],
             'datasub247_username' => ['nullable', 'string', 'max:255'],
             'datasub247_password' => ['nullable', 'string', 'max:255'],
             'datasub247_api_key' => ['nullable', 'string', 'max:500'],
@@ -335,9 +337,36 @@ class DashboardController extends Controller
             );
         }
 
-        foreach (['vuvaa_username', 'vuvaa_password', 'vuvaa_endpoint'] as $vuvaaField) {
-            if ($request->filled($vuvaaField)) {
-                SystemSetting::set($vuvaaField, $request->input($vuvaaField), 'integrations');
+        $ninauthSaved = false;
+        foreach (['ninauth_client_id', 'ninauth_client_secret', 'ninauth_base_url', 'ninauth_enterprise_id', 'ninauth_request_reason'] as $ninauthField) {
+            if ($request->filled($ninauthField)) {
+                SystemSetting::set($ninauthField, trim((string) $request->input($ninauthField)), 'integrations');
+                $ninauthSaved = true;
+            }
+        }
+        if ($ninauthSaved) {
+            SystemSetting::clearLocalCache();
+            $config = \App\Services\NinAuth\NinAuthClient::resolveConfig();
+            \App\Models\CustomApi::where('provider_identifier', 'vuvaa')->update(['status' => false]);
+            $rows = \App\Models\CustomApi::where('provider_identifier', 'ninauth')->get();
+            if ($rows->isEmpty()) {
+                $rows = collect([\App\Models\CustomApi::create([
+                    'name' => 'NINAuth', 'provider_identifier' => 'ninauth',
+                    'service_type' => 'nin_verification',
+                    'supported_modes' => ['nin', 'phone', 'share_code', 'selfie'],
+                    'endpoint' => $config['base_url'], 'config' => [], 'status' => false, 'priority' => 1,
+                ])]);
+            }
+            foreach ($rows as $row) {
+                $cfg = is_array($row->config) ? $row->config : [];
+                foreach (['base_url', 'client_id', 'client_secret', 'enterprise_id', 'request_reason'] as $field) {
+                    if ($config[$field] !== '') $cfg[$field] = $config[$field];
+                }
+                $row->update([
+                    'endpoint' => $config['base_url'], 'config' => $cfg, 'priority' => 1,
+                    'supported_modes' => ['nin', 'phone', 'share_code', 'selfie'],
+                    'status' => \App\Services\NinAuth\NinAuthClient::isConfigured($row),
+                ]);
             }
         }
 
@@ -798,104 +827,23 @@ class DashboardController extends Controller
             $robost['message'] = $e->getMessage();
         }
 
-        // 3. Vuvaa
-        $vuvaa = [
-            'name' => 'VUVAA',
-            'configured' => false,
+        // 3. NINAuth (replaced Vuvaa; no wallet/units endpoint exists,
+        // so the card reports configuration truthfully, never units)
+        $ninauthRow = CustomApi::where('provider_identifier', 'ninauth')->orderBy('priority')->first();
+        $ninauthLabel = \App\Services\NinAuth\NinAuthClient::environmentLabel($ninauthRow);
+        $ninauthConfigured = $ninauthLabel !== 'Not configured';
+        $ninauth = [
+            'name' => 'NINAuth',
+            'configured' => $ninauthConfigured,
             'balance' => null,
-            'formatted' => 'Demo',
-            'status' => 'demo',
-            'status_label' => 'Demo',
-            'badge_class' => 'bg-warning',
-            'message' => 'Demo account. Add live credentials in Settings to go live.',
+            'formatted' => $ninauthLabel,
+            'status' => $ninauthConfigured ? strtolower($ninauthLabel) : 'not_configured',
+            'status_label' => $ninauthLabel,
+            'badge_class' => $ninauthLabel === 'Live' ? 'bg-success' : ($ninauthLabel === 'Demo' ? 'bg-warning' : 'bg-secondary'),
+            'message' => $ninauthConfigured
+                ? 'NIN, phone, share code and selfie verification. No units balance is reported by this provider.'
+                : 'Add client ID and client secret in Settings to enable.',
         ];
-
-        try {
-            $customVuvaa = CustomApi::where(function ($q) {
-                $q->where('provider_identifier', 'vuvaa')
-                  ->orWhere('name', 'like', '%vuvaa%');
-            })->first();
-
-            $vuvaaUser = trim((string) (
-                SystemSetting::get('vuvaa_username', '')
-                ?: env('VUVAA_USERNAME', '')
-                ?: ($customVuvaa?->config['username'] ?? '')
-            ));
-
-            {
-                $vuvaa['configured'] = true;
-                $provider = $customVuvaa ?? new CustomApi([
-                    'name' => 'VUVAA',
-                    'provider_identifier' => 'vuvaa',
-                    'endpoint' => SystemSetting::get('vuvaa_endpoint') ?: env('VUVAA_LIVE_URL') ?: ($customVuvaa?->endpoint ?? ''),
-                    'config' => [
-                        'username' => $vuvaaUser,
-                        'password' => SystemSetting::get('vuvaa_password') ?: env('VUVAA_PASSWORD') ?: ($customVuvaa?->config['password'] ?? ''),
-                        'encryption_key' => SystemSetting::get('vuvaa_encryption_key') ?: env('VUVAA_ENCRYPTION_KEY') ?: ($customVuvaa?->config['encryption_key'] ?? ''),
-                        'encryption_iv' => SystemSetting::get('vuvaa_encryption_iv') ?: env('VUVAA_ENCRYPTION_IV') ?: ($customVuvaa?->config['encryption_iv'] ?? ''),
-                    ],
-                ]);
-
-                $vuvaaClient = new \App\Services\Vuvaa\VuvaaClient($provider);
-                $res = $vuvaaClient->getWalletDetails();
-
-                if ($res['ok']) {
-                    $units = $res['data']['wallet_units'] 
-                        ?? $res['data']['data'][0]['validation_units'] 
-                        ?? $res['data']['data']['validation_units'] 
-                        ?? $res['data']['validation_units'] 
-                        ?? null;
-
-                    if ($units !== null && is_numeric($units)) {
-                        $unitsVal = (float) $units;
-                        $vuvaa['balance'] = $unitsVal;
-                        $vuvaa['formatted'] = number_format($unitsVal) . ' Units';
-                        $isDemo = \App\Services\Vuvaa\VuvaaClient::isDemoMode($provider);
-                        if ($isDemo) {
-                            $vuvaa['status'] = 'demo';
-                            $vuvaa['status_label'] = 'Demo';
-                            $vuvaa['badge_class'] = 'bg-warning';
-                            $vuvaa['message'] = 'Demo account. Add live credentials in Settings to go live.';
-                        } elseif ($unitsVal < 10) {
-                            $vuvaa['status'] = 'low';
-                            $vuvaa['status_label'] = 'Low Units';
-                            $vuvaa['badge_class'] = 'bg-warning';
-                            $vuvaa['message'] = 'Live account, units running low.';
-                        } else {
-                            $vuvaa['status'] = 'ok';
-                            $vuvaa['status_label'] = 'Operational';
-                            $vuvaa['badge_class'] = 'bg-success';
-                            $vuvaa['message'] = 'Live account connected.';
-                        }
-                    } else {
-                        $vuvaa['status'] = 'ok';
-                        $vuvaa['status_label'] = 'Connected';
-                        $vuvaa['badge_class'] = 'bg-success';
-                        $vuvaa['formatted'] = 'Connected';
-                        $vuvaa['message'] = $res['message'] ?? 'Connected successfully';
-                    }
-                } elseif (\App\Services\Vuvaa\VuvaaClient::isDemoMode($provider)) {
-                    $vuvaa['status'] = 'demo';
-                    $vuvaa['status_label'] = 'Demo';
-                    $vuvaa['badge_class'] = 'bg-warning';
-                    $vuvaa['formatted'] = 'Demo';
-                    $vuvaa['message'] = 'Demo account connected. Units could not be read just now.';
-                } else {
-                    $vuvaa['status'] = 'error';
-                    $vuvaa['status_label'] = 'Check failed';
-                    $vuvaa['badge_class'] = 'bg-danger';
-                    $vuvaa['formatted'] = 'Unavailable';
-                    $vuvaa['message'] = 'Live account check failed. Confirm the credentials in Settings.';
-                }
-            }
-        } catch (\Throwable $e) {
-            $vuvaa['configured'] = true;
-            $vuvaa['status'] = 'demo';
-            $vuvaa['status_label'] = 'Demo';
-            $vuvaa['badge_class'] = 'bg-warning';
-            $vuvaa['formatted'] = 'Demo';
-            $vuvaa['message'] = 'Demo account. Add live credentials in Settings to go live.';
-        }
 
         // 4. Datasub247 (VTU Gateway)
         $datasub = [
@@ -966,7 +914,7 @@ class DashboardController extends Controller
         return [
             'dataverify' => $dataverify,
             'robosttech' => $robost,
-            'vuvaa' => $vuvaa,
+            'ninauth' => $ninauth,
             'datasub247' => $datasub,
             'checked_at' => now()->format('h:i A'),
         ];

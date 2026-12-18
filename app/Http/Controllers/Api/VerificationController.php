@@ -7,6 +7,7 @@ use App\Models\ApiCenter;
 use App\Models\CustomApi;
 use App\Models\VerificationResult;
 use App\Services\DataVerify\DataVerifyClient;
+use App\Services\NinAuth\NinAuthClient;
 use App\Services\PaidActionService;
 use App\Services\Vuvaa\VuvaaClient;
 use App\Services\Verification\SmartSwitcherService;
@@ -63,7 +64,8 @@ class VerificationController extends Controller
             $specificProvider = CustomApi::where('id', $request->api_provider_id)
                 ->whereIn('service_type', ['nin', 'nin_verification'])
                 ->where('status', true)->first();
-            if ($specificProvider) {
+            if ($specificProvider && !VuvaaClient::isVuvaaProvider($specificProvider)
+                && (!NinAuthClient::isNinAuthProvider($specificProvider) || NinAuthClient::isConfigured($specificProvider))) {
                 $activeProviders = [$specificProvider];
             }
         } else {
@@ -71,7 +73,12 @@ class VerificationController extends Controller
                 ->whereIn('service_type', ['nin', 'nin_verification'])
                 ->where('status', true)
                 ->orderBy('priority', 'asc')
-                ->get();
+                ->get()
+                ->reject(fn (CustomApi $provider) => VuvaaClient::isVuvaaProvider($provider)
+                    || (NinAuthClient::isNinAuthProvider($provider) && !NinAuthClient::isConfigured($provider)))
+                ->sortBy(fn (CustomApi $provider) => NinAuthClient::isNinAuthProvider($provider)
+                    && in_array((string) $request->mode, NinAuthClient::SUPPORTED_MODES, true) ? -1 : (int) $provider->priority)
+                ->values();
         }
 
         if (count($activeProviders) === 0) {
@@ -160,23 +167,27 @@ class VerificationController extends Controller
         $headers = is_array($provider->headers) ? $provider->headers : [];
 
         if (VuvaaClient::isVuvaaProvider($provider)) {
-            if (!VuvaaClient::isConfigured($provider)) {
+            return ['status' => false, 'message' => 'Verification is temporarily unavailable. Please try again shortly.'];
+        }
+
+        if (NinAuthClient::isNinAuthProvider($provider)) {
+            if (!NinAuthClient::isConfigured($provider)) {
                 return ['status' => false, 'message' => 'Verification is temporarily unavailable. Please try again shortly.'];
             }
-            if ($request->mode !== 'nin') {
-                return ['status' => false, 'message' => 'This verification mode is not available. Please try another mode.'];
-            }
-
-            $client = new VuvaaClient($provider);
-            $result = $client->verifyNin((string) $request->number);
-            if (!$result['ok']) {
+            $client = new NinAuthClient($provider);
+            $result = match ((string) $request->mode) {
+                'nin' => $client->verifyRawNin((string) $request->number),
+                'phone' => $client->verifyPhoneNumber((string) $request->number),
+                'share_code' => $client->verifyShareCode((string) ($request->share_code ?: $request->number)),
+                'selfie' => $client->verifyInPerson((string) $request->number, (string) $request->selfie),
+                default => ['ok' => false, 'message' => 'This verification mode is not available. Please try another mode.', 'data' => []],
+            };
+            if (empty($result['ok'])) {
                 Log::warning('API NIN verification attempt failed.', ['provider' => $provider->name, 'error' => $result['message'] ?? null]);
                 return ['status' => false, 'message' => $this->safeMessage($result['message'] ?? null)];
             }
-
-            $data = $result['data'];
+            $data = is_array($result['data'] ?? null) ? $result['data'] : [];
             $vr = app(VerificationResultService::class)->create($user, 'nin_verification', (string) $request->number, (string) $provider->name, $data, 'successful');
-
             return [
                 'status' => true,
                 'message' => 'NIN verified.',
@@ -290,15 +301,15 @@ class VerificationController extends Controller
             }
         }
 
-        if ($mode === 'nin') {
-            $vuvaa = $providers->first(fn (CustomApi $p) => VuvaaClient::isVuvaaProvider($p));
-            if ($vuvaa) {
-                return $vuvaa;
+        if (in_array($mode, NinAuthClient::SUPPORTED_MODES, true)) {
+            $ninauth = $providers->first(fn (CustomApi $p) => NinAuthClient::isNinAuthProvider($p) && NinAuthClient::isConfigured($p));
+            if ($ninauth) {
+                return $ninauth;
             }
         }
 
         foreach ($providers as $p) {
-            if (VuvaaClient::isVuvaaProvider($p) && $mode !== 'nin') {
+            if (VuvaaClient::isVuvaaProvider($p)) {
                 continue;
             }
             return $p;

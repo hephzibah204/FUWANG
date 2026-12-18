@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\ApiCenter;
 use App\Models\CustomApi;
+use App\Services\NinAuth\NinAuthClient;
 use App\Services\Vuvaa\VuvaaClient;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
@@ -763,19 +764,20 @@ class AdminSandboxServicesController extends Controller
         }
 
         if ($provider && VuvaaClient::isVuvaaProvider($provider)) {
-            if (!VuvaaClient::isConfigured($provider)) {
-                return response()->json(['status' => false, 'message' => 'This provider is not configured with live credentials.'], 503);
-            }
-            if ($request->mode !== 'nin') {
-                return response()->json(['status' => false, 'message' => 'Selected provider does not support this verification mode.'], 422);
-            }
+            return response()->json(['status' => false, 'message' => 'This provider has been retired.'], 503);
+        }
 
-            $client = new VuvaaClient($provider);
-            $result = $client->verifyNin((string) $request->number);
-            if (!$result['ok']) {
+        if ($provider && NinAuthClient::isNinAuthProvider($provider)) {
+            if (!NinAuthClient::isConfigured($provider)) {
+                return response()->json(['status' => false, 'message' => 'This provider is not configured.'], 503);
+            }
+            $client = new NinAuthClient($provider);
+            $result = $request->mode === 'phone'
+                ? $client->verifyPhoneNumber((string) $request->number)
+                : $client->verifyRawNin((string) $request->number);
+            if (empty($result['ok'])) {
                 return response()->json(['status' => false, 'message' => $result['message'] ?? 'Verification failed.', 'data' => $result['data'] ?? null], 502);
             }
-
             return response()->json(['status' => true, 'data' => $result['data']]);
         }
 

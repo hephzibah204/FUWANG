@@ -91,11 +91,12 @@ class AdminProviderBalanceMonitorTest extends TestCase
                 'formatted' => 'NGN 42,000.50',
                 'status' => 'ok',
             ],
-            'vuvaa' => [
-                'configured' => true,
-                'balance' => 63,
-                'formatted' => '63 Units',
-                'status' => 'demo',
+            'ninauth' => [
+                'name' => 'NINAuth',
+                'configured' => false,
+                'balance' => null,
+                'formatted' => 'Not configured',
+                'status' => 'not_configured',
             ],
         ]);
     }
@@ -151,10 +152,12 @@ class AdminProviderBalanceMonitorTest extends TestCase
         $response->assertSee('API Provider Balance Monitor');
         $response->assertSee('DataVerify API');
         $response->assertSee('RobostTech API');
-        $response->assertSee('VUVAA API');
+        $response->assertSee('NINAuth API');
+        $response->assertDontSee('VUVAA API');
         $response->assertSee('NGN 12,000.00');
         $response->assertSee('NGN 18,500.00');
-        $response->assertSee('63 Units');
+        $response->assertSee('Not configured');
+        $response->assertDontSee('63 Units');
         $response->assertSee('Check Live Balances');
     }
 
@@ -262,72 +265,49 @@ class AdminProviderBalanceMonitorTest extends TestCase
         ]);
     }
 
-    public function test_vuvaa_balance_monitor_fetches_units_from_demo_account(): void
+    public function test_ninauth_card_reports_live_without_units_claim(): void
     {
-        $admin = Admin::factory()->create([
-            'is_super_admin' => true,
-        ]);
-
-        $crypto = new \App\Services\Vuvaa\VuvaaCrypto('FD!-F=15B46BAD21', '0123456789012345');
-
+        $admin = Admin::factory()->create(['is_super_admin' => true]);
+        \App\Models\SystemSetting::set('ninauth_client_id', 'ENT-TEST', 'integrations');
+        \App\Models\SystemSetting::set('ninauth_client_secret', 'live_sk_testonly', 'integrations');
+        \App\Models\SystemSetting::clearLocalCache();
         Http::fake([
-            'https://dataverify.org/api/developers/balance.php*' => Http::response([
-                'status' => 'success',
-                'balance' => '10000.00',
-            ], 200),
-            'https://robosttech.com/api/balance*' => Http::response([
-                'status' => 'success',
-                'balance' => '20000.00',
-            ], 200),
-            'https://premiere.vuvaa.com/*login' => Http::response([
-                'payload' => $crypto->encryptToBase64([
-                    'status' => 200,
-                    'message' => 'Login Successful',
-                    'data' => [
-                        'access_token' => 'mock_vuvaa_jwt_token',
-                    ],
-                ]),
-            ], 200),
-            'https://premiere.vuvaa.com/*get_wallet_details' => Http::response([
-                'payload' => $crypto->encryptToBase64([
-                    'status' => '00',
-                    'message' => 'Successful',
-                    'data' => [
-                        [
-                            'username' => 'fuwa_demo_0417190741',
-                            'validation_units' => 63,
-                        ],
-                    ],
-                ]),
-            ], 200),
+            'https://dataverify.org/*' => Http::response(['status' => 'success', 'balance' => '10000.00'], 200),
+            'https://robosttech.com/*' => Http::response(['status' => 'success', 'balance' => '20000.00'], 200),
         ]);
 
         $response = $this->actingAs($admin, 'admin')->getJson(route('admin.provider_balances', ['refresh' => 1]));
 
         $response->assertStatus(200);
-        $response->assertJsonPath('vuvaa.status', 'demo');
-        $response->assertJsonPath('vuvaa.balance', 63);
-        $response->assertJsonPath('vuvaa.formatted', '63 Units');
-        $response->assertJsonPath('vuvaa.status_label', 'Demo');
+        $response->assertJsonPath('ninauth.status', 'live');
+        $response->assertJsonPath('ninauth.status_label', 'Live');
+        $response->assertJsonPath('ninauth.formatted', 'Live');
+        $response->assertJsonPath('ninauth.balance', null);
+        $this->assertArrayNotHasKey('vuvaa', $response->json());
+        $this->assertStringNotContainsString('Units', $response->json('ninauth.formatted'));
     }
 
-    public function test_admin_can_update_vuvaa_credentials_from_dashboard(): void
+    public function test_admin_can_update_ninauth_credentials_from_dashboard(): void
     {
-        $admin = Admin::factory()->create([
-            'is_super_admin' => true,
+        $admin = Admin::factory()->create(['is_super_admin' => true]);
+        CustomApi::create([
+            'name' => 'VUVAA', 'provider_identifier' => 'vuvaa', 'service_type' => 'nin_verification',
+            'endpoint' => 'https://premiere.vuvaa.com/demo/NIN_Validation_LIVE', 'config' => [],
+            'status' => true, 'priority' => 1,
         ]);
 
         $response = $this->actingAs($admin, 'admin')->post(route('admin.api_credentials.update'), [
-            'vuvaa_username' => 'custom_vuvaa_user',
-            'vuvaa_password' => 'custom_vuvaa_pass',
-            'vuvaa_endpoint' => 'https://premiere.vuvaa.com/live/NIN_Validation',
+            'ninauth_client_id' => 'ENT-TEST',
+            'ninauth_client_secret' => 'live_sk_testonly',
         ]);
 
         $response->assertRedirect();
         $response->assertSessionHas('success');
-
-        $this->assertEquals('custom_vuvaa_user', \App\Models\SystemSetting::get('vuvaa_username'));
-        $this->assertEquals('custom_vuvaa_pass', \App\Models\SystemSetting::get('vuvaa_password'));
-        $this->assertEquals('https://premiere.vuvaa.com/live/NIN_Validation', \App\Models\SystemSetting::get('vuvaa_endpoint'));
+        $this->assertEquals('ENT-TEST', \App\Models\SystemSetting::get('ninauth_client_id'));
+        $ninauth = CustomApi::where('provider_identifier', 'ninauth')->first();
+        $this->assertNotNull($ninauth);
+        $this->assertTrue((bool) $ninauth->status);
+        $this->assertSame(1, (int) $ninauth->priority);
+        $this->assertFalse((bool) CustomApi::where('provider_identifier', 'vuvaa')->first()->status);
     }
 }

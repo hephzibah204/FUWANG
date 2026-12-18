@@ -41,7 +41,7 @@ class SmartSwitcherService
         }
 
         $allProviders = $query->get()->filter(fn (CustomApi $c) => $this->providerSupportsMode($c, $mode)
-            && (!VuvaaClient::isVuvaaProvider($c) || VuvaaClient::isConfigured($c))
+            && !VuvaaClient::isVuvaaProvider($c)
             && (!NinAuthClient::isNinAuthProvider($c) || NinAuthClient::isConfigured($c)))->values();
 
         // Calculate dynamic health score:
@@ -68,6 +68,9 @@ class SmartSwitcherService
                 }
             }
 
+            if (NinAuthClient::isNinAuthProvider($p) && in_array($mode, NinAuthClient::SUPPORTED_MODES, true)) {
+                $modeBonus = -20000;
+            }
             $failCount = (int) Cache::get('provider.fail.count.' . $p->id, 0);
             $penalty = $failCount > 0 ? (1000 + $failCount * 50) : 0;
             return ((int) $p->priority) + $penalty + $modeBonus;
@@ -138,7 +141,7 @@ class SmartSwitcherService
         }
 
         if ($isExplicitSelection && $preferredProvider
-            && ((VuvaaClient::isVuvaaProvider($preferredProvider) && !VuvaaClient::isConfigured($preferredProvider))
+            && (VuvaaClient::isVuvaaProvider($preferredProvider)
                 || (NinAuthClient::isNinAuthProvider($preferredProvider) && !NinAuthClient::isConfigured($preferredProvider)))) {
             // Demo or unconfigured providers are never candidates, even
             // when selected explicitly.
@@ -327,35 +330,14 @@ class SmartSwitcherService
     {
         $number = (string) $request->input('number', '');
 
-        // 1. VUVAA Client
+        // Vuvaa is retired (replaced by NINAuth): never call it,
+        // even if a legacy row is re-enabled by hand. Old records
+        // stay readable; routing does not.
         if (VuvaaClient::isVuvaaProvider($provider)) {
-            $client = new VuvaaClient($provider);
-
-            if ($mode === 'nin') {
-                $res = $client->verifyNin($number);
-            } elseif ($mode === 'selfie') {
-                $selfieImage = $selfieMeta['stored_selfie_base64'] ?? (string) $request->input('selfie');
-                $res = $client->verifyInPerson($number, $selfieImage);
-            } elseif ($mode === 'share_code') {
-                $res = $client->verifyShareCode((string) $request->input('share_code'), $request->input('reference_id') ?: null, $request->input('share_reason') ?: $request->input('reason') ?: null);
-            } elseif ($mode === 'requery') {
-                $res = $client->requery((string) $request->input('reference_id'));
-            } else {
-                return ['status' => false, 'message' => "Mode [{$mode}] not supported by VUVAA."];
-            }
-
-            return [
-                'status' => $res['ok'] ?? false,
-                'message' => $res['message'] ?? 'Verification service response error',
-                'data' => $res['data'] ?? [],
-                'provider' => $provider->name,
-                'terminal' => !empty($res['terminal']),
-                'http_status' => $res['http_status'] ?? null,
-                'response_code' => $res['response_code'] ?? $res['code'] ?? null,
-            ];
+            return ['status' => false, 'message' => 'Verification is temporarily unavailable. Please try again shortly.'];
         }
 
-        // 1b. NINAuth Client (Band 7): raw NIN, phone, share code,
+        // NINAuth Client (Band 1, Vuvaa's former place): raw NIN, phone, share code,
         // in-person selfie. No BVN, no wallet, no validation jobs.
         if (NinAuthClient::isNinAuthProvider($provider)) {
             if (!NinAuthClient::isConfigured($provider)) {
@@ -740,7 +722,7 @@ class SmartSwitcherService
     public function providerSupportsMode(CustomApi $provider, string $mode): bool
     {
         if (VuvaaClient::isVuvaaProvider($provider)) {
-            return in_array($mode, ['nin', 'selfie', 'share_code', 'requery'], true);
+            return false; // retired, replaced by NINAuth
         }
 
         if (NinAuthClient::isNinAuthProvider($provider)) {

@@ -103,7 +103,7 @@ class ProviderConfigOnlyBatch3Test extends TestCase
     }
 
     #[Test]
-    public function demo_provider_is_a_candidate_and_live_provider_is(): void
+    public function vuvaa_is_retired_and_never_a_candidate(): void
     {
         $demo = $this->demoVuvaa();
         $live = $this->liveVuvaa();
@@ -112,15 +112,16 @@ class ProviderConfigOnlyBatch3Test extends TestCase
         $this->assertTrue(VuvaaClient::isLiveConfigured($live));
 
         $candidates = app(SmartSwitcherService::class)->getCandidateProviders('nin');
-        // One Vuvaa candidate (rows dedupe by identifier; demo seed may win).
-        $this->assertTrue($candidates->contains(fn ($c) => $c->provider_identifier === 'vuvaa'), 'vuvaa missing from candidates');
+        // Replaced by NINAuth (owner ruling 2026-12-18): demo or
+        // live, Vuvaa is never a candidate again.
+        $this->assertFalse($candidates->contains(fn ($c) => $c->provider_identifier === 'vuvaa'), 'vuvaa still a candidate');
         $this->assertTrue(VuvaaClient::isConfigured($demo));
         $this->assertTrue(VuvaaClient::isDemoMode($demo));
         $this->assertTrue(VuvaaClient::isConfigured($live));
     }
 
     #[Test]
-    public function explicit_demo_selection_is_attempted(): void
+    public function explicit_vuvaa_selection_is_refused_without_a_call(): void
     {
         $demo = $this->demoVuvaa();
         Http::fake();
@@ -131,9 +132,8 @@ class ProviderConfigOnlyBatch3Test extends TestCase
         ]);
         $result = app(SmartSwitcherService::class)->verifyNin($request, 'nin', $demo);
 
-        // Demo restored by owner ruling: explicit demo selection is attempted.
         $this->assertFalse($result['status']);
-        Http::assertSentCount(1);
+        Http::assertSentCount(0);
     }
 
     #[Test]

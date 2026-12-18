@@ -76,16 +76,14 @@ class NINController extends Controller
                             ->where('status', true)
                             ->orderBy('priority', 'asc')
                             ->get()
-                            ->filter(fn (CustomApi $provider) => (!VuvaaClient::isVuvaaProvider($provider)
-                                || VuvaaClient::isConfigured($provider))
+                            ->filter(fn (CustomApi $provider) => !VuvaaClient::isVuvaaProvider($provider)
                                 && (!NinAuthClient::isNinAuthProvider($provider)
                                 || NinAuthClient::isConfigured($provider)))
                             ->values();
 
         $providerModes = $ninProviders->mapWithKeys(function ($provider) {
             $modes = is_array($provider->supported_modes) ? $provider->supported_modes : [];
-            if (VuvaaClient::isVuvaaProvider($provider)) {
-                $modes = self::VUVAA_MODES;
+            if (false) {
             } elseif (NinAuthClient::isNinAuthProvider($provider)) {
                 $modes = self::NINAUTH_MODES;
             } elseif (empty($modes)) {
@@ -195,55 +193,6 @@ class NINController extends Controller
                 ], 200);
             }
             return back()->withErrors(['nin' => $msg])->withInput();
-        }
-
-        if ($provider && VuvaaClient::isVuvaaProvider($provider)) {
-            try {
-                $client = new VuvaaClient($provider);
-                $walletResp = $client->getWalletDetails();
-                
-                $unitsAvailable = (int) (
-                    $walletResp['data']['wallet_units']
-                    ?? $walletResp['data']['data'][0]['validation_units']
-                    ?? $walletResp['data']['data']['validation_units']
-                    ?? 0
-                );
-
-                if (!$walletResp['ok'] || $unitsAvailable < 1) {
-                    $walletMsg = !$walletResp['ok']
-                        ? ('Wallet check failed: ' . ($walletResp['message'] ?? 'Unknown error'))
-                        : 'Provider wallet unavailable.';
-                    Log::warning("Provider wallet unavailable: {$walletMsg}");
-
-                    if ($request->filled('api_provider_id')) {
-                        if ($wantsJsonResponse) {
-                            return response()->json([
-                                'status' => false,
-                                'message' => 'Verification is temporarily unavailable. Please try again shortly.',
-                            ], 402);
-                        }
-                        return back()->withErrors(['nin' => 'Verification is temporarily unavailable. Please try again shortly.'])->withInput();
-                    }
-
-                    // Auto-select mode: bypass Vuvaa and failover to next provider
-                    Log::warning("Vuvaa bypassed due to wallet status: {$walletMsg}");
-                    $provider = null;
-                }
-            } catch (\Throwable $e) {
-                Log::warning('Vuvaa wallet check failed: ' . $e->getMessage());
-                if ($request->filled('api_provider_id')) {
-                    $msg = 'Verification is temporarily unavailable. Please try again shortly.';
-                    if ($wantsJsonResponse) {
-                        return response()->json([
-                            'status' => false,
-                            'message' => $msg,
-                        ], 503);
-                    }
-                    return back()->withErrors(['nin' => $msg])->withInput();
-                }
-                // Auto-select mode: proceed with failover
-                $provider = null;
-            }
         }
 
         if ($mode === 'selfie' && (!$provider || !$this->providerSupportsMode($provider, 'selfie'))) {
@@ -627,7 +576,7 @@ class NINController extends Controller
         if ($providerId) {
             $provider = CustomApi::find($providerId);
 
-            if ($provider && ((VuvaaClient::isVuvaaProvider($provider) && !VuvaaClient::isConfigured($provider))
+            if ($provider && (VuvaaClient::isVuvaaProvider($provider)
                 || (NinAuthClient::isNinAuthProvider($provider) && !NinAuthClient::isConfigured($provider)))) {
                 throw new \RuntimeException('Selected provider is not configured.');
             }
@@ -643,6 +592,17 @@ class NINController extends Controller
             }
             
             return $provider;
+        }
+
+        if (in_array($mode, self::NINAUTH_MODES, true)) {
+            $ninauth = CustomApi::where('provider_identifier', 'ninauth')
+                ->where('status', true)
+                ->orderBy('priority', 'asc')
+                ->get()
+                ->first(fn (CustomApi $candidate) => NinAuthClient::isConfigured($candidate));
+            if ($ninauth) {
+                return $ninauth;
+            }
         }
 
         if (in_array($mode, ['phone', 'validation', 'validation_status', 'clearance', 'clearance_status', 'ipe', 'ipe_clearance'], true)) {
@@ -690,14 +650,14 @@ class NINController extends Controller
             ->orderBy('priority', 'asc')
             ->get()
             ->first(fn (CustomApi $candidate) => $this->providerSupportsMode($candidate, $mode)
-                && (!VuvaaClient::isVuvaaProvider($candidate) || VuvaaClient::isConfigured($candidate))
+                && !VuvaaClient::isVuvaaProvider($candidate)
                 && (!NinAuthClient::isNinAuthProvider($candidate) || NinAuthClient::isConfigured($candidate)));
     }
 
     private function providerSupportsMode(CustomApi $provider, string $mode): bool
     {
         if (VuvaaClient::isVuvaaProvider($provider)) {
-            return in_array($mode, self::VUVAA_MODES, true);
+            return false; // retired, replaced by NINAuth
         }
 
         if (NinAuthClient::isNinAuthProvider($provider)) {
@@ -752,53 +712,7 @@ class NINController extends Controller
             ];
         }
         if (VuvaaClient::isVuvaaProvider($provider)) {
-            $client = new VuvaaClient($provider);
-            if ($mode === 'selfie') {
-                $result = $client->verifyInPerson((string) $request->number, base64_encode(Storage::disk('local')->get($selfieMeta['path'])));
-            } elseif ($mode === 'share_code') {
-                $shareCode = (string) ($request->input('share_code') ?: $request->input('number'));
-                $reason = trim((string) $request->input('share_reason'));
-                if ($reason === 'other') {
-                    $reason = trim((string) $request->input('share_reason_other'));
-                }
-                $result = $client->verifyShareCode($shareCode, null, $reason !== '' ? $reason : null);
-            } elseif ($mode === 'requery') {
-                $referenceId = (string) ($request->input('reference_id') ?: $request->input('number'));
-                $result = $client->requery($referenceId);
-            } else {
-                $value = (string) $request->input('number');
-                if ($mode === 'nin') {
-                    $result = $client->verifyNin($value);
-                } else {
-                    return ['status' => false, 'message' => 'This verification type is not available right now.'];
-                }
-            }
-            $vuvaaData = $result['data'];
-            if (is_array($vuvaaData) && isset($vuvaaData['data']) && is_array($vuvaaData['data'])) {
-                $vuvaaData = array_merge($vuvaaData, $vuvaaData['data']);
-            }
-            if (is_array($vuvaaData)) {
-                // Normalize field keys so they align with the frontend and slip generator
-                $vuvaaData['firstname'] = $vuvaaData['firstname'] ?? $vuvaaData['firstName'] ?? null;
-                $vuvaaData['surname'] = $vuvaaData['surname'] ?? $vuvaaData['lastName'] ?? null;
-                $vuvaaData['middlename'] = $vuvaaData['middlename'] ?? $vuvaaData['middleName'] ?? null;
-                $vuvaaData['telephoneno'] = $vuvaaData['telephoneno'] ?? $vuvaaData['phone1'] ?? $vuvaaData['phone'] ?? null;
-                $vuvaaData['birthdate'] = $vuvaaData['birthdate'] ?? $vuvaaData['dateOfBirth'] ?? null;
-                $vuvaaData['residence_address'] = $vuvaaData['residence_address'] ?? $vuvaaData['residence_AdressLine1'] ?? $vuvaaData['residenceAddressLine1'] ?? null;
-                $vuvaaData['residence_state'] = $vuvaaData['residence_state'] ?? $vuvaaData['residenceTown'] ?? null;
-                $vuvaaData['gender'] = !empty($vuvaaData['gender']) ? strtoupper((string) $vuvaaData['gender']) : null;
-                if (empty($vuvaaData['nin']) && in_array($mode, ['nin', 'selfie'], true) && $request->filled('number')) {
-                    $vuvaaData['nin'] = (string) $request->input('number');
-                }
-            }
-            $isTerminal = $this->isTerminalIdentityError((string) ($result['message'] ?? ''));
-            return [
-                'status' => $result['ok'],
-                'message' => $result['ok'] ? 'Verification successful.' : $this->customerSafeMessage($result['message'] ?? null),
-                'data' => $this->customerPayload($vuvaaData),
-                'provider' => $provider->name,
-                'terminal' => $isTerminal,
-            ];
+            return ['status' => false, 'message' => 'Verification is temporarily unavailable. Please try again shortly.'];
         }
         if (strtolower((string) $provider->provider_identifier) === 'robosttech') {
             return $this->callRobostTechProvider($provider, $request, $mode);

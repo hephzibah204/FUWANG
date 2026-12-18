@@ -32,7 +32,7 @@ use Illuminate\Support\Facades\Log;
 class NinAuthClient
 {
     public const PROVIDER_IDENTIFIER = 'ninauth';
-    public const BAND = 7;
+    public const BAND = 1;
     public const SUPPORTED_MODES = ['nin', 'phone', 'share_code', 'selfie'];
     public const DEFAULT_BASE_URL = 'https://app.ninauth.nimc.gov.ng';
 
@@ -98,6 +98,25 @@ class NinAuthClient
             && $config['client_id'] !== ''
             && $config['client_secret'] !== ''
             && $config['enterprise_id'] !== '';
+    }
+
+    /** Truthful admin status from credential shape; never a units claim. */
+    public static function environmentLabel(?CustomApi $provider = null): string
+    {
+        if (!self::isConfigured($provider)) {
+            return 'Not configured';
+        }
+        $config = self::resolveConfig($provider);
+        $secret = strtolower($config['client_secret']);
+        $base = strtolower($config['base_url']);
+        if (str_starts_with($secret, 'live_') || str_contains($secret, '_live_')) {
+            return 'Live';
+        }
+        if (str_contains($secret, 'demo') || str_contains($secret, 'test') || str_contains($secret, 'sandbox')
+            || str_contains($base, 'sandbox') || str_contains($base, 'demo') || str_contains($base, 'test')) {
+            return 'Demo';
+        }
+        return 'Configured';
     }
 
     public function __construct(private readonly ?CustomApi $provider = null)

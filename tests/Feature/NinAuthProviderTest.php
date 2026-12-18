@@ -17,7 +17,7 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * NINAuth (Band 7): plain client-id/client-secret headers, no RSA,
+ * NINAuth (Band 1, replacing Vuvaa): plain client-id/client-secret headers, no RSA,
  * base_url defaults to the official host, ENT client ID doubles as enterprise ID, secret admin-entered only.
  * A success flag without biographic evidence is never a result.
  */
@@ -298,11 +298,13 @@ class NinAuthProviderTest extends TestCase
     }
 
     #[Test]
-    public function band_label_is_band_7_and_supplier_name_is_masked(): void
+    public function band_label_is_band_1_and_supplier_name_is_masked(): void
     {
         $provider = $this->provider();
-        $this->assertSame('Band 7', NetworkBandResolver::resolve($provider));
-        $this->assertSame('Band 7', NetworkBandResolver::resolve('NINAuth'));
+        $provider->priority = 1;
+        $this->assertSame('Band 1', NetworkBandResolver::resolve($provider));
+        $this->assertSame('Band 1', NetworkBandResolver::resolve('NINAuth'));
+        $this->assertSame('Band 1', NetworkBandResolver::resolve('VUVAA')); // old records keep their label
 
         $safe = app(SmartSwitcherService::class)->customerSafeMessage('NINAuth client-secret rejected');
         $this->assertStringNotContainsStringIgnoringCase('ninauth', $safe);
