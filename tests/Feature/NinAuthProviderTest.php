@@ -34,6 +34,7 @@ class NinAuthProviderTest extends TestCase
         parent::setUp();
         Cache::flush();
         SystemSetting::clearLocalCache();
+        SystemSetting::set('ninauth_base_url', '', 'integrations');
     }
 
     private function provider(bool $status = true): CustomApi
@@ -140,7 +141,7 @@ class NinAuthProviderTest extends TestCase
     public function phone_and_sharecode_endpoints_map_the_same_shape(): void
     {
         Http::fake([
-            '*/api/v1/integration/enterprise/phone-number/verify/*' => Http::response($this->biographic()),
+            '*/api/v1/integration/enterprise/phonenumbers/verify/*' => Http::response($this->biographic()),
             '*/api/v1/integration/enterprise/sharecode/verify/*' => Http::response($this->biographic()),
         ]);
 
@@ -151,7 +152,7 @@ class NinAuthProviderTest extends TestCase
         $this->assertTrue($phone['ok']);
         $this->assertTrue($share['ok']);
         $this->assertSame('Ada', $share['data']['firstname']);
-        Http::assertSent(fn (HttpRequest $r) => str_contains($r->url(), 'phone-number') && $r['phoneNumber'] === '08030000000');
+        Http::assertSent(fn (HttpRequest $r) => str_contains($r->url(), 'phonenumbers') && $r['phoneNumber'] === '08030000000');
         Http::assertSent(fn (HttpRequest $r) => str_contains($r->url(), 'sharecode') && $r['shareCode'] === 'SHARE1' && $r['requestReason'] === 'kyc');
     }
 
@@ -246,7 +247,7 @@ class NinAuthProviderTest extends TestCase
         $provider = $this->provider();
         Http::fake([
             '*/api/v1/integration/enterprise/raw-nin/verify/*' => Http::response($this->biographic()),
-            '*/api/v1/integration/enterprise/phone-number/verify/*' => Http::response($this->biographic()),
+            '*/api/v1/integration/enterprise/phonenumbers/verify/*' => Http::response($this->biographic()),
             '*/api/v1/integration/enterprise/sharecode/verify/*' => Http::response($this->biographic()),
             '*/api/v1/integration/enterprise/in-person/create/*' => Http::response($this->biographic()),
         ]);
@@ -387,7 +388,7 @@ class NinAuthProviderTest extends TestCase
         ]);
 
         $config = NinAuthClient::resolveConfig($provider);
-        $this->assertSame('https://app.ninauth.nimc.gov.ng', $config['base_url']);
+        $this->assertSame('https://ninauth.nimc.gov.ng', $config['base_url']);
         $this->assertSame('ENT-TEST', $config['client_id']);
         $this->assertSame('ENT-TEST', $config['enterprise_id']);
         $this->assertTrue(NinAuthClient::isConfigured($provider));
@@ -424,7 +425,7 @@ class NinAuthProviderTest extends TestCase
 
         $provider->refresh();
         $this->assertTrue((bool) $provider->status);
-        $this->assertSame('https://app.ninauth.nimc.gov.ng', $provider->endpoint);
+        $this->assertSame('https://ninauth.nimc.gov.ng', $provider->endpoint);
         $this->assertTrue(NinAuthClient::isConfigured($provider));
     }
 

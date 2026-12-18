@@ -44,7 +44,7 @@ class ReplaceVuvaaWithNinAuthTest extends TestCase
         return CustomApi::create([
             'name' => 'NINAuth', 'provider_identifier' => 'ninauth',
             'service_type' => 'nin_verification',
-            'endpoint' => 'https://app.ninauth.nimc.gov.ng',
+            'endpoint' => 'https://ninauth.nimc.gov.ng',
             'config' => ['client_id' => 'ENT-TEST', 'client_secret' => 'live_sk_testonly'],
             'status' => true, 'priority' => 1,
             'supported_modes' => ['nin', 'phone', 'share_code', 'selfie'],

@@ -243,10 +243,10 @@ class CustomApiController extends Controller
                 'name' => 'NINAuth',
                 'provider_identifier' => 'ninauth',
                 'service_type' => 'nin_verification',
-                'endpoint' => 'https://app.ninauth.nimc.gov.ng',
+                'endpoint' => 'https://ninauth.nimc.gov.ng',
                 'headers' => ['Content-Type' => 'application/json'],
                 'config' => [
-                    'base_url' => 'https://app.ninauth.nimc.gov.ng',
+                    'base_url' => 'https://ninauth.nimc.gov.ng',
                     'client_id' => '',
                     'client_secret' => '',
                     'enterprise_id' => '',

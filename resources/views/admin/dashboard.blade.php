@@ -477,7 +477,7 @@
                     </div>
                     <div class="col-12">
                         <label class="form-label small fw-semibold text-white">NINAuth Base URL</label>
-                        <input type="text" name="ninauth_base_url" class="form-control font-monospace bg-dark border-secondary text-white" value="{{ \App\Models\SystemSetting::get('ninauth_base_url', '') }}" placeholder="https://app.ninauth.nimc.gov.ng">
+                        <input type="text" name="ninauth_base_url" class="form-control font-monospace bg-dark border-secondary text-white" value="{{ \App\Models\SystemSetting::get('ninauth_base_url', '') }}" placeholder="https://ninauth.nimc.gov.ng">
                         <div class="form-text text-muted small">Leave blank for the official developers host. An ENT client ID doubles as enterprise ID.</div>
                     </div>
                     <div class="col-12 pt-2 border-top border-white-10">

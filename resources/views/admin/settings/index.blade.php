@@ -514,7 +514,7 @@
                 </div>
                 <div class="col-12 mb-4">
                     <label class="text-white-50 small mb-2">Base URL</label>
-                    <input type="text" name="ninauth_base_url" class="form-control text-white rounded-3 font-monospace" value="{{ \App\Models\SystemSetting::get('ninauth_base_url', '') }}" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);" placeholder="https://app.ninauth.nimc.gov.ng">
+                    <input type="text" name="ninauth_base_url" class="form-control text-white rounded-3 font-monospace" value="{{ \App\Models\SystemSetting::get('ninauth_base_url', '') }}" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);" placeholder="https://ninauth.nimc.gov.ng">
                     <small class="text-white-50">Leave blank to use the official developers host.</small>
                 </div>
                 <div class="col-md-6 mb-4">

@@ -34,7 +34,7 @@ class NinAuthClient
     public const PROVIDER_IDENTIFIER = 'ninauth';
     public const BAND = 1;
     public const SUPPORTED_MODES = ['nin', 'phone', 'share_code', 'selfie'];
-    public const DEFAULT_BASE_URL = 'https://app.ninauth.nimc.gov.ng';
+    public const DEFAULT_BASE_URL = 'https://ninauth.nimc.gov.ng';
 
     /** Default documented resource paths; {enterprise} / {id} substituted. */
     private const DEFAULT_PATHS = [
@@ -42,7 +42,7 @@ class NinAuthClient
         'request_reasons' => '/api/v1/integration/enterprise/request-reasons',
         'pii_fields' => '/api/v1/integration/enterprise/pii-fields',
         'raw_nin' => '/api/v1/integration/enterprise/raw-nin/verify/{enterprise}',
-        'phone_number' => '/api/v1/integration/enterprise/phone-number/verify/{enterprise}',
+        'phone_number' => '/api/v1/integration/enterprise/phonenumbers/verify/{enterprise}',
         'sharecode' => '/api/v1/integration/enterprise/sharecode/verify/{enterprise}',
         'in_person_create' => '/api/v1/integration/enterprise/in-person/create/{enterprise}',
         'in_person_report' => '/api/v1/integration/enterprise/in-person/session/verification-report',

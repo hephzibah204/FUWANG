@@ -31,7 +31,7 @@ class NINProviderSelectionTest extends TestCase
             'name' => 'NINAuth Test',
             'provider_identifier' => 'ninauth',
             'service_type' => 'nin_verification',
-            'endpoint' => 'https://app.ninauth.nimc.gov.ng',
+            'endpoint' => 'https://ninauth.nimc.gov.ng',
             'config' => [
                 'client_id' => 'ENT-TEST',
                 'client_secret' => 'live_sk_testonly',
