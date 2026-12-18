@@ -11,6 +11,11 @@ Route::prefix('whatsapp-widget')->group(function () {
 // VTU Webhooks (No auth, direct callback from providers)
 Route::post('/vtu/webhook/datasub247', [\App\Http\Controllers\Service\VtuPurchaseController::class, 'webhookDatasub']);
 
+// NINAuth verification events. Stored raw and never trusted as a
+// result; the verification-report is fetched for reconciliation.
+Route::post('/webhooks/ninauth', [\App\Http\Controllers\Api\NinAuthWebhookController::class, 'handle'])
+    ->middleware('throttle:60,1');
+
 Route::prefix('v1')->group(function () {
     Route::post('/auth/apply-api', [\App\Http\Controllers\Api\AuthController::class, 'applyForApi'])->middleware(['auth', 'throttle:5,1']);
 

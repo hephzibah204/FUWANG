@@ -6,6 +6,7 @@ use App\Models\ApiCenter;
 use App\Models\CustomApi;
 use App\Models\SystemSetting;
 use App\Services\DataVerify\DataVerifyClient;
+use App\Services\NinAuth\NinAuthClient;
 use App\Services\Vuvaa\VuvaaClient;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -40,7 +41,8 @@ class SmartSwitcherService
         }
 
         $allProviders = $query->get()->filter(fn (CustomApi $c) => $this->providerSupportsMode($c, $mode)
-            && (!VuvaaClient::isVuvaaProvider($c) || VuvaaClient::isConfigured($c)))->values();
+            && (!VuvaaClient::isVuvaaProvider($c) || VuvaaClient::isConfigured($c))
+            && (!NinAuthClient::isNinAuthProvider($c) || NinAuthClient::isConfigured($c)))->values();
 
         // Calculate dynamic health score:
         // Providers with recent technical failures in the circuit breaker get de-prioritized to the end
@@ -136,8 +138,8 @@ class SmartSwitcherService
         }
 
         if ($isExplicitSelection && $preferredProvider
-            && VuvaaClient::isVuvaaProvider($preferredProvider)
-            && !VuvaaClient::isConfigured($preferredProvider)) {
+            && ((VuvaaClient::isVuvaaProvider($preferredProvider) && !VuvaaClient::isConfigured($preferredProvider))
+                || (NinAuthClient::isNinAuthProvider($preferredProvider) && !NinAuthClient::isConfigured($preferredProvider)))) {
             // Demo or unconfigured providers are never candidates, even
             // when selected explicitly.
             return [
@@ -340,6 +342,38 @@ class SmartSwitcherService
                 $res = $client->requery((string) $request->input('reference_id'));
             } else {
                 return ['status' => false, 'message' => "Mode [{$mode}] not supported by VUVAA."];
+            }
+
+            return [
+                'status' => $res['ok'] ?? false,
+                'message' => $res['message'] ?? 'Verification service response error',
+                'data' => $res['data'] ?? [],
+                'provider' => $provider->name,
+                'terminal' => !empty($res['terminal']),
+                'http_status' => $res['http_status'] ?? null,
+                'response_code' => $res['response_code'] ?? $res['code'] ?? null,
+            ];
+        }
+
+        // 1b. NINAuth Client (Band 7): raw NIN, phone, share code,
+        // in-person selfie. No BVN, no wallet, no validation jobs.
+        if (NinAuthClient::isNinAuthProvider($provider)) {
+            if (!NinAuthClient::isConfigured($provider)) {
+                return ['status' => false, 'message' => 'Verification is temporarily unavailable. Please try again shortly.'];
+            }
+            $client = new NinAuthClient($provider);
+
+            if ($mode === 'nin') {
+                $res = $client->verifyRawNin($number, $request->input('reason') ?: null);
+            } elseif ($mode === 'phone') {
+                $res = $client->verifyPhoneNumber((string) ($request->input('phone') ?: $number), $request->input('reason') ?: null);
+            } elseif ($mode === 'share_code') {
+                $res = $client->verifyShareCode((string) $request->input('share_code'), $request->input('share_reason') ?: $request->input('reason') ?: null);
+            } elseif ($mode === 'selfie') {
+                $selfieImage = $selfieMeta['stored_selfie_base64'] ?? (string) $request->input('selfie');
+                $res = $client->verifyInPerson($number, $selfieImage, $request->input('reason') ?: null);
+            } else {
+                return ['status' => false, 'message' => 'This verification type is not available right now.', 'terminal' => true];
             }
 
             return [
@@ -709,6 +743,10 @@ class SmartSwitcherService
             return in_array($mode, ['nin', 'selfie', 'share_code', 'requery'], true);
         }
 
+        if (NinAuthClient::isNinAuthProvider($provider)) {
+            return in_array($mode, NinAuthClient::SUPPORTED_MODES, true);
+        }
+
         $ident = strtolower((string) ($provider->provider_identifier ?: ''));
 
         if ($ident === 'robosttech') {
@@ -802,7 +840,8 @@ class SmartSwitcherService
             || str_contains($lower, 'vuvaa')
             || str_contains($lower, 'verifyme')
             || str_contains($lower, 'prembly')
-            || str_contains($lower, 'qoreid');
+            || str_contains($lower, 'qoreid')
+            || str_contains($lower, 'ninauth');
         // Internals that are not a plain result about the customer's
         // own record: endpoints, credentials, stack traces, raw
         // markup, or a dump too long to be a sentence (P2-38).
@@ -1099,7 +1138,7 @@ class SmartSwitcherService
     public function normalizeIdentityData(array $raw, string $mode, ?string $inputNumber = null): array
     {
         $data = $raw;
-        foreach (['api_key', 'apikey', 'apiKey', 'secret', 'secret_key', 'token', 'access_token', 'password', 'authorization', 'balance', 'wallet_balance', 'unit', 'units', 'credits'] as $internalKey) {
+        foreach (['api_key', 'apikey', 'apiKey', 'secret', 'secret_key', 'client_id', 'client_secret', 'clientId', 'clientSecret', 'enterprise_id', 'enterpriseId', 'token', 'access_token', 'password', 'authorization', 'balance', 'wallet_balance', 'unit', 'units', 'credits'] as $internalKey) {
             unset($data[$internalKey]);
             if (isset($data['data']) && is_array($data['data'])) {
                 unset($data['data'][$internalKey]);

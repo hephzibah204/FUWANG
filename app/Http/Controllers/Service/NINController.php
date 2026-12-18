@@ -11,6 +11,7 @@ use App\Models\VerificationPrice;
 use App\Models\VerificationResult;
 use App\Services\DataVerify\DataVerifyClient;
 use App\Services\PaidActionService;
+use App\Services\NinAuth\NinAuthClient;
 use App\Services\Vuvaa\VuvaaClient;
 use App\Services\VerificationResultService;
 use App\Services\Verification\SmartSwitcherService;
@@ -24,6 +25,7 @@ use Illuminate\Support\Facades\URL;
 class NINController extends Controller
 {
     private const VUVAA_MODES = ['nin', 'selfie', 'share_code', 'requery'];
+    private const NINAUTH_MODES = NinAuthClient::SUPPORTED_MODES;
 
     private function customerSafeMessage(mixed $raw, string $fallback = 'Verification is temporarily unavailable. Please try again shortly.'): string
     {
@@ -44,7 +46,7 @@ class NINController extends Controller
             if (in_array($k, $blocked, true) || str_starts_with($k, '_')) {
                 continue;
             }
-            if (is_string($value) && preg_match('/robosttech|dataverify|vuvaa|verifyme|prembly|qoreid/i', $value)) {
+            if (is_string($value) && preg_match('/robosttech|dataverify|vuvaa|verifyme|prembly|qoreid|ninauth/i', $value)) {
                 continue;
             }
             $out[$key] = $this->customerPayload($value);
@@ -74,14 +76,18 @@ class NINController extends Controller
                             ->where('status', true)
                             ->orderBy('priority', 'asc')
                             ->get()
-                            ->filter(fn (CustomApi $provider) => !VuvaaClient::isVuvaaProvider($provider)
+                            ->filter(fn (CustomApi $provider) => (!VuvaaClient::isVuvaaProvider($provider)
                                 || VuvaaClient::isConfigured($provider))
+                                && (!NinAuthClient::isNinAuthProvider($provider)
+                                || NinAuthClient::isConfigured($provider)))
                             ->values();
 
         $providerModes = $ninProviders->mapWithKeys(function ($provider) {
             $modes = is_array($provider->supported_modes) ? $provider->supported_modes : [];
             if (VuvaaClient::isVuvaaProvider($provider)) {
                 $modes = self::VUVAA_MODES;
+            } elseif (NinAuthClient::isNinAuthProvider($provider)) {
+                $modes = self::NINAUTH_MODES;
             } elseif (empty($modes)) {
                 $modes = $provider->service_type === 'nin_face_verification'
                     ? ['selfie']
@@ -621,7 +627,8 @@ class NINController extends Controller
         if ($providerId) {
             $provider = CustomApi::find($providerId);
 
-            if ($provider && VuvaaClient::isVuvaaProvider($provider) && !VuvaaClient::isConfigured($provider)) {
+            if ($provider && ((VuvaaClient::isVuvaaProvider($provider) && !VuvaaClient::isConfigured($provider))
+                || (NinAuthClient::isNinAuthProvider($provider) && !NinAuthClient::isConfigured($provider)))) {
                 throw new \RuntimeException('Selected provider is not configured.');
             }
 
@@ -683,13 +690,18 @@ class NINController extends Controller
             ->orderBy('priority', 'asc')
             ->get()
             ->first(fn (CustomApi $candidate) => $this->providerSupportsMode($candidate, $mode)
-                && (!VuvaaClient::isVuvaaProvider($candidate) || VuvaaClient::isConfigured($candidate)));
+                && (!VuvaaClient::isVuvaaProvider($candidate) || VuvaaClient::isConfigured($candidate))
+                && (!NinAuthClient::isNinAuthProvider($candidate) || NinAuthClient::isConfigured($candidate)));
     }
 
     private function providerSupportsMode(CustomApi $provider, string $mode): bool
     {
         if (VuvaaClient::isVuvaaProvider($provider)) {
             return in_array($mode, self::VUVAA_MODES, true);
+        }
+
+        if (NinAuthClient::isNinAuthProvider($provider)) {
+            return in_array($mode, self::NINAUTH_MODES, true);
         }
 
         $ident = strtolower((string) ($provider->provider_identifier ?: ''));
@@ -712,6 +724,33 @@ class NINController extends Controller
 
     private function callCustomProvider(CustomApi $provider, Request $request, string $mode, ?array $selfieMeta): array
     {
+        if (NinAuthClient::isNinAuthProvider($provider)) {
+            if (!NinAuthClient::isConfigured($provider)) {
+                return ['status' => false, 'message' => 'Verification is temporarily unavailable. Please try again shortly.'];
+            }
+            $client = new NinAuthClient($provider);
+            $result = match ($mode) {
+                'nin' => $client->verifyRawNin((string) $request->input('number')),
+                'phone' => $client->verifyPhoneNumber((string) ($request->input('phone') ?: $request->input('number'))),
+                'share_code' => $client->verifyShareCode(
+                    (string) ($request->input('share_code') ?: $request->input('number')),
+                    trim((string) $request->input('share_reason')) ?: null
+                ),
+                'selfie' => $client->verifyInPerson(
+                    (string) $request->input('number'),
+                    $selfieMeta['stored_selfie_base64'] ?? base64_encode(Storage::disk('local')->get($selfieMeta['path']))
+                ),
+                default => ['ok' => false, 'message' => 'This verification type is not available right now.', 'data' => []],
+            };
+
+            return [
+                'status' => $result['ok'] ?? false,
+                'message' => !empty($result['ok']) ? 'Verification successful.' : $this->customerSafeMessage($result['message'] ?? null),
+                'data' => $this->customerPayload($result['data'] ?? []),
+                'provider' => $provider->name,
+                'terminal' => $this->isTerminalIdentityError((string) ($result['message'] ?? '')),
+            ];
+        }
         if (VuvaaClient::isVuvaaProvider($provider)) {
             $client = new VuvaaClient($provider);
             if ($mode === 'selfie') {

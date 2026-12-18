@@ -32,6 +32,7 @@ final class NetworkBandResolver
         'prembly' => 5,
         'identitypass' => 5,
         'qoreid' => 6,
+        'ninauth' => 7,
 
         // VTU & Utility API Vendors
         'vtpass' => 1,
@@ -94,7 +95,7 @@ final class NetworkBandResolver
             }
 
             $hash = abs(crc32((string) ($provider->provider_identifier ?: $provider->name ?: $provider->id)));
-            return 'Band ' . (($hash % 6) + 1);
+            return 'Band ' . (($hash % 7) + 1);
         }
 
         $str = trim((string) $provider);
@@ -115,7 +116,7 @@ final class NetworkBandResolver
         }
 
         $hash = abs(crc32($lower));
-        return 'Band ' . (($hash % 6) + 1);
+        return 'Band ' . (($hash % 7) + 1);
     }
 }
 

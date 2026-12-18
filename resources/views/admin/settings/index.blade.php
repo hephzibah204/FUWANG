@@ -536,6 +536,33 @@
 
                 <div class="col-12 mb-3">
                     <hr style="border-color: rgba(255,255,255,0.07);">
+                    <p class="text-white-50 text-uppercase small font-weight-bold mb-2" style="letter-spacing: 1px;">NINAuth</p>
+                    <small class="text-white-50">Band 7. Stays disabled until base URL, client ID, client secret and enterprise ID are all set. Webhook URL: {{ url('/api/webhooks/ninauth') }}</small>
+                </div>
+                <div class="col-12 mb-4">
+                    <label class="text-white-50 small mb-2">Base URL</label>
+                    <input type="text" name="ninauth_base_url" class="form-control text-white rounded-3 font-monospace" value="{{ \App\Models\SystemSetting::get('ninauth_base_url', '') }}" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);" placeholder="https://api.example.com">
+                    <small class="text-white-50">As supplied by the provider; it is not published in their documentation.</small>
+                </div>
+                <div class="col-md-6 mb-4">
+                    <label class="text-white-50 small mb-2">Client ID</label>
+                    <input type="text" name="ninauth_client_id" class="form-control text-white rounded-3 font-monospace" value="{{ \App\Models\SystemSetting::get('ninauth_client_id', '') }}" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);" placeholder="ENT...">
+                </div>
+                <div class="col-md-6 mb-4">
+                    <label class="text-white-50 small mb-2">Client Secret</label>
+                    <input type="password" name="ninauth_client_secret" autocomplete="new-password" class="form-control text-white rounded-3 font-monospace" value="" placeholder="Leave blank to keep existing" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);">
+                </div>
+                <div class="col-md-6 mb-4">
+                    <label class="text-white-50 small mb-2">Enterprise ID</label>
+                    <input type="text" name="ninauth_enterprise_id" class="form-control text-white rounded-3 font-monospace" value="{{ \App\Models\SystemSetting::get('ninauth_enterprise_id', '') }}" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);" placeholder="Enterprise UUID">
+                </div>
+                <div class="col-md-6 mb-4">
+                    <label class="text-white-50 small mb-2">Default Request Reason</label>
+                    <input type="text" name="ninauth_request_reason" class="form-control text-white rounded-3 font-monospace" value="{{ \App\Models\SystemSetting::get('ninauth_request_reason', '') }}" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);" placeholder="e.g. identity_verification">
+                </div>
+
+                <div class="col-12 mb-3">
+                    <hr style="border-color: rgba(255,255,255,0.07);">
                     <p class="text-white-50 text-uppercase small font-weight-bold mb-2" style="letter-spacing: 1px;">Payvessel</p>
                 </div>
                 <div class="col-md-4 mb-4">

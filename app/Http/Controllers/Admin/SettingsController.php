@@ -297,6 +297,14 @@ class SettingsController extends Controller
             'sms_ai_sender',
         ];
 
+        $ninauthKeys = [
+            'ninauth_base_url',
+            'ninauth_client_id',
+            'ninauth_client_secret',
+            'ninauth_enterprise_id',
+            'ninauth_request_reason',
+        ];
+
         $vuvaaKeys = [
             'vuvaa_endpoint',
             'vuvaa_username',
@@ -338,7 +346,14 @@ class SettingsController extends Controller
             fn ($value) => $value !== null && $value !== ''
         );
 
-        if (empty($data) && empty($vuvaaData) && !$request->has('dataverify_use_phone_slip_for_phone_mode')) {
+        // Blank client_secret keeps the stored one, like every
+        // other masked secret field on this form.
+        $ninauthData = array_filter(
+            array_map(fn ($value) => is_string($value) ? trim($value) : $value, $request->only($ninauthKeys)),
+            fn ($value) => $value !== null && $value !== ''
+        );
+
+        if (empty($data) && empty($vuvaaData) && empty($ninauthData) && !$request->has('dataverify_use_phone_slip_for_phone_mode')) {
             return response()->json(['status' => true, 'message' => 'No API keys were updated.']);
         }
 
@@ -374,6 +389,30 @@ class SettingsController extends Controller
                     $updates['endpoint'] = $vuvaaData['vuvaa_endpoint'];
                 }
                 $vuvaaApi->update($updates);
+            }
+        }
+
+        if (!empty($ninauthData)) {
+            foreach ($ninauthData as $k => $v) {
+                SystemSetting::set($k, (string) $v, 'integrations');
+            }
+            SystemSetting::clearLocalCache();
+
+            // Mirror onto the provider row and enable it only once
+            // base_url + credentials + enterprise_id are all set.
+            $config = \App\Services\NinAuth\NinAuthClient::resolveConfig();
+            foreach (\App\Models\CustomApi::where('provider_identifier', 'ninauth')->get() as $ninauthApi) {
+                $cfg = is_array($ninauthApi->config) ? $ninauthApi->config : [];
+                foreach (['base_url', 'client_id', 'client_secret', 'enterprise_id', 'request_reason'] as $field) {
+                    if ($config[$field] !== '') {
+                        $cfg[$field] = $config[$field];
+                    }
+                }
+                $ninauthApi->update([
+                    'endpoint' => $config['base_url'],
+                    'config' => $cfg,
+                    'status' => \App\Services\NinAuth\NinAuthClient::isConfigured($ninauthApi),
+                ]);
             }
         }
 
