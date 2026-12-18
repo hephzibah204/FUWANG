@@ -537,12 +537,12 @@
                 <div class="col-12 mb-3">
                     <hr style="border-color: rgba(255,255,255,0.07);">
                     <p class="text-white-50 text-uppercase small font-weight-bold mb-2" style="letter-spacing: 1px;">NINAuth</p>
-                    <small class="text-white-50">Band 7. Stays disabled until base URL, client ID, client secret and enterprise ID are all set. Webhook URL: {{ url('/api/webhooks/ninauth') }}</small>
+                    <small class="text-white-50">Band 7. Base URL defaults to the official developers host; an ENT client ID doubles as enterprise ID. Enter client ID and client secret to enable. Webhook URL: {{ url('/api/webhooks/ninauth') }}</small>
                 </div>
                 <div class="col-12 mb-4">
                     <label class="text-white-50 small mb-2">Base URL</label>
-                    <input type="text" name="ninauth_base_url" class="form-control text-white rounded-3 font-monospace" value="{{ \App\Models\SystemSetting::get('ninauth_base_url', '') }}" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);" placeholder="https://api.example.com">
-                    <small class="text-white-50">As supplied by the provider; it is not published in their documentation.</small>
+                    <input type="text" name="ninauth_base_url" class="form-control text-white rounded-3 font-monospace" value="{{ \App\Models\SystemSetting::get('ninauth_base_url', '') }}" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);" placeholder="https://app.ninauth.nimc.gov.ng">
+                    <small class="text-white-50">Leave blank to use the official developers host.</small>
                 </div>
                 <div class="col-md-6 mb-4">
                     <label class="text-white-50 small mb-2">Client ID</label>
@@ -554,7 +554,7 @@
                 </div>
                 <div class="col-md-6 mb-4">
                     <label class="text-white-50 small mb-2">Enterprise ID</label>
-                    <input type="text" name="ninauth_enterprise_id" class="form-control text-white rounded-3 font-monospace" value="{{ \App\Models\SystemSetting::get('ninauth_enterprise_id', '') }}" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);" placeholder="Enterprise UUID">
+                    <input type="text" name="ninauth_enterprise_id" class="form-control text-white rounded-3 font-monospace" value="{{ \App\Models\SystemSetting::get('ninauth_enterprise_id', '') }}" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);" placeholder="Leave blank if client ID starts with ENT">
                 </div>
                 <div class="col-md-6 mb-4">
                     <label class="text-white-50 small mb-2">Default Request Reason</label>

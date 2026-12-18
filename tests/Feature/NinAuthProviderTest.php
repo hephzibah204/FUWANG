@@ -18,7 +18,7 @@ use Tests\TestCase;
 
 /**
  * NINAuth (Band 7): plain client-id/client-secret headers, no RSA,
- * disabled until admin sets base_url + credentials + enterprise_id.
+ * base_url defaults to the official host, ENT client ID doubles as enterprise ID, secret admin-entered only.
  * A success flag without biographic evidence is never a result.
  */
 class NinAuthProviderTest extends TestCase
@@ -113,7 +113,7 @@ class NinAuthProviderTest extends TestCase
     public function raw_nin_sends_plain_headers_and_maps_biographic_data(): void
     {
         Http::fake([
-            self::BASE . '/enterprises/' . self::ENTERPRISE . '/verifications/raw-nin' => Http::response($this->biographic()),
+            self::BASE . '/api/v1/integration/enterprise/raw-nin/verify/' . self::ENTERPRISE => Http::response($this->biographic()),
         ]);
 
         $result = (new NinAuthClient($this->provider()))->verifyRawNin(self::NIN);
@@ -140,26 +140,26 @@ class NinAuthProviderTest extends TestCase
     public function phone_and_sharecode_endpoints_map_the_same_shape(): void
     {
         Http::fake([
-            '*/verifications/phone-number' => Http::response($this->biographic()),
-            '*/verifications/sharecode' => Http::response($this->biographic()),
+            '*/api/v1/integration/enterprise/phone-number/verify/*' => Http::response($this->biographic()),
+            '*/api/v1/integration/enterprise/sharecode/verify/*' => Http::response($this->biographic()),
         ]);
 
         $client = new NinAuthClient($this->provider());
         $phone = $client->verifyPhoneNumber('08030000000');
-        $share = $client->verifyShareCode('SHARE-1', 'kyc');
+        $share = $client->verifyShareCode('share1', 'kyc');
 
         $this->assertTrue($phone['ok']);
         $this->assertTrue($share['ok']);
         $this->assertSame('Ada', $share['data']['firstname']);
         Http::assertSent(fn (HttpRequest $r) => str_contains($r->url(), 'phone-number') && $r['phoneNumber'] === '08030000000');
-        Http::assertSent(fn (HttpRequest $r) => str_contains($r->url(), 'sharecode') && $r['shareCode'] === 'SHARE-1' && $r['requestReason'] === 'kyc');
+        Http::assertSent(fn (HttpRequest $r) => str_contains($r->url(), 'sharecode') && $r['shareCode'] === 'SHARE1' && $r['requestReason'] === 'kyc');
     }
 
     #[Test]
     public function success_without_biographic_evidence_is_not_a_result(): void
     {
         Http::fake([
-            '*/verifications/raw-nin' => Http::response(['status' => 'success', 'message' => 'Verified', 'data' => ['nin' => self::NIN]]),
+            '*/api/v1/integration/enterprise/raw-nin/verify/*' => Http::response(['status' => 'success', 'message' => 'Verified', 'data' => ['nin' => self::NIN]]),
         ]);
 
         $result = (new NinAuthClient($this->provider()))->verifyRawNin(self::NIN);
@@ -172,7 +172,7 @@ class NinAuthProviderTest extends TestCase
     public function another_persons_record_is_not_evidence_for_the_requested_nin(): void
     {
         Http::fake([
-            '*/verifications/raw-nin' => Http::response($this->biographic(['nin' => '10987654321'])),
+            '*/api/v1/integration/enterprise/raw-nin/verify/*' => Http::response($this->biographic(['nin' => '10987654321'])),
         ]);
 
         $result = (new NinAuthClient($this->provider()))->verifyRawNin(self::NIN);
@@ -184,8 +184,8 @@ class NinAuthProviderTest extends TestCase
     public function in_person_create_acknowledgement_alone_is_not_success_report_decides(): void
     {
         Http::fake([
-            '*/verifications/in-person/ver-9/verification-report' => Http::response($this->biographic()),
-            '*/verifications/in-person' => Http::response([
+            '*/api/v1/integration/enterprise/in-person/session/verification-report' => Http::response($this->biographic()),
+            '*/api/v1/integration/enterprise/in-person/create/*' => Http::response([
                 'status' => 'pending',
                 'message' => 'Verification created',
                 'data' => ['verificationId' => 'ver-9'],
@@ -196,17 +196,17 @@ class NinAuthProviderTest extends TestCase
 
         $this->assertTrue($result['ok']);
         $this->assertSame('Ada', $result['data']['firstname']);
-        Http::assertSent(fn (HttpRequest $r) => $r->method() === 'GET' && str_contains($r->url(), 'verification-report'));
+        Http::assertSent(fn (HttpRequest $r) => $r->method() === 'POST' && str_contains($r->url(), 'in-person/session/verification-report') && $r['enterpriseId'] === self::ENTERPRISE && $r['sessionId'] === 'ver-9');
     }
 
     #[Test]
     public function in_person_pending_report_stays_a_failure_for_failover(): void
     {
         Http::fake([
-            '*/verifications/in-person/ver-9/verification-report' => Http::response([
+            '*/api/v1/integration/enterprise/in-person/session/verification-report' => Http::response([
                 'status' => 'pending', 'message' => 'Still processing', 'data' => [],
             ]),
-            '*/verifications/in-person' => Http::response([
+            '*/api/v1/integration/enterprise/in-person/create/*' => Http::response([
                 'status' => 'pending', 'data' => ['verificationId' => 'ver-9'],
             ]),
         ]);
@@ -220,13 +220,13 @@ class NinAuthProviderTest extends TestCase
     public function qr_reasons_pii_and_health_endpoints_are_called(): void
     {
         Http::fake([
-            '*/health' => Http::response(['status' => 'success', 'data' => ['up' => true]]),
-            '*/request-reasons' => Http::response(['status' => 'success', 'data' => [['code' => 'identity_verification']]]),
-            '*/pii-fields' => Http::response(['status' => 'success', 'data' => ['nin', 'firstName']]),
-            '*/online-qr/sess-1/regenerate' => Http::response(['status' => 'success', 'data' => ['sessionId' => 'sess-2']]),
-            '*/online-qr/sess-1/verification-report' => Http::response($this->biographic()),
-            '*/online-qr' => Http::response(['status' => 'success', 'data' => ['sessionId' => 'sess-1', 'qrCode' => 'qr-data']]),
-            '*/static-qr' => Http::response(['status' => 'success', 'data' => ['qrCode' => 'static-qr-data']]),
+            '*/api/v1/health' => Http::response(['status' => 'success', 'data' => ['up' => true]]),
+            '*/api/v1/integration/enterprise/request-reasons' => Http::response(['status' => 'success', 'data' => [['code' => 'identity_verification']]]),
+            '*/api/v1/integration/enterprise/pii-fields' => Http::response(['status' => 'success', 'data' => ['nin', 'firstName']]),
+            '*/api/v1/integration/enterprise/online/session/regenerate/sess-1' => Http::response(['status' => 'success', 'data' => ['sessionId' => 'sess-2']]),
+            '*/api/v1/integration/enterprise/online/session/verification-report' => Http::response($this->biographic()),
+            '*/api/v1/integration/enterprise/online/session/create' => Http::response(['status' => 'success', 'data' => ['sessionId' => 'sess-1', 'qrCode' => 'qr-data']]),
+            '*/api/v1/integration/enterprise/online/static-qr/generate' => Http::response(['status' => 'success', 'data' => ['qrCode' => 'static-qr-data']]),
         ]);
 
         $client = new NinAuthClient($this->provider());
@@ -245,10 +245,10 @@ class NinAuthProviderTest extends TestCase
     {
         $provider = $this->provider();
         Http::fake([
-            '*/verifications/raw-nin' => Http::response($this->biographic()),
-            '*/verifications/phone-number' => Http::response($this->biographic()),
-            '*/verifications/sharecode' => Http::response($this->biographic()),
-            '*/verifications/in-person' => Http::response($this->biographic()),
+            '*/api/v1/integration/enterprise/raw-nin/verify/*' => Http::response($this->biographic()),
+            '*/api/v1/integration/enterprise/phone-number/verify/*' => Http::response($this->biographic()),
+            '*/api/v1/integration/enterprise/sharecode/verify/*' => Http::response($this->biographic()),
+            '*/api/v1/integration/enterprise/in-person/create/*' => Http::response($this->biographic()),
         ]);
 
         $switcher = app(SmartSwitcherService::class);
@@ -260,7 +260,7 @@ class NinAuthProviderTest extends TestCase
         $phone = $switcher->verifyNin(Request::create('/', 'POST', ['number' => '08030000000']), 'phone', $provider);
         $this->assertTrue($phone['status'], json_encode($phone));
 
-        $share = $switcher->verifyNin(Request::create('/', 'POST', ['share_code' => 'SHARE-1']), 'share_code', $provider);
+        $share = $switcher->verifyNin(Request::create('/', 'POST', ['share_code' => 'SHARE1']), 'share_code', $provider);
         $this->assertTrue($share['status'], json_encode($share));
 
         $selfie = $switcher->verifyNin(
@@ -278,7 +278,7 @@ class NinAuthProviderTest extends TestCase
         $provider = $this->provider();
 
         Http::fake([
-            '*/verifications/raw-nin' => Http::response(
+            '*/api/v1/integration/enterprise/raw-nin/verify/*' => Http::response(
                 ['status' => 'failed', 'message' => 'NIN not found'],
                 404
             ),
@@ -350,7 +350,7 @@ class NinAuthProviderTest extends TestCase
     {
         $this->provider();
         Http::fake([
-            '*/verifications/in-person/ver-9/verification-report' => Http::response($this->biographic()),
+            '*/api/v1/integration/enterprise/in-person/session/verification-report' => Http::response($this->biographic()),
         ]);
 
         $response = $this->postJson('/api/webhooks/ninauth', [
@@ -367,6 +367,63 @@ class NinAuthProviderTest extends TestCase
         $this->assertNotNull($event->report_payload);
         // The webhook itself created no verification record.
         $this->assertDatabaseCount('verification_results', 0);
+    }
+
+
+    #[Test]
+    public function defaults_official_base_url_and_ent_client_id_doubles_as_enterprise(): void
+    {
+        $provider = CustomApi::create([
+            'name' => 'NINAuth',
+            'provider_identifier' => 'ninauth',
+            'service_type' => 'nin_verification',
+            'supported_modes' => ['nin'],
+            'endpoint' => '',
+            'config' => ['client_id' => 'ENT-TEST', 'client_secret' => 'test-secret'],
+            'status' => true,
+            'priority' => 7,
+        ]);
+
+        $config = NinAuthClient::resolveConfig($provider);
+        $this->assertSame('https://app.ninauth.nimc.gov.ng', $config['base_url']);
+        $this->assertSame('ENT-TEST', $config['client_id']);
+        $this->assertSame('ENT-TEST', $config['enterprise_id']);
+        $this->assertTrue(NinAuthClient::isConfigured($provider));
+
+        // Admin values still win over both defaults.
+        SystemSetting::set('ninauth_base_url', self::BASE, 'integrations');
+        SystemSetting::set('ninauth_enterprise_id', self::ENTERPRISE, 'integrations');
+        SystemSetting::clearLocalCache();
+        $config = NinAuthClient::resolveConfig($provider);
+        $this->assertSame(self::BASE, $config['base_url']);
+        $this->assertSame(self::ENTERPRISE, $config['enterprise_id']);
+    }
+
+    #[Test]
+    public function admin_client_id_and_secret_alone_enable_with_defaults(): void
+    {
+        $provider = CustomApi::create([
+            'name' => 'NINAuth',
+            'provider_identifier' => 'ninauth',
+            'service_type' => 'nin_verification',
+            'supported_modes' => ['nin'],
+            'endpoint' => '',
+            'config' => [],
+            'status' => false,
+            'priority' => 7,
+        ]);
+
+        app(\App\Http\Controllers\Admin\SettingsController::class)->updateApiKeys(
+            Request::create('/', 'POST', [
+                'ninauth_client_id' => 'ENT-TEST',
+                'ninauth_client_secret' => 'test-secret',
+            ])
+        );
+
+        $provider->refresh();
+        $this->assertTrue((bool) $provider->status);
+        $this->assertSame('https://app.ninauth.nimc.gov.ng', $provider->endpoint);
+        $this->assertTrue(NinAuthClient::isConfigured($provider));
     }
 
     #[Test]

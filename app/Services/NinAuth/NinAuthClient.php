@@ -15,37 +15,41 @@ use Illuminate\Support\Facades\Log;
  * Auth is plain `client-id` / `client-secret` headers per the
  * provider documentation; there is no RSA signing or payload
  * encryption in the documented flow, so no keys are stored here.
- * The base URL is not published in the docs: it, the credentials,
- * the enterprise UUID and the default request reason all come from
- * admin settings (SystemSetting `ninauth_*`, mirrored onto the
- * provider row config) or environment. Nothing is hard-coded, and
- * the provider is unconfigured, hence never a candidate, until
- * base_url + client_id + client_secret + enterprise_id are set.
+ * The base URL defaults to the official developers host and can be
+ * overridden in admin settings. Credentials and the default request
+ * reason come from admin settings (SystemSetting `ninauth_*`,
+ * mirrored onto the provider row config) or environment. The client
+ * secret is admin-entered only and is never hard-coded. When the
+ * supplied client ID is enterprise-style (ENT...) and no separate
+ * enterprise ID is set, it doubles as the enterprise ID. The
+ * provider is unconfigured, hence never a candidate, until client_id
+ * + client_secret are set.
  *
- * Endpoint paths default to the documented resource names and can
- * be overridden per provider row config (`paths` map) when the
- * provider publishes its exact base/path layout, without a deploy.
+ * Endpoint paths are exactly the documented
+ * /api/v1/integration/enterprise/... layout and can still be
+ * overridden per provider row config (`paths` map) without a deploy.
  */
 class NinAuthClient
 {
     public const PROVIDER_IDENTIFIER = 'ninauth';
     public const BAND = 7;
     public const SUPPORTED_MODES = ['nin', 'phone', 'share_code', 'selfie'];
+    public const DEFAULT_BASE_URL = 'https://app.ninauth.nimc.gov.ng';
 
     /** Default documented resource paths; {enterprise} / {id} substituted. */
     private const DEFAULT_PATHS = [
-        'health' => '/health',
-        'request_reasons' => '/enterprises/{enterprise}/request-reasons',
-        'pii_fields' => '/enterprises/{enterprise}/pii-fields',
-        'raw_nin' => '/enterprises/{enterprise}/verifications/raw-nin',
-        'phone_number' => '/enterprises/{enterprise}/verifications/phone-number',
-        'sharecode' => '/enterprises/{enterprise}/verifications/sharecode',
-        'in_person_create' => '/enterprises/{enterprise}/verifications/in-person',
-        'in_person_report' => '/enterprises/{enterprise}/verifications/in-person/{id}/verification-report',
-        'online_qr_create' => '/enterprises/{enterprise}/verifications/online-qr',
-        'online_qr_regenerate' => '/enterprises/{enterprise}/verifications/online-qr/{id}/regenerate',
-        'online_qr_report' => '/enterprises/{enterprise}/verifications/online-qr/{id}/verification-report',
-        'static_qr' => '/enterprises/{enterprise}/verifications/static-qr',
+        'health' => '/api/v1/health',
+        'request_reasons' => '/api/v1/integration/enterprise/request-reasons',
+        'pii_fields' => '/api/v1/integration/enterprise/pii-fields',
+        'raw_nin' => '/api/v1/integration/enterprise/raw-nin/verify/{enterprise}',
+        'phone_number' => '/api/v1/integration/enterprise/phone-number/verify/{enterprise}',
+        'sharecode' => '/api/v1/integration/enterprise/sharecode/verify/{enterprise}',
+        'in_person_create' => '/api/v1/integration/enterprise/in-person/create/{enterprise}',
+        'in_person_report' => '/api/v1/integration/enterprise/in-person/session/verification-report',
+        'online_qr_create' => '/api/v1/integration/enterprise/online/session/create',
+        'online_qr_regenerate' => '/api/v1/integration/enterprise/online/session/regenerate/{id}',
+        'online_qr_report' => '/api/v1/integration/enterprise/online/session/verification-report',
+        'static_qr' => '/api/v1/integration/enterprise/online/static-qr/generate',
     ];
 
     private readonly array $cfg;
@@ -58,7 +62,9 @@ class NinAuthClient
 
     /**
      * Resolve configuration: admin settings first, then environment,
-     * then the provider row. No defaults for base_url or secrets.
+     * then the provider row. Base URL defaults to the official
+     * developers host; an enterprise-style client ID (ENT...) doubles
+     * as enterprise_id when no separate one is set. No secret default.
      *
      * @return array{base_url: string, client_id: string, client_secret: string, enterprise_id: string, request_reason: string}
      */
@@ -66,11 +72,17 @@ class NinAuthClient
     {
         $cfg = $provider && is_array($provider->config) ? $provider->config : [];
 
+        $clientId = trim((string) (SystemSetting::get('ninauth_client_id') ?: env('NINAUTH_CLIENT_ID') ?: ($cfg['client_id'] ?? '')));
+        $enterpriseId = trim((string) (SystemSetting::get('ninauth_enterprise_id') ?: env('NINAUTH_ENTERPRISE_ID') ?: ($cfg['enterprise_id'] ?? '')));
+        if ($enterpriseId === '' && str_starts_with(strtoupper($clientId), 'ENT')) {
+            $enterpriseId = $clientId;
+        }
+
         return [
-            'base_url' => rtrim(trim((string) (SystemSetting::get('ninauth_base_url') ?: env('NINAUTH_BASE_URL') ?: ($cfg['base_url'] ?? $provider?->endpoint ?? ''))), '/'),
-            'client_id' => trim((string) (SystemSetting::get('ninauth_client_id') ?: env('NINAUTH_CLIENT_ID') ?: ($cfg['client_id'] ?? ''))),
+            'base_url' => rtrim(trim((string) (SystemSetting::get('ninauth_base_url') ?: env('NINAUTH_BASE_URL') ?: ($cfg['base_url'] ?? $provider?->endpoint ?? '') ?: self::DEFAULT_BASE_URL)), '/'),
+            'client_id' => $clientId,
             'client_secret' => trim((string) (SystemSetting::get('ninauth_client_secret') ?: env('NINAUTH_CLIENT_SECRET') ?: ($cfg['client_secret'] ?? ''))),
-            'enterprise_id' => trim((string) (SystemSetting::get('ninauth_enterprise_id') ?: env('NINAUTH_ENTERPRISE_ID') ?: ($cfg['enterprise_id'] ?? ''))),
+            'enterprise_id' => $enterpriseId,
             'request_reason' => trim((string) (SystemSetting::get('ninauth_request_reason') ?: env('NINAUTH_REQUEST_REASON') ?: ($cfg['request_reason'] ?? ''))),
         ];
     }
@@ -121,7 +133,7 @@ class NinAuthClient
     public function verifyShareCode(string $shareCode, ?string $reason = null): array
     {
         return $this->verify('sharecode', [
-            'shareCode' => trim($shareCode),
+            'shareCode' => strtoupper(trim($shareCode)),
             'requestReason' => $this->reason($reason),
         ]);
     }
@@ -137,7 +149,7 @@ class NinAuthClient
         $nin = preg_replace('/\D/', '', $nin);
         $created = $this->request('POST', 'in_person_create', [
             'nin' => $nin,
-            'selfieImage' => $this->normalizeBase64($selfieBase64),
+            'selfieImage' => ['image' => $this->normalizeBase64($selfieBase64)],
             'requestReason' => $this->reason($reason),
         ]);
 
@@ -147,7 +159,7 @@ class NinAuthClient
 
         $id = $this->extractId($created['data'] ?? []);
         if ($id !== null) {
-            $report = $this->inPersonReport($id);
+            $report = $this->inPersonReport($id, $this->extractProvisionalId($created['data'] ?? []));
             if ($this->hasBiographicEvidence($report, $nin)) {
                 return $this->successResult($report, $id);
             }
@@ -159,9 +171,13 @@ class NinAuthClient
         return $this->failureResult($created, 'Verification is still being processed.');
     }
 
-    public function inPersonReport(string $verificationId): array
+    public function inPersonReport(string $sessionId, ?string $provisionalId = null): array
     {
-        return $this->request('GET', 'in_person_report', [], $verificationId);
+        return $this->request('POST', 'in_person_report', array_filter([
+            'enterpriseId' => $this->config['enterprise_id'],
+            'sessionId' => $sessionId,
+            'provisionalId' => $provisionalId,
+        ], fn ($value) => $value !== null && $value !== ''));
     }
 
     // ---- Session / QR endpoints (client surface, not yet a paid mode) ----
@@ -169,25 +185,31 @@ class NinAuthClient
     public function createOnlineQrSession(array $payload = []): array
     {
         return $this->request('POST', 'online_qr_create', array_merge([
+            'enterpriseId' => $this->config['enterprise_id'],
             'requestReason' => $this->reason(null),
         ], $payload));
     }
 
     public function regenerateOnlineQrSession(string $sessionId): array
     {
-        return $this->request('POST', 'online_qr_regenerate', [], $sessionId);
+        return $this->request('GET', 'online_qr_regenerate', [], $sessionId);
     }
 
-    public function onlineQrReport(string $sessionId): array
+    public function onlineQrReport(string $sessionId, ?string $provisionalId = null): array
     {
-        return $this->request('GET', 'online_qr_report', [], $sessionId);
+        return $this->request('POST', 'online_qr_report', array_filter([
+            'enterpriseId' => $this->config['enterprise_id'],
+            'sessionId' => $sessionId,
+            'provisionalId' => $provisionalId,
+        ], fn ($value) => $value !== null && $value !== ''));
     }
 
     public function staticQr(array $payload = []): array
     {
-        return $payload === []
-            ? $this->request('GET', 'static_qr')
-            : $this->request('POST', 'static_qr', $payload);
+        return $this->request('POST', 'static_qr', array_merge([
+            'enterpriseId' => $this->config['enterprise_id'],
+            'requestReason' => $this->reason(null),
+        ], $payload));
     }
 
     // ---- Catalogue / health ----
@@ -335,6 +357,21 @@ class NinAuthClient
         }
         $flat = EvidenceGate::flatten($payload);
         foreach (['verificationId', 'verification_id', 'sessionId', 'session_id', 'referenceId', 'reference_id', 'reference', 'id'] as $key) {
+            if (!empty($flat[$key]) && is_scalar($flat[$key])) {
+                return (string) $flat[$key];
+            }
+        }
+
+        return null;
+    }
+
+    private function extractProvisionalId(mixed $payload): ?string
+    {
+        if (!is_array($payload)) {
+            return null;
+        }
+        $flat = EvidenceGate::flatten($payload);
+        foreach (['provisionalId', 'provisional_id'] as $key) {
             if (!empty($flat[$key]) && is_scalar($flat[$key])) {
                 return (string) $flat[$key];
             }
