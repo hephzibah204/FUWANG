@@ -220,6 +220,47 @@ class PersonalizationSmartSwitchAndBandsTest extends TestCase
         ]);
     }
 
+    public function test_switched_off_robosttech_takes_no_new_personalization_submissions(): void
+    {
+        // 2026-12-21: admin switched the RobostTech row off (low
+        // balance) but its fallback key stayed in ApiCenter, and new
+        // submissions still tried it first. The row switch must win.
+        $this->robostApi->update(['status' => false]);
+
+        $robostCalled = false;
+        $dvCalled = false;
+        Http::fake([
+            'https://robosttech.com/*' => function () use (&$robostCalled) {
+                $robostCalled = true;
+                return Http::response(['status' => false], 402);
+            },
+            'https://dataverify.org/api/developers/personalization.php' => function () use (&$dvCalled) {
+                $dvCalled = true;
+                return Http::response([
+                    'status' => true,
+                    'transaction_id' => 'DV-TX-SWITCHED-OFF-01',
+                    'request_status' => 'pending',
+                    'message' => 'Accepted',
+                ], 200);
+            },
+        ]);
+
+        $response = $this->actingAs($this->user)->postJson(route('services.personalization.verify'), [
+            'tracking_id' => 'TRK-SWITCHED-OFF-01',
+            'network_band' => 'auto',
+        ]);
+
+        $response->assertOk();
+        $response->assertJsonPath('status', true);
+        $this->assertFalse($robostCalled, 'Switched-off provider must not be called for new submissions');
+        $this->assertTrue($dvCalled);
+        $this->assertDatabaseHas('verification_results', [
+            'identifier' => 'TRK-SWITCHED-OFF-01',
+            'provider_name' => 'DataVerify',
+            'status' => 'pending',
+        ]);
+    }
+
     public function test_status_polling_for_band_2_dataverify_personalization(): void
     {
         $dummyPdf = base64_encode('%PDF-1.4 test dummy pdf content');

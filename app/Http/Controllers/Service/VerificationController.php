@@ -1385,8 +1385,8 @@ class VerificationController extends Controller
                     $q->where('provider_identifier', 'robosttech')->orWhere('endpoint', 'like', '%robosttech%');
                 })->first();
 
-                $hasDv = $this->hasDataVerifyCredentials($dvProvider);
-                $hasRobost = $this->hasRobosttechCredentials($robostProvider);
+                $hasDv = $this->providerEnabledForNewSubmissions('dataverify', $this->hasDataVerifyCredentials($dvProvider));
+                $hasRobost = $this->providerEnabledForNewSubmissions('robosttech', $this->hasRobosttechCredentials($robostProvider));
 
                 $executeDataVerify = function () use ($dvProvider, $ninNumber, $normalizedValidationType, $reason, $user, $price, $request) {
                     $client = new \App\Services\DataVerify\DataVerifyClient($dvProvider);
@@ -2150,6 +2150,12 @@ class VerificationController extends Controller
                 }
             };
 
+            // New submissions respect the admin provider switch; the
+            // status-check path above keeps fallback credentials so
+            // existing jobs can still be polled.
+            $hasDv = $this->providerEnabledForNewSubmissions('dataverify', $hasDv);
+            $hasRobost = $this->providerEnabledForNewSubmissions('robosttech', $hasRobost);
+
             if (in_array($ipeClearanceMode, ['robosttech', 'api', 'dataverify', 'auto'], true)) {
                 $chosenBandInput = strtolower(trim((string) (
                     $request->input('network_band') 
@@ -2800,18 +2806,23 @@ class VerificationController extends Controller
                 ];
             };
 
-            // SmartSwitch Routing between Band 1 and Band 2
+            // SmartSwitch Routing between Band 1 and Band 2. A provider
+            // the admin switched off takes no new submissions, even if
+            // fallback credentials still exist or its band was picked;
+            // status checks above keep polling existing jobs.
+            $canRobost = $this->providerEnabledForNewSubmissions('robosttech', $hasRobost);
+            $canDv = $this->providerEnabledForNewSubmissions('dataverify', $hasDv);
             $attempt = null;
-            if ($rawBand === 'band_1' || $rawBand === 'robosttech') {
+            if (($rawBand === 'band_1' || $rawBand === 'robosttech') && $canRobost) {
                 $attempt = $executeRobosttech();
-            } elseif ($rawBand === 'band_2' || $rawBand === 'dataverify') {
+            } elseif (($rawBand === 'band_2' || $rawBand === 'dataverify') && $canDv) {
                 $attempt = $executeDataVerify();
             } else {
                 // SmartSwitch (Auto): Try Band 1 (Robosttech) first, fail over to Band 2 (DataVerify)
-                if ($hasRobost) {
+                if ($canRobost) {
                     $attempt = $executeRobosttech();
                 }
-                if ((!$attempt || !$attempt['ok']) && $hasDv) {
+                if ((!$attempt || !$attempt['ok']) && $canDv) {
                     Log::warning('Personalization Band 1 (Robosttech) unsuccessful or missing credentials; SmartSwitch failing over to Band 2 (DataVerify)', [
                         'error' => $attempt['message'] ?? 'No credentials',
                         'tracking_id' => $trackingId,
@@ -3100,6 +3111,31 @@ class VerificationController extends Controller
 
         $settingKey = trim((string) (\App\Models\SystemSetting::get('dataverify_api_key', '')));
         return $settingKey !== '';
+    }
+
+    /**
+     * Whether a provider may take NEW submissions.
+     *
+     * Credentials alone are not enablement: the fallback keys in
+     * ApiCenter / system settings / env survive an admin switching the
+     * provider row off, and new submissions must respect that switch
+     * (2026-12-21: RobostTech row off for low balance, yet validation,
+     * IPE and personalisation still tried it first). Status checks for
+     * existing records deliberately do not use this guard, so jobs
+     * already submitted to a switched-off provider can still be polled.
+     * A provider with no row at all is a legacy settings-only setup and
+     * stays enabled while it has credentials.
+     */
+    public function providerEnabledForNewSubmissions(string $identifier, bool $hasCredentials): bool
+    {
+        if (!$hasCredentials) {
+            return false;
+        }
+        $rows = CustomApi::where('provider_identifier', $identifier)->get(['status']);
+        if ($rows->isEmpty()) {
+            return true;
+        }
+        return $rows->contains(fn ($row) => (bool) $row->status);
     }
 
     public function preferredValidationProvider(): ?CustomApi

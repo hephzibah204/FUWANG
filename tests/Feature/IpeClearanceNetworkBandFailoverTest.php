@@ -237,6 +237,50 @@ class IpeClearanceNetworkBandFailoverTest extends TestCase
     }
 
     #[Test]
+    public function test_switched_off_robosttech_takes_no_new_clearance_submissions(): void
+    {
+        // Production shape 2026-12-21: RobostTech row off, fallback
+        // key still in ApiCenter, mode still naming RobostTech.
+        \App\Models\SystemSetting::set('ipe_clearance_mode', 'robosttech');
+        \App\Models\ApiCenter::create([
+            'robosttech_api_key' => 'robost-fallback-key',
+            'robosttech_endpoint_clearance' => 'https://robosttech.com/api/clearance',
+        ]);
+        $this->robostProvider->update(['status' => false]);
+
+        $robostCalled = false;
+        Http::fake([
+            '*robosttech.com*' => function () use (&$robostCalled) {
+                $robostCalled = true;
+                return Http::response(['status' => 'error', 'message' => 'Insufficient balance'], 402);
+            },
+            '*dataverify.org*' => Http::response([
+                'status' => 'success',
+                'success' => true,
+                'transaction_id' => 'DV-CLR-SWITCHED-OFF-01',
+                'message' => 'Clearance processed successfully',
+                'data' => [
+                    'trackingID' => 'BTX947E60001020',
+                    'new_tracking_id' => 'DVSWITCHEDOFF1',
+                ],
+            ], 200),
+        ]);
+
+        $response = $this->actingAs($this->user)->postJson(route('services.clearance.verify'), [
+            'mode' => 'submit',
+            'category' => 'Improcessing Error',
+            'number' => 'BTX947E60001020',
+        ]);
+
+        $response->assertOk();
+        $response->assertJson(['status' => true]);
+        $this->assertFalse($robostCalled, 'Switched-off provider must not be called for new submissions');
+        $result = VerificationResult::where('identifier', 'BTX947E60001020')->first();
+        $this->assertNotNull($result);
+        $this->assertEquals('DVSWITCHEDOFF1', $result->resolved_new_tracking_id);
+    }
+
+    #[Test]
     public function test_ipe_clearance_history_does_not_announce_network_band(): void
     {
         VerificationResult::create([

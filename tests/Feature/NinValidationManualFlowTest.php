@@ -644,6 +644,62 @@ class NinValidationManualFlowTest extends TestCase
         $this->assertSame('Robosttech', $record->getRawOriginal('provider_name'));
     }
 
+    public function test_switched_off_robosttech_takes_no_new_validation_submissions(): void
+    {
+        // Production shape 2026-12-21: RobostTech row off (low
+        // balance), fallback key still in ApiCenter, auto mode.
+        SystemSetting::set('nin_validation_mode', 'auto');
+        SystemSetting::set('dataverify_endpoint_validation', 'https://dataverify.test/api/validation');
+        ApiCenter::create([
+            'robosttech_api_key' => 'robost-fallback-key',
+            'robosttech_endpoint_validation' => 'https://robosttech.com/api/validation',
+        ]);
+        CustomApi::create([
+            'name' => 'RobostTech',
+            'service_type' => 'nin_verification',
+            'provider_identifier' => 'robosttech',
+            'status' => false,
+            'api_key' => 'robost-fallback-key',
+            'priority' => 5,
+        ]);
+        CustomApi::create([
+            'name' => 'DataVerify',
+            'service_type' => 'nin_verification',
+            'provider_identifier' => 'dataverify',
+            'status' => true,
+            'api_key' => 'dv-test-key',
+            'priority' => 1,
+        ]);
+
+        $robostCalled = false;
+        Http::fake([
+            'https://robosttech.com/*' => function () use (&$robostCalled) {
+                $robostCalled = true;
+                return Http::response(['success' => false, 'message' => 'Insufficient balance'], 402);
+            },
+            'https://dataverify.test/api/validation' => Http::response([
+                'status' => 'success',
+                'transaction_id' => 'DV-VAL-SWITCHED-OFF-01',
+                'message' => 'Validation queued',
+            ], 200),
+        ]);
+
+        $user = $this->makeUser(1000.00);
+        $response = $this->actingAs($user)->postJson(route('services.validation.verify'), [
+            'mode' => 'submit',
+            'number' => '99887766554',
+            'validation_reason' => 'no_record_found',
+        ]);
+
+        $response->assertOk();
+        $this->assertFalse($robostCalled, 'Switched-off provider must not be called for new submissions');
+        $this->assertDatabaseHas('verification_results', [
+            'identifier' => '99887766554',
+            'service_type' => 'validation',
+            'provider_name' => 'DataVerify',
+        ]);
+    }
+
     public function test_failed_submission_leaves_an_admin_visible_failed_record_and_refunds(): void
     {
         // Owner ruling 2026-12-08: when a paid submission never
