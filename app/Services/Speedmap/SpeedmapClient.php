@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 /** Speedmap identity verification. Bearer sk_test_/sk_live_ key from
  * admin settings (speedmap_api_key), never hard-coded. Default for
- * nin/phone/share_code/selfie/bvn once key entered + row enabled;
+ * nin/share_code/selfie on Advanced tier (full record for premium card), phone/bvn own endpoints, once key entered + row enabled;
  * unconfigured = never a candidate. Success requires verified status
  * AND full-record data evidence (assertion-only is not a result). */
 class SpeedmapClient
@@ -44,11 +44,11 @@ class SpeedmapClient
         if (!self::isConfigured($provider)) throw new \RuntimeException('Verification provider is not configured.');
     }
     public function verifyNin(string $nin): array
-    { return $this->call('/v1/verify/nin', ['method'=>'nin','nin'=>preg_replace('/\D/','',$nin),'reason'=>$this->config['reason'],'consent'=>['obtained'=>true]], preg_replace('/\D/','',$nin)); }
+    { return $this->call('/v1/verify/nin/advanced', ['method'=>'nin','nin'=>preg_replace('/\D/','',$nin),'reason'=>$this->config['reason'],'consent'=>['obtained'=>true]], preg_replace('/\D/','',$nin)); }
     public function verifyShareCode(string $code): array
-    { return $this->call('/v1/verify/nin', ['method'=>'share_code','share_code'=>strtoupper(trim($code)),'reason'=>$this->config['reason']]); }
+    { return $this->call('/v1/verify/nin/advanced', ['method'=>'share_code','share_code'=>strtoupper(trim($code)),'reason'=>$this->config['reason']]); }
     public function verifySelfie(string $nin, string $selfieBase64): array
-    { return $this->call('/v1/verify/nin', ['method'=>'in_person','nin'=>preg_replace('/\D/','',$nin),'selfie_image'=>$this->normalizeBase64($selfieBase64),'reason'=>$this->config['reason']], preg_replace('/\D/','',$nin)); }
+    { return $this->call('/v1/verify/nin/advanced', ['method'=>'in_person','nin'=>preg_replace('/\D/','',$nin),'selfie_image'=>$this->normalizeBase64($selfieBase64),'reason'=>$this->config['reason']], preg_replace('/\D/','',$nin)); }
     public function verifyPhone(string $phone): array
     { return $this->call('/v1/verify/phone', ['phone'=>trim($phone),'reason'=>$this->config['reason'],'consent'=>['obtained'=>true]]); }
     public function verifyBvn(string $bvn): array

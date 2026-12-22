@@ -34,12 +34,23 @@ class SpeedmapProviderTest extends TestCase
     #[Test] public function nin_maps_full_record_with_bearer_and_reason(): void
     {
         SystemSetting::set('speedmap_api_key', 'sk_test_x', 'integrations');
-        Http::fake(['api.speedmap.io/v1/verify/nin' => Http::response($this->verified())]);
+        Http::fake(['api.speedmap.io/v1/verify/nin/advanced' => Http::response($this->verified())]);
         $res = (new SpeedmapClient($this->provider()))->verifyNin('12345678901');
         $this->assertTrue($res['ok']);
         $this->assertSame('Ada', $res['data']['firstname']);
         $this->assertSame('spm_test', $res['data']['reference_id']);
-        Http::assertSent(fn($r) => $r->header('Authorization') === ['Bearer sk_test_x'] && $r['method'] === 'nin' && $r['reason'] === 'financialProducts');
+        Http::assertSent(fn($r) => str_ends_with($r->url(), '/v1/verify/nin/advanced') && $r->header('Authorization') === ['Bearer sk_test_x'] && $r['method'] === 'nin' && $r['reason'] === 'financialProducts');
+    }
+    #[Test] public function share_code_and_selfie_use_advanced_tier(): void
+    {
+        SystemSetting::set('speedmap_api_key', 'sk_test_x', 'integrations');
+        Http::fake(['api.speedmap.io/v1/verify/nin/advanced' => Http::response($this->verified())]);
+        $c = new SpeedmapClient($this->provider());
+        $this->assertTrue($c->verifyShareCode('spm001')['ok']);
+        $this->assertTrue($c->verifySelfie('12345678901', base64_encode('jpeg'))['ok']);
+        Http::assertSentCount(2);
+        Http::assertSent(fn($r) => str_ends_with($r->url(), '/v1/verify/nin/advanced') && $r['method'] === 'share_code');
+        Http::assertSent(fn($r) => str_ends_with($r->url(), '/v1/verify/nin/advanced') && $r['method'] === 'in_person');
     }
     #[Test] public function assertion_only_verified_is_not_a_result(): void
     {
