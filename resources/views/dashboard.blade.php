@@ -179,9 +179,35 @@
                 <x-nexus.service-card title="Print BVN" :href="route('services.bvn')" icon="fa-print" iconVariant="solid" />
             @endif
 
-            <x-nexus.service-card title="Voters Card" :href="route('services.voters_card')" icon="fa-box-archive" iconVariant="solid" />
-            <x-nexus.service-card title="Passport" :href="route('services.passport')" icon="fa-passport" iconVariant="solid" />
-            <x-nexus.service-card title="DL Verify" :href="route('services.drivers_license')" icon="fa-car" iconVariant="solid" />
+            {{-- All 21 identity services: 18 catalogue services + TIN, plate, address --}}
+            @php
+                $identityCards = [
+                    'phone' => ['Phone Verify', 'fa-phone'],
+                    'nin-basic' => ['NIN Basic', 'fa-id-card'],
+                    'nin-advanced' => ['NIN Advanced', 'fa-id-card-clip'],
+                    'share-code' => ['Share Code', 'fa-barcode'],
+                    'bvn' => ['BVN Verify', 'fa-building-columns'],
+                    'bvn-advanced' => ['BVN Advanced', 'fa-landmark'],
+                    'face' => ['Face Match', 'fa-face-smile'],
+                    'liveness' => ['Liveness', 'fa-eye'],
+                    'bank-account' => ['Bank Account', 'fa-money-check'],
+                    'business' => ['CAC Verify', 'fa-briefcase'],
+                    'passport' => ['Passport', 'fa-passport'],
+                    'drivers-licence' => ['DL Verify', 'fa-car'],
+                    'voters-card' => ['Voters Card', 'fa-box-archive'],
+                    'aml' => ['AML Screen', 'fa-list-check'],
+                    'fraud-signals' => ['Fraud Signals', 'fa-triangle-exclamation'],
+                    'transfer-check' => ['Transfer Check', 'fa-money-bill-transfer'],
+                    'document' => ['Document Verify', 'fa-file-image'],
+                    'otp' => ['OTP Check', 'fa-key'],
+                ];
+            @endphp
+            @foreach($identityCards as $slug => [$cardTitle, $cardIcon])
+                <x-nexus.service-card :title="$cardTitle" :href="route('services.identity.show', $slug)" :icon="$cardIcon" iconVariant="solid" />
+            @endforeach
+            <x-nexus.service-card title="TIN Verify" :href="route('services.tin_verify')" icon="fa-percent" iconVariant="solid" />
+            <x-nexus.service-card title="Plate No." :href="route('services.plate_number')" icon="fa-car-rear" iconVariant="solid" />
+            <x-nexus.service-card title="Address" :href="route('services.address_verify')" icon="fa-location-dot" iconVariant="solid" />
         </div>
     </div>
 
