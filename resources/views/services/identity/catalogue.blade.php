@@ -41,6 +41,9 @@
         <div class="idv-price"><span>₦{{ number_format($s['price']) }}</span></div>
       </a>
     @endforeach
+      <a class="idv-card" href="{{ route('services.tin_verify') }}"><h2>TIN Verification</h2><p>Verify a Tax Identification Number.</p><div class="idv-price"><span>₦250</span></div></a>
+      <a class="idv-card" href="{{ route('services.plate_number') }}"><h2>Plate Number Verification</h2><p>Verify a vehicle plate number.</p><div class="idv-price"><span>₦200</span></div></a>
+      <a class="idv-card" href="{{ route('services.address_verify') }}"><h2>Address Verification</h2><p>Physical address confirmation by field agent.</p><div class="idv-price"><span>₦20,000</span></div></a>
     </div>
   @else
     <div class="idv-form">

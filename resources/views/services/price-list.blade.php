@@ -14,6 +14,7 @@
         </div>
     </div>
 
+    <div class="panel-card mb-4"><div class="panel-hdr"><h3>Identity Verification Services</h3></div><div style="padding:16px">@include('partials.identity-service-links', ['showPrices' => true])</div></div>
     <div class="dash-two-col">
         <!-- Main Price Tables -->
         <div class="dash-left-col">

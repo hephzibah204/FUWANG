@@ -218,6 +218,7 @@
                 <a href="{{ route('services.vtu.hub') }}"><i class="fa-solid fa-mobile-screen-button"></i> VTU Hub</a>
             </div>
 
+            <div style="padding:8px 14px;color:inherit">@include('partials.identity-service-links')</div>
             <div class="nav-section">Fuwa.NG Ecosystem</div>
             <div class="nav-item {{ Request::routeIs('services.agency') ? 'active' : '' }}">
                 <a href="{{ route('services.agency') }}"><i class="fa-solid fa-store text-info"></i> Agency Banking</a>

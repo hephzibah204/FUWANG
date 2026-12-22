@@ -77,7 +77,7 @@
         <i class="fa-solid fa-house"></i>
         <span>Home</span>
     </a>
-    <a href="{{ Route::has('services.nin.suite') ? route('services.nin.suite') : url('services/nin/suite') }}" class="mobile-nav-link {{ request()->is('services*') ? 'active' : '' }}">
+    <a href="{{ Route::has('services.identity.hub') ? route('services.identity.hub') : url('services/identity') }}" class="mobile-nav-link {{ request()->is('services*') ? 'active' : '' }}">
         <i class="fa-solid fa-screwdriver-wrench"></i>
         <span>Services</span>
     </a>

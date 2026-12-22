@@ -194,6 +194,7 @@
     </header>
 
     {{-- 2. INTERACTIVE LOGISTICS RATE & ROUTE ENGINE (Show, Do Not Describe) --}}
+    <section class="hm-section" aria-labelledby="identityServicesTitle"><div class="hm-container"><div class="hm-section-head"><h2 class="hm-section-h2" id="identityServicesTitle">Identity verification services</h2><p class="hm-section-p">All verification checks in one place.</p></div>@include('partials.identity-service-links', ['showPrices' => true])</div></section>
     <section class="hm-section" aria-labelledby="logisticsCalcTitle">
         <div class="container">
             <div class="hm-section-head">
