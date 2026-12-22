@@ -7,6 +7,7 @@ use App\Models\CustomApi;
 use App\Models\SystemSetting;
 use App\Services\DataVerify\DataVerifyClient;
 use App\Services\NinAuth\NinAuthClient;
+use App\Services\Speedmap\SpeedmapClient;
 use App\Services\Vuvaa\VuvaaClient;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -42,7 +43,8 @@ class SmartSwitcherService
 
         $allProviders = $query->get()->filter(fn (CustomApi $c) => $this->providerSupportsMode($c, $mode)
             && !VuvaaClient::isVuvaaProvider($c)
-            && (!NinAuthClient::isNinAuthProvider($c) || NinAuthClient::isConfigured($c)))->values();
+            && (!NinAuthClient::isNinAuthProvider($c) || NinAuthClient::isConfigured($c))
+            && (!SpeedmapClient::isSpeedmapProvider($c) || SpeedmapClient::isConfigured($c)))->values();
 
         // Calculate dynamic health score:
         // Providers with recent technical failures in the circuit breaker get de-prioritized to the end
@@ -70,6 +72,11 @@ class SmartSwitcherService
 
             if (NinAuthClient::isNinAuthProvider($p) && in_array($mode, NinAuthClient::SUPPORTED_MODES, true)) {
                 $modeBonus = -20000;
+            }
+            // Speedmap is the default once configured (owner ruling
+            // 2026-12-22, replacing the StackAPI verification route).
+            if (SpeedmapClient::isSpeedmapProvider($p) && in_array($mode, SpeedmapClient::SUPPORTED_MODES, true)) {
+                $modeBonus = -30000;
             }
             $failCount = (int) Cache::get('provider.fail.count.' . $p->id, 0);
             $penalty = $failCount > 0 ? (1000 + $failCount * 50) : 0;
@@ -142,7 +149,8 @@ class SmartSwitcherService
 
         if ($isExplicitSelection && $preferredProvider
             && (VuvaaClient::isVuvaaProvider($preferredProvider)
-                || (NinAuthClient::isNinAuthProvider($preferredProvider) && !NinAuthClient::isConfigured($preferredProvider)))) {
+                || (NinAuthClient::isNinAuthProvider($preferredProvider) && !NinAuthClient::isConfigured($preferredProvider))
+                || (SpeedmapClient::isSpeedmapProvider($preferredProvider) && !SpeedmapClient::isConfigured($preferredProvider)))) {
             // Demo or unconfigured providers are never candidates, even
             // when selected explicitly.
             return [
@@ -367,6 +375,23 @@ class SmartSwitcherService
                 'http_status' => $res['http_status'] ?? null,
                 'response_code' => $res['response_code'] ?? $res['code'] ?? null,
             ];
+        }
+
+        // Speedmap (default when configured): NIN, phone, share code, selfie, BVN.
+        if (SpeedmapClient::isSpeedmapProvider($provider)) {
+            if (!SpeedmapClient::isConfigured($provider)) {
+                return ['status' => false, 'message' => 'Verification is temporarily unavailable. Please try again shortly.'];
+            }
+            $client = new SpeedmapClient($provider);
+            if ($mode === 'nin') $res = $client->verifyNin($number);
+            elseif ($mode === 'phone') $res = $client->verifyPhone((string) ($request->input('phone') ?: $number));
+            elseif ($mode === 'share_code') $res = $client->verifyShareCode((string) $request->input('share_code'));
+            elseif ($mode === 'selfie') $res = $client->verifySelfie($number, $selfieMeta['stored_selfie_base64'] ?? (string) $request->input('selfie'));
+            elseif ($mode === 'bvn') $res = $client->verifyBvn((string) ($request->input('bvn') ?: $number));
+            else return ['status' => false, 'message' => 'This verification type is not available right now.', 'terminal' => true];
+            return ['status'=>$res['ok'] ?? false,'message'=>$res['message'] ?? 'Verification service response error',
+                'data'=>$res['data'] ?? [],'provider'=>$provider->name,'terminal'=>!empty($res['terminal']),
+                'http_status'=>$res['http_status'] ?? null,'response_code'=>$res['response_code'] ?? null];
         }
 
         // 2. DataVerify Client
@@ -728,6 +753,9 @@ class SmartSwitcherService
         if (NinAuthClient::isNinAuthProvider($provider)) {
             return in_array($mode, NinAuthClient::SUPPORTED_MODES, true);
         }
+        if (SpeedmapClient::isSpeedmapProvider($provider)) {
+            return in_array($mode, SpeedmapClient::SUPPORTED_MODES, true);
+        }
 
         $ident = strtolower((string) ($provider->provider_identifier ?: ''));
 
@@ -820,6 +848,7 @@ class SmartSwitcherService
         $namesSupplier = str_contains($lower, 'robost')
             || str_contains($lower, 'dataverify')
             || str_contains($lower, 'vuvaa')
+            || str_contains($lower, 'speedmap')
             || str_contains($lower, 'verifyme')
             || str_contains($lower, 'prembly')
             || str_contains($lower, 'qoreid')

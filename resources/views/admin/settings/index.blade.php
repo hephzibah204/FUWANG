@@ -509,6 +509,20 @@
 
                 <div class="col-12 mb-3">
                     <hr style="border-color: rgba(255,255,255,0.07);">
+                    <p class="text-white-50 text-uppercase small font-weight-bold mb-2" style="letter-spacing: 1px;">Speedmap</p>
+                    <small class="text-white-50">Default verification provider once a key is entered: NIN, phone, share code, selfie, BVN. Test keys start sk_test_, live keys sk_live_.</small>
+                </div>
+                <div class="col-md-6 mb-4">
+                    <label class="text-white-50 small mb-2">API Key</label>
+                    <input type="password" name="speedmap_api_key" autocomplete="new-password" class="form-control text-white rounded-3 font-monospace" value="" placeholder="Leave blank to keep existing" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);">
+                </div>
+                <div class="col-md-6 mb-4">
+                    <label class="text-white-50 small mb-2">Reason Code</label>
+                    <input type="text" name="speedmap_reason" class="form-control text-white rounded-3 font-monospace" value="{{ \App\Models\SystemSetting::get('speedmap_reason', '') }}" placeholder="financialProducts" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);">
+                </div>
+
+                <div class="col-12 mb-3">
+                    <hr style="border-color: rgba(255,255,255,0.07);">
                     <p class="text-white-50 text-uppercase small font-weight-bold mb-2" style="letter-spacing: 1px;">NINAuth</p>
                     <small class="text-white-50">Band 1. Base URL defaults to the official developers host; an ENT client ID doubles as enterprise ID. Enter client ID and client secret to enable. Webhook URL: {{ url('/api/webhooks/ninauth') }}</small>
                 </div>

@@ -322,6 +322,7 @@ class SettingsController extends Controller
             'sms_ai_sender',
         ];
 
+        $speedmapKeys = ['speedmap_base_url', 'speedmap_api_key', 'speedmap_reason'];
         $ninauthKeys = [
             'ninauth_base_url',
             'ninauth_client_id',
@@ -377,7 +378,16 @@ class SettingsController extends Controller
             fn ($value) => $value !== null && $value !== ''
         );
 
-        if (empty($data) && empty($vuvaaData) && empty($ninauthData) && !$request->has('dataverify_use_phone_slip_for_phone_mode')) {
+        $speedmapData = array_filter(
+            array_map(fn ($value) => is_string($value) ? trim($value) : $value, $request->only($speedmapKeys)),
+            fn ($value) => $value !== null && $value !== ''
+        );
+        foreach ($speedmapData as $k => $v) { SystemSetting::set($k, $v, 'integrations'); }
+        if (!empty($speedmapData['speedmap_api_key'])) {
+            \Illuminate\Support\Facades\DB::table('custom_apis')->where('provider_identifier','speedmap')->update(['status'=>1,'updated_at'=>now()]);
+        }
+
+        if (empty($data) && empty($vuvaaData) && empty($ninauthData) && empty($speedmapData) && !$request->has('dataverify_use_phone_slip_for_phone_mode')) {
             return response()->json(['status' => true, 'message' => 'No API keys were updated.']);
         }
 
