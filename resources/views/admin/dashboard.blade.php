@@ -104,6 +104,37 @@
     </div>
     <div class="bi-panel-body p-3">
         <div class="row g-3">
+            {{-- Speedmap Card --}}
+            <div class="col-lg-3 col-md-6">
+                <div class="bi-provider-card h-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                            <div>
+                                <div class="bi-provider-name">Speedmap API</div>
+                                <div class="bi-provider-service">Default identity verification</div>
+                            </div>
+                            <span id="speedmap-badge" class="bi-status-badge {{ $providerBalances['speedmap']['badge_class'] ?? 'bg-secondary' }}">
+                                <span class="bi-status-text">{{ $providerBalances['speedmap']['status_label'] ?? 'Unknown' }}</span>
+                            </span>
+                        </div>
+                        <div class="bi-balance-wrap my-2">
+                            <div class="bi-balance-val" id="speedmap-balance-val">{{ $providerBalances['speedmap']['formatted'] ?? 'Set opening balance' }}</div>
+                        </div>
+                    </div>
+                    <div class="bi-card-footer mt-2 pt-2">
+                        <div id="speedmap-msg" class="bi-provider-msg">{{ $providerBalances['speedmap']['message'] ?? '' }}</div>
+                        <form method="POST" action="{{ route('admin.speedmap_wallet') }}" class="d-flex gap-1 mt-2">
+                            @csrf
+                            <input type="number" name="opening_balance" min="0" step="0.01" required placeholder="Funded ₦" class="form-control form-control-sm">
+                            <button type="submit" class="bi-btn bi-btn-solid">Set</button>
+                        </form>
+                        <div class="bi-actions mt-1">
+                            <a href="https://speedmap.io/dashboard/billing" target="_blank" rel="noopener" class="bi-btn">Top Up</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             {{-- DataVerify Card --}}
             <div class="col-lg-3 col-md-6">
                 <div class="bi-provider-card h-100 d-flex flex-column justify-content-between">

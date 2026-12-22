@@ -563,6 +563,7 @@ Route::prefix(config('app.admin_path', 'admin'))->name('admin.')->group(function
             Route::post('/security/2fa/enable', [App\Http\Controllers\Admin\TwoFactorSetupController::class, 'enable'])->name('settings.security.2fa.enable');
             Route::post('/security/2fa/disable', [App\Http\Controllers\Admin\TwoFactorSetupController::class, 'disable'])->name('settings.security.2fa.disable');
             Route::get('/dashboard',                   [App\Http\Controllers\Admin\DashboardController::class, 'index'])->name('dashboard');
+            Route::post('/speedmap-wallet', [App\Http\Controllers\Admin\DashboardController::class, 'setSpeedmapWallet'])->middleware('super_admin')->name('speedmap_wallet');
             Route::get('/provider-balances',           [App\Http\Controllers\Admin\DashboardController::class, 'providerBalances'])->middleware('super_admin')->name('provider_balances');
             Route::post('/capital-investment',         [App\Http\Controllers\Admin\DashboardController::class, 'updateCapitalInvestment'])->middleware('super_admin')->name('capital_investment.update');
             Route::post('/api-credentials',            [App\Http\Controllers\Admin\DashboardController::class, 'updateApiCredentials'])->middleware('super_admin')->name('api_credentials.update');

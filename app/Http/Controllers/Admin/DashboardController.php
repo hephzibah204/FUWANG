@@ -573,6 +573,17 @@ class DashboardController extends Controller
         return back()->with('success', 'Provider balances refreshed.');
     }
 
+    public function setSpeedmapWallet(Request $request)
+    {
+        $data = $request->validate([
+            'opening_balance' => 'required|numeric|min:0',
+            'low_threshold' => 'nullable|numeric|min:1',
+        ]);
+        \App\Services\Speedmap\SpeedmapWalletMonitor::setOpening((float) $data['opening_balance'], isset($data['low_threshold']) ? (float) $data['low_threshold'] : null);
+        Cache::forget('admin_provider_balances_v1');
+        return back()->with('success', 'Speedmap opening balance set. Spend tracking restarted from now.');
+    }
+
     public function fetchProviderBalances(): array
     {
         // 1. DataVerify
@@ -911,7 +922,15 @@ class DashboardController extends Controller
             $datasub['message'] = $e->getMessage();
         }
 
+        $speedmap = \App\Services\Speedmap\SpeedmapWalletMonitor::summary();
+        if (($speedmap['status'] ?? '') === 'low') {
+            app(\App\Services\AdminErrorNotifier::class)->notify(
+                new \RuntimeException('Speedmap wallet low: estimated balance NGN ' . number_format((float) $speedmap['balance'], 2)),
+                null, 'Speedmap wallet monitor');
+        }
+
         return [
+            'speedmap' => $speedmap,
             'dataverify' => $dataverify,
             'robosttech' => $robost,
             'ninauth' => $ninauth,
