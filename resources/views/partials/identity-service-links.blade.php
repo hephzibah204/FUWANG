@@ -1,6 +1,6 @@
 @php
     $identityLinks = collect(\App\Services\Speedmap\SpeedmapCatalog::all())
-        ->map(fn($s, $slug) => ['title' => $s['title'], 'href' => route('services.identity.show', $slug), 'price' => \App\Services\Speedmap\SpeedmapCatalog::price($slug, auth()->user())])
+        ->map(fn($s, $slug) => ['title' => $s['title'], 'href' => route('services.identity.show', $slug), 'price' => \App\Services\Speedmap\SpeedmapCatalog::price($slug, auth()->user() instanceof \App\Models\User ? auth()->user() : null)])
         ->values()
         ->push(['title' => 'TIN Verification', 'href' => route('services.tin_verify'), 'price' => 250])
         ->push(['title' => 'Plate Number Verification', 'href' => route('services.plate_number'), 'price' => 200])

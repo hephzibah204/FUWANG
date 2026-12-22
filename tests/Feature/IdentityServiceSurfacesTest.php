@@ -13,4 +13,5 @@ class IdentityServiceSurfacesTest extends TestCase {
   $this->assertStringContainsString('services.identity.hub',file_get_contents(resource_path('views/components/nexus/mobile-nav.blade.php')));
   $this->assertCount(18,\App\Services\Speedmap\SpeedmapCatalog::all());
  }
+ public function test_price_accepts_admin_model(): void { $this->assertSame(200.0, \App\Services\Speedmap\SpeedmapCatalog::price('nin-advanced', new \App\Models\Admin())); }
 }

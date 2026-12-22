@@ -33,12 +33,12 @@ class SpeedmapCatalog
         ];
     }
     public static function get(string $slug): ?array { return self::all()[$slug] ?? null; }
-    public static function price(string $slug, ?User $user = null): float
+    public static function price(string $slug, $user = null): float
     {
         $svc = self::get($slug); if (!$svc) return 0;
         $set = SystemSetting::get('speedmap_price_' . str_replace('-','_',$slug));
         $price = is_numeric($set) && (float)$set > 0 ? (float)$set : (float)$svc['price'];
-        if (!empty($svc['nin']) && PriceResolverService::isEligibleAgent($user)) {
+        if (!empty($svc['nin']) && $user instanceof User && PriceResolverService::isEligibleAgent($user)) {
             $price = round($price * (1 - PriceResolverService::agentDiscountPercent()/100), 2);
         }
         return $price;
