@@ -26,7 +26,7 @@ class PdfReportController extends Controller
             foreach ($data as $key => $value) {
                 $k = strtolower((string) $key);
                 if (in_array($k, $blocked, true) || str_starts_with($k, '_')) continue;
-                if (is_string($value) && preg_match('/robosttech|dataverify|vuvaa|verifyme|prembly|qoreid/i', $value)) continue;
+                if (is_string($value) && preg_match('/robosttech|dataverify|vuvaa|verifyme|prembly|qoreid|speedmap|ninauth/i', $value)) continue;
                 $out[$key] = $scrub($value);
             }
             return $out;
@@ -154,7 +154,7 @@ class PdfReportController extends Controller
         // records, and records with no real 11-digit NIN in the
         // provider result. The submitted identifier is never
         // promoted to a NIN.
-        $slipServices = ['nin', 'nin_verification', 'nin_face_verification', 'personalization'];
+        $slipServices = ['nin', 'nin_verification', 'nin_face_verification', 'personalization', 'vuvaa_verify_nin', 'vuvaa_share_code', 'vuvaa_in_person_verification'];
         if (!in_array($result->service_type, $slipServices, true)) {
             abort(403, 'A NIN slip is not available for this service.');
         }
@@ -180,7 +180,9 @@ class PdfReportController extends Controller
                 ?? $result->response_data['_provider']
                 ?? '')
         );
-        $isRobost = str_contains($rawProvider, 'robosttech') || str_contains($rawProvider, 'robost') || $result->service_type === 'personalization';
+        // Vuvaa premium-card path, reused for Speedmap: render in-house
+        // premium ID card from returned data+photo, never a provider slip endpoint.
+        $isRobost = str_contains($rawProvider, 'robosttech') || str_contains($rawProvider, 'robost') || str_contains($rawProvider, 'vuvaa') || str_contains($rawProvider, 'speedmap') || $result->service_type === 'personalization';
 
         if ($isRobost) {
             $pdfBase64 = $result->response_data['pdf_base64']

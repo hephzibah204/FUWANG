@@ -239,6 +239,28 @@ class NinSlipAuthorizationTest extends TestCase
             ->assertHeader('Content-Type', 'application/pdf');
     }
 
+
+    public function test_speedmap_result_renders_premium_id_card_without_provider_name(): void
+    {
+        $user = $this->createSampleUser();
+        $result = VerificationResult::create([
+            'user_id' => $user->id,
+            'service_type' => 'nin_verification',
+            'identifier' => '99887766554',
+            'provider_name' => 'Speedmap',
+            'response_data' => [
+                'nin' => '99887766554', 'firstname' => 'Chinedu', 'surname' => 'Okafor',
+                'middlename' => 'Paul', 'gender' => 'MALE', 'birthdate' => '1995-10-20',
+                'photo' => base64_encode('fake-image-bytes'),
+            ],
+            'status' => 'success', 'reference_id' => 'SM-TEST-001',
+        ]);
+        $this->actingAs($user)->get(route('services.nin.slip', ['id' => $result->id, 'type' => 'premium_slip']))
+            ->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->actingAs($user)->get(route('services.nin.slip', ['id' => $result->id, 'type' => 'premium_slip', 'html' => 1]))
+            ->assertOk()->assertSee('OKAFOR')->assertSee('9988 776 6554', false)->assertDontSee('Speedmap');
+    }
+
     public function test_admin_can_view_verification_report(): void
     {
         $user = $this->createSampleUser();
