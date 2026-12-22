@@ -741,15 +741,25 @@
             <div class="nav-item has-submenu">
                 <button type="button" class="submenu-toggle" aria-expanded="false"><i class="fa-solid fa-shield-halved"></i> <span class="nav-text">Verification Hub</span> <i class="fa-solid fa-chevron-down ms-auto small submenu-arrow"></i></button>
                 <div class="submenu" role="region">
-                    <a href="{{ route('services.identity.hub') }}" class="{{ Request::routeIs('services.identity.*') ? 'active' : '' }}">All Identity Services</a>
-                    <a href="{{ route('services.drivers_license') }}" class="{{ Request::routeIs('services.drivers_license') ? 'active' : '' }}">DL Verify</a>
+                    <a href="{{ route('services.identity.hub') }}" class="{{ Request::routeIs('services.identity.hub') ? 'active' : '' }}">All Identity Services</a>
+                    {{-- All 21 identity services, same links as dashboard cards --}}
+                    @php
+                        $identityMenu = [
+                            'phone' => 'Phone Verify', 'nin-basic' => 'NIN Basic', 'nin-advanced' => 'NIN Advanced',
+                            'share-code' => 'Share Code', 'bvn' => 'BVN Verify', 'bvn-advanced' => 'BVN Advanced',
+                            'face' => 'Face Match', 'liveness' => 'Liveness', 'bank-account' => 'Bank Account',
+                            'business' => 'CAC Verify', 'passport' => 'Passport Verify', 'drivers-licence' => 'DL Verify',
+                            'voters-card' => 'Voters Card', 'aml' => 'AML Screen', 'fraud-signals' => 'Fraud Signals',
+                            'transfer-check' => 'Transfer Check', 'document' => 'Document Verify', 'otp' => 'OTP Check',
+                        ];
+                    @endphp
+                    @foreach($identityMenu as $slug => $menuTitle)
+                        <a href="{{ route('services.identity.show', $slug) }}" class="{{ Request::is('services/identity/' . $slug) ? 'active' : '' }}">{{ $menuTitle }}</a>
+                    @endforeach
                     @if(\Illuminate\Support\Facades\Route::has('services.biometric_verify'))
                         <a href="{{ route('services.biometric_verify') }}" class="{{ Request::routeIs('services.biometric_verify') ? 'active' : '' }}">Bio Verify</a>
                     @endif
-                    <a href="{{ route('services.cac_verify') }}" class="{{ Request::routeIs('services.cac_verify') ? 'active' : '' }}">CAC Verify</a>
                     <a href="{{ route('services.tin_verify') }}" class="{{ Request::routeIs('services.tin_verify') ? 'active' : '' }}">TIN Verify</a>
-                    <a href="{{ route('services.passport') }}" class="{{ Request::routeIs('services.passport') ? 'active' : '' }}">Passport Verify</a>
-                    <a href="{{ route('services.voters_card') }}" class="{{ Request::routeIs('services.voters_card') ? 'active' : '' }}">Voters Card</a>
                     <a href="{{ route('services.address_verify') }}" class="{{ Request::routeIs('services.address_verify') ? 'active' : '' }}">Address Verify</a>
                     <a href="{{ route('services.plate_number') }}" class="{{ Request::routeIs('services.plate_number') ? 'active' : '' }}">Plate Verify</a>
                 </div>
