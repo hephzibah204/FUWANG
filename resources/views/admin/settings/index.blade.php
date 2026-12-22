@@ -520,6 +520,21 @@
                     <label class="text-white-50 small mb-2">Reason Code</label>
                     <input type="text" name="speedmap_reason" class="form-control text-white rounded-3 font-monospace" value="{{ \App\Models\SystemSetting::get('speedmap_reason', '') }}" placeholder="financialProducts" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);">
                 </div>
+                <div class="col-12 mb-3"><p class="text-white-50 text-uppercase small font-weight-bold mb-2">Verification Selling Prices (₦)</p></div>
+                @foreach(\App\Services\Speedmap\SpeedmapCatalog::all() as $slug => $svc)
+                <div class="col-md-4 mb-3">
+                    <label class="text-white-50 small mb-2">{{ $svc['title'] }} (cost ₦{{ $svc['cost'] }})</label>
+                    <input type="number" min="1" step="1" name="speedmap_price_{{ str_replace('-','_',$slug) }}" class="form-control text-white rounded-3" value="{{ \App\Models\SystemSetting::get('speedmap_price_'.str_replace('-','_',$slug), $svc['price']) }}" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);">
+                </div>
+                @endforeach
+
+                <div class="col-12 mb-3"><hr style="border-color: rgba(255,255,255,0.07);"><p class="text-white-50 text-uppercase small font-weight-bold mb-2">StackAPI (TIN, Plate, Address)</p></div>
+                <div class="col-md-6 mb-3"><label class="text-white-50 small mb-2">Secret Key</label><input type="password" name="stackapi_secret_key" autocomplete="new-password" class="form-control text-white rounded-3 font-monospace" value="" placeholder="Leave blank to keep existing" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);"></div>
+                <div class="col-md-6 mb-3"><label class="text-white-50 small mb-2">Public Key</label><input type="password" name="stackapi_public_key" autocomplete="new-password" class="form-control text-white rounded-3 font-monospace" value="" placeholder="Leave blank to keep existing" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);"></div>
+                @foreach(['tin'=>['TIN Verification',100,250],'plate'=>['Plate Number',40,200],'address'=>['Physical Address',15000,20000]] as $slug=>$cfg)
+                <div class="col-md-4 mb-3"><label class="text-white-50 small mb-2">{{ $cfg[0] }} price (cost ₦{{ number_format($cfg[1]) }})</label><input type="number" min="1" name="stackapi_price_{{ $slug }}" class="form-control text-white rounded-3" value="{{ \App\Models\SystemSetting::get('stackapi_price_'.$slug, $cfg[2]) }}" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);"></div>
+                @endforeach
+
 
                 <div class="col-12 mb-3">
                     <hr style="border-color: rgba(255,255,255,0.07);">

@@ -67,5 +67,24 @@
             </div>
         </div>
     </div>
+    <div class="row g-4 justify-content-center mt-2">
+        @foreach(\App\Services\Speedmap\SpeedmapCatalog::all() as $slug => $svc)
+        <div class="col-12 col-md-6 col-lg-4">
+            <div class="card glass-card h-100 p-4 rounded-4 border border-white-10">
+                <h5 class="text-white mb-2">{{ $svc['title'] }}</h5>
+                <p class="text-white-50 small mb-3">{{ $svc['desc'] }}</p>
+                <p class="fw-bold text-white mb-3">₦{{ number_format(\App\Services\Speedmap\SpeedmapCatalog::price($slug, auth()->user())) }}</p>
+                <a href="{{ route('services.identity.show', $slug) }}" class="btn btn-outline-light w-100 mt-auto fw-bold">Verify</a>
+            </div>
+        </div>
+        @endforeach
+        @foreach([['TIN Verification','Verify a Tax Identification Number.','services.tin_verify',\App\Services\StackApi\StackApiClient::price('tin')],['Plate Number Verification','Verify a vehicle plate number.','services.plate_number',\App\Services\StackApi\StackApiClient::price('plate')],['Physical Address Verification','Field-agent address verification, 24-48 hours.','services.address_verify',\App\Services\StackApi\StackApiClient::price('address')]] as $extra)
+        <div class="col-12 col-md-6 col-lg-4"><div class="card glass-card h-100 p-4 rounded-4 border border-white-10">
+            <h5 class="text-white mb-2">{{ $extra[0] }}</h5><p class="text-white-50 small mb-3">{{ $extra[1] }}</p>
+            <p class="fw-bold text-white mb-3">₦{{ number_format($extra[3]) }}</p>
+            <a href="{{ route($extra[2]) }}" class="btn btn-outline-light w-100 mt-auto fw-bold">Verify</a>
+        </div></div>
+        @endforeach
+    </div>
 </div>
 @endsection

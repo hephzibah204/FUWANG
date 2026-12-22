@@ -741,6 +741,7 @@
             <div class="nav-item has-submenu">
                 <button type="button" class="submenu-toggle" aria-expanded="false"><i class="fa-solid fa-shield-halved"></i> <span class="nav-text">Verification Hub</span> <i class="fa-solid fa-chevron-down ms-auto small submenu-arrow"></i></button>
                 <div class="submenu" role="region">
+                    <a href="{{ route('services.identity.hub') }}" class="{{ Request::routeIs('services.identity.*') ? 'active' : '' }}">All Identity Services</a>
                     <a href="{{ route('services.drivers_license') }}" class="{{ Request::routeIs('services.drivers_license') ? 'active' : '' }}">DL Verify</a>
                     @if(\Illuminate\Support\Facades\Route::has('services.biometric_verify'))
                         <a href="{{ route('services.biometric_verify') }}" class="{{ Request::routeIs('services.biometric_verify') ? 'active' : '' }}">Bio Verify</a>

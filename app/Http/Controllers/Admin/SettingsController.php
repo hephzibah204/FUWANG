@@ -322,7 +322,9 @@ class SettingsController extends Controller
             'sms_ai_sender',
         ];
 
-        $speedmapKeys = ['speedmap_base_url', 'speedmap_api_key', 'speedmap_reason'];
+        $speedmapKeys = array_merge(['speedmap_base_url', 'speedmap_api_key', 'speedmap_reason'],
+            collect(\App\Services\Speedmap\SpeedmapCatalog::all())->keys()->map(fn($slug)=>'speedmap_price_'.str_replace('-','_',$slug))->all(),
+            ['stackapi_secret_key','stackapi_public_key','stackapi_price_tin','stackapi_price_plate','stackapi_price_address']);
         $ninauthKeys = [
             'ninauth_base_url',
             'ninauth_client_id',
@@ -383,6 +385,9 @@ class SettingsController extends Controller
             fn ($value) => $value !== null && $value !== ''
         );
         foreach ($speedmapData as $k => $v) { SystemSetting::set($k, $v, 'integrations'); }
+        if (!empty($speedmapData['stackapi_secret_key'])) {
+            \Illuminate\Support\Facades\DB::table('custom_apis')->where('provider_identifier','stackapi')->update(['status'=>1,'updated_at'=>now()]);
+        }
         if (!empty($speedmapData['speedmap_api_key'])) {
             \Illuminate\Support\Facades\DB::table('custom_apis')->where('provider_identifier','speedmap')->update(['status'=>1,'updated_at'=>now()]);
         }

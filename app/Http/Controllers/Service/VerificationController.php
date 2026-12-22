@@ -43,6 +43,44 @@ class VerificationController extends Controller
     /**
      * Helper to store verification results for persistence and PDF reporting
      */
+
+    /** Speedmap plugged into existing CustomApi provider rows/flows. */
+    private function speedmapDelegate(Request $request, $provider, string $slug, array $input, string $serviceType, string $identifier)
+    {
+        $isSpeedmap = $provider && strtolower((string)($provider->provider_identifier ?? '')) === 'speedmap';
+        if (!$isSpeedmap && $provider) return null;
+        if (!\App\Services\Speedmap\SpeedmapClient::isConfigured()) return null;
+        $user = Auth::user();
+        $price = \App\Services\Speedmap\SpeedmapCatalog::price($slug, $user);
+        $out = app(\App\Services\PaidActionService::class)->run($user, $price, 'identity_'.$slug, 'IDV', function() use ($slug,$input,$user,$serviceType,$identifier){
+            $res = (new \App\Services\Speedmap\SpeedmapClient())->verifyService($slug,$input);
+            if (!$res['ok']) return $res;
+            $record = $this->storeResult($user,$serviceType,$identifier,'speedmap',array_merge($res['data'],['summary'=>$res['summary'] ?? []]));
+            return ['ok'=>true,'data'=>$res['data'],'result_id'=>$record->id];
+        }, $request->input('idempotency_key') ?: null, ['service'=>$slug,'identifier'=>hash('sha256',$identifier)]);
+        if (!$out['ok']) return response()->json(['status'=>false,'message'=>$out['message'] ?? 'Verification failed.']);
+        return response()->json(['status'=>true,'message'=>'Verification Successful','data'=>$this->customerPayload($out['result']['data'] ?? []),'result_id'=>$out['result']['result_id'] ?? null]);
+    }
+
+
+    /** StackAPI plugged into existing TIN/plate/address flows. */
+    private function stackapiDelegate(Request $request, $provider, string $slug, callable $call, string $serviceType, string $identifier)
+    {
+        $isStack = $provider && strtolower((string)($provider->provider_identifier ?? '')) === 'stackapi';
+        if (!$isStack && $provider) return null;
+        if (!\App\Services\StackApi\StackApiClient::isConfigured()) return null;
+        $user = Auth::user();
+        $price = \App\Services\StackApi\StackApiClient::price($slug);
+        $out = app(\App\Services\PaidActionService::class)->run($user,$price,'identity_'.$slug,'IDV',function() use ($call,$user,$serviceType,$identifier){
+            $res=$call(new \App\Services\StackApi\StackApiClient());
+            if(!$res['ok']) return $res;
+            $record=$this->storeResult($user,$serviceType,$identifier,'stackapi',$res['data'],!empty($res['pending'])?'pending':'successful');
+            return ['ok'=>true,'pending'=>!empty($res['pending']),'status'=>!empty($res['pending'])?'pending':'successful','data'=>$res['data'],'result_id'=>$record->id];
+        },$request->input('idempotency_key') ?: null,['service'=>$slug,'identifier'=>hash('sha256',$identifier)]);
+        if(!$out['ok']) return response()->json(['status'=>false,'message'=>$out['message'] ?? 'Verification failed.']);
+        return response()->json(['status'=>true,'message'=>!empty($out['pending'])?'Submitted successfully. Physical verification takes 24-48 hours.':'Verification Successful','data'=>$this->customerPayload($out['result']['data'] ?? []),'result_id'=>$out['result']['result_id'] ?? null]);
+    }
+
     private function storeResult($user, $serviceType, $identifier, $providerName, $responseData, $status = 'successful')
     {
         return app(VerificationResultService::class)->create(
@@ -274,10 +312,10 @@ class VerificationController extends Controller
             $provider = CustomApi::where('service_type', 'drivers_license')->where('status', true)->first();
         }
 
+        if ($r = $this->speedmapDelegate($request,$provider,'drivers-licence',['license_number'=>$request->license_no],'drivers_license',$request->license_no)) return $r;
         if (!$provider || !$provider->status || $provider->service_type !== 'drivers_license') {
             throw new \App\Exceptions\ServiceNotConfiguredException('No active provider for Driver\'s License verification.');
         }
-
         $endpoint = $provider->endpoint;
         $headers = is_array($provider->headers) ? $provider->headers : [];
         $typeKey = $request->input('verification_type');
@@ -618,6 +656,7 @@ class VerificationController extends Controller
             $provider = CustomApi::where('service_type', 'plate_number_verification')->where('status', true)->first();
         }
 
+        if ($r=$this->stackapiDelegate($request,$provider,'plate',fn($c)=>$c->verifyPlate($request->vehicle_number),'plate_number_verification',$request->vehicle_number)) return $r;
         if (!$provider || !$provider->status) {
             throw new \App\Exceptions\ServiceNotConfiguredException('No active provider for Plate Number verification.');
         }
@@ -703,6 +742,7 @@ class VerificationController extends Controller
             $provider = CustomApi::where('service_type', 'cac_verification')->where('status', true)->first();
         }
 
+        if ($r = $this->speedmapDelegate($request,$provider,'business',['rc_number'=>$request->rc_number],'cac_verification',$request->rc_number)) return $r;
         if (!$provider || !$provider->status || $provider->service_type !== 'cac_verification') {
             throw new \App\Exceptions\ServiceNotConfiguredException('No active provider for CAC verification.');
         }
@@ -836,6 +876,7 @@ class VerificationController extends Controller
             $provider = CustomApi::where('service_type', 'tin_verification')->where('status', true)->first();
         }
 
+        if ($r=$this->stackapiDelegate($request,$provider,'tin',fn($c)=>$c->verifyTin($request->number,strtolower($request->channel)),'tin_verification',$request->number)) return $r;
         if (!$provider || !$provider->status) {
             throw new \App\Exceptions\ServiceNotConfiguredException('No active provider for TIN verification.');
         }
@@ -2951,6 +2992,7 @@ class VerificationController extends Controller
             $provider = CustomApi::where('service_type', 'passport_verification')->where('status', true)->first();
         }
 
+        if ($request->mode === 'sync' && ($r = $this->speedmapDelegate($request,$provider,'passport',['passport_number'=>$request->number],'passport_verification',(string)$request->number))) return $r;
         if (!$provider || !$provider->status) {
             throw new \App\Exceptions\ServiceNotConfiguredException('No active provider for Passport verification.');
         }
@@ -3246,6 +3288,7 @@ class VerificationController extends Controller
             $provider = CustomApi::where('service_type', 'voters_card_verification')->where('status', true)->first();
         }
 
+        if ($r = $this->speedmapDelegate($request,$provider,'voters-card',['vin'=>$request->number],'voters_card_verification',$request->number)) return $r;
         if (!$provider || !$provider->status) {
             throw new \App\Exceptions\ServiceNotConfiguredException('No active provider for Voters Card verification.');
         }
@@ -3350,6 +3393,7 @@ class VerificationController extends Controller
             $provider = CustomApi::where('service_type', 'address_verification')->where('status', true)->first();
         }
 
+        if ($r=$this->stackapiDelegate($request,$provider,'address',fn($c)=>$c->submitAddress($request->all(),'ADDR-'.strtoupper(bin2hex(random_bytes(5)))),'address_verification',$request->phone)) return $r;
         if (!$provider || !$provider->status) {
             throw new \App\Exceptions\ServiceNotConfiguredException('No active provider for Address verification.');
         }

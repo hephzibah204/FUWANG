@@ -331,6 +331,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // â”€â”€ Identity & Verification Hub â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     Route::middleware('feature:identity_verification')->group(function () {
+        Route::get('/services/identity', [App\Http\Controllers\Service\IdentityServicesController::class, 'hub'])->name('services.identity.hub');
+        Route::get('/services/identity/{slug}', [App\Http\Controllers\Service\IdentityServicesController::class, 'show'])->name('services.identity.show');
+        Route::post('/services/identity/{slug}/verify', [App\Http\Controllers\Service\IdentityServicesController::class, 'submit'])->middleware('kyc.enforce')->name('services.identity.submit');
+        Route::post('/services/identity-otp/verify', [App\Http\Controllers\Service\IdentityServicesController::class, 'otpVerify'])->name('services.identity.otp.verify');
+
         Route::get('/services/drivers-license', [App\Http\Controllers\Service\DriversLicenseController::class, 'index'])->name('services.drivers_license');
         Route::post('/services/drivers-license/verify', [App\Http\Controllers\Service\DriversLicenseController::class, 'verify'])->middleware('kyc.enforce')->name('services.drivers_license.verify');
 

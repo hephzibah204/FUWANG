@@ -53,6 +53,60 @@ class SpeedmapClient
     { return $this->call('/v1/verify/phone', ['phone'=>trim($phone),'reason'=>$this->config['reason'],'consent'=>['obtained'=>true]]); }
     public function verifyBvn(string $bvn): array
     { return $this->call('/v1/verify/bvn', ['method'=>'core','bvn'=>preg_replace('/\D/','',$bvn),'reason'=>$this->config['reason'],'consent'=>['obtained'=>true]], null, preg_replace('/\D/','',$bvn)); }
+    /** Generic catalogue service call. Returns ok/message/data/raw. */
+    public function verifyService(string $slug, array $in): array
+    {
+        $r = $this->config['reason']; $c = ['obtained'=>true];
+        $digits = fn($k) => preg_replace('/\D/','',(string)($in[$k] ?? ''));
+        [$path,$payload] = match($slug) {
+            'nin-basic' => ['/v1/verify/nin',['method'=>'nin','nin'=>$digits('nin'),'reason'=>$r,'consent'=>$c]],
+            'nin-advanced' => ['/v1/verify/nin/advanced',['method'=>'nin','nin'=>$digits('nin'),'reason'=>$r,'consent'=>$c]],
+            'share-code' => ['/v1/verify/nin/advanced',['method'=>'share_code','share_code'=>strtoupper(trim((string)$in['share_code'])),'reason'=>$r]],
+            'bvn' => ['/v1/verify/bvn',['method'=>'core','bvn'=>$digits('bvn'),'reason'=>$r,'consent'=>$c]],
+            'bvn-advanced' => ['/v1/verify/bvn/advanced',['method'=>'core','bvn'=>$digits('bvn'),'reason'=>$r,'consent'=>$c]],
+            'phone' => ['/v1/verify/phone',['phone'=>trim((string)$in['phone']),'reason'=>$r,'consent'=>$c]],
+            'face' => ['/v1/verify/face',['image'=>$this->normalizeBase64((string)$in['image']),'bvn'=>$digits('bvn'),'reason'=>$r,'consent'=>$c]],
+            'liveness' => ['/v1/liveness/verify',['method'=>'passive','image_base64'=>$this->normalizeBase64((string)$in['image']),'reason'=>$r]],
+            'bank-account' => ['/v1/verify/account',array_filter(['account_number'=>$digits('account_number'),'bank_code'=>trim((string)$in['bank_code']),'match'=>!empty($in['expected_name'])?['name'=>trim((string)$in['expected_name'])]:null])],
+            'business' => ['/v1/verify/business',['rc_number'=>strtoupper(trim((string)$in['rc_number']))]],
+            'passport' => ['/v1/verify/passport',['passport_number'=>strtoupper(trim((string)$in['passport_number'])),'reason'=>$r,'consent'=>$c]],
+            'drivers-licence' => ['/v1/verify/drivers-license',['license_number'=>strtoupper(trim((string)$in['license_number'])),'reason'=>$r,'consent'=>$c]],
+            'voters-card' => ['/v1/verify/voters-card',['vin'=>strtoupper(trim((string)$in['vin'])),'reason'=>$r,'consent'=>$c]],
+            'aml' => ['/v1/screen',array_filter(['name'=>trim((string)$in['name']),'entity_type'=>'person','date_of_birth'=>$in['date_of_birth'] ?? null,'nationality'=>'NG','reason'=>$r,'consent'=>$c])],
+            'fraud-signals' => ['/v1/signals',array_filter(['phone'=>trim((string)($in['phone'] ?? '')),'bvn'=>$digits('bvn'),'reason'=>$r,'consent'=>$c])],
+            'transfer-check' => ['/v1/transfers/check',array_filter(['account_number'=>$digits('account_number'),'bank_code'=>trim((string)$in['bank_code']),'amount'=>(int)round((float)($in['amount'] ?? 0)*100),'expected_name'=>trim((string)($in['expected_name'] ?? '')),'channel'=>'app'])],
+            'document' => ['/v1/verify/document',array_filter(['document_type'=>$in['document_type'] ?? 'nin_slip','front_image'=>$this->normalizeBase64((string)$in['front_image']),'selfie_image'=>!empty($in['selfie_image'])?$this->normalizeBase64((string)$in['selfie_image']):null,'reason'=>$r,'consent'=>$c])],
+            'otp' => ['/v1/otp/send',['phone'=>trim((string)$in['phone']),'reason'=>$r,'consent'=>$c]],
+            default => [null,null],
+        };
+        if (!$path) return ['ok'=>false,'message'=>'Unknown service.','data'=>[]];
+        return $this->callGeneric($path,$payload,$slug);
+    }
+    public function verifyOtp(string $id, string $code): array
+    { return $this->callGeneric('/v1/otp/verify',['id'=>$id,'code'=>trim($code)],'otp'); }
+    private function callGeneric(string $path, array $payload, string $slug): array
+    {
+        try {
+            $res = Http::withToken($this->config['api_key'])->acceptJson()->timeout(45)
+                ->withHeaders(['Idempotency-Key'=>'fuwa-'.hash('sha256',$path.json_encode($payload).now()->format('YmdHi'))])
+                ->post($this->config['base_url'].$path,$payload);
+        } catch (\Throwable $e) {
+            Log::warning('Speedmap request failed',['error'=>$e->getMessage()]);
+            return ['ok'=>false,'message'=>'Verification service is temporarily unavailable.','data'=>[]];
+        }
+        $json = $res->json(); if (!is_array($json)) return ['ok'=>false,'message'=>'Invalid response from verification service.','data'=>[]];
+        $status = strtolower((string)($json['status'] ?? ''));
+        $data = is_array($json['data'] ?? null) ? $json['data'] : [];
+        $summary = is_array($json['summary'] ?? null) ? $json['summary'] : [];
+        $identity = in_array($slug,['nin-basic','nin-advanced','share-code','bvn','bvn-advanced','phone','passport','drivers-licence','voters-card','document'],true);
+        $ok = $res->successful() && empty($json['error']) && !in_array($status,['not_found','failed','pending'],true)
+            && ($identity ? $data !== [] : ($data !== [] || $summary !== [] || in_array($status,['verified','sent','completed','success'],true) || isset($json['id'])));
+        if ($slug==='otp' && $path==='/v1/otp/send') $ok = $res->successful() && (!empty($json['id']) || !empty($data['id']) || $status==='sent');
+        if (!$ok) return ['ok'=>false,'message'=>(string)($json['error']['message'] ?? $json['message'] ?? 'Verification could not be completed.'),'data'=>[],'raw_status'=>$status];
+        $mapped = $this->mapData($data,$json);
+        return ['ok'=>true,'message'=>'Verification successful','data'=>array_merge($data,$mapped),
+            'summary'=>$summary,'reference_id'=>$json['reference_id'] ?? $json['id'] ?? $data['id'] ?? null,'otp_id'=>$json['id'] ?? $data['id'] ?? null];
+    }
     private function normalizeBase64(string $s): string
     { return str_contains($s, ',') && str_starts_with($s, 'data:') ? explode(',', $s, 2)[1] : $s; }
     private function call(string $path, array $payload, ?string $expectedNin = null, ?string $expectedBvn = null): array
