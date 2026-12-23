@@ -132,7 +132,7 @@ class AdminAgentController extends Controller
             'office_address' => ['nullable', 'string', 'max:500'],
             'machine_imei' => ['nullable', 'string', 'max:100'],
             'has_machine' => ['nullable', 'boolean'],
-            'company_agent_code' => ['nullable', 'string', 'max:100'],
+            'company_agent_code' => ['required', 'string', 'max:100', \Illuminate\Validation\Rule::unique('enrollment_agents', 'company_agent_code')->ignore($agent->id)],
             'status' => ['required', 'in:pending,approved,rejected,suspended'],
             'rejection_reason' => ['nullable', 'string', 'max:1000'],
             'monthly_enrollments' => ['nullable', 'integer', 'min:0'],

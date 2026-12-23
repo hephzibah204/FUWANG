@@ -41,7 +41,7 @@
                         @endif
                     </div>
                     <h3 class="text-white fw-bold mb-1 agent-hero-name"><i class="fa-solid fa-id-card-clip text-primary me-2"></i>Welcome, Agent {{ $agent->full_name }}</h3>
-                    <p class="text-white-50 mb-0 agent-hero-station">Station: {{ $agent->meta['station_name'] ?? 'Primary Terminal' }} | IMEI: <code class="text-info">{{ $agent->machine_imei }}</code></p>
+                    <p class="text-white-50 mb-0 agent-hero-station">Agent Code: <code class="text-warning">{{ $agent->displayCode() }}</code> | Station: {{ $agent->meta['station_name'] ?? 'Primary Terminal' }} | IMEI: <code class="text-info">{{ $agent->machine_imei }}</code></p>
                 </div>
             </div>
             <div class="agent-hero-switch">

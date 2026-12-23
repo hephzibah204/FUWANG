@@ -85,6 +85,39 @@ class EnrollmentAgent extends Model
         'license_verified_at' => 'datetime',
     ];
 
+    /**
+     * Every registered agent gets a unique agent code (owner ruling
+     * 2026-12-23). Roster/existing agents keep the code they claimed
+     * with; new agents are issued AG-{id} at registration and it is
+     * stored, not just displayed. The unique index on
+     * company_agent_code backs this up.
+     */
+    protected static function booted(): void
+    {
+        static::created(function (self $agent) {
+            if (empty(trim((string) $agent->company_agent_code))) {
+                $agent->forceFill(['company_agent_code' => static::generateAgentCode($agent->id)])->saveQuietly();
+            }
+        });
+    }
+
+    public static function generateAgentCode(int $id): string
+    {
+        $base = 'AG-' . str_pad((string) $id, 5, '0', STR_PAD_LEFT);
+        $code = $base;
+        $suffix = 2;
+        while (static::where('company_agent_code', $code)->where('id', '!=', $id)->exists()) {
+            $code = $base . '-' . $suffix++;
+        }
+
+        return $code;
+    }
+
+    public function displayCode(): string
+    {
+        return $this->company_agent_code ?: ('AG-' . str_pad((string) $this->id, 5, '0', STR_PAD_LEFT));
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
