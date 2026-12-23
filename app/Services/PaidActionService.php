@@ -14,6 +14,22 @@ class PaidActionService
         return $switcher->customerSafeMessage($switcher->extractProviderMessage($raw, $fallback));
     }
 
+    /** Keep charge + consent attestation on the result row itself. */
+    private function stampVerificationResult(mixed $result, int $amountKobo): void
+    {
+        try {
+            if (! is_array($result) || empty($result['result_id'])) return;
+            $vr = \App\Models\VerificationResult::find((int) $result['result_id']);
+            if (! $vr) return;
+            $fill = ['amount_charged_kobo' => $amountKobo];
+            foreach (\App\Services\DeveloperApi\DeveloperApiGuard::attestationColumns(request()) as $k => $v) {
+                if (empty($vr->{$k})) $fill[$k] = $v;
+            }
+            $vr->forceFill($fill)->save();
+        } catch (\Throwable) {
+        }
+    }
+
     public function run(User $user, float $amount, string $orderType, string $txIdPrefix, callable $action, ?string $idempotencyKey = null, ?array $payload = null): array
     {
         $amountKobo = \App\Support\Money::toKobo($amount); $amount = \App\Support\Money::fromKobo($amountKobo);
@@ -88,11 +104,23 @@ class PaidActionService
             }
         }
 
+        // Developer API per-key daily spend cap, enforced before debit.
+        $guard = app(\App\Services\DeveloperApi\DeveloperApiGuard::class);
+        if (request()->attributes->get('api_token')) {
+            $capError = $guard->checkSpendCap(request(), $amountKobo);
+            if ($capError) {
+                return $finish($capError);
+            }
+        }
+
         $wallet = app(WalletService::class);
         $deterministicTxId = ($idempotencyKey !== null && trim($idempotencyKey) !== '')
             ? $txIdPrefix . '-' . strtoupper(substr(hash('sha256', $user->id . '|' . trim($idempotencyKey)), 0, 16))
             : null;
         $debit = $wallet->debit($user, $amount, $orderType, $txIdPrefix, $deterministicTxId);
+        if ($debit['ok']) {
+            $guard->recordSpend(request(), $amountKobo);
+        }
         if (!$debit['ok']) {
             return $finish([
                 'ok' => false,
@@ -110,6 +138,7 @@ class PaidActionService
             // the status paths refund on failure.
             if (is_array($result) && (($result['ok'] ?? null) === false || ($result['status'] ?? null) === false)) {
                 $refund = $wallet->failAndRefundDetailed($user, $amount, $orderType, $debit['txId']);
+                if ($refund['ok'] && ($refund['applied'] ?? false)) { $guard->recordSpend(request(), -$amountKobo); }
                 if ($refund['ok'] && ($refund['applied'] ?? false)) { app(\App\Services\DeveloperApi\DeveloperWebhookService::class)->dispatch($user->id, 'wallet.refunded', ['amount' => $amount, 'reference' => $debit['txId']]); }
                 $message = $this->customerMessage($result['message'] ?? null);
                 return $finish([
@@ -142,6 +171,7 @@ class PaidActionService
             }
 
             if (is_array($result)) { $result += ['amount_charged_kobo'=>$amountKobo,'currency'=>'NGN','balance_after_kobo'=>\App\Support\Money::toKobo((float)($user->fresh()->balance->user_balance ?? 0))]; }
+            $this->stampVerificationResult($result, $amountKobo);
             return $finish([
                 'ok' => true,
                 'pending' => $pending,
@@ -152,6 +182,7 @@ class PaidActionService
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning('Paid action failed', ['error' => $e->getMessage()]);
             $refund = $wallet->failAndRefundDetailed($user, $amount, $orderType, $debit['txId']);
+            if ($refund['ok'] && ($refund['applied'] ?? false)) { $guard->recordSpend(request(), -$amountKobo); }
                 if ($refund['ok'] && ($refund['applied'] ?? false)) { app(\App\Services\DeveloperApi\DeveloperWebhookService::class)->dispatch($user->id, 'wallet.refunded', ['amount' => $amount, 'reference' => $debit['txId']]); }
             return $finish([
                 'ok' => false,

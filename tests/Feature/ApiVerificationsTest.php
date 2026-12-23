@@ -16,7 +16,7 @@ class ApiVerificationsTest extends TestCase
 
     public function test_nin_verification_requires_auth(): void
     {
-        $this->postJson('/api/v1/verifications/nin', [])->assertStatus(401);
+        $this->postJson('/api/v1/verifications/nin', [] + ['reason' => 'kycVerification', 'consent' => ['obtained' => true, 'method' => 'online_checkbox', 'timestamp' => now()->subHour()->toIso8601String()]])->assertStatus(401);
     }
 
     public function test_nin_verification_success_stores_result(): void
@@ -62,6 +62,7 @@ class ApiVerificationsTest extends TestCase
 
         $res = $this->withHeader('Authorization', 'Bearer nx_' . $plain)
             ->postJson('/api/v1/verifications/nin', [
+                'reason' => 'kycVerification', 'consent' => ['obtained' => true, 'method' => 'online_checkbox', 'timestamp' => now()->subHour()->toIso8601String()],
                 'number' => '12345678901',
                 'firstname' => 'A',
                 'lastname' => 'B',

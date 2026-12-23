@@ -93,6 +93,7 @@ class DeveloperApiApplicationAndCustomPricingTest extends TestCase
         $user = $this->makeUser('applicant@example.com', 'none');
 
         $response = $this->actingAs($user)->postJson(route('developer.apply'), [
+            'accept_dpa_terms' => true,
             'website' => 'https://fintechapp.ng',
             'intended_use' => 'Customer identity verification and KYC onboarding for fintech wallet users.',
             'company_name' => 'FintechApp Global Ltd',
@@ -188,6 +189,7 @@ class DeveloperApiApplicationAndCustomPricingTest extends TestCase
 
         $response = $this->withHeader('Authorization', 'Bearer ' . $bearer)
             ->postJson('/api/v1/verifications/nin', [
+                'reason' => 'kycVerification', 'consent' => ['obtained' => true, 'method' => 'online_checkbox', 'timestamp' => now()->subHour()->toIso8601String()],
                 'number' => '12345678901',
                 'firstname' => 'Test',
                 'lastname' => 'User',
@@ -235,6 +237,7 @@ class DeveloperApiApplicationAndCustomPricingTest extends TestCase
 
         $response = $this->withHeader('Authorization', 'Bearer ' . $bearer)
             ->postJson('/api/v1/verifications/nin', [
+                'reason' => 'kycVerification', 'consent' => ['obtained' => true, 'method' => 'online_checkbox', 'timestamp' => now()->subHour()->toIso8601String()],
                 'number' => '98765432109',
                 'firstname' => 'Standard',
                 'lastname' => 'User',
@@ -370,6 +373,7 @@ class DeveloperApiApplicationAndCustomPricingTest extends TestCase
 
         $response = $this->withHeader('Authorization', 'Bearer ' . $bearer)
             ->postJson('/api/v1/verifications/clearance', [
+                'reason' => 'kycVerification', 'consent' => ['obtained' => true, 'method' => 'online_checkbox', 'timestamp' => now()->subHour()->toIso8601String()],
                 'tracking_id' => '123456789012345',
                 'category' => 'Improcessing Error',
             ]);
@@ -422,6 +426,7 @@ class DeveloperApiApplicationAndCustomPricingTest extends TestCase
 
         $response = $this->withHeader('Authorization', 'Bearer ' . $bearer)
             ->postJson('/api/v1/verifications/validation', [
+                'reason' => 'kycVerification', 'consent' => ['obtained' => true, 'method' => 'online_checkbox', 'timestamp' => now()->subHour()->toIso8601String()],
                 'number' => '12345678901',
                 'validation_reason' => 'Sim Validation',
             ]);

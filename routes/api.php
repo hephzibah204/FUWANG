@@ -53,7 +53,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/click', [\App\Http\Controllers\Api\WhatsAppWidgetController::class, 'trackClick'])->middleware('throttle:10,1');
     });
 
-    Route::middleware(['api.envelope', 'api.token', 'api.testmode', 'api.endpoint', 'api.ratelimit'])->group(function () {
+    Route::middleware(['api.envelope', 'api.token', 'api.consent', 'api.testmode', 'api.endpoint', 'api.ratelimit'])->group(function () {
         Route::get('/me', [\App\Http\Controllers\Api\AuthController::class, 'me']);
         Route::delete('/auth/token', [\App\Http\Controllers\Api\AuthController::class, 'revokeCurrent']);
 
@@ -73,6 +73,7 @@ Route::prefix('v1')->group(function () {
         Route::get('/charges', [\App\Http\Controllers\Api\ReconciliationController::class, 'charges']);
         Route::get('/request-logs', [\App\Http\Controllers\Api\ReconciliationController::class, 'requestLogs']);
         Route::get('/verifications/{id}', [\App\Http\Controllers\Api\VerificationController::class, 'getResult']);
+        Route::delete('/verifications/{id}', [\App\Http\Controllers\Api\VerificationController::class, 'eraseResult']);
         Route::get('/verifications/nin/slip/{id}/{type}', [\App\Http\Controllers\Service\PdfReportController::class, 'ninSlip']);
         Route::get('/verifications/report/{id}', [\App\Http\Controllers\Service\PdfReportController::class, 'verificationReport']);
 

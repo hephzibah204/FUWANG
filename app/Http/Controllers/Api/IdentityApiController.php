@@ -42,13 +42,13 @@ class IdentityApiController extends Controller
         $price = (float) $user->getDeveloperApiPrice('developer_api_tin_price', 200.0);
 
         $paid = app(PaidActionService::class)->run($user, $price, 'API: TIN Verification', 'TINAPI',
-            function () use ($user, $number) {
+            function () use ($user, $number, $request) {
                 $res = (new StackApiClient())->verifyTin($number);
                 if (empty($res['ok'])) {
                     throw new \RuntimeException($this->safeMessage($res['message'] ?? null));
                 }
                 $data = is_array($res['data'] ?? null) ? $res['data'] : [];
-                $vr = VerificationResult::create([
+                $vr = VerificationResult::create(array_merge([
                     'user_id' => $user->id,
                     'service_type' => 'tin_verification',
                     'identifier' => $number,
@@ -56,7 +56,7 @@ class IdentityApiController extends Controller
                     'status' => 'successful',
                     'reference_id' => 'VRF-' . strtoupper(bin2hex(random_bytes(8))),
                     'response_data' => $data,
-                ]);
+                ], \App\Services\DeveloperApi\DeveloperApiGuard::attestationColumns($request)));
 
                 return [
                     'status' => true,
@@ -134,12 +134,12 @@ class IdentityApiController extends Controller
 
         $paid = app(PaidActionService::class)->run($user, $price, 'API: Selfie NIN Verification', 'SELFAPI',
             function () use ($user, $nin, $request) {
-                $res = (new SpeedmapClient())->verifySelfie($nin, (string) $request->selfie);
+                $res = (new SpeedmapClient())->verifySelfie($nin, (string) $request->selfie, \App\Services\DeveloperApi\DeveloperApiGuard::attestation($request));
                 if (empty($res['ok'])) {
                     throw new \RuntimeException($this->safeMessage($res['message'] ?? null));
                 }
                 $data = is_array($res['data'] ?? null) ? $res['data'] : [];
-                $vr = VerificationResult::create([
+                $vr = VerificationResult::create(array_merge([
                     'user_id' => $user->id,
                     'service_type' => 'nin_verification',
                     'identifier' => $nin,
@@ -147,7 +147,7 @@ class IdentityApiController extends Controller
                     'status' => 'successful',
                     'reference_id' => 'VRF-' . strtoupper(bin2hex(random_bytes(8))),
                     'response_data' => $data,
-                ]);
+                ], \App\Services\DeveloperApi\DeveloperApiGuard::attestationColumns($request)));
 
                 return [
                     'status' => true,
@@ -174,14 +174,14 @@ class IdentityApiController extends Controller
         $input = $request->only(['rc_number', 'license_number', 'vin', 'phone', 'share_code']);
 
         $paid = app(PaidActionService::class)->run($user, $price, 'API: ' . $label . ' Verification', 'IDVAPI',
-            function () use ($user, $slug, $serviceType, $identifier, $input, $successMessage, $premiumSlip) {
-                $res = (new SpeedmapClient())->verifyService($slug, $input);
+            function () use ($user, $slug, $serviceType, $identifier, $input, $successMessage, $premiumSlip, $request) {
+                $res = (new SpeedmapClient())->verifyService($slug, $input, \App\Services\DeveloperApi\DeveloperApiGuard::attestation($request));
                 if (empty($res['ok'])) {
                     Log::warning('API identity verification failed.', ['service' => $slug, 'error' => $res['message'] ?? null]);
                     throw new \RuntimeException($this->safeMessage($res['message'] ?? null));
                 }
                 $data = is_array($res['data'] ?? null) ? $res['data'] : [];
-                $vr = VerificationResult::create([
+                $vr = VerificationResult::create(array_merge([
                     'user_id' => $user->id,
                     'service_type' => $serviceType,
                     'identifier' => $identifier,
@@ -189,7 +189,7 @@ class IdentityApiController extends Controller
                     'status' => 'successful',
                     'reference_id' => 'VRF-' . strtoupper(bin2hex(random_bytes(8))),
                     'response_data' => array_merge($data, ['summary' => $res['summary'] ?? []]),
-                ]);
+                ], \App\Services\DeveloperApi\DeveloperApiGuard::attestationColumns($request)));
 
                 $out = [
                     'status' => true,
@@ -211,9 +211,9 @@ class IdentityApiController extends Controller
     private function respond(array $paid)
     {
         if (! $paid['ok']) {
-            $code = (!empty($paid['conflict']) || !empty($paid['pending'])) ? 409 : (isset($paid['txId']) ? 502 : 402);
+            $code = !empty($paid['spend_cap']) ? 429 : ((!empty($paid['conflict']) || !empty($paid['pending'])) ? 409 : (isset($paid['txId']) ? 502 : 402));
 
-            return response()->json(['status' => false, 'message' => $paid['message']], $code);
+            return response()->json(array_filter(['status' => false, 'message' => $paid['message'], 'error' => $paid['error'] ?? null, 'daily_spend_cap_kobo' => $paid['daily_spend_cap_kobo'] ?? null, 'spent_today_kobo' => $paid['spent_today_kobo'] ?? null], fn ($v) => $v !== null), $code);
         }
 
         return response()->json($paid['result']);

@@ -116,6 +116,7 @@ class DeveloperApiControlsTest extends TestCase
 
         $this->withHeader('Authorization', 'Bearer nx_' . $plain)
             ->postJson('/api/v1/verifications/nin', [
+                'reason' => 'kycVerification', 'consent' => ['obtained' => true, 'method' => 'online_checkbox', 'timestamp' => now()->subHour()->toIso8601String()],
                 'number' => '12345678901',
                 'firstname' => 'John',
                 'lastname' => 'Doe',
@@ -160,6 +161,7 @@ class DeveloperApiControlsTest extends TestCase
 
         $this->withHeader('Authorization', 'Bearer nx_' . $plain)
             ->postJson('/api/v1/verifications/nin', [
+                'reason' => 'kycVerification', 'consent' => ['obtained' => true, 'method' => 'online_checkbox', 'timestamp' => now()->subHour()->toIso8601String()],
                 'number' => '11223344556',
                 'firstname' => 'Jane',
                 'lastname' => 'Doe',

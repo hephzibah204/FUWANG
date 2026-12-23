@@ -18,6 +18,7 @@ class AuthController extends Controller
             'intended_use' => ['required', 'string', 'max:500'],
             'website' => ['nullable', 'url'],
             'company_name' => ['nullable', 'string', 'max:120'],
+            'accept_dpa_terms' => ['required', 'accepted'],
         ]);
 
         $user = User::where('email', $request->email)->first();
@@ -40,6 +41,10 @@ class AuthController extends Controller
             'company_name' => $request->company_name,
             'applied_at' => now()->toIso8601String(),
         ];
+        $user->dpa_accepted_at = now();
+        $user->dpa_version = \App\Services\DeveloperApi\DeveloperApiGuard::DPA_VERSION;
+        $user->terms_accepted_at = now();
+        $user->terms_version = \App\Services\DeveloperApi\DeveloperApiGuard::TERMS_VERSION;
         $user->save();
 
         return response()->json([

@@ -146,6 +146,7 @@ class ApiVerificationWorkflowTest extends TestCase
         ]);
 
         $res = $this->actingAs($user)->postJson('/api/v1/verifications/nin', [
+            'reason' => 'kycVerification', 'consent' => ['obtained' => true, 'method' => 'online_checkbox', 'timestamp' => now()->subHour()->toIso8601String()],
             'number' => '123',
             'firstname' => 'A',
             'lastname' => 'B',
@@ -206,6 +207,7 @@ class ApiVerificationWorkflowTest extends TestCase
         ]);
 
         $res = $this->actingAs($user)->postJson('/api/v1/verifications/nin', [
+            'reason' => 'kycVerification', 'consent' => ['obtained' => true, 'method' => 'online_checkbox', 'timestamp' => now()->subHour()->toIso8601String()],
             'number' => '123',
             'firstname' => 'A',
             'lastname' => 'B',

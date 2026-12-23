@@ -43,20 +43,39 @@ class SpeedmapClient
         $this->config = self::resolveConfig($provider);
         if (!self::isConfigured($provider)) throw new \RuntimeException('Verification provider is not configured.');
     }
-    public function verifyNin(string $nin): array
-    { return $this->call('/v1/verify/nin/advanced', ['method'=>'nin','nin'=>preg_replace('/\D/','',$nin),'reason'=>$this->config['reason'],'consent'=>['obtained'=>true]], preg_replace('/\D/','',$nin)); }
-    public function verifyShareCode(string $code): array
-    { return $this->call('/v1/verify/nin/advanced', ['method'=>'share_code','share_code'=>strtoupper(trim($code)),'reason'=>$this->config['reason']]); }
-    public function verifySelfie(string $nin, string $selfieBase64): array
-    { return $this->call('/v1/verify/nin/advanced', ['method'=>'in_person','nin'=>preg_replace('/\D/','',$nin),'selfie_image'=>$this->normalizeBase64($selfieBase64),'reason'=>$this->config['reason']], preg_replace('/\D/','',$nin)); }
-    public function verifyPhone(string $phone): array
-    { return $this->call('/v1/verify/phone', ['phone'=>trim($phone),'reason'=>$this->config['reason'],'consent'=>['obtained'=>true]]); }
-    public function verifyBvn(string $bvn): array
-    { return $this->call('/v1/verify/bvn', ['method'=>'core','bvn'=>preg_replace('/\D/','',$bvn),'reason'=>$this->config['reason'],'consent'=>['obtained'=>true]], null, preg_replace('/\D/','',$bvn)); }
-    /** Generic catalogue service call. Returns ok/message/data/raw. */
-    public function verifyService(string $slug, array $in): array
+    /**
+     * Developer attestation pass-through: when a developer API call
+     * carries the subject-consent attestation, the payload carries
+     * THAT (method/timestamp/statutory reason), never a hardcoded
+     * obtained:true. Retail web calls pass no attestation: the user
+     * submitted their own details under the web consent notice, so
+     * the platform attests as before.
+     */
+    private function consentFields(?array $attestation): array
     {
-        $r = $this->config['reason']; $c = ['obtained'=>true];
+        if (!$attestation) return ['reason'=>$this->config['reason'],'consent'=>['obtained'=>true]];
+        return [
+            'reason' => $attestation['reason'],
+            'consent' => ['obtained'=>true,'method'=>$attestation['method'],'timestamp'=>$attestation['timestamp']],
+            'context' => ['developer_attestation'=>true,'consent_method'=>$attestation['method'],
+                'consent_timestamp'=>$attestation['timestamp'],'reason'=>$attestation['reason']],
+        ];
+    }
+    public function verifyNin(string $nin, ?array $attestation = null): array
+    { return $this->call('/v1/verify/nin/advanced', array_merge(['method'=>'nin','nin'=>preg_replace('/\D/','',$nin)], $this->consentFields($attestation)), preg_replace('/\D/','',$nin)); }
+    public function verifyShareCode(string $code, ?array $attestation = null): array
+    { return $this->call('/v1/verify/nin/advanced', array_merge(['method'=>'share_code','share_code'=>strtoupper(trim($code))], $attestation ? $this->consentFields($attestation) : ['reason'=>$this->config['reason']])); }
+    public function verifySelfie(string $nin, string $selfieBase64, ?array $attestation = null): array
+    { return $this->call('/v1/verify/nin/advanced', array_merge(['method'=>'in_person','nin'=>preg_replace('/\D/','',$nin),'selfie_image'=>$this->normalizeBase64($selfieBase64)], $attestation ? $this->consentFields($attestation) : ['reason'=>$this->config['reason']]), preg_replace('/\D/','',$nin)); }
+    public function verifyPhone(string $phone, ?array $attestation = null): array
+    { return $this->call('/v1/verify/phone', array_merge(['phone'=>trim($phone)], $this->consentFields($attestation))); }
+    public function verifyBvn(string $bvn, ?array $attestation = null): array
+    { return $this->call('/v1/verify/bvn', array_merge(['method'=>'core','bvn'=>preg_replace('/\D/','',$bvn)], $this->consentFields($attestation)), null, preg_replace('/\D/','',$bvn)); }
+    /** Generic catalogue service call. Returns ok/message/data/raw. */
+    public function verifyService(string $slug, array $in, ?array $attestation = null): array
+    {
+        $fields = $this->consentFields($attestation);
+        $r = $fields['reason']; $c = $fields['consent'];
         $digits = fn($k) => preg_replace('/\D/','',(string)($in[$k] ?? ''));
         [$path,$payload] = match($slug) {
             'nin-basic' => ['/v1/verify/nin',['method'=>'nin','nin'=>$digits('nin'),'reason'=>$r,'consent'=>$c]],
@@ -80,6 +99,7 @@ class SpeedmapClient
             default => [null,null],
         };
         if (!$path) return ['ok'=>false,'message'=>'Unknown service.','data'=>[]];
+        if ($attestation) { $payload['context'] = $fields['context']; if ($slug==='share-code') $payload['consent'] = $c; }
         return $this->callGeneric($path,$payload,$slug);
     }
     public function verifyOtp(string $id, string $code): array

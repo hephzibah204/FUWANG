@@ -382,6 +382,12 @@ const data = await res.json();</pre>
                     </div>
 
                     <div class="form-group mb-3">
+                        <label class="text-white-50 small d-flex align-items-start" style="gap:8px;cursor:pointer;">
+                            <input type="checkbox" name="accept_dpa_terms" value="1" required style="margin-top:3px;">
+                            <span>I accept the Developer Terms and Data Processing Agreement (version {{ \App\Services\DeveloperApi\DeveloperApiGuard::DPA_VERSION }}). I will only verify people who have given me their consent, state a statutory reason on every call, and keep identity data no longer than needed.</span>
+                        </label>
+                    </div>
+                    <div class="form-group mb-3">
                         <label class="text-white-50 small mb-2"><i class="fa fa-chart-line me-1"></i> Estimated Monthly Volume (Optional)</label>
                         <input type="text" name="estimated_monthly_volume" class="form-control text-white rounded-3" placeholder="e.g. 5,000 - 20,000 verifications/month" value="{{ data_get($user->api_application_details, 'estimated_monthly_volume', '') }}" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);">
                     </div>

@@ -17,6 +17,17 @@ class VerificationResult extends Model
             if (empty($r->public_id)) $r->public_id = 'vrf_' . bin2hex(random_bytes(16));
             if (empty($r->reference_id)) $r->reference_id = 'VRF-' . strtoupper(bin2hex(random_bytes(8)));
         });
+        // Legacy plaintext response_data upgrades to ciphertext on
+        // the next save, even when only another field changed.
+        static::saving(function (self $r) {
+            $raw = $r->getAttributes()['response_data'] ?? null;
+            if (is_string($raw) && $raw !== '' && ! str_starts_with($raw, \App\Casts\EncryptedJson::PREFIX)) {
+                $decoded = json_decode($raw, true);
+                if (json_last_error() === JSON_ERROR_NONE) {
+                    $r->response_data = $decoded;
+                }
+            }
+        });
         // Signed developer webhooks on terminal clearance/validation.
         static::updated(function (self $r) {
             if (! $r->wasChanged('status') || ! $r->isTerminal() || ! $r->user_id) return;
@@ -112,10 +123,19 @@ class VerificationResult extends Model
         'public_id',
         'report_path',
         'admin_note',
+        'consent_method',
+        'consent_obtained_at',
+        'consent_reason',
+        'amount_charged_kobo',
+        'data_erased_at',
     ];
 
     protected $casts = [
-        'response_data' => 'array',
+        // Encrypted at rest; plaintext legacy rows still read (cast fallback).
+        'response_data' => \App\Casts\EncryptedJson::class,
+        'consent_obtained_at' => 'datetime',
+        'data_erased_at' => 'datetime',
+        'amount_charged_kobo' => 'integer',
     ];
 
     protected $appends = [
@@ -263,10 +283,36 @@ class VerificationResult extends Model
 
     public function getActivitylogOptions(): LogOptions
     {
+        // Never log the identity payload or the identifier itself:
+        // response_data holds the full record/photo, identifier is
+        // the NIN/BVN. Reference/status/charge/consent are enough
+        // for an audit trail.
         return LogOptions::defaults()
-            ->logFillable()
+            ->logOnly(['service_type', 'status', 'reference_id', 'public_id',
+                'consent_method', 'consent_reason', 'amount_charged_kobo', 'data_erased_at'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs();
+    }
+
+    /**
+     * Retention / erasure: strip the identity payload, photo (inside
+     * response_data), report and identifier, keeping reference,
+     * status, charge and consent attestation for billing/audit.
+     */
+    public function erasePersonalData(): bool
+    {
+        if ($this->data_erased_at) {
+            return false;
+        }
+        $this->forceFill([
+            'response_data' => null,
+            'report_path' => null,
+            'admin_note' => null,
+            'identifier' => 'erased:' . substr(hash('sha256', (string) $this->identifier . '|' . $this->id), 0, 12),
+            'data_erased_at' => now(),
+        ])->save();
+
+        return true;
     }
 
     public function user()

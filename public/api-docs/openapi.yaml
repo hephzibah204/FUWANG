@@ -5,8 +5,14 @@ info:
     RESTful API for identity verification, VTU and bill payments, and the
     legal documents catalogue. Authenticated with Bearer API keys (nx_...).
     Billable calls are charged to the account wallet; failed billable calls
-    are refunded automatically.
-  version: 1.1.0
+    are refunded automatically. Every identity/verification POST requires a
+    consent attestation (consent {obtained: true, method, timestamp}) and a
+    statutory reason; calls without one are rejected 422 before any debit.
+    Keys carry a daily spend cap (default NGN 50,000/day, settable per key);
+    exceeding it returns 429 spend_cap_exceeded before debit. Verification
+    personal data is erased after 90 days (reference/status/charge kept)
+    and can be erased sooner with DELETE /verifications/{id}.
+  version: 1.2.0
 servers:
   - url: https://fuwa.ng/api/v1
     description: Production Server
@@ -79,6 +85,16 @@ components:
                 type: string
                 example: Too Many Requests
   schemas:
+    ConsentAttestation:
+      type: object
+      required: [obtained, method, timestamp]
+      properties:
+        obtained: {type: boolean, enum: [true], description: 'You obtained the data subject consent before this call.'}
+        method: {type: string, enum: [in_person, online_checkbox, signed_form, otp, ussd, voice_recording, written]}
+        timestamp: {type: string, format: date-time, description: 'When consent was obtained (ISO 8601, not in the future).'}
+    StatutoryReason:
+      type: string
+      enum: [financialProducts, accountOpening, kycVerification, creditAssessment, fraudPrevention, regulatoryCompliance, employmentScreening, tenantScreening, insuranceUnderwriting, ageVerification]
     VerificationAccepted:
       type: object
       properties:
@@ -161,7 +177,13 @@ paths:
               type: object
               required:
                 - mode
+                - consent
+                - reason
               properties:
+                consent:
+                  $ref: '#/components/schemas/ConsentAttestation'
+                reason:
+                  $ref: '#/components/schemas/StatutoryReason'
                 number:
                   type: string
                   description: The NIN, or the linked phone number in phone mode. Required unless mode is demographic.
@@ -185,6 +207,8 @@ paths:
             example:
               number: '12345678901'
               mode: nin
+              reason: kycVerification
+              consent: {obtained: true, method: online_checkbox, timestamp: '2026-12-23T09:30:00+01:00'}
       responses:
         '200':
           description: Verification result
@@ -210,7 +234,13 @@ paths:
               required:
                 - number
                 - type
+                - consent
+                - reason
               properties:
+                consent:
+                  $ref: '#/components/schemas/ConsentAttestation'
+                reason:
+                  $ref: '#/components/schemas/StatutoryReason'
                 number:
                   type: string
                   description: The 11-digit BVN.
@@ -226,6 +256,8 @@ paths:
             example:
               number: '12345678901'
               type: basic
+              reason: accountOpening
+              consent: {obtained: true, method: in_person, timestamp: '2026-12-23T09:30:00+01:00'}
       responses:
         '200':
           description: Verification result
@@ -348,10 +380,23 @@ paths:
                     example: true
                   data:
                     type: object
-        '403':
-          description: The result belongs to another account.
         '404':
           description: Result not found.
+    delete:
+      summary: Erase a verification record's personal data (owner only)
+      description: >-
+        Strips the identity payload, photo and identifier, keeping
+        reference, status and charge. Records that are not yours return
+        404, same as missing records. Personal data is also erased
+        automatically 90 days after creation.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string}
+      responses:
+        '200': {description: Erased}
+        '404': {description: Not found or not yours}
   /verifications/nin/slip/{id}/{type}:
     get:
       summary: Download an NIN slip PDF

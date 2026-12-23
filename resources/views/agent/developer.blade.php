@@ -73,6 +73,10 @@
                             <textarea name="intended_use" class="form-control" rows="3" placeholder="Describe your app and the services you plan to call" required>{{ old('intended_use', $user->api_application_details['intended_use'] ?? '') }}</textarea>
                         </div>
                     </div>
+                    <div class="form-check mt-3">
+                        <input class="form-check-input" type="checkbox" name="accept_dpa_terms" value="1" id="acceptDpaTerms" required>
+                        <label class="form-check-label text-white-50 small" for="acceptDpaTerms">I accept the Developer Terms and Data Processing Agreement (version {{ \App\Services\DeveloperApi\DeveloperApiGuard::DPA_VERSION }}). I will only verify people who have given me their consent and state a statutory reason on every call.</label>
+                    </div>
                     <button type="submit" class="btn btn-primary rounded-pill px-4 py-2 fw-bold mt-3"><i class="fa-solid fa-paper-plane me-2"></i>Submit Application</button>
                 </form>
             @endif

@@ -19,10 +19,12 @@ class DeveloperApiRequestLog extends Model
         'referer_host',
         'user_agent',
         'requested_at','latency_ms','correlation_id','amount_charged_kobo',
+        'consent_method','consent_obtained_at','consent_reason','identifier_hash',
     ];
 
     protected $casts = [
         'requested_at' => 'datetime',
+        'consent_obtained_at' => 'datetime',
     ];
 
     public function token()

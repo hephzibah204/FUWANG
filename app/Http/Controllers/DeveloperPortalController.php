@@ -50,6 +50,9 @@ class DeveloperPortalController extends Controller
             'intended_use' => ['required', 'string', 'max:1500'],
             'company_name' => ['nullable', 'string', 'max:150'],
             'estimated_monthly_volume' => ['nullable', 'string', 'max:100'],
+            // DPA + developer terms acceptance is required to apply;
+            // stored with timestamp/version below.
+            'accept_dpa_terms' => ['required', 'accepted'],
         ]);
 
         $website = trim($data['website']);
@@ -69,6 +72,10 @@ class DeveloperPortalController extends Controller
 
         $user->api_application_details = $details;
         $user->api_access_status = $status;
+        $user->dpa_accepted_at = now();
+        $user->dpa_version = \App\Services\DeveloperApi\DeveloperApiGuard::DPA_VERSION;
+        $user->terms_accepted_at = now();
+        $user->terms_version = \App\Services\DeveloperApi\DeveloperApiGuard::TERMS_VERSION;
         $user->save();
 
         $message = $approveByDefault
@@ -95,6 +102,7 @@ class DeveloperPortalController extends Controller
             'abilities.*' => ['in:verifications,vtu,account'],
             'ip_allowlist' => ['nullable', 'array'],
             'ip_allowlist.*' => ['ip'],
+            'daily_spend_cap' => ['nullable', 'numeric', 'min:0'],
         ]);
 
         $user = $request->user();
@@ -127,6 +135,8 @@ class DeveloperPortalController extends Controller
             'expires_at' => now()->addYear(),
             'rate_limit_per_minute' => 60,
             'environment' => $request->input('environment', 'live'),
+            'daily_spend_cap_kobo' => $request->filled('daily_spend_cap')
+                ? \App\Support\Money::toKobo((float) $request->input('daily_spend_cap')) : null,
         ]);
 
         return response()->json([
@@ -135,6 +145,19 @@ class DeveloperPortalController extends Controller
             'token' => ($request->input('environment') === 'test' ? 'nx_test_' : 'nx_') . $plain,
             'token_id' => $token->id,
         ]);
+    }
+
+    /** Portal-settable per-key daily spend cap (naira; 0 = unlimited). */
+    public function updateTokenSpendCap(Request $request, int $id)
+    {
+        $request->validate(['daily_spend_cap' => ['required', 'numeric', 'min:0']]);
+        $token = ApiToken::query()->where('user_id', $request->user()->id)->where('id', $id)->firstOrFail();
+        $token->forceFill([
+            'daily_spend_cap_kobo' => \App\Support\Money::toKobo((float) $request->input('daily_spend_cap')),
+        ])->save();
+
+        return response()->json(['status' => true, 'message' => 'Daily spend cap updated.',
+            'token_id' => $token->id, 'daily_spend_cap_kobo' => $token->daily_spend_cap_kobo]);
     }
 
     public function revokeToken(Request $request, int $id)

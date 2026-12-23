@@ -319,3 +319,26 @@ Artisan::command('developer-api:prune-logs {--days=90}', function () {
     return 0;
 })->purpose('Prune developer API request logs and old webhook deliveries');
 Schedule::command('developer-api:prune-logs')->daily()->at('03:30')->withoutOverlapping();
+
+Artisan::command('developer-api:prune-verification-data {--days=90} {--dry-run}', function () {
+    $days = max(1, (int) $this->option('days'));
+    $cutoff = now()->subDays($days);
+    $query = \App\Models\VerificationResult::query()
+        ->where('created_at', '<', $cutoff)
+        ->whereNull('data_erased_at');
+    if ($this->option('dry-run')) {
+        $this->info("Would erase personal data on {$query->count()} verification results older than {$days} days.");
+        return 0;
+    }
+    $erased = 0;
+    // Strip response_data (incl. photo), report and identifier;
+    // reference/status/charge/consent stay for billing and audit.
+    $query->orderBy('id')->chunkById(200, function ($rows) use (&$erased) {
+        foreach ($rows as $row) {
+            if ($row->erasePersonalData()) $erased++;
+        }
+    });
+    $this->info("Erased personal data on {$erased} verification results older than {$days} days.");
+    return 0;
+})->purpose('Retention: strip identity payloads from verification results after 90 days');
+Schedule::command('developer-api:prune-verification-data')->daily()->at('03:45')->withoutOverlapping();

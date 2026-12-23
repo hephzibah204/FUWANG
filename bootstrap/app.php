@@ -81,6 +81,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'api.ratelimit' => \App\Http\Middleware\ApiRateLimit::class,
             'api.envelope' => \App\Http\Middleware\ApiErrorEnvelope::class,
             'api.testmode' => \App\Http\Middleware\ApiTestMode::class,
+            'api.consent' => \App\Http\Middleware\DeveloperConsentGuard::class,
             'service.ratelimit' => \App\Http\Middleware\ServiceApiRateLimit::class,
             'kyc.enforce' => \App\Http\Middleware\EnforceKycTierLimits::class,
             'ab' => \App\Http\Middleware\AssignAbVariants::class,

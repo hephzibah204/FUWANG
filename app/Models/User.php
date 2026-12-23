@@ -139,6 +139,10 @@ class User extends Authenticatable implements CanResetPasswordContract, MustVeri
         'api_custom_pricing',
         'nin_mod_consent',
         'nin_mod_consent_at',
+        'dpa_accepted_at',
+        'dpa_version',
+        'terms_accepted_at',
+        'terms_version',
     ];
 
     /**
@@ -168,6 +172,8 @@ class User extends Authenticatable implements CanResetPasswordContract, MustVeri
             'nin_mod_consent' => 'boolean',
             'nin_mod_consent_at' => 'datetime',
             'api_application_details' => 'array',
+            'dpa_accepted_at' => 'datetime',
+            'terms_accepted_at' => 'datetime',
             'api_custom_pricing' => 'array',
         ];
     }

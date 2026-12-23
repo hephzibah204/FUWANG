@@ -1161,8 +1161,7 @@ class VerificationController extends Controller
         if ($mode === 'status') {
             $existing = VerificationResult::where(function ($query) use ($ninNumber) {
                     $query->where('identifier', $ninNumber)
-                          ->orWhere('reference_id', $ninNumber)
-                          ->orWhere('response_data->nin', $ninNumber);
+                          ->orWhere('reference_id', $ninNumber);
                 })
                 ->whereIn('service_type', ['validation', 'nin_validation'])
                 // Owner only: records with no owner are never shown to a

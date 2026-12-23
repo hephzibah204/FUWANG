@@ -30,8 +30,6 @@ class NinValidationAdminController extends Controller
             $query->where(function ($sub) use ($q) {
                 $sub->where('reference_id', 'like', '%' . $q . '%')
                     ->orWhere('identifier', 'like', '%' . $q . '%')
-                    ->orWhere('response_data->nin', 'like', '%' . $q . '%')
-                    ->orWhere('response_data->validation_reason', 'like', '%' . $q . '%')
                     ->orWhereHas('user', function ($uq) use ($q) {
                         $uq->where('fullname', 'like', '%' . $q . '%')
                            ->orWhere('email', 'like', '%' . $q . '%');
@@ -168,8 +166,6 @@ class NinValidationAdminController extends Controller
             $query->where(function ($sub) use ($q) {
                 $sub->where('reference_id', 'like', '%' . $q . '%')
                     ->orWhere('identifier', 'like', '%' . $q . '%')
-                    ->orWhere('response_data->nin', 'like', '%' . $q . '%')
-                    ->orWhere('response_data->validation_reason', 'like', '%' . $q . '%')
                     ->orWhereHas('user', function ($uq) use ($q) {
                         $uq->where('fullname', 'like', '%' . $q . '%')
                            ->orWhere('email', 'like', '%' . $q . '%');
@@ -295,10 +291,7 @@ class NinValidationAdminController extends Controller
             if (!empty($reference)) {
                 $query->where('reference_id', $reference);
             } elseif (!empty($nin)) {
-                $query->where(function($q) use ($nin) {
-                    $q->where('identifier', $nin)
-                      ->orWhere('response_data->nin', $nin);
-                });
+                $query->where('identifier', $nin);
             } else {
                 continue;
             }

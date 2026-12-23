@@ -50,7 +50,7 @@ class DeveloperApiEndpointAccess
         }
 
         try {
-            DeveloperApiRequestLog::query()->create([
+            DeveloperApiRequestLog::query()->create(array_merge([
                 'api_token_id' => $token?->id,
                 'user_id' => $user?->id,
                 'endpoint_slug' => $endpoint?->slug,
@@ -66,7 +66,8 @@ class DeveloperApiEndpointAccess
                 'referer_host' => $this->extractHost((string) $request->headers->get('Referer', '')),
                 'user_agent' => substr((string) $request->userAgent(), 0, 1000),
                 'requested_at' => now(),
-            ]);
+                'identifier_hash' => $request->attributes->get('identifier_hash'),
+            ], \App\Services\DeveloperApi\DeveloperApiGuard::attestationColumns($request)));
         } catch (\Throwable) {
             // Usage logging must never block API responses.
         }

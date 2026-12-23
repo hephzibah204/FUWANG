@@ -234,6 +234,7 @@ class RobosttechFirstChoiceTest extends TestCase
         ]);
 
         $response = $this->postJson('/api/v1/verifications/nin', [
+            'reason' => 'kycVerification', 'consent' => ['obtained' => true, 'method' => 'online_checkbox', 'timestamp' => now()->subHour()->toIso8601String()],
             'mode' => 'phone',
             'number' => '08032364684',
             // No api_provider_id sent

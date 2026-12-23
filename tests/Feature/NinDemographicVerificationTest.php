@@ -201,6 +201,7 @@ class NinDemographicVerificationTest extends TestCase
         ]);
 
         $response = $this->postJson('/api/v1/verifications/nin', [
+            'reason' => 'kycVerification', 'consent' => ['obtained' => true, 'method' => 'online_checkbox', 'timestamp' => now()->subHour()->toIso8601String()],
             'mode' => 'demographic',
             'firstname' => 'WASILA',
             'lastname' => 'BALA',

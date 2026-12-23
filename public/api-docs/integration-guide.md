@@ -204,3 +204,54 @@ Changelog:
   opaque `vrf_` IDs, signed webhooks, `nx_test_` test keys, scoped keys
   with IP allowlist and rotation grace, request log endpoint.
 - 1.0.0: initial developer API.
+
+## 9. Consent, retention and abuse limits (1.2.0)
+
+Every identity/verification POST (`nin`, `bvn`, `cac`, `tin`,
+`drivers-licence`, `voters-card`, `phone`, `share-code`, `selfie`,
+`clearance`/`ipe` and `validation` submissions) must carry your
+attestation that the data subject consented, plus a statutory reason.
+Status polls (`mode: "status"`) are exempt. Without it the call is
+rejected `422 consent_required` before any debit — test keys enforce
+the same shape.
+
+```json
+{
+  "number": "12345678901",
+  "mode": "nin",
+  "reason": "kycVerification",
+  "consent": {
+    "obtained": true,
+    "method": "online_checkbox",
+    "timestamp": "2026-12-23T09:30:00+01:00"
+  }
+}
+```
+
+`reason` is one of `financialProducts`, `accountOpening`,
+`kycVerification`, `creditAssessment`, `fraudPrevention`,
+`regulatoryCompliance`, `employmentScreening`, `tenantScreening`,
+`insuranceUnderwriting`, `ageVerification`. `consent.method` is one of
+`in_person`, `online_checkbox`, `signed_form`, `otp`, `ussd`,
+`voice_recording`, `written`. The attestation is passed to the
+verification provider and logged on the result and your request log.
+Applying for API access requires accepting the Developer Terms and
+Data Processing Agreement; acceptance is stored with its version.
+
+Retention: verification personal data (payload, photo, identifier) is
+erased automatically 90 days after creation; reference, status and
+charge are kept for reconciliation. Erase sooner, owner-only, with
+`DELETE /verifications/{id}` (another account's record returns `404`).
+
+Abuse limits: each key has a daily spend cap (default ₦50,000/day;
+set your own per key in the developer portal, `0` = unlimited).
+Exceeding it returns `429 spend_cap_exceeded` before any debit and
+resets at midnight. Repeated cap breaches, or the same identifier
+being queried at extreme velocity across developers, suspends the
+key (`403 token_suspended`) pending support review.
+
+Changelog:
+- 1.2.0 (2026-12-23): consent attestation + statutory reason required
+  on verification POSTs, DPA/terms acceptance at application, 90-day
+  retention with owner erasure endpoint, per-key daily spend cap,
+  velocity detection and token suspension.

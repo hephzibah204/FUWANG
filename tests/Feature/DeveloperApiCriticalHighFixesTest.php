@@ -92,7 +92,7 @@ class DeveloperApiCriticalHighFixesTest extends TestCase
     {
         [, $accountKey] = $this->developer(['account']);
         $this->withHeader('Authorization', 'Bearer ' . $accountKey)
-            ->postJson('/api/v1/verifications/nin', ['number' => '12345678901', 'mode' => 'nin'])
+            ->postJson('/api/v1/verifications/nin', ['number' => '12345678901', 'mode' => 'nin'] + ['reason' => 'kycVerification', 'consent' => ['obtained' => true, 'method' => 'online_checkbox', 'timestamp' => now()->subHour()->toIso8601String()]])
             ->assertStatus(403)->assertJson(['error' => ['code' => 'insufficient_scope'], 'required_ability' => 'verifications']);
 
         [, $verifyKey] = $this->developer(['verifications']);
@@ -114,7 +114,7 @@ class DeveloperApiCriticalHighFixesTest extends TestCase
 
         [$user, $key] = $this->developer();
         $this->withHeader('Authorization', 'Bearer ' . $key)
-            ->postJson('/api/v1/verifications/nin', ['number' => '12345678901', 'mode' => 'nin'])
+            ->postJson('/api/v1/verifications/nin', ['number' => '12345678901', 'mode' => 'nin'] + ['reason' => 'kycVerification', 'consent' => ['obtained' => true, 'method' => 'online_checkbox', 'timestamp' => now()->subHour()->toIso8601String()]])
             ->assertOk()->assertJson(['status' => true, 'data' => ['firstname' => 'Ada']]);
 
         Http::assertSent(fn ($r) => str_contains($r->url(), 'api.speedmap.io/v1/verify/nin/advanced'));
@@ -139,7 +139,7 @@ class DeveloperApiCriticalHighFixesTest extends TestCase
 
         [$user, $key] = $this->developer();
         $this->withHeader('Authorization', 'Bearer ' . $key)
-            ->postJson('/api/v1/verifications/bvn', ['number' => '22222222221', 'type' => 'basic'])
+            ->postJson('/api/v1/verifications/bvn', ['number' => '22222222221', 'type' => 'basic'] + ['reason' => 'kycVerification', 'consent' => ['obtained' => true, 'method' => 'online_checkbox', 'timestamp' => now()->subHour()->toIso8601String()]])
             ->assertOk()->assertJson(['status' => true]);
 
         $this->assertSame(4900.0, $this->balance($user));
@@ -162,13 +162,13 @@ class DeveloperApiCriticalHighFixesTest extends TestCase
         [$user, $key] = $this->developer();
         $h = ['Authorization' => 'Bearer ' . $key];
 
-        $this->withHeaders($h)->postJson('/api/v1/verifications/cac', ['rc_number' => 'RC1234567'])->assertOk()->assertJson(['status' => true]);
-        $this->withHeaders($h)->postJson('/api/v1/verifications/tin', ['number' => '12345678-0001'])->assertOk()->assertJson(['status' => true]);
-        $this->withHeaders($h)->postJson('/api/v1/verifications/drivers-licence', ['license_number' => 'ABC123'])->assertOk()->assertJson(['status' => true]);
-        $this->withHeaders($h)->postJson('/api/v1/verifications/voters-card', ['vin' => 'VIN123'])->assertOk()->assertJson(['status' => true]);
-        $this->withHeaders($h)->postJson('/api/v1/verifications/phone', ['phone' => '08012345678'])->assertOk()->assertJson(['status' => true]);
-        $this->withHeaders($h)->postJson('/api/v1/verifications/share-code', ['share_code' => 'ABC123'])->assertOk()->assertJson(['status' => true]);
-        $this->withHeaders($h)->postJson('/api/v1/verifications/selfie', ['nin' => '12345678901', 'selfie' => base64_encode('jpeg')])->assertOk()->assertJson(['status' => true]);
+        $this->withHeaders($h)->postJson('/api/v1/verifications/cac', ['rc_number' => 'RC1234567'] + ['reason' => 'kycVerification', 'consent' => ['obtained' => true, 'method' => 'online_checkbox', 'timestamp' => now()->subHour()->toIso8601String()]])->assertOk()->assertJson(['status' => true]);
+        $this->withHeaders($h)->postJson('/api/v1/verifications/tin', ['number' => '12345678-0001'] + ['reason' => 'kycVerification', 'consent' => ['obtained' => true, 'method' => 'online_checkbox', 'timestamp' => now()->subHour()->toIso8601String()]])->assertOk()->assertJson(['status' => true]);
+        $this->withHeaders($h)->postJson('/api/v1/verifications/drivers-licence', ['license_number' => 'ABC123'] + ['reason' => 'kycVerification', 'consent' => ['obtained' => true, 'method' => 'online_checkbox', 'timestamp' => now()->subHour()->toIso8601String()]])->assertOk()->assertJson(['status' => true]);
+        $this->withHeaders($h)->postJson('/api/v1/verifications/voters-card', ['vin' => 'VIN123'] + ['reason' => 'kycVerification', 'consent' => ['obtained' => true, 'method' => 'online_checkbox', 'timestamp' => now()->subHour()->toIso8601String()]])->assertOk()->assertJson(['status' => true]);
+        $this->withHeaders($h)->postJson('/api/v1/verifications/phone', ['phone' => '08012345678'] + ['reason' => 'kycVerification', 'consent' => ['obtained' => true, 'method' => 'online_checkbox', 'timestamp' => now()->subHour()->toIso8601String()]])->assertOk()->assertJson(['status' => true]);
+        $this->withHeaders($h)->postJson('/api/v1/verifications/share-code', ['share_code' => 'ABC123'] + ['reason' => 'kycVerification', 'consent' => ['obtained' => true, 'method' => 'online_checkbox', 'timestamp' => now()->subHour()->toIso8601String()]])->assertOk()->assertJson(['status' => true]);
+        $this->withHeaders($h)->postJson('/api/v1/verifications/selfie', ['nin' => '12345678901', 'selfie' => base64_encode('jpeg')] + ['reason' => 'kycVerification', 'consent' => ['obtained' => true, 'method' => 'online_checkbox', 'timestamp' => now()->subHour()->toIso8601String()]])->assertOk()->assertJson(['status' => true]);
 
         // 300 + 200 + 200 + 150 + 100 + 80 + 150
         $this->assertSame(5000.0 - 1180.0, $this->balance($user));

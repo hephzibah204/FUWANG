@@ -30,8 +30,6 @@ class IpeClearanceAdminController extends Controller
             $query->where(function ($sub) use ($q) {
                 $sub->where('reference_id', 'like', '%' . $q . '%')
                     ->orWhere('identifier', 'like', '%' . $q . '%')
-                    ->orWhere('response_data->nin', 'like', '%' . $q . '%')
-                    ->orWhere('response_data->new_tracking_id', 'like', '%' . $q . '%')
                     ->orWhereHas('user', function ($uq) use ($q) {
                         $uq->where('fullname', 'like', '%' . $q . '%')
                            ->orWhere('email', 'like', '%' . $q . '%');
@@ -354,8 +352,6 @@ class IpeClearanceAdminController extends Controller
             $query->where(function ($sub) use ($q) {
                 $sub->where('reference_id', 'like', '%' . $q . '%')
                     ->orWhere('identifier', 'like', '%' . $q . '%')
-                    ->orWhere('response_data->nin', 'like', '%' . $q . '%')
-                    ->orWhere('response_data->new_tracking_id', 'like', '%' . $q . '%')
                     ->orWhereHas('user', function ($uq) use ($q) {
                         $uq->where('fullname', 'like', '%' . $q . '%')
                            ->orWhere('email', 'like', '%' . $q . '%');

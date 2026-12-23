@@ -216,7 +216,14 @@ class DeveloperApiAdminController extends Controller
         $request->validate([
             'api_approve_by_default' => ['nullable', 'boolean'],
             'revert_existing_auto_approved' => ['nullable', 'boolean'],
+            'developer_api_daily_spend_cap' => ['nullable', 'numeric', 'min:0'],
         ]);
+        if ($request->filled('developer_api_daily_spend_cap')) {
+            SystemSetting::set('developer_api_daily_spend_cap_kobo',
+                (string) \App\Support\Money::toKobo((float) $request->input('developer_api_daily_spend_cap')),
+                'developer_api', 'integer', 'Developer API Default Daily Spend Cap (kobo)');
+            Cache::forget('system_setting:developer_api_daily_spend_cap_kobo');
+        }
 
         $val = $request->boolean('api_approve_by_default') ? '1' : '0';
         SystemSetting::set('api_approve_by_default', $val, 'developer_api', 'boolean', 'Approve API Access By Default');

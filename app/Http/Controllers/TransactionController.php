@@ -71,10 +71,7 @@ class TransactionController extends Controller
             if (Schema::hasTable('verification_results')) {
                 $verification = VerificationResult::where('user_id', $user->id)
                     ->where(function ($q) use ($transactionId) {
-                        $q->where('reference_id', $transactionId)
-                          ->orWhere('response_data->_transaction_id', $transactionId)
-                          ->orWhere('response_data->transaction_id', $transactionId)
-                          ->orWhere('response_data->_tx_id', $transactionId);
+                        $q->where('reference_id', $transactionId);
                     })->first();
 
                 if (!$verification) {

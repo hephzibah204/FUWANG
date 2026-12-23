@@ -109,6 +109,7 @@ class AgentDeveloperApiTest extends TestCase
     public function test_agent_can_apply_and_status_becomes_pending(): void
     {
         $response = $this->actingAs($this->user)->post(route('agent.developer.apply'), [
+            'accept_dpa_terms' => true,
             'website' => 'agentapp.example.com',
             'company_name' => 'Agent Ventures',
             'intended_use' => 'Verify NIN for customers in my shop app.',
@@ -128,6 +129,7 @@ class AgentDeveloperApiTest extends TestCase
         Cache::flush();
 
         $this->actingAs($this->user)->post(route('agent.developer.apply'), [
+            'accept_dpa_terms' => true,
             'website' => 'https://agentapp.example.com',
             'intended_use' => 'VTU resale in my app.',
         ]);

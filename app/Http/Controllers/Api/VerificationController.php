@@ -146,8 +146,8 @@ class VerificationController extends Controller
             });
 
             if (!$paid['ok']) {
-                $code = (!empty($paid['conflict']) || !empty($paid['pending'])) ? 409 : (isset($paid['txId']) ? 502 : 402);
-                return response()->json(['status' => false, 'message' => $paid['message']], $code);
+                $code = !empty($paid['spend_cap']) ? 429 : ((!empty($paid['conflict']) || !empty($paid['pending'])) ? 409 : (isset($paid['txId']) ? 502 : 402));
+                return response()->json(array_filter(['status' => false, 'message' => $paid['message'], 'error' => $paid['error'] ?? null, 'daily_spend_cap_kobo' => $paid['daily_spend_cap_kobo'] ?? null, 'spent_today_kobo' => $paid['spent_today_kobo'] ?? null], fn ($v) => $v !== null), $code);
             }
 
             return response()->json($paid['result']);
@@ -170,9 +170,10 @@ class VerificationController extends Controller
                 return ['status' => false, 'message' => 'Verification is temporarily unavailable. Please try again shortly.'];
             }
             $client = new SpeedmapClient($provider);
+            $attestation = \App\Services\DeveloperApi\DeveloperApiGuard::attestation($request);
             $result = match ((string) $request->mode) {
-                'nin' => $client->verifyNin((string) $request->number),
-                'phone' => $client->verifyPhone((string) $request->number),
+                'nin' => $client->verifyNin((string) $request->number, $attestation),
+                'phone' => $client->verifyPhone((string) $request->number, $attestation),
                 default => ['ok' => false, 'message' => 'This verification mode is not available. Please try another mode.', 'data' => []],
             };
             if (empty($result['ok'])) {
@@ -511,8 +512,8 @@ class VerificationController extends Controller
             });
 
         if (!$paid['ok']) {
-            $code = (!empty($paid['conflict']) || !empty($paid['pending'])) ? 409 : (isset($paid['txId']) ? 502 : 402);
-            return response()->json(['status' => false, 'message' => $paid['message']], $code);
+            $code = !empty($paid['spend_cap']) ? 429 : ((!empty($paid['conflict']) || !empty($paid['pending'])) ? 409 : (isset($paid['txId']) ? 502 : 402));
+            return response()->json(array_filter(['status' => false, 'message' => $paid['message'], 'error' => $paid['error'] ?? null, 'daily_spend_cap_kobo' => $paid['daily_spend_cap_kobo'] ?? null, 'spent_today_kobo' => $paid['spent_today_kobo'] ?? null], fn ($v) => $v !== null), $code);
         }
 
         return response()->json($paid['result']);
@@ -522,9 +523,10 @@ class VerificationController extends Controller
     {
         if (SpeedmapClient::isSpeedmapProvider($provider)) {
             $client = new SpeedmapClient($provider);
+            $attestation = \App\Services\DeveloperApi\DeveloperApiGuard::attestation($request);
             $result = $request->type === 'premium'
-                ? $client->verifyService('bvn-advanced', ['bvn' => (string) $request->number])
-                : $client->verifyBvn((string) $request->number);
+                ? $client->verifyService('bvn-advanced', ['bvn' => (string) $request->number], $attestation)
+                : $client->verifyBvn((string) $request->number, $attestation);
             if (empty($result['ok'])) {
                 return ['status' => false, 'message' => $this->safeMessage($result['message'] ?? null)];
             }
@@ -633,6 +635,35 @@ class VerificationController extends Controller
         ])->header('Cache-Control', 'no-store');
     }
 
+    /**
+     * Erasure (data-subject right, exercised by the developer who
+     * owns the record): strips payload/photo/identifier, keeps
+     * reference/status/charge. Not-yours and missing both 404.
+     */
+    public function eraseResult(Request $request, string $id)
+    {
+        $user = $request->user();
+        $result = VerificationResult::where('user_id', $user->id)
+            ->where(fn ($q) => $q->where('public_id', $id)->when(is_numeric($id), fn ($w) => $w->orWhere('id', (int) $id)))
+            ->first();
+        if (! $result) {
+            return response()->json(['status' => false, 'message' => 'Verification not found.'], 404);
+        }
+        $result->erasePersonalData();
+        activity()->performedOn($result)->causedBy($user)
+            ->withProperty('ip', $request->ip())->log('erased_verification_result');
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Verification personal data erased.',
+            'id' => $result->public_id,
+            'reference_id' => $result->reference_id,
+            'result_status' => VerificationResult::canonicalStatus($result->status) ?? $result->status,
+            'amount_charged_kobo' => $result->amount_charged_kobo,
+            'data_erased_at' => $result->data_erased_at?->toIso8601String(),
+        ])->header('Cache-Control', 'no-store');
+    }
+
     public function verifyClearance(Request $request)
     {
         $request->validate([
@@ -655,9 +686,7 @@ class VerificationController extends Controller
         if ($mode === 'status') {
             $existing = VerificationResult::where(function ($query) use ($trackingId) {
                 $query->where('identifier', $trackingId)
-                      ->orWhere('reference_id', $trackingId)
-                      ->orWhere('response_data->tracking_id', $trackingId)
-                      ->orWhere('response_data->new_tracking_id', $trackingId);
+                      ->orWhere('reference_id', $trackingId);
             })
             ->where('service_type', 'ipe_clearance')
             // Owner only: records with no owner are never returned to an
@@ -666,6 +695,16 @@ class VerificationController extends Controller
             ->latest()
             ->first();
 
+            if (!$existing) {
+                // response_data is encrypted at rest, so a lookup by the
+                // NEW tracking ID inside the payload is a bounded scan
+                // of the owner's recent clearance rows (decrypt in PHP).
+                $existing = VerificationResult::where('user_id', $user->id)
+                    ->where('service_type', 'ipe_clearance')
+                    ->latest()->limit(200)->get()
+                    ->first(fn ($r) => strtoupper((string) data_get($r->response_data, 'new_tracking_id')) === $trackingId
+                        || strtoupper((string) data_get($r->response_data, 'tracking_id')) === $trackingId);
+            }
             if (!$existing) {
                 return response()->json([
                     'status' => false,
@@ -878,8 +917,8 @@ class VerificationController extends Controller
             });
 
             if (!$paid['ok']) {
-                $code = (!empty($paid['conflict']) || !empty($paid['pending'])) ? 409 : (isset($paid['txId']) ? 502 : 402);
-                return response()->json(['status' => false, 'message' => $paid['message']], $code);
+                $code = !empty($paid['spend_cap']) ? 429 : ((!empty($paid['conflict']) || !empty($paid['pending'])) ? 409 : (isset($paid['txId']) ? 502 : 402));
+                return response()->json(array_filter(['status' => false, 'message' => $paid['message'], 'error' => $paid['error'] ?? null, 'daily_spend_cap_kobo' => $paid['daily_spend_cap_kobo'] ?? null, 'spent_today_kobo' => $paid['spent_today_kobo'] ?? null], fn ($v) => $v !== null), $code);
             }
 
             return response()->json($paid['result']);
@@ -910,8 +949,7 @@ class VerificationController extends Controller
         if ($mode === 'status') {
             $existing = VerificationResult::where(function ($query) use ($ninNumber) {
                 $query->where('identifier', $ninNumber)
-                      ->orWhere('reference_id', $ninNumber)
-                      ->orWhere('response_data->nin', $ninNumber);
+                      ->orWhere('reference_id', $ninNumber);
             })
             ->whereIn('service_type', ['validation', 'nin_validation'])
             // Owner only: records with no owner are never returned to an
@@ -1092,8 +1130,8 @@ class VerificationController extends Controller
             });
 
             if (!$paid['ok']) {
-                $code = (!empty($paid['conflict']) || !empty($paid['pending'])) ? 409 : (isset($paid['txId']) ? 502 : 402);
-                return response()->json(['status' => false, 'message' => $paid['message']], $code);
+                $code = !empty($paid['spend_cap']) ? 429 : ((!empty($paid['conflict']) || !empty($paid['pending'])) ? 409 : (isset($paid['txId']) ? 502 : 402));
+                return response()->json(array_filter(['status' => false, 'message' => $paid['message'], 'error' => $paid['error'] ?? null, 'daily_spend_cap_kobo' => $paid['daily_spend_cap_kobo'] ?? null, 'spent_today_kobo' => $paid['spent_today_kobo'] ?? null], fn ($v) => $v !== null), $code);
             }
 
             return response()->json($paid['result']);

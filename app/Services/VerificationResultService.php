@@ -20,7 +20,7 @@ class VerificationResultService
     ): VerificationResult {
         $userId = $user instanceof User ? $user->id : $user;
 
-        $res = VerificationResult::create([
+        $res = VerificationResult::create(array_merge([
             'user_id' => $userId,
             'service_type' => $serviceType,
             'identifier' => $identifier,
@@ -28,7 +28,7 @@ class VerificationResultService
             'response_data' => $responseData,
             'status' => $status,
             'reference_id' => $this->generateReferenceId($referencePrefix ?: strtoupper($serviceType)),
-        ]);
+        ], \App\Services\DeveloperApi\DeveloperApiGuard::attestationColumns(request())));
 
         if (in_array($status, ['success', 'successful'], true)) {
             $u = $user instanceof User ? $user : User::find($userId);

@@ -33,6 +33,10 @@ class ApiTokenAuth
             throw new AuthenticationException('Invalid API token.', 'Invalid API token.');
         }
 
+        if ($apiToken->suspended_at) {
+            return response()->json(['status'=>false,'message'=>'This API token has been suspended. Contact support.','error'=>'token_suspended'],403);
+        }
+
         if ($apiToken->revoked_at) {
             $this->recordAuthFailure($request);
             throw new AuthenticationException('API token revoked.', 'API token revoked.');

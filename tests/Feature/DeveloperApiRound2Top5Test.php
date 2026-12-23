@@ -50,11 +50,11 @@ class DeveloperApiRound2Top5Test extends TestCase {
  }
  public function test_test_key_deterministic_no_spend():void{
   [$u,$key]=$this->dev('test',0);
-  $this->withHeader('Authorization','Bearer '.$key)->postJson('/api/v1/verifications/nin',['nin'=>'12345678901'])
+  $this->withHeader('Authorization','Bearer '.$key)->postJson('/api/v1/verifications/nin',['nin'=>'12345678901']+['reason'=>'kycVerification','consent'=>['obtained'=>true,'method'=>'online_checkbox','timestamp'=>now()->subHour()->toIso8601String()]])
    ->assertOk()->assertJsonPath('test_mode',true)->assertJsonPath('data.first_name','Test');
-  $this->withHeader('Authorization','Bearer '.$key)->postJson('/api/v1/verifications/nin',['nin'=>'00000000000'])->assertNotFound();
-  $this->withHeader('Authorization','Bearer '.$key)->postJson('/api/v1/verifications/clearance',['tracking_id'=>'99999999999'])->assertStatus(202);
-  $this->withHeader('Authorization','Bearer '.$key)->postJson('/api/v1/verifications/nin',['nin'=>'51515151515'])->assertStatus(502);
+  $this->withHeader('Authorization','Bearer '.$key)->postJson('/api/v1/verifications/nin',['nin'=>'00000000000']+['reason'=>'kycVerification','consent'=>['obtained'=>true,'method'=>'online_checkbox','timestamp'=>now()->subHour()->toIso8601String()]])->assertNotFound();
+  $this->withHeader('Authorization','Bearer '.$key)->postJson('/api/v1/verifications/clearance',['tracking_id'=>'99999999999']+['reason'=>'kycVerification','consent'=>['obtained'=>true,'method'=>'online_checkbox','timestamp'=>now()->subHour()->toIso8601String()]])->assertStatus(202);
+  $this->withHeader('Authorization','Bearer '.$key)->postJson('/api/v1/verifications/nin',['nin'=>'51515151515']+['reason'=>'kycVerification','consent'=>['obtained'=>true,'method'=>'online_checkbox','timestamp'=>now()->subHour()->toIso8601String()]])->assertStatus(502);
   $this->assertSame(0.0,(float)AccountBalance::where('user_id',$u->id)->value('user_balance'));
  }
  public function test_auth_failures_logged_and_throttled():void{

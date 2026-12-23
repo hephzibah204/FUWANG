@@ -17,13 +17,14 @@ class ApiToken extends Model
         'expires_at',
         'revoked_at',
         'environment','ip_allowlist','last_used_ip','rotated_from_id','grace_expires_at',
+        'daily_spend_cap_kobo','suspended_at','suspension_reason',
     ];
 
     protected $casts = [
         'abilities' => 'array',
         'last_used_at' => 'datetime',
         'expires_at' => 'datetime',
-        'revoked_at' => 'datetime','ip_allowlist'=>'array','grace_expires_at'=>'datetime',
+        'revoked_at' => 'datetime','ip_allowlist'=>'array','grace_expires_at'=>'datetime','suspended_at'=>'datetime','daily_spend_cap_kobo'=>'integer',
     ];
 
     public function user()
