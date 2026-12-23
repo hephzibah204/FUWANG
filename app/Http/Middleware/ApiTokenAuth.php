@@ -43,6 +43,11 @@ class ApiTokenAuth
             throw new AuthenticationException('API token expired.', 'API token expired.');
         }
 
+        $allow = is_array($apiToken->ip_allowlist ?? null) ? $apiToken->ip_allowlist : [];
+        if ($allow !== [] && ! in_array($request->ip(), $allow, true)) {
+            $this->recordAuthFailure($request);
+            return response()->json(['status'=>false,'message'=>'This API token is not allowed from this IP address.','error'=>'ip_not_allowed'],403);
+        }
         $user = $apiToken->user;
         if (!$user) {
             $this->recordAuthFailure($request);
@@ -99,7 +104,7 @@ class ApiTokenAuth
 
         Auth::setUser($user);
         $request->attributes->set('api_token', $apiToken);
-        $apiToken->forceFill(['last_used_at' => now()])->save();
+        $apiToken->forceFill(['last_used_at' => now(), 'last_used_ip' => $request->ip()])->save();
 
         return $next($request);
     }

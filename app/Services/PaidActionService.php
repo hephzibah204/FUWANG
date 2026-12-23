@@ -16,7 +16,7 @@ class PaidActionService
 
     public function run(User $user, float $amount, string $orderType, string $txIdPrefix, callable $action, ?string $idempotencyKey = null, ?array $payload = null): array
     {
-        $amount = (float) $amount;
+        $amountKobo = \App\Support\Money::toKobo($amount); $amount = \App\Support\Money::fromKobo($amountKobo);
 
         // Client idempotency (P2-03): same key + same payload replays
         // the original result with no second debit; same key with a
@@ -141,9 +141,11 @@ class PaidActionService
                 }
             }
 
+            if (is_array($result)) { $result += ['amount_charged_kobo'=>$amountKobo,'currency'=>'NGN','balance_after_kobo'=>\App\Support\Money::toKobo((float)($user->fresh()->balance->user_balance ?? 0))]; }
             return $finish([
                 'ok' => true,
                 'pending' => $pending,
+                'amount_charged_kobo' => $amountKobo, 'currency' => 'NGN',
                 'txId' => $debit['txId'],
                 'result' => $result,
             ]);

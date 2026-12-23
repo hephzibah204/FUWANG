@@ -54,14 +54,14 @@ class IdentityApiController extends Controller
                     'identifier' => $number,
                     'provider_name' => 'stackapi',
                     'status' => 'successful',
-                    'reference_id' => 'VRF-' . strtoupper(bin2hex(random_bytes(4))),
+                    'reference_id' => 'VRF-' . strtoupper(bin2hex(random_bytes(8))),
                     'response_data' => $data,
                 ]);
 
                 return [
                     'status' => true,
                     'message' => 'TIN verified.',
-                    'result_id' => $vr->id,
+                    'id' => $vr->public_id, 'result_id' => $vr->id,
                     'reference_id' => $vr->reference_id,
                     'data' => $this->sanitize($data),
                 ];
@@ -145,14 +145,14 @@ class IdentityApiController extends Controller
                     'identifier' => $nin,
                     'provider_name' => 'speedmap',
                     'status' => 'successful',
-                    'reference_id' => 'VRF-' . strtoupper(bin2hex(random_bytes(4))),
+                    'reference_id' => 'VRF-' . strtoupper(bin2hex(random_bytes(8))),
                     'response_data' => $data,
                 ]);
 
                 return [
                     'status' => true,
                     'message' => 'NIN verified.',
-                    'result_id' => $vr->id,
+                    'id' => $vr->public_id, 'result_id' => $vr->id,
                     'reference_id' => $vr->reference_id,
                     'slip_url' => URL::temporarySignedRoute('services.nin.slip', now()->addDays(7), ['id' => $vr->id, 'type' => 'premium_slip']),
                     'data' => $this->sanitize($data),
@@ -187,14 +187,14 @@ class IdentityApiController extends Controller
                     'identifier' => $identifier,
                     'provider_name' => 'speedmap',
                     'status' => 'successful',
-                    'reference_id' => 'VRF-' . strtoupper(bin2hex(random_bytes(4))),
+                    'reference_id' => 'VRF-' . strtoupper(bin2hex(random_bytes(8))),
                     'response_data' => array_merge($data, ['summary' => $res['summary'] ?? []]),
                 ]);
 
                 $out = [
                     'status' => true,
                     'message' => $successMessage,
-                    'result_id' => $vr->id,
+                    'id' => $vr->public_id, 'result_id' => $vr->id,
                     'reference_id' => $vr->reference_id,
                     'data' => $this->sanitize($data),
                 ];

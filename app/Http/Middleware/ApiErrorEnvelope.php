@@ -3,9 +3,9 @@ namespace App\Http\Middleware;
 use Closure;use Illuminate\Http\Request;use Symfony\Component\HttpFoundation\Response;
 class ApiErrorEnvelope {
  public function handle(Request $request,Closure $next): Response {
-  $response=$next($request);
+  if(!$request->attributes->get('correlation_id'))$request->attributes->set('correlation_id',(string)\Illuminate\Support\Str::uuid()); $response=$next($request);
   $requestId=$request->attributes->get('correlation_id')?:(string)\Illuminate\Support\Str::uuid();
-  $response->headers->set('X-Correlation-ID',$requestId);
+  $response->headers->set('X-Correlation-ID',$requestId); $request->attributes->set('correlation_id',$requestId); $response->headers->set('X-API-Version','v1'); if(str_contains($request->path(),'verifications'))$response->headers->set('Cache-Control','no-store');
   $response->headers->set('X-Content-Type-Options','nosniff');
   $response->headers->set('X-Frame-Options','DENY');
   $response->headers->set('Referrer-Policy','strict-origin-when-cross-origin');

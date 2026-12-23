@@ -269,6 +269,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/developer/apply', [App\Http\Controllers\DeveloperPortalController::class, 'apply'])->name('developer.apply');
     Route::post('/developer/tokens', [App\Http\Controllers\DeveloperPortalController::class, 'createToken'])->name('developer.tokens.create');
     Route::post('/developer/tokens/{id}/revoke', [App\Http\Controllers\DeveloperPortalController::class, 'revokeToken'])->name('developer.tokens.revoke');
+    Route::post('/developer/tokens/{id}/rotate', [App\Http\Controllers\DeveloperPortalController::class, 'rotateToken'])->name('developer.tokens.rotate');
     Route::get('/developer/openapi/v1', [App\Http\Controllers\DeveloperPortalController::class, 'openapiV1'])->name('developer.openapi.v1');
     Route::get('/developer/postman/v1', [App\Http\Controllers\DeveloperPortalController::class, 'postmanV1'])->name('developer.postman.v1');
 

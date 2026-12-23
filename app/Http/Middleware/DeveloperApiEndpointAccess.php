@@ -29,14 +29,18 @@ class DeveloperApiEndpointAccess
             $request->attributes->set('developer_api_endpoint', $endpoint);
         }
 
-        $response = $next($request);
-
-        $this->logRequest($request, $endpoint, $response);
-
+        $start = microtime(true);
+        try {
+            $response = $next($request);
+        } catch (\Throwable $e) {
+            $this->logRequest($request, $endpoint, null, $start, 500);
+            throw $e;
+        }
+        $this->logRequest($request, $endpoint, $response, $start);
         return $response;
     }
 
-    private function logRequest(Request $request, $endpoint, Response $response): void
+    private function logRequest(Request $request, $endpoint, ?Response $response, ?float $start = null, ?int $forceStatus = null): void
     {
         $token = $request->attributes->get('api_token');
         $user = $request->user();
@@ -52,7 +56,10 @@ class DeveloperApiEndpointAccess
                 'endpoint_slug' => $endpoint?->slug,
                 'method' => strtoupper($request->method()),
                 'path' => '/' . ltrim($request->path(), '/'),
-                'status_code' => $response->getStatusCode(),
+                'status_code' => $forceStatus ?? $response?->getStatusCode(),
+                'latency_ms' => $start ? (int) round((microtime(true)-$start)*1000) : null,
+                'correlation_id' => $request->attributes->get('correlation_id'),
+                'amount_charged_kobo' => $response ? (json_decode((string)$response->getContent(), true)['amount_charged_kobo'] ?? null) : null,
                 'ip_address' => $request->ip(),
                 'declared_website' => data_get($user?->api_application_details, 'website'),
                 'origin_host' => $this->extractHost((string) $request->headers->get('Origin', '')),

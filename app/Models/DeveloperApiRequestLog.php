@@ -18,7 +18,7 @@ class DeveloperApiRequestLog extends Model
         'origin_host',
         'referer_host',
         'user_agent',
-        'requested_at',
+        'requested_at','latency_ms','correlation_id','amount_charged_kobo',
     ];
 
     protected $casts = [

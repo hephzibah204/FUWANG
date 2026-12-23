@@ -69,6 +69,9 @@ Route::prefix('v1')->group(function () {
         Route::post('/verifications/phone', [\App\Http\Controllers\Api\IdentityApiController::class, 'phone'])->middleware('kyc.enforce');
         Route::post('/verifications/share-code', [\App\Http\Controllers\Api\IdentityApiController::class, 'shareCode'])->middleware('kyc.enforce');
         Route::post('/verifications/selfie', [\App\Http\Controllers\Api\IdentityApiController::class, 'selfie'])->middleware('kyc.enforce');
+        Route::get('/verifications', [\App\Http\Controllers\Api\ReconciliationController::class, 'verifications']);
+        Route::get('/charges', [\App\Http\Controllers\Api\ReconciliationController::class, 'charges']);
+        Route::get('/request-logs', [\App\Http\Controllers\Api\ReconciliationController::class, 'requestLogs']);
         Route::get('/verifications/{id}', [\App\Http\Controllers\Api\VerificationController::class, 'getResult']);
         Route::get('/verifications/nin/slip/{id}/{type}', [\App\Http\Controllers\Service\PdfReportController::class, 'ninSlip']);
         Route::get('/verifications/report/{id}', [\App\Http\Controllers\Service\PdfReportController::class, 'verificationReport']);

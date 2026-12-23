@@ -13,6 +13,10 @@ class VerificationResult extends Model
 
     protected static function booted(): void
     {
+        static::creating(function (self $r) {
+            if (empty($r->public_id)) $r->public_id = 'vrf_' . bin2hex(random_bytes(16));
+            if (empty($r->reference_id)) $r->reference_id = 'VRF-' . strtoupper(bin2hex(random_bytes(8)));
+        });
         // Signed developer webhooks on terminal clearance/validation.
         static::updated(function (self $r) {
             if (! $r->wasChanged('status') || ! $r->isTerminal() || ! $r->user_id) return;
@@ -22,7 +26,7 @@ class VerificationResult extends Model
             $event = $kind . ($r->isSuccessful() ? '.completed' : '.failed');
             app(\App\Services\DeveloperApi\DeveloperWebhookService::class)->dispatch((int) $r->user_id, $event, [
                 'result_id' => $r->id, 'reference_id' => $r->reference_id,
-                'status' => $r->canonical(), 'poll' => '/api/v1/verifications/' . $r->id,
+                'status' => $r->canonical(), 'poll' => '/api/v1/verifications/' . ($r->public_id ?: $r->id), 'id' => $r->public_id,
             ]);
         });
     }
@@ -105,6 +109,7 @@ class VerificationResult extends Model
         'response_data',
         'status',
         'reference_id',
+        'public_id',
         'report_path',
         'admin_note',
     ];

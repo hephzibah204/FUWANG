@@ -163,3 +163,44 @@ There are no official SDK packages yet. Integrate with plain HTTPS requests from
    - `422 Unprocessable Entity`: Validation failed; the response lists the offending fields
    - `429 Too Many Requests`: Rate limit exceeded, or the same verification is already in progress
    - `503 Service Unavailable`: No active provider for the requested verification
+
+## 6. Reconciliation, money and IDs
+
+Every billable response carries `amount_charged_kobo` (integer kobo),
+`currency: "NGN"` and `balance_after_kobo`. `GET /me` returns
+`balance_kobo`. List endpoints use cursor pagination:
+`GET /verifications?limit=20`, `GET /charges`, `GET /request-logs`;
+pass `starting_after=<next_cursor>` while `has_more` is true.
+
+Verification handles are opaque: use the `id` (`vrf_...`) returned on
+creation and `GET /verifications/{id}` to poll. A record that is not
+yours returns the same `404` as one that does not exist.
+
+```bash
+curl -H "Authorization: Bearer $FUWA_KEY" \
+  "https://fuwa.ng/api/v1/charges?limit=20"
+# {"status":true,"data":[{"id":"NINAPI-...","currency":"NGN",
+#  "amount_charged_kobo":8000,"balance_after_kobo":228980}],"has_more":false}
+```
+
+## 7. Retries and idempotency
+
+Send `Idempotency-Key: <uuid>` on every billable POST. On timeout or
+`502`/`503`, retry with the **same** key and payload after exponential
+backoff (1s, 2s, 4s, jitter); the original result replays with no
+second debit. Same key with a different payload returns `409`. Never
+retry `4xx` validation/auth errors without fixing the request. Respect
+`Retry-After` on `429`.
+
+## 8. Versioning policy and changelog
+
+The API is versioned in the URL (`/api/v1`). Additive changes (new
+fields/endpoints) ship in place. Breaking changes get a new version;
+removals are announced at least 90 days ahead with `Deprecation` and
+`Sunset` response headers. Responses carry `X-API-Version`.
+
+Changelog:
+- 1.1.0 (2026-12-23): reconciliation lists, integer-kobo charge fields,
+  opaque `vrf_` IDs, signed webhooks, `nx_test_` test keys, scoped keys
+  with IP allowlist and rotation grace, request log endpoint.
+- 1.0.0: initial developer API.

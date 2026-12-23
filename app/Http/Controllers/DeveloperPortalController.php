@@ -91,6 +91,10 @@ class DeveloperPortalController extends Controller
         $request->validate([
             'name' => ['nullable', 'string', 'max:120'],
             'environment' => ['nullable', 'in:live,test'],
+            'abilities' => ['nullable', 'array'],
+            'abilities.*' => ['in:verifications,vtu,account'],
+            'ip_allowlist' => ['nullable', 'array'],
+            'ip_allowlist.*' => ['ip'],
         ]);
 
         $user = $request->user();
@@ -119,7 +123,7 @@ class DeveloperPortalController extends Controller
             'name' => $name,
             'token_hash' => $hash,
             'last_four' => $lastFour,
-            'abilities' => ['verifications', 'vtu', 'account'],
+            'abilities' => $request->input('abilities') ?: ['verifications', 'vtu', 'account'], 'ip_allowlist' => $request->input('ip_allowlist'),
             'expires_at' => now()->addYear(),
             'rate_limit_per_minute' => 60,
             'environment' => $request->input('environment', 'live'),
@@ -148,6 +152,28 @@ class DeveloperPortalController extends Controller
         $token->forceFill(['revoked_at' => now()])->save();
 
         return response()->json(['status' => true, 'message' => 'Token revoked.']);
+    }
+
+    public function rotateToken(Request $request, int $id)
+    {
+        $user = $request->user();
+        $old = ApiToken::where('user_id', $user->id)->where('id', $id)->whereNull('revoked_at')->firstOrFail();
+        $plain = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
+        $new = ApiToken::create([
+            'user_id' => $user->id, 'name' => $old->name, 'token_hash' => hash('sha256', $plain),
+            'last_four' => substr($plain, -4), 'abilities' => $old->abilities,
+            'expires_at' => now()->addYear(), 'rate_limit_per_minute' => $old->rate_limit_per_minute,
+            'environment' => $old->environment ?? 'live', 'ip_allowlist' => $old->ip_allowlist,
+            'rotated_from_id' => $old->id,
+        ]);
+        // 24h overlap grace, then the old key expires on its own.
+        $grace = now()->addDay();
+        if (! $old->expires_at || $old->expires_at->gt($grace)) {
+            $old->forceFill(['expires_at' => $grace, 'grace_expires_at' => $grace])->save();
+        }
+        return response()->json(['status' => true, 'message' => 'Token rotated. Old key works for 24 hours.',
+            'token' => (($old->environment ?? 'live') === 'test' ? 'nx_test_' : 'nx_') . $plain,
+            'token_id' => $new->id, 'grace_expires_at' => $grace->toIso8601String()]);
     }
 
     public function openapiV1()

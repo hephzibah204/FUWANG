@@ -184,7 +184,7 @@ class VerificationController extends Controller
             return [
                 'status' => true,
                 'message' => 'NIN verified.',
-                'result_id' => $vr->id,
+                'id' => $vr->public_id, 'result_id' => $vr->id,
                 'reference_id' => $vr->reference_id,
                 'slip_url' => URL::temporarySignedRoute('services.nin.slip', now()->addDays(7), ['id' => $vr->id, 'type' => 'premium_slip']),
                 'data' => $this->sanitizeResultData($data),
@@ -212,7 +212,7 @@ class VerificationController extends Controller
             return [
                 'status' => true,
                 'message' => 'NIN verified.',
-                'result_id' => $vr->id,
+                'id' => $vr->public_id, 'result_id' => $vr->id,
                 'reference_id' => $vr->reference_id,
                 'slip_url' => URL::temporarySignedRoute('services.nin.slip', now()->addDays(7), ['id' => $vr->id, 'type' => 'premium_slip']),
                 'data' => $this->sanitizeResultData($data),
@@ -233,7 +233,7 @@ class VerificationController extends Controller
                 return [
                     'status' => true,
                     'message' => 'NIN verified.',
-                    'result_id' => $vr->id,
+                    'id' => $vr->public_id, 'result_id' => $vr->id,
                     'reference_id' => $vr->reference_id,
                     'slip_url' => URL::temporarySignedRoute('services.nin.slip', now()->addDays(7), ['id' => $vr->id, 'type' => 'premium_slip']),
                     'data' => $this->sanitizeResultData($data),
@@ -259,7 +259,7 @@ class VerificationController extends Controller
                 return [
                     'status' => true,
                     'message' => 'NIN verified.',
-                    'result_id' => $vr->id,
+                    'id' => $vr->public_id, 'result_id' => $vr->id,
                     'reference_id' => $vr->reference_id,
                     'slip_url' => URL::temporarySignedRoute('services.nin.slip', now()->addDays(7), ['id' => $vr->id, 'type' => 'premium_slip']),
                     'data' => $this->sanitizeResultData($data),
@@ -291,7 +291,7 @@ class VerificationController extends Controller
             return [
                 'status' => true,
                 'message' => 'NIN verified.',
-                'result_id' => $vr->id,
+                'id' => $vr->public_id, 'result_id' => $vr->id,
                 'reference_id' => $vr->reference_id,
                 'slip_url' => URL::temporarySignedRoute('services.nin.slip', now()->addDays(7), ['id' => $vr->id, 'type' => 'premium_slip']),
                 'data' => $this->sanitizeResultData(is_array($data) ? $data : []),
@@ -537,7 +537,7 @@ class VerificationController extends Controller
             return [
                 'status' => true,
                 'message' => 'BVN verified.',
-                'result_id' => $stored->id,
+                'id' => $stored->public_id, 'result_id' => $stored->id,
                 'reference_id' => $stored->reference_id,
                 'data' => $this->sanitizeResultData($data),
             ];
@@ -558,7 +558,7 @@ class VerificationController extends Controller
             return [
                 'status' => true,
                 'message' => 'BVN verified.',
-                'result_id' => $stored->id,
+                'id' => $stored->public_id, 'result_id' => $stored->id,
                 'reference_id' => $stored->reference_id,
                 'data' => $this->sanitizeResultData($data),
             ];
@@ -588,7 +588,7 @@ class VerificationController extends Controller
             return [
                 'status' => true,
                 'message' => 'BVN verified.',
-                'result_id' => $stored->id,
+                'id' => $stored->public_id, 'result_id' => $stored->id,
                 'reference_id' => $stored->reference_id,
                 'data' => $this->sanitizeResultData(is_array($data) ? $data : []),
             ];
@@ -597,12 +597,16 @@ class VerificationController extends Controller
         return ['status' => false, 'message' => $this->safeMessage($response['message'] ?? $response['detail'] ?? null)];
     }
 
-    public function getResult(Request $request, int $id)
+    public function getResult(Request $request, string $id)
     {
         $user = $request->user();
-        $result = VerificationResult::findOrFail($id);
-        if ((int) $result->user_id !== (int) $user->id) {
-            return response()->json(['status' => false, 'message' => 'Forbidden'], 403);
+        // Opaque vrf_ handle; legacy numeric accepted. Missing and
+        // not-yours both 404: no existence oracle.
+        $result = VerificationResult::where('user_id', $user->id)
+            ->where(fn ($q) => $q->where('public_id', $id)->when(is_numeric($id), fn ($w) => $w->orWhere('id', (int) $id)))
+            ->first();
+        if (! $result) {
+            return response()->json(['status' => false, 'message' => 'Verification not found.'], 404);
         }
 
         // Log the access to the verification result
@@ -615,7 +619,7 @@ class VerificationController extends Controller
         return response()->json([
             'status' => true,
             'data' => [
-                'id' => $result->id,
+                'id' => $result->public_id, 'result_id' => $result->id,
                 'service_type' => $result->service_type,
                 'identifier' => $result->identifier,
                 'provider_name' => $this->bandLabel($result->getRawOriginal('provider_name') ?? $result->provider_name),
@@ -626,7 +630,7 @@ class VerificationController extends Controller
                 'created_at' => $result->created_at,
                 'updated_at' => $result->updated_at,
             ],
-        ]);
+        ])->header('Cache-Control', 'no-store');
     }
 
     public function verifyClearance(Request $request)
@@ -693,7 +697,7 @@ class VerificationController extends Controller
             return response()->json([
                 'status' => true,
                 'message' => 'Clearance record retrieved.',
-                'result_id' => $existing->id,
+                'id' => $existing->public_id, 'result_id' => $existing->id,
                 'reference_id' => $existing->reference_id,
                 'data' => [
                     'tracking_id' => $existing->identifier,
@@ -716,7 +720,7 @@ class VerificationController extends Controller
 
         try {
             $paid = app(PaidActionService::class)->run($user, $price, 'API: IPE Clearance (' . $trackingId . ')', 'CLEARAPI', function ($walletTxId) use ($trackingId, $category, $user, $price, $ipeClearanceMode) {
-                $referenceId = 'CLR-' . strtoupper(bin2hex(random_bytes(4)));
+                $referenceId = 'CLR-' . strtoupper(bin2hex(random_bytes(8)));
 
                 if ($ipeClearanceMode !== 'manual') {
                     $dvProvider = CustomApi::query()->whereIn('service_type', ['ipe_clearance', 'clearance', 'clearance_request'])->where('status', true)->where(function ($q) {
@@ -774,7 +778,7 @@ class VerificationController extends Controller
                                 return [
                                     'status' => true,
                                     'message' => 'Clearance request submitted successfully.',
-                                    'result_id' => $vr->id,
+                                    'id' => $vr->public_id, 'result_id' => $vr->id,
                                     'reference_id' => $referenceId,
                                     'data' => [
                                         'tracking_id' => $trackingId,
@@ -823,7 +827,7 @@ class VerificationController extends Controller
                         return [
                             'status' => true,
                             'message' => 'Clearance request submitted successfully.',
-                            'result_id' => $vr->id,
+                            'id' => $vr->public_id, 'result_id' => $vr->id,
                             'reference_id' => $referenceId,
                             'data' => [
                                 'tracking_id' => $trackingId,
@@ -863,7 +867,7 @@ class VerificationController extends Controller
                 return [
                     'status' => true,
                     'message' => 'Clearance request submitted and queued for review.',
-                    'result_id' => $vr->id,
+                    'id' => $vr->public_id, 'result_id' => $vr->id,
                     'reference_id' => $referenceId,
                     'data' => [
                         'tracking_id' => $trackingId,
@@ -926,7 +930,7 @@ class VerificationController extends Controller
             return response()->json([
                 'status' => true,
                 'message' => 'Validation record retrieved.',
-                'result_id' => $existing->id,
+                'id' => $existing->public_id, 'result_id' => $existing->id,
                 'reference_id' => $existing->reference_id,
                 'data' => [
                     'nin' => $existing->identifier,
@@ -948,7 +952,7 @@ class VerificationController extends Controller
 
         try {
             $paid = app(PaidActionService::class)->run($user, $price, 'API: NIN Validation (' . $ninNumber . ')', 'VALAPI', function ($walletTxId) use ($ninNumber, $reason, $user, $price, $validationMode) {
-                $referenceId = 'VAL-' . strtoupper(bin2hex(random_bytes(4)));
+                $referenceId = 'VAL-' . strtoupper(bin2hex(random_bytes(8)));
 
                 if ($validationMode !== 'manual') {
                     $svcController = app(\App\Http\Controllers\Service\VerificationController::class);
@@ -998,7 +1002,7 @@ class VerificationController extends Controller
                                 return [
                                     'status' => true,
                                     'message' => 'Validation request submitted successfully.',
-                                    'result_id' => $vr->id,
+                                    'id' => $vr->public_id, 'result_id' => $vr->id,
                                     'reference_id' => $referenceId,
                                     'data' => [
                                         'nin' => $ninNumber,
@@ -1042,7 +1046,7 @@ class VerificationController extends Controller
                             return [
                                 'status' => true,
                                 'message' => 'Validation request submitted successfully.',
-                                'result_id' => $vr->id,
+                                'id' => $vr->public_id, 'result_id' => $vr->id,
                                 'reference_id' => $referenceId,
                                 'data' => [
                                     'nin' => $ninNumber,
@@ -1077,7 +1081,7 @@ class VerificationController extends Controller
                 return [
                     'status' => true,
                     'message' => 'Validation request queued for review.',
-                    'result_id' => $vr->id,
+                    'id' => $vr->public_id, 'result_id' => $vr->id,
                     'reference_id' => $referenceId,
                     'data' => [
                         'nin' => $ninNumber,
