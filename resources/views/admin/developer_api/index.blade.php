@@ -373,7 +373,7 @@
                             <td class="py-3" style="min-width: 170px;">
                                 @if($app->hasCustomApiPricing())
                                     <div class="badge badge-info px-2 py-1 mb-1"><i class="fa fa-tag mr-1"></i>Custom Rates</div>
-                                    <div class="text-white-50 small">NIN: ₦{{ number_format($app->getDeveloperApiPrice('developer_api_nin_price', 100), 2) }}</div>
+                                    <div class="text-white-50 small">NIN: ₦{{ number_format($app->getDeveloperApiPrice('developer_api_nin_price', 80), 2) }}</div>
                                     <div class="text-white-50 small">BVN: ₦{{ number_format($app->getDeveloperApiPrice('developer_api_bvn_basic_price', 100), 2) }}</div>
                                 @else
                                     <div class="text-white-50 small">Default (NIN: ₦{{ number_format($pricing['developer_api_nin_price'], 2) }})</div>
@@ -643,7 +643,7 @@
                                             <div class="row small">
                                                 <div class="col-md-3 col-6 mb-2">
                                                     <span class="text-white-50">NIN Verify:</span>
-                                                    <div class="text-white font-weight-bold">₦{{ number_format($app->getDeveloperApiPrice('developer_api_nin_price', 100), 2) }}</div>
+                                                    <div class="text-white font-weight-bold">₦{{ number_format($app->getDeveloperApiPrice('developer_api_nin_price', 80), 2) }}</div>
                                                 </div>
                                                 <div class="col-md-3 col-6 mb-2">
                                                     <span class="text-white-50">NIN Validation:</span>

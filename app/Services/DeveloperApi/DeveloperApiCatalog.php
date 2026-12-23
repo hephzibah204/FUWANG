@@ -100,7 +100,7 @@ class DeveloperApiCatalog
 
         if (Schema::hasTable('system_settings')) {
             $defaultPricing = [
-                'developer_api_nin_price' => ['100', 'Developer Api Nin Price'],
+                'developer_api_nin_price' => ['80', 'Developer Api Nin Price'],
                 'developer_api_nin_validation_price' => ['500', 'Developer Api Nin Validation Price'],
                 'developer_api_ipe_clearance_price' => ['700', 'Developer Api Ipe Clearance Price'],
                 'developer_api_bvn_basic_price' => ['100', 'Developer Api Bvn Basic Price'],

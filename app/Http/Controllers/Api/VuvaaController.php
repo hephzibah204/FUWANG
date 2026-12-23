@@ -232,7 +232,7 @@ class VuvaaController extends Controller
     private function charged(Request $request, string $orderType, string $txIdPrefix, callable $action): JsonResponse
     {
         $user = $request->user();
-        $price = (float) $user->getDeveloperApiPrice('developer_api_nin_price', 100.0);
+        $price = (float) $user->getDeveloperApiPrice('developer_api_nin_price', 80.0);
 
         $paid = app(PaidActionService::class)->run($user, $price, $orderType, $txIdPrefix, $action);
 

@@ -68,7 +68,7 @@ class AgentDeveloperController extends Controller
     protected function resolveDeveloperPricing(?User $user): array
     {
         $defaults = [
-            'developer_api_nin_price' => 100.0,
+            'developer_api_nin_price' => 80.0,
             'developer_api_nin_validation_price' => 500.0,
             'developer_api_ipe_clearance_price' => 700.0,
             'developer_api_bvn_basic_price' => 100.0,

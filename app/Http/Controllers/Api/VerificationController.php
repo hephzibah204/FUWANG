@@ -87,7 +87,7 @@ class VerificationController extends Controller
 
         // Use custom price for user if set, or global developer api nin price setting
         $firstProvider = $activeProviders[0];
-        $price = (float) $user->getDeveloperApiPrice('developer_api_nin_price', 100.0);
+        $price = (float) $user->getDeveloperApiPrice('developer_api_nin_price', 80.0);
 
         // Concurrency lock: prevent duplicate debits from rapid API client retries
         $lockTarget = $request->filled('number') 

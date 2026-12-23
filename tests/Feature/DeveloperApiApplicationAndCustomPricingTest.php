@@ -64,6 +64,13 @@ class DeveloperApiApplicationAndCustomPricingTest extends TestCase
         return [$token, 'nx_' . $plain];
     }
 
+    public function test_developer_nin_default_price_is_80(): void
+    {
+        $this->assertSame('80', (string) SystemSetting::get('developer_api_nin_price'));
+        $developer = $this->makeUser('nin80@example.com', 'approved');
+        $this->assertSame(80.0, $developer->getDeveloperApiPrice('developer_api_nin_price', 80.0));
+    }
+
     public function test_unapproved_user_cannot_generate_api_token(): void
     {
         $user = $this->makeUser('unapproved@example.com', 'none');
@@ -143,7 +150,7 @@ class DeveloperApiApplicationAndCustomPricingTest extends TestCase
 
         $developer->refresh();
         $this->assertTrue($developer->hasCustomApiPricing());
-        $this->assertSame(65.5, $developer->getDeveloperApiPrice('developer_api_nin_price', 100.0));
+        $this->assertSame(65.5, $developer->getDeveloperApiPrice('developer_api_nin_price', 80.0));
         $this->assertSame(80.0, $developer->getDeveloperApiPrice('developer_api_bvn_basic_price', 100.0));
         $this->assertSame(400.0, $developer->getDeveloperApiPrice('developer_api_bvn_premium_price', 500.0));
         // CAC was not set, so falls back to system default 300
@@ -154,7 +161,7 @@ class DeveloperApiApplicationAndCustomPricingTest extends TestCase
     {
         $developer = $this->makeUser('custom-nin@example.com', 'approved', 2000.0);
         $developer->api_custom_pricing = [
-            'developer_api_nin_price' => 70.0, // Custom rate: ₦70.00 instead of default ₦100.00
+            'developer_api_nin_price' => 70.0, // Custom rate: ₦70.00 instead of default ₦80.00
         ];
         $developer->save();
 
@@ -245,8 +252,8 @@ class DeveloperApiApplicationAndCustomPricingTest extends TestCase
 
         $this->assertNotNull($tx);
         $this->assertSame(2000.0, (float) $tx->balance_before);
-        $this->assertSame(1900.0, (float) $tx->balance_after); // 2000 - 100 = 1900
-        $this->assertSame(100.0, (float) ($tx->balance_before - $tx->balance_after));
+        $this->assertSame(1920.0, (float) $tx->balance_after); // 2000 - 80 = 1920
+        $this->assertSame(80.0, (float) ($tx->balance_before - $tx->balance_after));
     }
 
     public function test_developer_portal_displays_custom_price_for_custom_priced_user(): void
@@ -294,7 +301,7 @@ class DeveloperApiApplicationAndCustomPricingTest extends TestCase
         $developer->refresh();
         $this->assertFalse($developer->hasCustomApiPricing());
         $this->assertNull($developer->api_custom_pricing);
-        $this->assertSame(100.0, $developer->getDeveloperApiPrice('developer_api_nin_price', 100.0));
+        $this->assertSame(80.0, $developer->getDeveloperApiPrice('developer_api_nin_price', 80.0));
     }
 
     public function test_admin_can_update_global_pricing_for_all_apis_including_ipe_and_vtu(): void

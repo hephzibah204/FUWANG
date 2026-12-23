@@ -136,9 +136,9 @@ class DeveloperApiControlsTest extends TestCase
         $this->assertSame(4679.0, (float) $transaction->balance_after);
     }
 
-    public function test_nin_api_costs_100_per_call_by_default(): void
+    public function test_nin_api_costs_80_per_call_by_default(): void
     {
-        [$user, $token, $plain] = $this->makeApprovedUser('nin100@example.com');
+        [$user, $token, $plain] = $this->makeApprovedUser('nin80@example.com');
 
         app(DeveloperApiCatalog::class)->ensureDefaults();
 
@@ -148,7 +148,7 @@ class DeveloperApiControlsTest extends TestCase
             'endpoint' => 'https://example.com/nin',
             'headers' => [],
             'status' => true,
-            'price' => 500, // Provider raw cost is higher, but developer price must stay 100
+            'price' => 500, // Provider raw cost is higher, but developer price must stay 80
         ]);
 
         Http::fake([
@@ -177,8 +177,8 @@ class DeveloperApiControlsTest extends TestCase
 
         $this->assertNotNull($transaction);
         $this->assertSame(5000.0, (float) $transaction->balance_before);
-        $this->assertSame(4900.0, (float) $transaction->balance_after);
-        $this->assertSame(100.0, (float) ($transaction->balance_before - $transaction->balance_after));
+        $this->assertSame(4920.0, (float) $transaction->balance_after);
+        $this->assertSame(80.0, (float) ($transaction->balance_before - $transaction->balance_after));
     }
 }
 
