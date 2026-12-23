@@ -343,6 +343,9 @@ class DeveloperPortalController extends Controller
             'developer_api_drivers_license_price' => 200.0,
             'developer_api_tin_price' => 200.0,
             'developer_api_voters_card_price' => 150.0,
+            'developer_api_phone_price' => 100.0,
+            'developer_api_share_code_price' => 80.0,
+            'developer_api_selfie_price' => 150.0,
             'developer_api_vtu_airtime_discount' => 2.0,
             'developer_api_vtu_data_discount' => 3.0,
             'developer_api_vtu_cable_fee' => 0.0,
@@ -481,6 +484,12 @@ class DeveloperPortalController extends Controller
             $token = ApiToken::where('token_hash', $tokenHash)->first();
         } elseif ($tokenId) {
             $token = ApiToken::where('id', $tokenId)->where('user_id', $user->id)->first();
+        }
+
+        // Own keys only: another developer's key must never execute
+        // here, live or simulated, or it would spend their wallet.
+        if ($token && (int) $token->user_id !== (int) $user->id) {
+            $token = null;
         }
 
         $startTime = hrtime(true);

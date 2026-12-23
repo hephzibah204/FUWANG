@@ -165,6 +165,9 @@ class DeveloperApiAdminController extends Controller
             'developer_api_drivers_license_price' => 200.0,
             'developer_api_tin_price' => 200.0,
             'developer_api_voters_card_price' => 150.0,
+            'developer_api_phone_price' => 100.0,
+            'developer_api_share_code_price' => 80.0,
+            'developer_api_selfie_price' => 150.0,
             'developer_api_vtu_airtime_discount' => 2.0,
             'developer_api_vtu_data_discount' => 3.0,
             'developer_api_vtu_cable_fee' => 0.0,
@@ -250,6 +253,9 @@ class DeveloperApiAdminController extends Controller
             'developer_api_drivers_license_price' => ['nullable', 'numeric', 'min:0'],
             'developer_api_tin_price' => ['nullable', 'numeric', 'min:0'],
             'developer_api_voters_card_price' => ['nullable', 'numeric', 'min:0'],
+            'developer_api_phone_price' => ['nullable', 'numeric', 'min:0'],
+            'developer_api_share_code_price' => ['nullable', 'numeric', 'min:0'],
+            'developer_api_selfie_price' => ['nullable', 'numeric', 'min:0'],
             'developer_api_vtu_airtime_discount' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'developer_api_vtu_data_discount' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'developer_api_vtu_cable_fee' => ['nullable', 'numeric', 'min:0'],
@@ -280,6 +286,9 @@ class DeveloperApiAdminController extends Controller
             'developer_api_drivers_license_price' => ['nullable', 'numeric', 'min:0'],
             'developer_api_tin_price' => ['nullable', 'numeric', 'min:0'],
             'developer_api_voters_card_price' => ['nullable', 'numeric', 'min:0'],
+            'developer_api_phone_price' => ['nullable', 'numeric', 'min:0'],
+            'developer_api_share_code_price' => ['nullable', 'numeric', 'min:0'],
+            'developer_api_selfie_price' => ['nullable', 'numeric', 'min:0'],
             'developer_api_vtu_airtime_discount' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'developer_api_vtu_data_discount' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'developer_api_vtu_cable_fee' => ['nullable', 'numeric', 'min:0'],
@@ -304,6 +313,9 @@ class DeveloperApiAdminController extends Controller
             'developer_api_drivers_license_price',
             'developer_api_tin_price',
             'developer_api_voters_card_price',
+            'developer_api_phone_price',
+            'developer_api_share_code_price',
+            'developer_api_selfie_price',
             'developer_api_vtu_airtime_discount',
             'developer_api_vtu_data_discount',
             'developer_api_vtu_cable_fee',
@@ -364,6 +376,8 @@ class DeveloperApiAdminController extends Controller
             $endpoint->docs_response_example = $request->input($responseKey);
             $endpoint->save();
         }
+
+        DeveloperApiCatalog::forgetCache();
 
         return back()->with('success', 'Developer API endpoints updated successfully.');
     }

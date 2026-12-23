@@ -49,7 +49,7 @@
                         <pre id="curlAuth" class="p-3 rounded-3 small text-white font-monospace" style="background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.08); overflow:auto;">curl -X POST "{{ $baseUrl }}/verifications/nin" \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer nx_&lt;YOUR_TOKEN&gt;" \
-  -d '{"number":"12345678901","firstname":"John","lastname":"Doe","dob":"1990-01-01","mode":"nin","api_provider_id":1}'</pre>
+  -d '{"number":"12345678901","firstname":"John","lastname":"Doe","dob":"1990-01-01","mode":"nin"}'</pre>
                     </div>
                 </section>
 
@@ -73,6 +73,11 @@
                                         <tr><td class="text-white">BVN Premium</td><td class="text-end text-white fw-bold">₦{{ number_format($developerPricing['developer_api_bvn_premium_price'], 2) }}</td></tr>
                                         <tr><td class="text-white">CAC Verification</td><td class="text-end text-white fw-bold">₦{{ number_format($developerPricing['developer_api_cac_price'], 2) }}</td></tr>
                                         <tr><td class="text-white">Driver's License</td><td class="text-end text-white fw-bold">₦{{ number_format($developerPricing['developer_api_drivers_license_price'], 2) }}</td></tr>
+                                        <tr><td class="text-white">TIN Verification</td><td class="text-end text-white fw-bold">₦{{ number_format($developerPricing['developer_api_tin_price'], 2) }}</td></tr>
+                                        <tr><td class="text-white">Voter's Card</td><td class="text-end text-white fw-bold">₦{{ number_format($developerPricing['developer_api_voters_card_price'], 2) }}</td></tr>
+                                        <tr><td class="text-white">Phone Lookup</td><td class="text-end text-white fw-bold">₦{{ number_format($developerPricing['developer_api_phone_price'] ?? 100, 2) }}</td></tr>
+                                        <tr><td class="text-white">NIN by Share Code</td><td class="text-end text-white fw-bold">₦{{ number_format($developerPricing['developer_api_share_code_price'] ?? 80, 2) }}</td></tr>
+                                        <tr><td class="text-white">Selfie NIN</td><td class="text-end text-white fw-bold">₦{{ number_format($developerPricing['developer_api_selfie_price'] ?? 150, 2) }}</td></tr>
                                     </tbody>
                                 </table>
                             </div>

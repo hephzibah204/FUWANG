@@ -9,6 +9,7 @@ use App\Models\VerificationResult;
 use App\Services\DataVerify\DataVerifyClient;
 use App\Services\NinAuth\NinAuthClient;
 use App\Services\PaidActionService;
+use App\Services\Speedmap\SpeedmapClient;
 use App\Services\Vuvaa\VuvaaClient;
 use App\Services\Verification\SmartSwitcherService;
 use App\Services\VerificationResultService;
@@ -36,7 +37,6 @@ class VerificationController extends Controller
             'dateOfBirth' => ['nullable', 'string'],
             'gender' => ['required_if:mode,demographic', 'nullable', 'string'],
             'mode' => ['required', 'in:nin,phone,demographic'],
-            'api_provider_id' => ['nullable', 'exists:custom_apis,id'],
         ]);
 
         // Canonicalise identifiers before any debit (P2-24).
@@ -58,28 +58,23 @@ class VerificationController extends Controller
         $user = $request->user();
 
         // --- SMART ROUTING LOGIC ---
-        $activeProviders = [];
-        if ($request->filled('api_provider_id')) {
-            // Provider choice is constrained to this service type (P2-25).
-            $specificProvider = CustomApi::where('id', $request->api_provider_id)
-                ->whereIn('service_type', ['nin', 'nin_verification'])
-                ->where('status', true)->first();
-            if ($specificProvider && !VuvaaClient::isVuvaaProvider($specificProvider)
-                && (!NinAuthClient::isNinAuthProvider($specificProvider) || NinAuthClient::isConfigured($specificProvider))) {
-                $activeProviders = [$specificProvider];
-            }
-        } else {
-            $activeProviders = CustomApi::query()
-                ->whereIn('service_type', ['nin', 'nin_verification'])
-                ->where('status', true)
-                ->orderBy('priority', 'asc')
-                ->get()
-                ->reject(fn (CustomApi $provider) => VuvaaClient::isVuvaaProvider($provider)
-                    || (NinAuthClient::isNinAuthProvider($provider) && !NinAuthClient::isConfigured($provider)))
-                ->sortBy(fn (CustomApi $provider) => NinAuthClient::isNinAuthProvider($provider)
-                    && in_array((string) $request->mode, NinAuthClient::SUPPORTED_MODES, true) ? -1 : (int) $provider->priority)
-                ->values();
-        }
+        // Priority order with failover. Speedmap leads for nin/phone
+        // when configured (its row priority is 0); demographic stays
+        // with providers that support it. Provider choice is never
+        // exposed to developers.
+        $activeProviders = CustomApi::query()
+            ->whereIn('service_type', ['nin', 'nin_verification'])
+            ->where('status', true)
+            ->orderBy('priority', 'asc')
+            ->get()
+            ->reject(fn (CustomApi $provider) => VuvaaClient::isVuvaaProvider($provider)
+                || (NinAuthClient::isNinAuthProvider($provider) && !NinAuthClient::isConfigured($provider))
+                || (SpeedmapClient::isSpeedmapProvider($provider)
+                    && (! SpeedmapClient::isConfigured($provider) || $request->mode === 'demographic')))
+            ->sortBy(fn (CustomApi $provider) => SpeedmapClient::isSpeedmapProvider($provider) ? -2
+                : (NinAuthClient::isNinAuthProvider($provider)
+                    && in_array((string) $request->mode, NinAuthClient::SUPPORTED_MODES, true) ? -1 : (int) $provider->priority))
+            ->values();
 
         if (count($activeProviders) === 0) {
             return response()->json(['status' => false, 'message' => 'NIN verification is temporarily unavailable. Please try again shortly.'], 503);
@@ -168,6 +163,32 @@ class VerificationController extends Controller
 
         if (VuvaaClient::isVuvaaProvider($provider)) {
             return ['status' => false, 'message' => 'Verification is temporarily unavailable. Please try again shortly.'];
+        }
+
+        if (SpeedmapClient::isSpeedmapProvider($provider)) {
+            if (! SpeedmapClient::isConfigured($provider)) {
+                return ['status' => false, 'message' => 'Verification is temporarily unavailable. Please try again shortly.'];
+            }
+            $client = new SpeedmapClient($provider);
+            $result = match ((string) $request->mode) {
+                'nin' => $client->verifyNin((string) $request->number),
+                'phone' => $client->verifyPhone((string) $request->number),
+                default => ['ok' => false, 'message' => 'This verification mode is not available. Please try another mode.', 'data' => []],
+            };
+            if (empty($result['ok'])) {
+                Log::warning('API NIN verification attempt failed.', ['provider' => $provider->name, 'error' => $result['message'] ?? null]);
+                return ['status' => false, 'message' => $this->safeMessage($result['message'] ?? null)];
+            }
+            $data = is_array($result['data'] ?? null) ? $result['data'] : [];
+            $vr = app(VerificationResultService::class)->create($user, 'nin_verification', (string) $request->number, (string) $provider->name, $data, 'successful');
+            return [
+                'status' => true,
+                'message' => 'NIN verified.',
+                'result_id' => $vr->id,
+                'reference_id' => $vr->reference_id,
+                'slip_url' => URL::temporarySignedRoute('services.nin.slip', now()->addDays(7), ['id' => $vr->id, 'type' => 'premium_slip']),
+                'data' => $this->sanitizeResultData($data),
+            ];
         }
 
         if (NinAuthClient::isNinAuthProvider($provider)) {
@@ -425,7 +446,6 @@ class VerificationController extends Controller
             'lastname' => ['nullable', 'string'],
             'dob' => ['nullable', 'string'],
             'type' => ['required', 'in:basic,premium'],
-            'api_provider_id' => ['nullable', 'exists:custom_apis,id'],
         ]);
 
         $bvnDigits = preg_replace('/\D+/', '', (string) $request->number);
@@ -435,141 +455,146 @@ class VerificationController extends Controller
         $request->merge(['number' => $bvnDigits]);
 
         $user = $request->user();
-        $provider = $request->filled('api_provider_id')
-            ? CustomApi::where('id', $request->api_provider_id)->where('service_type', 'bvn_verification')->first()
-            : CustomApi::where('service_type', 'bvn_verification')->where('status', true)->first();
 
-        if (!$provider || !$provider->status) {
+        // Priority order with failover, same as NIN. Speedmap leads
+        // when configured; an unconfigured row is never a candidate.
+        $providers = CustomApi::query()
+            ->where('service_type', 'bvn_verification')
+            ->where('status', true)
+            ->orderBy('priority', 'asc')
+            ->get()
+            ->reject(fn (CustomApi $provider) => VuvaaClient::isVuvaaProvider($provider)
+                || (SpeedmapClient::isSpeedmapProvider($provider) && ! SpeedmapClient::isConfigured($provider)))
+            ->sortBy(fn (CustomApi $provider) => SpeedmapClient::isSpeedmapProvider($provider) ? -1 : (int) $provider->priority)
+            ->values();
+
+        if ($providers->isEmpty()) {
             return response()->json(['status' => false, 'message' => 'BVN verification is temporarily unavailable. Please try again shortly.'], 503);
         }
 
-        $providerContext = [
-            'provider_source' => 'custom_api',
-            'provider_id' => $provider->id,
-            'provider_name' => $provider->name,
-            'provider_identifier' => $provider->provider_identifier,
-            'provider_endpoint' => $provider->endpoint,
-            'service_type' => 'bvn_verification',
-            'mode' => $request->type,
-            'user' => $user->id,
-        ];
-        Log::info('API BVN verification provider resolved', $providerContext);
-
         $mode = $request->type;
         $settingKey = $mode === 'premium' ? 'developer_api_bvn_premium_price' : 'developer_api_bvn_basic_price';
-        $fallback = (float) (($provider->price ?? null) ?: ($mode === 'premium'
+        $fallback = (float) ($mode === 'premium'
             ? \App\Models\SystemSetting::get('bvn_premium_price', 500.0)
-            : \App\Models\SystemSetting::get('bvn_basic_price', 100.0)));
+            : \App\Models\SystemSetting::get('bvn_basic_price', 100.0));
         $price = (float) $user->getDeveloperApiPrice($settingKey, $fallback);
 
-        $endpoint = (string) $provider->endpoint;
-        $url = rtrim($endpoint, '/') . '/' . $request->number . '?type=' . $request->type;
-        $headers = is_array($provider->headers) ? $provider->headers : [];
-
-        $paid = app(PaidActionService::class)->run($user, $price, 'API: BVN Verification', 'BVNAPI', function () use ($headers, $url, $request, $provider, $user) {
-            try {
-                if (DataVerifyClient::isDataVerifyProvider($provider)) {
-                    $client = new DataVerifyClient($provider);
-                    $result = $client->verifyBvn((string) $request->number, (string) $request->type);
-                    if ($result['ok']) {
-                        $data = $result['data'] ?? [];
-                        $stored = app(VerificationResultService::class)->create(
-                            $user,
-                            'bvn_verification',
-                            (string) $request->number,
-                            (string) $provider->name,
-                            $data,
-                            'successful'
-                        );
-
-                        return [
-                            'status' => true,
-                            'message' => 'BVN verified.',
-                            'result_id' => $stored->id,
-                            'reference_id' => $stored->reference_id,
-                            'data' => $this->sanitizeResultData($data),
-                        ];
+        $paid = app(PaidActionService::class)->run($user, $price, 'API: BVN Verification', 'BVNAPI',
+            function () use ($providers, $request, $user) {
+                $errors = [];
+                foreach ($providers as $provider) {
+                    try {
+                        $result = $this->tryBvnProvider($provider, $request, $user);
+                        if ($result['status']) {
+                            return $result;
+                        }
+                        $errors[] = (string) ($result['message'] ?? 'Verification failed.');
+                        Log::warning('API BVN verification attempt failed.', ['provider' => $provider->name, 'error' => $errors[array_key_last($errors)]]);
+                        if ($this->isTerminalIdentityError($errors[array_key_last($errors)])) {
+                            break;
+                        }
+                    } catch (\Throwable $e) {
+                        $errors[] = $e->getMessage();
+                        Log::warning('API BVN provider failover.', ['provider' => $provider->name, 'error' => $e->getMessage()]);
+                        if ($this->isTerminalIdentityError($e->getMessage())) {
+                            break;
+                        }
                     }
-
-                    Log::warning('API BVN verification attempt failed.', ['provider' => $provider->name, 'error' => $result['message'] ?? null]);
-                    $message = $this->safeMessage($result['message'] ?? null);
-                    app(VerificationResultService::class)->create(
-                        $user,
-                        'bvn_verification',
-                        (string) $request->number,
-                        (string) $provider->name,
-                        ['error' => $message],
-                        'failed'
-                    );
-                    throw new \RuntimeException($message);
                 }
 
-                $http = Http::timeout(60);
-                if (!empty($headers)) {
-                    $http = $http->withHeaders($headers);
-                }
-
-                $response = $http->post($url, [
-                    'firstname' => $request->firstname,
-                    'lastname' => $request->lastname,
-                    'dob' => $request->dob,
-                ]);
-
-                if ($response->successful() && ($response['status'] ?? null) === 'success' && \App\Services\Verification\EvidenceGate::lookupEvidence(is_array($response->json()) ? $response->json() : [])) {
-                    $data = $response->json()['data'] ?? $response->json();
-                    $result = app(VerificationResultService::class)->create(
-                        $user,
-                        'bvn_verification',
-                        (string) $request->number,
-                        (string) $provider->name,
-                        $data,
-                        'successful'
-                    );
-                    return [
-                        'status' => true,
-                        'message' => 'BVN verified.',
-                        'result_id' => $result->id,
-                        'reference_id' => $result->reference_id,
-                        'data' => $this->sanitizeResultData(is_array($data) ? $data : []),
-                    ];
-                }
-
-                Log::warning('API BVN verification attempt failed.', ['provider' => $provider->name, 'error' => $response['message'] ?? $response['detail'] ?? null]);
-                $message = $this->safeMessage($response['message'] ?? $response['detail'] ?? null);
+                $message = $this->safeMessage($errors[0] ?? null);
                 app(VerificationResultService::class)->create(
-                    $user,
-                    'bvn_verification',
-                    (string) $request->number,
-                    (string) $provider->name,
-                    ['error' => $message],
-                    'failed'
-                );
-
-                throw new \RuntimeException($message);
-            } catch (\Exception $e) {
-                Log::warning('API BVN verification failed.', ['provider' => $provider->name, 'error' => $e->getMessage()]);
-                $message = $this->safeMessage($e->getMessage());
-                app(VerificationResultService::class)->create(
-                    $user,
-                    'bvn_verification',
-                    (string) $request->number,
-                    (string) $provider->name,
-                    ['error' => $message],
-                    'failed'
+                    $user, 'bvn_verification', (string) $request->number,
+                    (string) $providers->first()->name, ['error' => $message], 'failed'
                 );
                 throw new \RuntimeException($message);
-            }
-        });
+            });
 
         if (!$paid['ok']) {
             $code = isset($paid['txId']) ? 502 : 402;
-            Log::error('API BVN Verification Failed: ' . $paid['message'], array_merge($providerContext, [
-                'number' => (string) $request->number,
-            ]));
             return response()->json(['status' => false, 'message' => $paid['message']], $code);
         }
 
         return response()->json($paid['result']);
+    }
+
+    private function tryBvnProvider(CustomApi $provider, Request $request, $user): array
+    {
+        if (SpeedmapClient::isSpeedmapProvider($provider)) {
+            $client = new SpeedmapClient($provider);
+            $result = $request->type === 'premium'
+                ? $client->verifyService('bvn-advanced', ['bvn' => (string) $request->number])
+                : $client->verifyBvn((string) $request->number);
+            if (empty($result['ok'])) {
+                return ['status' => false, 'message' => $this->safeMessage($result['message'] ?? null)];
+            }
+            $data = is_array($result['data'] ?? null) ? $result['data'] : [];
+            $stored = app(VerificationResultService::class)->create(
+                $user, 'bvn_verification', (string) $request->number,
+                (string) $provider->name, $data, 'successful'
+            );
+
+            return [
+                'status' => true,
+                'message' => 'BVN verified.',
+                'result_id' => $stored->id,
+                'reference_id' => $stored->reference_id,
+                'data' => $this->sanitizeResultData($data),
+            ];
+        }
+
+        if (DataVerifyClient::isDataVerifyProvider($provider)) {
+            $client = new DataVerifyClient($provider);
+            $result = $client->verifyBvn((string) $request->number, (string) $request->type);
+            if (empty($result['ok'])) {
+                return ['status' => false, 'message' => $this->safeMessage($result['message'] ?? null)];
+            }
+            $data = is_array($result['data'] ?? null) ? $result['data'] : [];
+            $stored = app(VerificationResultService::class)->create(
+                $user, 'bvn_verification', (string) $request->number,
+                (string) $provider->name, $data, 'successful'
+            );
+
+            return [
+                'status' => true,
+                'message' => 'BVN verified.',
+                'result_id' => $stored->id,
+                'reference_id' => $stored->reference_id,
+                'data' => $this->sanitizeResultData($data),
+            ];
+        }
+
+        // Generic provider logic
+        $url = rtrim((string) $provider->endpoint, '/') . '/' . $request->number . '?type=' . $request->type;
+        $headers = is_array($provider->headers) ? $provider->headers : [];
+        $http = Http::timeout(60);
+        if (!empty($headers)) {
+            $http = $http->withHeaders($headers);
+        }
+        $response = $http->post($url, [
+            'firstname' => $request->firstname,
+            'lastname' => $request->lastname,
+            'dob' => $request->dob,
+        ]);
+
+        if ($response->successful() && ($response['status'] ?? null) === 'success'
+            && \App\Services\Verification\EvidenceGate::lookupEvidence(is_array($response->json()) ? $response->json() : [])) {
+            $data = $response->json()['data'] ?? $response->json();
+            $stored = app(VerificationResultService::class)->create(
+                $user, 'bvn_verification', (string) $request->number,
+                (string) $provider->name, is_array($data) ? $data : [], 'successful'
+            );
+
+            return [
+                'status' => true,
+                'message' => 'BVN verified.',
+                'result_id' => $stored->id,
+                'reference_id' => $stored->reference_id,
+                'data' => $this->sanitizeResultData(is_array($data) ? $data : []),
+            ];
+        }
+
+        return ['status' => false, 'message' => $this->safeMessage($response['message'] ?? $response['detail'] ?? null)];
     }
 
     public function getResult(Request $request, int $id)

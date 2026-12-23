@@ -33,6 +33,8 @@ final class NetworkBandResolver
         'identitypass' => 5,
         'qoreid' => 6,
         'ninauth' => 1,
+        'speedmap' => 1,
+        'stackapi' => 7,
 
         // VTU & Utility API Vendors
         'vtpass' => 1,

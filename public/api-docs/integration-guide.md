@@ -67,7 +67,7 @@ Every purchase call must carry a unique idempotency reference: either an `Idempo
 - **GET /api/v1/legal/catalog/{documentType}**: One document type.
 - **GET /api/v1/legal/pricing/{documentType}**: Price for one document type.
 
-A VUVAA integration group (`/api/v1/vuvaa/*`) is also available to approved accounts; see the OpenAPI specification for its operations.
+Identity services also include CAC (`POST /api/v1/verifications/cac`, `rc_number`), TIN (`/verifications/tin`, `number`), driver's licence (`/verifications/drivers-licence`, `license_number`), voter's card (`/verifications/voters-card`, `vin`), phone lookup (`/verifications/phone`, `phone`), NIN by share code (`/verifications/share-code`, `share_code`) and selfie NIN (`/verifications/selfie`, `nin` + base64 `selfie`).
 
 For full request and response schemas, use the OpenAPI 3.0 specification at `/api-docs/openapi.yaml`, the documentation page in your dashboard, or the downloadable Postman collection.
 

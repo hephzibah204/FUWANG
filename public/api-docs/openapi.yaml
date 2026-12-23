@@ -184,9 +184,6 @@ paths:
                 gender:
                   type: string
                   description: Required in demographic mode.
-                api_provider_id:
-                  type: integer
-                  description: Optional specific provider ID to route this request.
             example:
               number: '12345678901'
               mode: nin
@@ -228,8 +225,6 @@ paths:
                   type: string
                 dob:
                   type: string
-                api_provider_id:
-                  type: integer
             example:
               number: '12345678901'
               type: basic
@@ -758,127 +753,196 @@ paths:
           description: Document type and price
         '404':
           description: Unknown document type.
-  /vuvaa/create_user:
+  /verifications/cac:
     post:
-      summary: VUVAA create user
-      description: Part of the VUVAA integration group for approved accounts.
+      summary: Verify a registered business (CAC)
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              additionalProperties: true
-      responses:
-        '200':
-          description: VUVAA user result
-  /vuvaa/login:
-    post:
-      summary: VUVAA login
-      description: Part of the VUVAA integration group for approved accounts.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: true
-      responses:
-        '200':
-          description: VUVAA session result
-        '402':
-          $ref: '#/components/responses/InsufficientFunds'
-  /vuvaa/verify_nin:
-    post:
-      summary: VUVAA NIN verification
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: true
+              required:
+                - rc_number
+              properties:
+                rc_number:
+                  type: string
+            example:
+              rc_number: 'RC1234567'
       responses:
         '200':
           description: Verification result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerificationAccepted'
         '402':
           $ref: '#/components/responses/InsufficientFunds'
-  /vuvaa/in_person_verification:
+        '503':
+          description: Service temporarily unavailable.
+  /verifications/tin:
     post:
-      summary: VUVAA in-person verification
+      summary: Verify a Tax Identification Number
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              additionalProperties: true
+              required:
+                - number
+              properties:
+                number:
+                  type: string
+            example:
+              number: '12345678-0001'
       responses:
         '200':
-          description: Verification started
-  /vuvaa/share_code:
+          description: Verification result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerificationAccepted'
+        '402':
+          $ref: '#/components/responses/InsufficientFunds'
+        '503':
+          description: Service temporarily unavailable.
+  /verifications/drivers-licence:
     post:
-      summary: VUVAA share code validation
+      summary: Verify a driver's licence
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              additionalProperties: true
+              required:
+                - license_number
+              properties:
+                license_number:
+                  type: string
+            example:
+              license_number: 'ABC123456789'
       responses:
         '200':
-          description: Share code result
-  /vuvaa/requery:
+          description: Verification result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerificationAccepted'
+        '402':
+          $ref: '#/components/responses/InsufficientFunds'
+        '503':
+          description: Service temporarily unavailable.
+  /verifications/voters-card:
     post:
-      summary: VUVAA requery
-      description: Fetches a prior VUVAA transaction again.
+      summary: Verify a voter's card by VIN
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              additionalProperties: true
+              required:
+                - vin
+              properties:
+                vin:
+                  type: string
+            example:
+              vin: '1234567890123456789'
       responses:
         '200':
-          description: Transaction result
-  /vuvaa/wallet:
+          description: Verification result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerificationAccepted'
+        '402':
+          $ref: '#/components/responses/InsufficientFunds'
+        '503':
+          description: Service temporarily unavailable.
+  /verifications/phone:
     post:
-      summary: VUVAA wallet
+      summary: Phone identity lookup (does not return a NIN)
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              additionalProperties: true
+              required:
+                - phone
+              properties:
+                phone:
+                  type: string
+            example:
+              phone: '08012345678'
       responses:
         '200':
-          description: Wallet information
-  /vuvaa/transaction_history:
+          description: Verification result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerificationAccepted'
+        '402':
+          $ref: '#/components/responses/InsufficientFunds'
+        '503':
+          description: Service temporarily unavailable.
+  /verifications/share-code:
     post:
-      summary: VUVAA transaction history
+      summary: NIN verification by share code
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              additionalProperties: true
+              required:
+                - share_code
+              properties:
+                share_code:
+                  type: string
+            example:
+              share_code: 'ABC123'
       responses:
         '200':
-          description: Transaction history
-  /vuvaa/reasons:
+          description: Verification result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerificationAccepted'
+        '402':
+          $ref: '#/components/responses/InsufficientFunds'
+        '503':
+          description: Service temporarily unavailable.
+  /verifications/selfie:
     post:
-      summary: VUVAA reason codes
+      summary: Selfie NIN verification
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              additionalProperties: true
+              required:
+                - nin
+                - selfie
+              properties:
+                nin:
+                  type: string
+                selfie:
+                  type: string
+            example:
+              nin: '12345678901'
+              selfie: '<base64 image>'
       responses:
         '200':
-          description: Available reason codes
+          description: Verification result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerificationAccepted'
+        '402':
+          $ref: '#/components/responses/InsufficientFunds'
+        '503':
+          description: Service temporarily unavailable.

@@ -6,6 +6,7 @@ use App\Models\DeveloperApiEndpoint;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
@@ -24,12 +25,13 @@ class DeveloperApiCatalog
             ['slug' => 'verifications.clearance', 'group_name' => 'Identity', 'name' => 'IPE Clearance', 'method' => 'POST', 'path_pattern' => 'api/v1/verifications/clearance', 'sort_order' => 38, 'docs_summary' => 'Submits or checks an IPE clearance request for tracking IDs.', 'docs_request_example' => '{"tracking_id":"1234567890123456","mode":"submit"}', 'docs_response_example' => '{"status":true,"message":"IPE clearance submitted.","data":{"tracking_id":"1234567890123456","status":"submitted"}}'],
             ['slug' => 'verifications.bvn', 'group_name' => 'Identity', 'name' => 'BVN Verification', 'method' => 'POST', 'path_pattern' => 'api/v1/verifications/bvn', 'sort_order' => 40, 'docs_summary' => 'Verifies a BVN using the configured provider and requested service tier.', 'docs_request_example' => '{"number":"12345678901","type":"basic"}', 'docs_response_example' => '{"status":true,"message":"BVN verified","result_id":125,"reference_id":"VRF-4B77C0","data":{"bvn":"12345678901","firstname":"Ada","lastname":"Developer","date_of_birth":"1992-08-14","phone_number":"08012345678"}}'],
             ['slug' => 'verifications.result', 'group_name' => 'Identity', 'name' => 'Verification Result Fetch', 'method' => 'GET', 'path_pattern' => 'api/v1/verifications/*', 'sort_order' => 50, 'docs_summary' => 'Fetches a previously created verification result by internal result id.', 'docs_response_example' => '{"status":true,"data":{"id":123,"service_type":"nin_verification","identifier":"12345678901","status":"success"}}'],
-            ['slug' => 'vuvaa.create_user', 'group_name' => 'VUVAA', 'name' => 'Create VUVAA User', 'method' => 'POST', 'path_pattern' => 'api/v1/vuvaa/create_user', 'sort_order' => 60, 'docs_summary' => 'Creates a VUVAA-linked user profile.'],
-            ['slug' => 'vuvaa.verify_nin', 'group_name' => 'VUVAA', 'name' => 'VUVAA Verify NIN', 'method' => 'POST', 'path_pattern' => 'api/v1/vuvaa/verify_nin', 'sort_order' => 80, 'docs_summary' => 'Submits a VUVAA NIN verification request.'],
-            ['slug' => 'vuvaa.in_person_verification', 'group_name' => 'VUVAA', 'name' => 'VUVAA In-Person Verification', 'method' => 'POST', 'path_pattern' => 'api/v1/vuvaa/in_person_verification', 'sort_order' => 90, 'docs_summary' => 'Starts an in-person verification request.'],
-            ['slug' => 'vuvaa.share_code', 'group_name' => 'VUVAA', 'name' => 'VUVAA Share Code', 'method' => 'POST', 'path_pattern' => 'api/v1/vuvaa/share_code', 'sort_order' => 100, 'docs_summary' => 'Validates a VUVAA share code.'],
-            ['slug' => 'vuvaa.requery', 'group_name' => 'VUVAA', 'name' => 'VUVAA Requery', 'method' => 'POST', 'path_pattern' => 'api/v1/vuvaa/requery', 'sort_order' => 110, 'docs_summary' => 'Fetches a prior VUVAA transaction again.'],
-            ['slug' => 'vuvaa.reasons', 'group_name' => 'VUVAA', 'name' => 'VUVAA Reasons', 'method' => 'POST', 'path_pattern' => 'api/v1/vuvaa/reasons', 'sort_order' => 140, 'docs_summary' => 'Returns available VUVAA reason codes.'],
+            ['slug' => 'verifications.cac', 'group_name' => 'Identity', 'name' => 'CAC Business Verification', 'method' => 'POST', 'path_pattern' => 'api/v1/verifications/cac', 'sort_order' => 41, 'docs_summary' => 'Verifies a registered business by RC number.', 'docs_request_example' => '{"rc_number":"RC1234567"}', 'docs_response_example' => '{"status":true,"message":"Business verified.","result_id":126,"reference_id":"VRF-1A2B3C","data":{"company_name":"Example Ltd","status":"active"}}'],
+            ['slug' => 'verifications.tin', 'group_name' => 'Identity', 'name' => 'TIN Verification', 'method' => 'POST', 'path_pattern' => 'api/v1/verifications/tin', 'sort_order' => 42, 'docs_summary' => 'Verifies a Tax Identification Number.', 'docs_request_example' => '{"number":"12345678-0001"}', 'docs_response_example' => '{"status":true,"message":"TIN verified.","result_id":127,"reference_id":"VRF-1A2B3D","data":{"tin":"12345678-0001"}}'],
+            ['slug' => 'verifications.drivers_licence', 'group_name' => 'Identity', 'name' => "Driver's Licence Verification", 'method' => 'POST', 'path_pattern' => 'api/v1/verifications/drivers-licence', 'sort_order' => 43, 'docs_summary' => "Verifies a driver's licence number.", 'docs_request_example' => '{"license_number":"ABC123456789"}', 'docs_response_example' => '{"status":true,"message":"Licence verified.","result_id":128,"reference_id":"VRF-1A2B3E","data":{"firstname":"Ada","lastname":"Developer"}}'],
+            ['slug' => 'verifications.voters_card', 'group_name' => 'Identity', 'name' => "Voter's Card Verification", 'method' => 'POST', 'path_pattern' => 'api/v1/verifications/voters-card', 'sort_order' => 44, 'docs_summary' => "Verifies a voter's card by VIN.", 'docs_request_example' => '{"vin":"1234567890123456789"}', 'docs_response_example' => '{"status":true,"message":"Voter card verified.","result_id":129,"reference_id":"VRF-1A2B3F","data":{"firstname":"Ada","lastname":"Developer"}}'],
+            ['slug' => 'verifications.phone', 'group_name' => 'Identity', 'name' => 'Phone Identity Lookup', 'method' => 'POST', 'path_pattern' => 'api/v1/verifications/phone', 'sort_order' => 47, 'docs_summary' => 'Identifies the owner linked to a phone number. Does not return a NIN.', 'docs_request_example' => '{"phone":"08012345678"}', 'docs_response_example' => '{"status":true,"message":"Phone verified.","result_id":130,"reference_id":"VRF-1A2B40","data":{"firstname":"Ada","lastname":"Developer"}}'],
+            ['slug' => 'verifications.share_code', 'group_name' => 'Identity', 'name' => 'NIN by Share Code', 'method' => 'POST', 'path_pattern' => 'api/v1/verifications/share-code', 'sort_order' => 48, 'docs_summary' => 'Full NIN record using a 6-character share code, with premium slip.', 'docs_request_example' => '{"share_code":"ABC123"}', 'docs_response_example' => '{"status":true,"message":"NIN verified.","result_id":131,"reference_id":"VRF-1A2B41","data":{"nin":"12345678901","firstname":"Ada"}}'],
+            ['slug' => 'verifications.selfie', 'group_name' => 'Identity', 'name' => 'Selfie NIN Verification', 'method' => 'POST', 'path_pattern' => 'api/v1/verifications/selfie', 'sort_order' => 49, 'docs_summary' => 'Matches a live selfie (base64) against the NIN record photo.', 'docs_request_example' => '{"nin":"12345678901","selfie":"<base64 image>"}', 'docs_response_example' => '{"status":true,"message":"NIN verified.","result_id":132,"reference_id":"VRF-1A2B42","data":{"nin":"12345678901","firstname":"Ada"}}'],
             ['slug' => 'legal.catalog', 'group_name' => 'Legal', 'name' => 'Legal Catalog', 'method' => 'GET', 'path_pattern' => 'api/v1/legal/catalog', 'sort_order' => 150, 'docs_summary' => 'Lists legal documents available through the API.', 'docs_response_example' => '{"status":true,"success":true,"data":{"documents":[{"document_type":"affidavit_of_loss","category":"Court & Notary Affidavits","price":3000,"requires_court_stamp":true,"description":"Sworn affidavit declaring a lost document."}]}}'],
             ['slug' => 'legal.catalog.show', 'group_name' => 'Legal', 'name' => 'Legal Catalog Detail', 'method' => 'GET', 'path_pattern' => 'api/v1/legal/catalog/*', 'sort_order' => 160, 'docs_summary' => 'Returns a single legal document definition.', 'docs_response_example' => '{"status":true,"success":true,"data":{"document_type":"affidavit_of_loss","category":"Court & Notary Affidavits","price":3000,"requires_court_stamp":true,"description":"Sworn affidavit declaring a lost document."}}'],
             ['slug' => 'legal.pricing', 'group_name' => 'Legal', 'name' => 'Legal Pricing', 'method' => 'GET', 'path_pattern' => 'api/v1/legal/pricing/*', 'sort_order' => 170, 'docs_summary' => 'Returns current pricing for a legal document type.', 'docs_response_example' => '{"status":true,"success":true,"data":{"document_type":"affidavit_of_loss","price":3000}}'],
@@ -98,6 +100,9 @@ class DeveloperApiCatalog
             $endpoint->save();
         }
 
+        // Retired provider group: rows leave the catalogue entirely.
+        DeveloperApiEndpoint::query()->where('slug', 'like', 'vuvaa.%')->delete();
+
         if (Schema::hasTable('system_settings')) {
             $defaultPricing = [
                 'developer_api_nin_price' => ['80', 'Developer Api Nin Price'],
@@ -109,6 +114,9 @@ class DeveloperApiCatalog
                 'developer_api_drivers_license_price' => ['200', 'Developer Api Drivers License Price'],
                 'developer_api_tin_price' => ['200', 'Developer Api Tin Price'],
                 'developer_api_voters_card_price' => ['150', 'Developer Api Voters Card Price'],
+                'developer_api_phone_price' => ['100', 'Developer Api Phone Price'],
+                'developer_api_share_code_price' => ['80', 'Developer Api Share Code Price'],
+                'developer_api_selfie_price' => ['150', 'Developer Api Selfie Price'],
                 'developer_api_vtu_airtime_discount' => ['2.0', 'Developer Api VTU Airtime Discount Percent'],
                 'developer_api_vtu_data_discount' => ['3.0', 'Developer Api VTU Data Discount Percent'],
                 'developer_api_vtu_cable_fee' => ['0.0', 'Developer Api VTU Cable Fee'],
@@ -121,20 +129,34 @@ class DeveloperApiCatalog
                 }
             }
         }
+
+        self::forgetCache();
+    }
+
+    public const CACHE_KEY = 'developer_api_catalog_all';
+
+    public static function forgetCache(): void
+    {
+        Cache::forget(self::CACHE_KEY);
     }
 
     public function all(): Collection
     {
-        $this->ensureDefaults();
-
         if (! Schema::hasTable('developer_api_endpoints')) {
             return collect();
         }
 
-        return DeveloperApiEndpoint::query()
-            ->orderBy('sort_order')
-            ->orderBy('name')
-            ->get();
+        // Cached: ensureDefaults (schema checks + upserts) runs only
+        // on a cache miss, never per API request. Admin endpoint saves
+        // and ensureDefaults() callers bust the cache explicitly.
+        return Cache::remember(self::CACHE_KEY, now()->addMinutes(5), function () {
+            $this->ensureDefaults();
+
+            return DeveloperApiEndpoint::query()
+                ->orderBy('sort_order')
+                ->orderBy('name')
+                ->get();
+        });
     }
 
     public function enabled(): Collection

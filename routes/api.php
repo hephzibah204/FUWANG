@@ -62,18 +62,17 @@ Route::prefix('v1')->group(function () {
         Route::post('/verifications/clearance', [\App\Http\Controllers\Api\VerificationController::class, 'verifyClearance'])->middleware('kyc.enforce');
         Route::post('/verifications/ipe', [\App\Http\Controllers\Api\VerificationController::class, 'verifyClearance'])->middleware('kyc.enforce');
         Route::post('/verifications/validation', [\App\Http\Controllers\Api\VerificationController::class, 'verifyValidation'])->middleware('kyc.enforce');
+        Route::post('/verifications/cac', [\App\Http\Controllers\Api\IdentityApiController::class, 'cac'])->middleware('kyc.enforce');
+        Route::post('/verifications/tin', [\App\Http\Controllers\Api\IdentityApiController::class, 'tin'])->middleware('kyc.enforce');
+        Route::post('/verifications/drivers-licence', [\App\Http\Controllers\Api\IdentityApiController::class, 'driversLicence'])->middleware('kyc.enforce');
+        Route::post('/verifications/voters-card', [\App\Http\Controllers\Api\IdentityApiController::class, 'votersCard'])->middleware('kyc.enforce');
+        Route::post('/verifications/phone', [\App\Http\Controllers\Api\IdentityApiController::class, 'phone'])->middleware('kyc.enforce');
+        Route::post('/verifications/share-code', [\App\Http\Controllers\Api\IdentityApiController::class, 'shareCode'])->middleware('kyc.enforce');
+        Route::post('/verifications/selfie', [\App\Http\Controllers\Api\IdentityApiController::class, 'selfie'])->middleware('kyc.enforce');
         Route::get('/verifications/{id}', [\App\Http\Controllers\Api\VerificationController::class, 'getResult']);
         Route::get('/verifications/nin/slip/{id}/{type}', [\App\Http\Controllers\Service\PdfReportController::class, 'ninSlip']);
         Route::get('/verifications/report/{id}', [\App\Http\Controllers\Service\PdfReportController::class, 'verificationReport']);
 
-        Route::prefix('vuvaa')->middleware('kyc.enforce')->group(function () {
-            Route::post('/create_user', [\App\Http\Controllers\Api\VuvaaController::class, 'createUser']);
-            Route::post('/verify_nin', [\App\Http\Controllers\Api\VuvaaController::class, 'verifyNin']);
-            Route::post('/in_person_verification', [\App\Http\Controllers\Api\VuvaaController::class, 'inPersonVerification']);
-            Route::post('/share_code', [\App\Http\Controllers\Api\VuvaaController::class, 'shareCode']);
-            Route::post('/requery', [\App\Http\Controllers\Api\VuvaaController::class, 'requery']);
-            Route::post('/reasons', [\App\Http\Controllers\Api\VuvaaController::class, 'reasons']);
-        });
 
         Route::get('/legal/catalog', [\App\Http\Controllers\Api\LegalCatalogController::class, 'index']);
         Route::get('/legal/catalog/{documentType}', [\App\Http\Controllers\Api\LegalCatalogController::class, 'show']);

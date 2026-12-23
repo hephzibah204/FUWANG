@@ -47,6 +47,24 @@ class ApiTokenAuth
             ], 403);
         }
 
+        // Token abilities are enforced per route group. Legacy '*'
+        // tokens keep full access; scoped tokens only reach their group.
+        $abilities = is_array($apiToken->abilities) ? $apiToken->abilities : [];
+        // Empty abilities = legacy token issued before scopes existed.
+        if ($abilities !== [] && ! in_array('*', $abilities, true)) {
+            $path = trim($request->path(), '/');
+            $required = str_starts_with($path, 'api/v1/vtu') ? 'vtu'
+                : ((str_starts_with($path, 'api/v1/verifications') || str_starts_with($path, 'api/v1/legal')) ? 'verifications' : 'account');
+            if (! in_array($required, $abilities, true)) {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'This API token does not have access to this service.',
+                    'error' => 'insufficient_scope',
+                    'required_ability' => $required,
+                ], 403);
+            }
+        }
+
         // The minimum-balance gate applies to billable actions only.
         // Every billable API operation is a POST; reads (GET) and token
         // housekeeping (DELETE) must stay usable at any balance, so a
