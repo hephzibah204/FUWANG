@@ -355,6 +355,30 @@ class DeveloperPortalController extends Controller
         return view('developer.docs', compact('docs', 'endpoints', 'baseUrl', 'developerPricing', 'user', 'richGroups', 'errorTable', 'changelog', 'webhookSamples', 'docsVersion'));
     }
 
+    public function docsPdf()
+    {
+        $markdown = (string) @file_get_contents(public_path('api-docs/integration-guide.md'));
+        // Cover carries the title; drop the guide's own H1 and version line.
+        $markdown = preg_replace('/^# .*\n+Version [^\n]*\n+/', '', $markdown, 1);
+        // Defence in depth: no supplier name ever reaches a developer document.
+        $markdown = preg_replace('/\b(speedmap|dataverify|vuvaa|ninauth|robost\w*|stackapi|verifyme|prembly|qoreid|identitypass)\b/i', 'the verification service', $markdown);
+
+        $converter = new \League\CommonMark\GithubFlavoredMarkdownConverter([
+            'html_input' => 'strip',
+            'allow_unsafe_links' => false,
+        ]);
+        $bodyHtml = (string) $converter->convert($markdown);
+
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('developer.docs-pdf', [
+            'bodyHtml' => $bodyHtml,
+            'version' => DeveloperDocs::VERSION,
+            'logoPath' => public_path('images/logo-horizontal.png'),
+            'generatedAt' => now()->format('j F Y'),
+        ])->setPaper('a4', 'portrait');
+
+        return $pdf->download('fuwa-developer-api-documentation-v' . DeveloperDocs::VERSION . '.pdf');
+    }
+
     public function sandbox(Request $request, DeveloperApiCatalog $catalog)
     {
         $user = Auth::user();
