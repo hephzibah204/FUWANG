@@ -3169,6 +3169,9 @@ class VerificationController extends Controller
      */
     public function providerEnabledForNewSubmissions(string $identifier, bool $hasCredentials): bool
     {
+        if (\App\Support\DeprecatedProviders::isDeprecatedIdentifier($identifier)) {
+            return false;
+        }
         if (!$hasCredentials) {
             return false;
         }

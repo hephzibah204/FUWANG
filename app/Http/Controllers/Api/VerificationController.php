@@ -13,6 +13,7 @@ use App\Services\Speedmap\SpeedmapClient;
 use App\Services\Vuvaa\VuvaaClient;
 use App\Services\Verification\SmartSwitcherService;
 use App\Services\VerificationResultService;
+use App\Support\DeprecatedProviders;
 use App\Support\NetworkBandResolver;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -161,7 +162,7 @@ class VerificationController extends Controller
         $endpoint = (string) $provider->endpoint;
         $headers = is_array($provider->headers) ? $provider->headers : [];
 
-        if (VuvaaClient::isVuvaaProvider($provider)) {
+        if (DeprecatedProviders::isDeprecated($provider) || VuvaaClient::isVuvaaProvider($provider)) {
             return ['status' => false, 'message' => 'Verification is temporarily unavailable. Please try again shortly.'];
         }
 
@@ -464,7 +465,8 @@ class VerificationController extends Controller
             ->where('status', true)
             ->orderBy('priority', 'asc')
             ->get()
-            ->reject(fn (CustomApi $provider) => VuvaaClient::isVuvaaProvider($provider)
+            ->reject(fn (CustomApi $provider) => DeprecatedProviders::isDeprecated($provider)
+                || VuvaaClient::isVuvaaProvider($provider)
                 || (SpeedmapClient::isSpeedmapProvider($provider) && ! SpeedmapClient::isConfigured($provider)))
             ->sortBy(fn (CustomApi $provider) => SpeedmapClient::isSpeedmapProvider($provider) ? -1 : (int) $provider->priority)
             ->values();
@@ -772,7 +774,7 @@ class VerificationController extends Controller
 
                     $svcController = app(\App\Http\Controllers\Service\VerificationController::class);
                     $robostKey = $svcController->getRobosttechApiKey($robostProvider);
-                    $hasRobost = !empty($robostKey);
+                    $hasRobost = false; // deprecated provider: never a new submission
 
                     // If Robosttech is primary mode or preferred (first choice in auto/api)
                     if (in_array($ipeClearanceMode, ['robosttech', 'auto', 'api'], true) || ($hasRobost && empty($dvProvider?->api_key))) {
@@ -998,7 +1000,7 @@ class VerificationController extends Controller
                         $q->where('provider_identifier', 'robosttech')->orWhere('endpoint', 'like', '%robosttech%');
                     })->first();
                     $robostKey = $svcController->getRobosttechApiKey($robostProvider);
-                    $hasRobost = !empty($robostKey);
+                    $hasRobost = false; // deprecated provider: never a new submission
 
                     // Robosttech is the first choice for validation
                     if ($hasRobost && $validationMode !== 'dataverify') {

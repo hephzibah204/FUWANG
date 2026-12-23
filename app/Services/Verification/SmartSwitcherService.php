@@ -9,6 +9,7 @@ use App\Services\DataVerify\DataVerifyClient;
 use App\Services\NinAuth\NinAuthClient;
 use App\Services\Speedmap\SpeedmapClient;
 use App\Services\Vuvaa\VuvaaClient;
+use App\Support\DeprecatedProviders;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -38,10 +39,12 @@ class SmartSwitcherService
         ->where('status', true);
 
         if (in_array($mode, ['validation', 'validation_status', 'clearance', 'clearance_status', 'ipe', 'ipe_clearance', 'personalization', 'personalization_status'], true)) {
-            $query->whereIn('provider_identifier', ['robosttech', 'dataverify']);
+            // Deprecated providers only poll jobs already submitted.
+            $query->whereIn('provider_identifier', str_ends_with($mode, '_status') ? ['robosttech', 'dataverify'] : ['dataverify']);
         }
 
         $allProviders = $query->get()->filter(fn (CustomApi $c) => $this->providerSupportsMode($c, $mode)
+            && !DeprecatedProviders::blockedForMode($c, $mode)
             && !VuvaaClient::isVuvaaProvider($c)
             && (!NinAuthClient::isNinAuthProvider($c) || NinAuthClient::isConfigured($c))
             && (!SpeedmapClient::isSpeedmapProvider($c) || SpeedmapClient::isConfigured($c)))->values();
@@ -338,7 +341,10 @@ class SmartSwitcherService
     {
         $number = (string) $request->input('number', '');
 
-        // Vuvaa is retired (replaced by NINAuth): never call it,
+        if (DeprecatedProviders::blockedForMode($provider, $mode)) {
+            return ['status' => false, 'message' => 'Verification is temporarily unavailable. Please try again shortly.', 'terminal' => true];
+        }
+        // Vuvaa is retired: never call it,
         // even if a legacy row is re-enabled by hand. Old records
         // stay readable; routing does not.
         if (VuvaaClient::isVuvaaProvider($provider)) {
