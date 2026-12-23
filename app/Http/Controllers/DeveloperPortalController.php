@@ -6,6 +6,7 @@ use App\Models\ApiToken;
 use App\Models\SystemSetting;
 use App\Models\User;
 use App\Services\DeveloperApi\DeveloperApiCatalog;
+use App\Services\DeveloperApi\DeveloperDocs;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -345,8 +346,13 @@ class DeveloperPortalController extends Controller
         $baseUrl = url('/api/v1');
         $user = Auth::user();
         $developerPricing = $this->resolveDeveloperPricing($user);
+        $richGroups = DeveloperDocs::grouped();
+        $errorTable = DeveloperDocs::errorTable();
+        $changelog = DeveloperDocs::changelog();
+        $webhookSamples = DeveloperDocs::webhookVerifySamples();
+        $docsVersion = DeveloperDocs::VERSION;
 
-        return view('developer.docs', compact('docs', 'endpoints', 'baseUrl', 'developerPricing', 'user'));
+        return view('developer.docs', compact('docs', 'endpoints', 'baseUrl', 'developerPricing', 'user', 'richGroups', 'errorTable', 'changelog', 'webhookSamples', 'docsVersion'));
     }
 
     public function sandbox(Request $request, DeveloperApiCatalog $catalog)
