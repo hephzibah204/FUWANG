@@ -63,8 +63,17 @@ class DeveloperPortalTest extends TestCase
         $this->assertNotNull($token->revoked_at);
     }
 
-    public function test_openapi_download_requires_login(): void
+    public function test_documentation_is_public_but_portal_and_sandbox_require_login(): void
     {
-        $this->get(route('developer.openapi.v1'))->assertRedirect('/login');
+        // Public, no login: docs page, PDF, guide, OpenAPI, Postman.
+        $this->get(route('developer.docs'))->assertOk();
+        $this->get(route('developer.docs.pdf'))->assertOk();
+        $this->get(route('developer.docs.guide'))->assertOk();
+        $this->get(route('developer.openapi.v1'))->assertOk();
+        $this->get(route('developer.postman.v1'))->assertOk();
+
+        // Still behind auth.
+        $this->get(route('developer.portal'))->assertRedirect('/login');
+        $this->get(route('developer.sandbox'))->assertRedirect('/login');
     }
 }

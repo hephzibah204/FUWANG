@@ -385,8 +385,8 @@
                     </ul>
 
                     <div class="hm-col-footer">
-                        <a href="{{ $primaryCtaHref }}" class="hm-action-link">
-                            <span>Integrate identity flows</span>
+                        <a href="{{ route('developer.docs') }}" class="hm-action-link">
+                            <span>Read the API documentation</span>
                             <i class="fa-solid fa-chevron-right small" aria-hidden="true"></i>
                         </a>
                     </div>

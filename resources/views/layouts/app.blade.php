@@ -308,6 +308,7 @@
                         <a class="text-white-50 small" href="{{ url('/') }}">Home</a>
                         <a class="text-white-50 small" href="{{ route('services.price_list') }}">Pricing</a>
                         <a class="text-white-50 small" href="{{ route('blog.index') }}">Blog</a>
+                        <a class="text-white-50 small" href="{{ route('developer.docs') }}">API Docs</a>
                         @auth
                             <a class="text-white-50 small" href="{{ route('tickets.index') }}">Support</a>
                         @else

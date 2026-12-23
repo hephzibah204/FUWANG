@@ -379,6 +379,18 @@ class DeveloperPortalController extends Controller
         return $pdf->download('fuwa-developer-api-documentation-v' . DeveloperDocs::VERSION . '.pdf');
     }
 
+    public function docsGuide()
+    {
+        $path = public_path('api-docs/integration-guide.md');
+        if (!file_exists($path)) {
+            abort(404);
+        }
+
+        return response()->file($path, [
+            'Content-Type' => 'text/markdown; charset=utf-8',
+        ]);
+    }
+
     public function sandbox(Request $request, DeveloperApiCatalog $catalog)
     {
         $user = Auth::user();

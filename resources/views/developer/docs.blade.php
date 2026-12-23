@@ -24,6 +24,7 @@
         <div class="dd-hero-actions">
             <a href="{{ route('developer.sandbox') }}" class="dd-btn dd-btn-gold">API Sandbox</a>
             <a href="{{ route('developer.docs.pdf') }}" class="dd-btn dd-btn-ghost">Download PDF</a>
+            <a href="{{ route('developer.docs.guide') }}" target="_blank" rel="noopener" class="dd-btn dd-btn-ghost">Integration Guide</a>
             <a href="{{ route('developer.openapi.v1') }}" target="_blank" rel="noopener" class="dd-btn dd-btn-ghost">OpenAPI Spec</a>
             <a href="{{ route('developer.postman.v1') }}" target="_blank" rel="noopener" class="dd-btn dd-btn-ghost">Postman Collection</a>
             <a href="{{ route('developer.portal') }}" class="dd-btn dd-btn-ghost">Portal</a>

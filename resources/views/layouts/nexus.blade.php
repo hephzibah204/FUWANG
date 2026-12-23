@@ -467,7 +467,11 @@
         'logistics.states',
         'logistics.centers',
         'logistics.pricing.*',
-        'email.unsubscribe'
+        'email.unsubscribe',
+        'developer.docs',
+        'developer.docs.*',
+        'developer.openapi.*',
+        'developer.postman.*'
     ) || request()->is('/')
       || request()->is('explore*')
       || request()->is('webinars*')
@@ -712,8 +716,11 @@
             <div class="nav-item {{ Request::routeIs('services.price_list') ? 'active' : '' }}">
                 <a href="{{ route('services.price_list') }}"><i class="fa-solid fa-tags"></i> <span class="nav-text">Price List</span></a>
             </div>
-            <div class="nav-item {{ Request::routeIs('developer.*') ? 'active' : '' }}">
+            <div class="nav-item {{ Request::routeIs('developer.portal') ? 'active' : '' }}">
                 <a href="{{ route('developer.portal') }}"><i class="fa-solid fa-code"></i> <span class="nav-text">Developer</span></a>
+            </div>
+            <div class="nav-item {{ Request::routeIs('developer.docs*') ? 'active' : '' }}">
+                <a href="{{ route('developer.docs') }}"><i class="fa-solid fa-book-open"></i> <span class="nav-text">API Docs</span></a>
             </div>
 
             <div class="nav-section">Identity Services</div>
@@ -962,6 +969,7 @@
                         <li class="nav-item mx-2"><a class="nav-link text-white small fw-bold {{ Request::routeIs('webinars.*') ? 'text-primary' : '' }}" href="{{ route('webinars.index') }}">Webinars</a></li>
                         <li class="nav-item mx-2"><a class="nav-link text-white small fw-bold {{ Request::routeIs('logistics.*') ? 'text-primary' : '' }}" href="{{ route('logistics.home') }}">Logistics</a></li>
                         <li class="nav-item mx-2"><a class="nav-link text-white small fw-bold {{ Request::routeIs('blog.*') ? 'text-primary' : '' }}" href="{{ route('blog.index') }}">Blog</a></li>
+                        <li class="nav-item mx-2"><a class="nav-link text-white small fw-bold {{ Request::routeIs('developer.docs*') ? 'text-primary' : '' }}" href="{{ route('developer.docs') }}">Developers</a></li>
                     </ul>
                     <div class="nav-actions d-flex align-items-center gap-2">
                         @if($adminUser)
@@ -1116,6 +1124,7 @@
                         <a class="text-white-50 small" href="{{ url('/') }}">Home</a>
                         <a class="text-white-50 small" href="{{ route('services.price_list') }}">Pricing</a>
                         <a class="text-white-50 small" href="{{ route('blog.index') }}">Blog</a>
+                        <a class="text-white-50 small" href="{{ route('developer.docs') }}">API Docs</a>
                         @if($webUser)
                             <a class="text-white-50 small" href="{{ route('tickets.index') }}">Support</a>
                         @elseif($showFullAdminSidebar)

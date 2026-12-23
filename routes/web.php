@@ -150,6 +150,15 @@ Route::get('/email/verify/{id}/{hash}', [\App\Http\Controllers\Auth\EmailVerific
         ->middleware(['signed', 'throttle:6,1'])
         ->name('verification.verify');
 
+// Developer documentation is public: no login needed to read docs, PDF,
+// OpenAPI spec, integration guide or Postman collection. Portal and
+// sandbox stay behind auth below.
+Route::get('/developer/docs', [App\Http\Controllers\DeveloperPortalController::class, 'docs'])->name('developer.docs');
+Route::get('/developer/docs/pdf', [App\Http\Controllers\DeveloperPortalController::class, 'docsPdf'])->name('developer.docs.pdf');
+Route::get('/developer/docs/guide', [App\Http\Controllers\DeveloperPortalController::class, 'docsGuide'])->name('developer.docs.guide');
+Route::get('/developer/openapi/v1', [App\Http\Controllers\DeveloperPortalController::class, 'openapiV1'])->name('developer.openapi.v1');
+Route::get('/developer/postman/v1', [App\Http\Controllers\DeveloperPortalController::class, 'postmanV1'])->name('developer.postman.v1');
+
 Route::middleware(['auth'])->group(function () {
     Route::get('/email/verify', [\App\Http\Controllers\Auth\EmailVerificationController::class, 'notice'])->name('verification.notice');
     Route::post('/email/verification-notification', [\App\Http\Controllers\Auth\EmailVerificationController::class, 'send'])
@@ -262,8 +271,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Developer Portal
     Route::get('/developer', [App\Http\Controllers\DeveloperPortalController::class, 'index'])->name('developer.portal');
-    Route::get('/developer/docs', [App\Http\Controllers\DeveloperPortalController::class, 'docs'])->name('developer.docs');
-    Route::get('/developer/docs/pdf', [App\Http\Controllers\DeveloperPortalController::class, 'docsPdf'])->name('developer.docs.pdf');
     Route::get('/developer/sandbox', [App\Http\Controllers\DeveloperPortalController::class, 'sandbox'])->name('developer.sandbox');
     Route::post('/developer/sandbox/validate-key', [App\Http\Controllers\DeveloperPortalController::class, 'validateKey'])->name('developer.sandbox.validate_key');
     Route::post('/developer/sandbox/execute', [App\Http\Controllers\DeveloperPortalController::class, 'executeSandbox'])->name('developer.sandbox.execute');
@@ -272,8 +279,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/developer/tokens/{id}/revoke', [App\Http\Controllers\DeveloperPortalController::class, 'revokeToken'])->name('developer.tokens.revoke');
     Route::post('/developer/tokens/{id}/rotate', [App\Http\Controllers\DeveloperPortalController::class, 'rotateToken'])->name('developer.tokens.rotate');
     Route::post('/developer/tokens/{id}/spend-cap', [App\Http\Controllers\DeveloperPortalController::class, 'updateTokenSpendCap'])->whereNumber('id')->name('developer.tokens.spend_cap');
-    Route::get('/developer/openapi/v1', [App\Http\Controllers\DeveloperPortalController::class, 'openapiV1'])->name('developer.openapi.v1');
-    Route::get('/developer/postman/v1', [App\Http\Controllers\DeveloperPortalController::class, 'postmanV1'])->name('developer.postman.v1');
 
     // Provider Catalog (dynamic UI)
     Route::get('/services/providers/{providerId}/types', [App\Http\Controllers\Service\ProviderCatalogController::class, 'types'])
