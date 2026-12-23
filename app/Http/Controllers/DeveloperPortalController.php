@@ -477,6 +477,7 @@ class DeveloperPortalController extends Controller
                 'name' => $token->name,
                 'last_four' => $token->last_four,
                 'rate_limit' => $token->rate_limit_per_minute ?? 60,
+                'environment' => $token->environment ?? 'live',
                 'created_at' => $token->created_at?->format('Y-m-d H:i:s'),
                 'last_used_at' => $token->last_used_at ? $token->last_used_at->diffForHumans() : 'Never',
                 'is_revoked' => $isRevoked,
@@ -512,6 +513,7 @@ class DeveloperPortalController extends Controller
             'method' => ['required', 'string', 'in:GET,POST,PUT,PATCH,DELETE'],
             'payload' => ['nullable'],
             'simulation_mode' => ['nullable'],
+            'idempotency_key' => ['nullable', 'string', 'max:200'],
         ]);
 
         $user = $request->user();
@@ -729,7 +731,7 @@ class DeveloperPortalController extends Controller
             ]);
         }
 
-        $liveResponse = $this->dispatchLiveRequest($endpoint, $method, $payload, 'nx_' . $plainToken);
+        $liveResponse = $this->dispatchLiveRequest($endpoint, $method, $payload, 'nx_' . $plainToken, $request->input('idempotency_key'));
         $latency = round((hrtime(true) - $startTime) / 1e6, 2);
 
         $decodedBody = json_decode($liveResponse->getContent(), true);
@@ -908,7 +910,7 @@ class DeveloperPortalController extends Controller
         ];
     }
 
-    protected function dispatchLiveRequest(string $endpoint, string $method, array $payload, string $bearerToken)
+    protected function dispatchLiveRequest(string $endpoint, string $method, array $payload, string $bearerToken, ?string $idempotencyKey = null)
     {
         $uri = '/' . ltrim($endpoint, '/');
 
@@ -917,6 +919,9 @@ class DeveloperPortalController extends Controller
             'HTTP_ACCEPT' => 'application/json',
             'CONTENT_TYPE' => 'application/json',
         ];
+        if ($idempotencyKey) {
+            $server['HTTP_IDEMPOTENCY_KEY'] = $idempotencyKey;
+        }
 
         $content = in_array($method, ['POST', 'PUT', 'PATCH']) ? json_encode($payload) : null;
 
