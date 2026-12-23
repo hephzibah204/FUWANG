@@ -1170,3 +1170,57 @@
         scroll-behavior: auto !important;
     }
 }
+
+/* Light theme: homepage follows brand light mode. Headings were
+   hardcoded white, unreadable once the page background is light. */
+html[data-theme="light"] .home-sales,
+body.theme-light .home-sales {
+    --hm-bg: #F2FBFA;
+    --hm-surface: #ffffff;
+    --hm-surface-2: #ffffff;
+    --hm-surface-3: #E6F8F5;
+    --hm-surface-inset: #F2FBFA;
+    --hm-border: #E2E4E7;
+    --hm-border-hover: #C2C6CC;
+    --hm-text: #0D1B34;
+    --hm-text-muted: #4A5467;
+    --hm-text-dim: #4A5467;
+    background-color: var(--hm-bg);
+    color: var(--hm-text);
+}
+
+html[data-theme="light"] .home-sales .hm-hero-title,
+html[data-theme="light"] .home-sales .hm-section-h2,
+html[data-theme="light"] .home-sales .hm-col-title,
+html[data-theme="light"] .home-sales .hm-cta-title,
+html[data-theme="light"] .home-sales .hm-output-title,
+html[data-theme="light"] .home-sales .hm-proof-name,
+html[data-theme="light"] .home-sales .hm-total-label,
+body.theme-light .home-sales .hm-hero-title,
+body.theme-light .home-sales .hm-section-h2,
+body.theme-light .home-sales .hm-col-title,
+body.theme-light .home-sales .hm-cta-title,
+body.theme-light .home-sales .hm-output-title,
+body.theme-light .home-sales .hm-proof-name,
+body.theme-light .home-sales .hm-total-label {
+    color: #0D1B34;
+}
+
+html[data-theme="light"] .home-sales .hm-result-field span,
+html[data-theme="light"] .home-sales .hm-output-line span:last-child,
+html[data-theme="light"] .home-sales .hm-tab-btn:hover,
+html[data-theme="light"] .home-sales .hm-tab-btn.active,
+html[data-theme="light"] .home-sales .hm-demo-pill:hover,
+html[data-theme="light"] .home-sales .hm-btn-secondary:hover,
+html[data-theme="light"] .home-sales .hm-action-link:hover,
+html[data-theme="light"] .home-sales .hm-select option,
+body.theme-light .home-sales .hm-result-field span,
+body.theme-light .home-sales .hm-output-line span:last-child,
+body.theme-light .home-sales .hm-tab-btn:hover,
+body.theme-light .home-sales .hm-tab-btn.active,
+body.theme-light .home-sales .hm-demo-pill:hover,
+body.theme-light .home-sales .hm-btn-secondary:hover,
+body.theme-light .home-sales .hm-action-link:hover,
+body.theme-light .home-sales .hm-select option {
+    color: #0D1B34;
+}
