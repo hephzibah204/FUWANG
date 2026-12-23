@@ -90,7 +90,7 @@ class ApiTokenAuth
         // housekeeping (DELETE) must stay usable at any balance, so a
         // developer can always check their account or revoke a key.
         $minBalance = (float) \App\Models\SystemSetting::get('api_min_wallet_balance', 100.0);
-        $userBalance = (float) ($user->balance->user_balance ?? 0.0);
+        $userBalance = \App\Support\WalletBalance::forUser($user);
 
         $isFreeStatusCheck = $request->input('mode') === 'status'
             || str_contains($request->path(), 'status');
@@ -108,7 +108,8 @@ class ApiTokenAuth
 
         Auth::setUser($user);
         $request->attributes->set('api_token', $apiToken);
-        $apiToken->forceFill(['last_used_at' => now(), 'last_used_ip' => $request->ip()])->save();
+        try { $apiToken->forceFill(['last_used_at' => now(), 'last_used_ip' => $request->ip()])->save(); }
+        catch (\Throwable) { try { $apiToken->forceFill(['last_used_at' => now()])->save(); } catch (\Throwable) {} }
 
         return $next($request);
     }

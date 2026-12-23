@@ -68,7 +68,7 @@ class AuthController extends Controller
                 'fullname' => $user->fullname ?? null,
                 'username' => $user->username ?? null,
                 'currency' => 'NGN',
-                'balance_kobo' => \App\Support\Money::toKobo((float) ($user->balance->user_balance ?? 0)),
+                'balance_kobo' => \App\Support\Money::toKobo(\App\Support\WalletBalance::forUser($user)),
             ],
         ]);
     }
