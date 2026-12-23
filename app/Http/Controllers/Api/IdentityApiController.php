@@ -154,7 +154,7 @@ class IdentityApiController extends Controller
                     'message' => 'NIN verified.',
                     'id' => $vr->public_id, 'result_id' => $vr->id,
                     'reference_id' => $vr->reference_id,
-                    'slip_url' => URL::temporarySignedRoute('services.nin.slip', now()->addDays(7), ['id' => $vr->id, 'type' => 'premium_slip']),
+                    'slip_url' => $this->safeSlipUrl($vr->id),
                     'data' => $this->sanitize($data),
                 ];
             });
@@ -199,7 +199,7 @@ class IdentityApiController extends Controller
                     'data' => $this->sanitize($data),
                 ];
                 if ($premiumSlip) {
-                    $out['slip_url'] = URL::temporarySignedRoute('services.nin.slip', now()->addDays(7), ['id' => $vr->id, 'type' => 'premium_slip']);
+                    $out['slip_url'] = $this->safeSlipUrl($vr->id);
                 }
 
                 return $out;
@@ -250,5 +250,18 @@ class IdentityApiController extends Controller
         }
 
         return $clean;
+    }
+
+    /** Slip link is decoration on a delivered result: generating
+     *  it must never throw into the refund path after the provider
+     *  succeeded and the result record exists. */
+    private function safeSlipUrl(int $id): ?string
+    {
+        try {
+            return \Illuminate\Support\Facades\URL::temporarySignedRoute('services.nin.slip', now()->addDays(7), ['id' => $id, 'type' => 'premium_slip']);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Slip URL generation non-fatal failure', ['error' => $e->getMessage()]);
+            return null;
+        }
     }
 }

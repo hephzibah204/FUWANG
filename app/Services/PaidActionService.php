@@ -76,10 +76,16 @@ class PaidActionService
         $finish = function (array $out) use ($idem, $claim) {
             // Only terminal outcomes are replayable. A debit failure
             // (insufficient balance) releases the key for a real retry.
-            if (($out['ok'] ?? false) || !empty($out['txId'])) {
-                $idem->complete($claim, $out, $out['txId'] ?? null);
-            } else {
-                $idem->release($claim);
+            // Never throws: a bookkeeping failure after a delivered
+            // result must not fall into the refund path.
+            try {
+                if (($out['ok'] ?? false) || !empty($out['txId'])) {
+                    $idem->complete($claim, $out, $out['txId'] ?? null);
+                } else {
+                    $idem->release($claim);
+                }
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Idempotency finish non-fatal failure', ['error' => $e->getMessage()]);
             }
             return $out;
         };
@@ -130,6 +136,26 @@ class PaidActionService
 
         try {
             $result = $action($debit['txId']);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Paid action failed', ['error' => $e->getMessage()]);
+            $refund = $wallet->failAndRefundDetailed($user, $amount, $orderType, $debit['txId']);
+            if ($refund['ok'] && ($refund['applied'] ?? false)) { $guard->recordSpend(request(), -$amountKobo); }
+            if ($refund['ok'] && ($refund['applied'] ?? false)) { try { app(\App\Services\DeveloperApi\DeveloperWebhookService::class)->dispatch($user->id, 'wallet.refunded', ['amount' => $amount, 'reference' => $debit['txId']]); } catch (\Throwable) {} }
+            return $finish([
+                'ok' => false,
+                'txId' => $debit['txId'],
+                'refunded' => $refund['ok'],
+                'message' => $this->customerMessage($e->getMessage()) . ($refund['ok']
+                    ? ' Your wallet has been refunded.'
+                    : ' Your refund could not be completed automatically. Our team has been alerted; please contact support if it does not arrive shortly.'),
+            ]);
+        }
+
+        // From here the action has returned. A success result is
+        // delivered service: post-processing (mark success,
+        // commission, balance stamp) is non-fatal and must NEVER
+        // refund a customer who already received the result.
+        try {
 
             // A closure that returns failure without throwing is still
             // a failure: refund the exact debit, pay no commission,
@@ -170,7 +196,7 @@ class PaidActionService
                 }
             }
 
-            if (is_array($result)) { $result += ['amount_charged_kobo'=>$amountKobo,'currency'=>'NGN','balance_after_kobo'=>\App\Support\Money::toKobo((float)($user->fresh()->balance->user_balance ?? 0))]; }
+            if (is_array($result)) { $result += ['amount_charged_kobo'=>$amountKobo,'currency'=>'NGN','balance_after_kobo'=>\App\Support\Money::toKobo((float)($user->fresh()?->balance?->user_balance ?? 0))]; }
             $this->stampVerificationResult($result, $amountKobo);
             return $finish([
                 'ok' => true,
@@ -180,17 +206,20 @@ class PaidActionService
                 'result' => $result,
             ]);
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('Paid action failed', ['error' => $e->getMessage()]);
-            $refund = $wallet->failAndRefundDetailed($user, $amount, $orderType, $debit['txId']);
-            if ($refund['ok'] && ($refund['applied'] ?? false)) { $guard->recordSpend(request(), -$amountKobo); }
-                if ($refund['ok'] && ($refund['applied'] ?? false)) { app(\App\Services\DeveloperApi\DeveloperWebhookService::class)->dispatch($user->id, 'wallet.refunded', ['amount' => $amount, 'reference' => $debit['txId']]); }
+            // Post-processing failure only. If the result was a
+            // failure array the refund above already ran; a success
+            // result stands and is returned, never refunded.
+            \Illuminate\Support\Facades\Log::warning('Paid action post-processing non-fatal failure', ['error' => $e->getMessage(), 'txId' => $debit['txId']]);
+            if (is_array($result) && (($result['ok'] ?? null) === false || ($result['status'] ?? null) === false)) {
+                return $finish(['ok' => false, 'txId' => $debit['txId'], 'result' => $result,
+                    'message' => $this->customerMessage($result['message'] ?? null)]);
+            }
             return $finish([
-                'ok' => false,
+                'ok' => true,
+                'pending' => $pending ?? false,
+                'amount_charged_kobo' => $amountKobo, 'currency' => 'NGN',
                 'txId' => $debit['txId'],
-                'refunded' => $refund['ok'],
-                'message' => $this->customerMessage($e->getMessage()) . ($refund['ok']
-                    ? ' Your wallet has been refunded.'
-                    : ' Your refund could not be completed automatically. Our team has been alerted; please contact support if it does not arrive shortly.'),
+                'result' => $result,
             ]);
         }
     }

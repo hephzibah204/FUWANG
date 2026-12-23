@@ -187,7 +187,7 @@ class VerificationController extends Controller
                 'message' => 'NIN verified.',
                 'id' => $vr->public_id, 'result_id' => $vr->id,
                 'reference_id' => $vr->reference_id,
-                'slip_url' => URL::temporarySignedRoute('services.nin.slip', now()->addDays(7), ['id' => $vr->id, 'type' => 'premium_slip']),
+                'slip_url' => $this->safeSlipUrl($vr->id),
                 'data' => $this->sanitizeResultData($data),
             ];
         }
@@ -215,7 +215,7 @@ class VerificationController extends Controller
                 'message' => 'NIN verified.',
                 'id' => $vr->public_id, 'result_id' => $vr->id,
                 'reference_id' => $vr->reference_id,
-                'slip_url' => URL::temporarySignedRoute('services.nin.slip', now()->addDays(7), ['id' => $vr->id, 'type' => 'premium_slip']),
+                'slip_url' => $this->safeSlipUrl($vr->id),
                 'data' => $this->sanitizeResultData($data),
             ];
         }
@@ -236,7 +236,7 @@ class VerificationController extends Controller
                     'message' => 'NIN verified.',
                     'id' => $vr->public_id, 'result_id' => $vr->id,
                     'reference_id' => $vr->reference_id,
-                    'slip_url' => URL::temporarySignedRoute('services.nin.slip', now()->addDays(7), ['id' => $vr->id, 'type' => 'premium_slip']),
+                    'slip_url' => $this->safeSlipUrl($vr->id),
                     'data' => $this->sanitizeResultData($data),
                 ];
             }
@@ -262,7 +262,7 @@ class VerificationController extends Controller
                     'message' => 'NIN verified.',
                     'id' => $vr->public_id, 'result_id' => $vr->id,
                     'reference_id' => $vr->reference_id,
-                    'slip_url' => URL::temporarySignedRoute('services.nin.slip', now()->addDays(7), ['id' => $vr->id, 'type' => 'premium_slip']),
+                    'slip_url' => $this->safeSlipUrl($vr->id),
                     'data' => $this->sanitizeResultData($data),
                 ];
             }
@@ -294,7 +294,7 @@ class VerificationController extends Controller
                 'message' => 'NIN verified.',
                 'id' => $vr->public_id, 'result_id' => $vr->id,
                 'reference_id' => $vr->reference_id,
-                'slip_url' => URL::temporarySignedRoute('services.nin.slip', now()->addDays(7), ['id' => $vr->id, 'type' => 'premium_slip']),
+                'slip_url' => $this->safeSlipUrl($vr->id),
                 'data' => $this->sanitizeResultData(is_array($data) ? $data : []),
             ];
         }
@@ -1190,5 +1190,18 @@ class VerificationController extends Controller
     private function isTerminalIdentityError(string $message): bool
     {
         return SmartSwitcherService::classifyProviderError($message)['terminal'];
+    }
+
+    /** Slip link is decoration on a delivered result: generating
+     *  it must never throw into the refund path after the provider
+     *  succeeded and the result record exists. */
+    private function safeSlipUrl(int $id): ?string
+    {
+        try {
+            return \Illuminate\Support\Facades\URL::temporarySignedRoute('services.nin.slip', now()->addDays(7), ['id' => $id, 'type' => 'premium_slip']);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Slip URL generation non-fatal failure', ['error' => $e->getMessage()]);
+            return null;
+        }
     }
 }
