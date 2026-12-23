@@ -305,3 +305,17 @@ Artisan::command('payments:credit-user {email} {amount} {--reference=} {--descri
     $this->info("Old Balance: NGN {$res['oldBalance']} | New Balance: NGN {$res['newBalance']}");
     return 0;
 })->purpose('Manually credit a user wallet and log transaction and funding history');
+
+Artisan::command('developer-api:prune-logs {--days=90}', function () {
+    $days = max(1, (int) $this->option('days'));
+    $deleted = 0;
+    if (\Illuminate\Support\Facades\Schema::hasTable('developer_api_request_logs')) {
+        $deleted = \App\Models\DeveloperApiRequestLog::where('requested_at', '<', now()->subDays($days))->delete();
+    }
+    if (\Illuminate\Support\Facades\Schema::hasTable('developer_webhook_deliveries')) {
+        \App\Models\DeveloperWebhookDelivery::where('created_at', '<', now()->subDays($days))->whereIn('status', ['delivered', 'failed'])->delete();
+    }
+    $this->info("Pruned {$deleted} developer API request logs older than {$days} days.");
+    return 0;
+})->purpose('Prune developer API request logs and old webhook deliveries');
+Schedule::command('developer-api:prune-logs')->daily()->at('03:30')->withoutOverlapping();

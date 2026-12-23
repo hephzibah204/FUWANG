@@ -93,12 +93,12 @@ class DeveloperApiCriticalHighFixesTest extends TestCase
         [, $accountKey] = $this->developer(['account']);
         $this->withHeader('Authorization', 'Bearer ' . $accountKey)
             ->postJson('/api/v1/verifications/nin', ['number' => '12345678901', 'mode' => 'nin'])
-            ->assertStatus(403)->assertJson(['error' => 'insufficient_scope', 'required_ability' => 'verifications']);
+            ->assertStatus(403)->assertJson(['error' => ['code' => 'insufficient_scope'], 'required_ability' => 'verifications']);
 
         [, $verifyKey] = $this->developer(['verifications']);
         $this->withHeader('Authorization', 'Bearer ' . $verifyKey)
             ->postJson('/api/v1/vtu/airtime', ['network' => 'MTN', 'amount' => 100, 'phone' => '08012345678'])
-            ->assertStatus(403)->assertJson(['error' => 'insufficient_scope', 'required_ability' => 'vtu']);
+            ->assertStatus(403)->assertJson(['error' => ['code' => 'insufficient_scope'], 'required_ability' => 'vtu']);
     }
 
     public function test_developer_nin_routes_to_speedmap_first_at_80(): void

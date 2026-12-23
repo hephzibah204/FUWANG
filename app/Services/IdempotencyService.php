@@ -122,7 +122,21 @@ class IdempotencyService
 
     private function storable(array $response): array
     {
-        unset($response['transaction']);
-        return json_decode(json_encode($response) ?: '[]', true) ?: [];
+        // Store only a replay stub + reference. Full identity records
+        // must never sit in idempotency storage; callers re-fetch the
+        // record by reference_id/result_id via GET /verifications/{id}.
+        $result = is_array($response['result'] ?? null) ? $response['result'] : [];
+        return array_filter([
+            'ok' => $response['ok'] ?? null,
+            'pending' => $response['pending'] ?? null,
+            'txId' => $response['txId'] ?? null,
+            'refunded' => $response['refunded'] ?? null,
+            'message' => $response['message'] ?? null,
+            'result' => array_filter([
+                'status' => $result['status'] ?? null,
+                'result_id' => $result['result_id'] ?? null,
+                'reference_id' => $result['reference_id'] ?? null,
+            ], fn ($v) => $v !== null),
+        ], fn ($v) => $v !== null && $v !== []);
     }
 }

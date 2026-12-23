@@ -946,3 +946,21 @@ paths:
           $ref: '#/components/responses/InsufficientFunds'
         '503':
           description: Service temporarily unavailable.
+
+  /webhooks:
+    get:
+      summary: List webhook endpoints
+      responses: { '200': { description: OK } }
+    post:
+      summary: Register a signed webhook endpoint (secret shown once)
+      description: Events clearance.completed/failed, validation.completed/failed, wallet.refunded, wallet.low_balance. Verify X-Fuwa-Signature t=<unix>,v1=HMAC_SHA256(secret, t + '.' + raw_body). Poll fallback GET /verifications/{id}.
+      responses: { '201': { description: Created }, '422': { description: Validation error } }
+  /webhooks/test:
+    post:
+      summary: Queue a webhook.test event to all endpoints
+      responses: { '202': { description: Accepted } }
+  /webhooks/{id}:
+    delete:
+      summary: Delete a webhook endpoint
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: OK } }

@@ -146,6 +146,10 @@
                     <p class="text-white-50">{{ $docs['best_practices'] }}</p>
                 </section>
 
+                <section id="webhooks" class="mb-5">
+                    <h4 class="fw-bold border-bottom border-white-10 pb-2 mb-4">6. Webhooks, Test Keys and Polling</h4>
+                    <p class="text-white-50">Register <code>POST /api/v1/webhooks</code> for clearance.completed, clearance.failed, validation.completed, validation.failed, wallet.refunded and wallet.low_balance. Verify <code>X-Fuwa-Signature: t=&lt;unix&gt;,v1=HMAC_SHA256(secret, t + "." + raw_body)</code>. Async submissions return 202; poll <code>GET /api/v1/verifications/{id}</code>. Test keys (<code>nx_test_</code>) return deterministic sandbox results with no wallet debit: all-zero identifiers are not found, all-nine are pending, 51515151515 simulates provider failure.</p>
+                </section>
                 <section id="support">
                     <h4 class="fw-bold border-bottom border-white-10 pb-2 mb-4">5. Support</h4>
                     <p class="text-white-50 mb-0">{{ $docs['support'] }}</p>

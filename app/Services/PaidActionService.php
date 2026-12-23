@@ -28,7 +28,7 @@ class PaidActionService
             $idempotencyKey = trim((string) (request()->header('Idempotency-Key') ?: request()->input('idempotency_key', ''))) ?: null;
             if ($idempotencyKey !== null && $payload === null) {
                 $payload = ['order_type' => $orderType, 'amount' => round($amount, 2)];
-                foreach (['number', 'tracking_id', 'nin', 'bvn', 'phone', 'mode', 'validation_reason'] as $field) {
+                foreach (['number', 'tracking_id', 'nin', 'bvn', 'phone', 'mode', 'validation_reason', 'firstname', 'lastname', 'first_name', 'last_name', 'dob', 'date_of_birth', 'type', 'share_code', 'category'] as $field) {
                     if (request()->filled($field)) {
                         $payload[$field] = IdempotencyService::canonicalIdentifier((string) request()->input($field));
                     }
@@ -110,6 +110,7 @@ class PaidActionService
             // the status paths refund on failure.
             if (is_array($result) && (($result['ok'] ?? null) === false || ($result['status'] ?? null) === false)) {
                 $refund = $wallet->failAndRefundDetailed($user, $amount, $orderType, $debit['txId']);
+                if ($refund['ok'] && ($refund['applied'] ?? false)) { app(\App\Services\DeveloperApi\DeveloperWebhookService::class)->dispatch($user->id, 'wallet.refunded', ['amount' => $amount, 'reference' => $debit['txId']]); }
                 $message = $this->customerMessage($result['message'] ?? null);
                 return $finish([
                     'ok' => false,
@@ -149,6 +150,7 @@ class PaidActionService
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning('Paid action failed', ['error' => $e->getMessage()]);
             $refund = $wallet->failAndRefundDetailed($user, $amount, $orderType, $debit['txId']);
+                if ($refund['ok'] && ($refund['applied'] ?? false)) { app(\App\Services\DeveloperApi\DeveloperWebhookService::class)->dispatch($user->id, 'wallet.refunded', ['amount' => $amount, 'reference' => $debit['txId']]); }
             return $finish([
                 'ok' => false,
                 'txId' => $debit['txId'],

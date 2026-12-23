@@ -82,7 +82,7 @@ class ErrorHandler
         ];
 
         // Add sanitized request payload
-        $payload = $request ? $request->except(['password', 'password_confirmation', 'token', 'api_token', 'secret', 'credit_card', 'cvv']) : [];
+        $payload = $request ? \App\Support\LogRedactor::redact($request->all()) : [];
         if (!empty($payload)) {
             $logData['request_payload'] = $payload;
         }
@@ -233,7 +233,21 @@ class ErrorHandler
             }
         }
 
-        return response()->json($response, $statusCode);
+        $response['error']['code'] = ['authentication_error'=>'unauthorized','authorization_error'=>'forbidden','validation_error'=>'validation_error'][$response['error']['type']] ?? $response['error']['type'];
+        $response['error']['request_id'] = $correlationId;
+        $json = response()->json($response, $statusCode);
+        $json->headers->set('X-Correlation-ID', (string) $correlationId);
+        $json->headers->set('X-Content-Type-Options', 'nosniff');
+        $json->headers->set('X-Frame-Options', 'DENY');
+        $json->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
+        $json->headers->set('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
+        if ($request->isSecure()) $json->headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+        if ($statusCode === 401) $json->headers->set('WWW-Authenticate', 'Bearer');
+        if ($e instanceof HttpExceptionInterface) {
+            foreach ($e->getHeaders() as $hk => $hv) $json->headers->set($hk, $hv);
+        }
+        if ($statusCode === 429 && !$json->headers->has('Retry-After')) $json->headers->set('Retry-After', '60');
+        return $json;
     }
 
     protected static function getTypeForHttpCode(int $code): string
@@ -270,7 +284,8 @@ class ErrorHandler
      */
     protected static function sanitizeLogData(array $data): array
     {
-        $sensitiveKeys = ['password', 'password_confirmation', 'token', 'api_token', 'secret', 'credit_card', 'cvv'];
+        return \App\Support\LogRedactor::redact($data);
+        $sensitiveKeys = ['password'];
         
         foreach ($data as $key => $value) {
             if (is_array($value)) {

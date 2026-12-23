@@ -37,7 +37,10 @@ class ApiRateLimit
         $count = Cache::increment($key);
 
         if ($count > $limit) {
-            throw new TooManyRequestsHttpException(60, 'Rate limit exceeded.');
+            $response = response()->json(['status' => false, 'message' => 'Rate limit exceeded.', 'error' => 'rate_limited'], 429);
+            $response->headers->set('Retry-After', '60');
+            $this->addHeaders($response, $limit, 0, now()->addMinute()->timestamp);
+            return $response;
         }
 
         $response = $next($request);

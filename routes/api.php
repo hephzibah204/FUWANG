@@ -53,7 +53,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/click', [\App\Http\Controllers\Api\WhatsAppWidgetController::class, 'trackClick'])->middleware('throttle:10,1');
     });
 
-    Route::middleware(['api.token', 'api.endpoint', 'api.ratelimit'])->group(function () {
+    Route::middleware(['api.envelope', 'api.token', 'api.testmode', 'api.endpoint', 'api.ratelimit'])->group(function () {
         Route::get('/me', [\App\Http\Controllers\Api\AuthController::class, 'me']);
         Route::delete('/auth/token', [\App\Http\Controllers\Api\AuthController::class, 'revokeCurrent']);
 
@@ -73,6 +73,11 @@ Route::prefix('v1')->group(function () {
         Route::get('/verifications/nin/slip/{id}/{type}', [\App\Http\Controllers\Service\PdfReportController::class, 'ninSlip']);
         Route::get('/verifications/report/{id}', [\App\Http\Controllers\Service\PdfReportController::class, 'verificationReport']);
 
+
+        Route::get('/webhooks', [\App\Http\Controllers\Api\DeveloperWebhookController::class, 'index']);
+        Route::post('/webhooks', [\App\Http\Controllers\Api\DeveloperWebhookController::class, 'store']);
+        Route::post('/webhooks/test', [\App\Http\Controllers\Api\DeveloperWebhookController::class, 'test']);
+        Route::delete('/webhooks/{id}', [\App\Http\Controllers\Api\DeveloperWebhookController::class, 'destroy'])->whereNumber('id');
 
         Route::get('/legal/catalog', [\App\Http\Controllers\Api\LegalCatalogController::class, 'index']);
         Route::get('/legal/catalog/{documentType}', [\App\Http\Controllers\Api\LegalCatalogController::class, 'show']);

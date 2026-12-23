@@ -90,6 +90,7 @@ class DeveloperPortalController extends Controller
     {
         $request->validate([
             'name' => ['nullable', 'string', 'max:120'],
+            'environment' => ['nullable', 'in:live,test'],
         ]);
 
         $user = $request->user();
@@ -121,12 +122,13 @@ class DeveloperPortalController extends Controller
             'abilities' => ['verifications', 'vtu', 'account'],
             'expires_at' => now()->addYear(),
             'rate_limit_per_minute' => 60,
+            'environment' => $request->input('environment', 'live'),
         ]);
 
         return response()->json([
             'status' => true,
             'message' => 'API token created. Copy it now; it will not be shown again.',
-            'token' => 'nx_' . $plain,
+            'token' => ($request->input('environment') === 'test' ? 'nx_test_' : 'nx_') . $plain,
             'token_id' => $token->id,
         ]);
     }

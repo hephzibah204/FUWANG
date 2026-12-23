@@ -7,14 +7,21 @@ use App\Models\ApiToken;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
+use App\Models\DeveloperApiRequestLog;
 use Symfony\Component\HttpFoundation\Response;
 
 class ApiTokenAuth
 {
     public function handle(Request $request, Closure $next): Response
     {
+        if ($this->authFailures($request) >= 30) {
+            return response()->json(['status' => false, 'message' => 'Too many failed authentication attempts.', 'error' => 'rate_limited'], 429)
+                ->header('Retry-After', '60');
+        }
         $token = $this->extractToken($request);
         if (!$token) {
+            $this->recordAuthFailure($request);
             throw new AuthenticationException('Missing API token.', 'Missing API token.');
         }
 
@@ -22,19 +29,23 @@ class ApiTokenAuth
         $apiToken = ApiToken::query()->where('token_hash', $tokenHash)->first();
 
         if (!$apiToken) {
+            $this->recordAuthFailure($request);
             throw new AuthenticationException('Invalid API token.', 'Invalid API token.');
         }
 
         if ($apiToken->revoked_at) {
+            $this->recordAuthFailure($request);
             throw new AuthenticationException('API token revoked.', 'API token revoked.');
         }
 
         if ($apiToken->expires_at && $apiToken->expires_at->isPast()) {
+            $this->recordAuthFailure($request);
             throw new AuthenticationException('API token expired.', 'API token expired.');
         }
 
         $user = $apiToken->user;
         if (!$user) {
+            $this->recordAuthFailure($request);
             throw new AuthenticationException('API token user not found.', 'API token user not found.');
         }
 
@@ -74,7 +85,8 @@ class ApiTokenAuth
 
         $isFreeStatusCheck = $request->input('mode') === 'status'
             || str_contains($request->path(), 'status');
-        if ($request->isMethod('POST') && !$isFreeStatusCheck && $userBalance < $minBalance) {
+        if (($apiToken->environment ?? 'live') !== 'test' && $request->isMethod('POST') && !$isFreeStatusCheck && $userBalance < $minBalance) {
+            app(\App\Services\DeveloperApi\DeveloperWebhookService::class)->dispatch($user->id, 'wallet.low_balance', ['balance' => $userBalance, 'minimum' => $minBalance]);
             // Do NOT revoke the token — the user may top up and retry.
             // Notify them via a 402 so they know to fund their wallet.
             return response()->json([
@@ -90,6 +102,27 @@ class ApiTokenAuth
         $apiToken->forceFill(['last_used_at' => now()])->save();
 
         return $next($request);
+    }
+
+    private function authFailures(Request $request): int
+    {
+        return (int) Cache::get('api_auth_fail:' . hash('sha256', (string) $request->ip()), 0);
+    }
+
+    private function recordAuthFailure(Request $request): void
+    {
+        $key = 'api_auth_fail:' . hash('sha256', (string) $request->ip());
+        Cache::add($key, 0, 60);
+        Cache::increment($key);
+        try {
+            DeveloperApiRequestLog::query()->create([
+                'endpoint_slug' => 'auth_failure', 'method' => strtoupper($request->method()),
+                'path' => '/' . ltrim($request->path(), '/'), 'status_code' => 401,
+                'ip_address' => $request->ip(), 'user_agent' => substr((string) $request->userAgent(), 0, 1000),
+                'requested_at' => now(),
+            ]);
+        } catch (\Throwable) {
+        }
     }
 
     private function extractToken(Request $request): ?string
@@ -112,8 +145,10 @@ class ApiTokenAuth
     private function normalizeToken(string $token): string
     {
         $token = trim($token);
-        if (str_starts_with($token, 'nx_')) {
-            return substr($token, 3);
+        foreach (['nx_test_', 'nx_live_', 'nx_'] as $prefix) {
+            if (str_starts_with($token, $prefix)) {
+                return substr($token, strlen($prefix));
+            }
         }
         return $token;
     }

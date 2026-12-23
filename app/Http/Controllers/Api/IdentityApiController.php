@@ -211,7 +211,7 @@ class IdentityApiController extends Controller
     private function respond(array $paid)
     {
         if (! $paid['ok']) {
-            $code = isset($paid['txId']) ? 502 : 402;
+            $code = (!empty($paid['conflict']) || !empty($paid['pending'])) ? 409 : (isset($paid['txId']) ? 502 : 402);
 
             return response()->json(['status' => false, 'message' => $paid['message']], $code);
         }

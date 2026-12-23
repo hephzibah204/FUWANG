@@ -16,6 +16,7 @@ class ApiToken extends Model
         'last_used_at',
         'expires_at',
         'revoked_at',
+        'environment',
     ];
 
     protected $casts = [

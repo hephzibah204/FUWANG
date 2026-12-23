@@ -11,6 +11,22 @@ class VerificationResult extends Model
 {
     use LogsActivity;
 
+    protected static function booted(): void
+    {
+        // Signed developer webhooks on terminal clearance/validation.
+        static::updated(function (self $r) {
+            if (! $r->wasChanged('status') || ! $r->isTerminal() || ! $r->user_id) return;
+            $kind = in_array($r->service_type, ['ipe_clearance', 'clearance'], true) ? 'clearance'
+                : (in_array($r->service_type, ['validation', 'nin_validation'], true) ? 'validation' : null);
+            if (! $kind) return;
+            $event = $kind . ($r->isSuccessful() ? '.completed' : '.failed');
+            app(\App\Services\DeveloperApi\DeveloperWebhookService::class)->dispatch((int) $r->user_id, $event, [
+                'result_id' => $r->id, 'reference_id' => $r->reference_id,
+                'status' => $r->canonical(), 'poll' => '/api/v1/verifications/' . $r->id,
+            ]);
+        });
+    }
+
     // Canonical status vocabulary (Batch 12, P2-14). Writers emit only
     // these; readers accept the legacy aliases below during transition.
     public const STATUS_SUCCESSFUL = 'successful';

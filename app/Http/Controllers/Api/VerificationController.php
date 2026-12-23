@@ -92,7 +92,7 @@ class VerificationController extends Controller
         $lock = Cache::lock($lockKey, 20);
 
         if (!$lock->get()) {
-            return response()->json(['status' => false, 'message' => 'A verification request for this query is already in progress. Please wait.'], 429);
+            return response()->json(['status' => false, 'message' => 'A verification request for this query is already in progress. Please wait.', 'error' => 'conflict'], 409);
         }
 
         try {
@@ -146,7 +146,7 @@ class VerificationController extends Controller
             });
 
             if (!$paid['ok']) {
-                $code = isset($paid['txId']) ? 502 : 402;
+                $code = (!empty($paid['conflict']) || !empty($paid['pending'])) ? 409 : (isset($paid['txId']) ? 502 : 402);
                 return response()->json(['status' => false, 'message' => $paid['message']], $code);
             }
 
@@ -511,7 +511,7 @@ class VerificationController extends Controller
             });
 
         if (!$paid['ok']) {
-            $code = isset($paid['txId']) ? 502 : 402;
+            $code = (!empty($paid['conflict']) || !empty($paid['pending'])) ? 409 : (isset($paid['txId']) ? 502 : 402);
             return response()->json(['status' => false, 'message' => $paid['message']], $code);
         }
 
@@ -711,7 +711,7 @@ class VerificationController extends Controller
         $lockKey = "api_ipe_lock_{$user->id}_" . md5($trackingId);
         $lock = Cache::lock($lockKey, 20);
         if (!$lock->get()) {
-            return response()->json(['status' => false, 'message' => 'A clearance request for this tracking ID is already in progress. Please wait.'], 429);
+            return response()->json(['status' => false, 'message' => 'A clearance request for this tracking ID is already in progress. Please wait.', 'error' => 'conflict'], 409);
         }
 
         try {
@@ -874,7 +874,7 @@ class VerificationController extends Controller
             });
 
             if (!$paid['ok']) {
-                $code = isset($paid['txId']) ? 502 : 402;
+                $code = (!empty($paid['conflict']) || !empty($paid['pending'])) ? 409 : (isset($paid['txId']) ? 502 : 402);
                 return response()->json(['status' => false, 'message' => $paid['message']], $code);
             }
 
@@ -943,7 +943,7 @@ class VerificationController extends Controller
         $lockKey = "api_val_lock_{$user->id}_" . md5($ninNumber);
         $lock = Cache::lock($lockKey, 20);
         if (!$lock->get()) {
-            return response()->json(['status' => false, 'message' => 'A validation request for this NIN is already in progress. Please wait.'], 429);
+            return response()->json(['status' => false, 'message' => 'A validation request for this NIN is already in progress. Please wait.', 'error' => 'conflict'], 409);
         }
 
         try {
@@ -1088,7 +1088,7 @@ class VerificationController extends Controller
             });
 
             if (!$paid['ok']) {
-                $code = isset($paid['txId']) ? 502 : 402;
+                $code = (!empty($paid['conflict']) || !empty($paid['pending'])) ? 409 : (isset($paid['txId']) ? 502 : 402);
                 return response()->json(['status' => false, 'message' => $paid['message']], $code);
             }
 
