@@ -5,7 +5,6 @@ use App\Models\DeveloperApiRequestLog;
 use App\Models\Transaction;
 use App\Models\VerificationResult;
 use App\Support\Money;
-use App\Support\NetworkBandResolver;
 use Illuminate\Http\Request;
 /** Cursor-paginated reconciliation: verifications, charges, request log. */
 class ReconciliationController extends Controller
@@ -26,7 +25,6 @@ class ReconciliationController extends Controller
         return response()->json(['status'=>true,'data'=>$rows->map(fn($r)=>[
             'id'=>$r->public_id,'reference_id'=>$r->reference_id,'service_type'=>$r->service_type,
             'status'=>VerificationResult::canonicalStatus($r->status)??$r->status,
-            'provider_name'=>NetworkBandResolver::resolve($r->getRawOriginal('provider_name')),
             'created_at'=>$r->created_at,'updated_at'=>$r->updated_at])->values(),
             'has_more'=>$has,'next_cursor'=>$has?$rows->last()?->public_id:null])->header('Cache-Control','no-store');
     }

@@ -858,7 +858,9 @@ class SmartSwitcherService
             || str_contains($lower, 'verifyme')
             || str_contains($lower, 'prembly')
             || str_contains($lower, 'qoreid')
-            || str_contains($lower, 'ninauth');
+            || str_contains($lower, 'ninauth')
+            || str_contains($lower, 'stackapi')
+            || str_contains($lower, 'identitypass');
         // Internals that are not a plain result about the customer's
         // own record: endpoints, credentials, stack traces, raw
         // markup, or a dump too long to be a sentence (P2-38).

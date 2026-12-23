@@ -14,7 +14,6 @@ use App\Services\Vuvaa\VuvaaClient;
 use App\Services\Verification\SmartSwitcherService;
 use App\Services\VerificationResultService;
 use App\Support\DeprecatedProviders;
-use App\Support\NetworkBandResolver;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -626,7 +625,6 @@ class VerificationController extends Controller
                 'id' => $result->public_id, 'result_id' => $result->id,
                 'service_type' => $result->service_type,
                 'identifier' => $result->identifier,
-                'provider_name' => $this->bandLabel($result->getRawOriginal('provider_name') ?? $result->provider_name),
                 'status' => VerificationResult::canonicalStatus($result->status) ?? $result->status,
                 'reference_id' => $result->reference_id,
                 'resolved_new_tracking_id' => $result->resolved_new_tracking_id,
@@ -1143,24 +1141,6 @@ class VerificationController extends Controller
     }
 
     /**
-     * User-facing route label. Reuses the canonical band mapping
-     * (NetworkBandResolver, the same one behind the
-     * VerificationResult provider_name accessor); manual records
-     * get a neutral label instead of an internal code.
-     */
-    private function bandLabel(mixed $provider): string
-    {
-        $normalized = strtolower(trim((string) ($provider instanceof CustomApi
-            ? ($provider->provider_identifier ?: $provider->name)
-            : $provider)));
-        if (in_array($normalized, ['admin_manual', 'admin manual', 'manual', 'manual_review', 'manual review'], true)) {
-            return 'Manual review';
-        }
-
-        return NetworkBandResolver::resolve($provider);
-    }
-
-    /**
      * Plain customer copy for any provider-origin wording. Raw
      * detail is logged by the caller, never returned.
      */
@@ -1175,7 +1155,7 @@ class VerificationController extends Controller
      * Allowlist pass over result data before it leaves the API.
      * Identity result fields are the product and stay; provider
      * internals, balances, costs and raw payload wrappers go.
-     * Any provider_name that survives is shown as its band label.
+     * Provider and band keys are dropped outright.
      */
     private function sanitizeResultData(array $data): array
     {
@@ -1195,8 +1175,7 @@ class VerificationController extends Controller
                 continue;
             }
             if (in_array($lowerKey, ['provider_name', 'provider', 'network_band', 'band'], true)) {
-                $clean[$key] = $this->bandLabel(is_scalar($value) ? (string) $value : '');
-                continue;
+                continue; // routing is internal: developers never see provider or band
             }
             if (in_array($lowerKey, ['message', 'error', 'detail'], true) && !is_array($value)) {
                 $clean[$key] = $this->safeMessage($value);
