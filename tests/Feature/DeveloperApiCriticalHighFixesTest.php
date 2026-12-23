@@ -121,6 +121,47 @@ class DeveloperApiCriticalHighFixesTest extends TestCase
         $this->assertSame(4920.0, $this->balance($user));
     }
 
+    public function test_developer_nin_never_falls_back_and_refunds_on_failure(): void
+    {
+        SystemSetting::set('speedmap_api_key', 'sk_live_x', 'integrations');
+        $this->speedmapRow('nin_verification');
+        CustomApi::create([
+            'name' => 'DataVerify', 'provider_identifier' => 'dataverify',
+            'service_type' => 'nin_verification', 'endpoint' => 'https://dataverify.org',
+            'status' => true, 'priority' => 1,
+        ]);
+        Http::fake([
+            'api.speedmap.io/*' => Http::response(['status' => 'error', 'message' => 'upstream down'], 503),
+            'dataverify.org/*' => Http::response(['status' => true, 'data' => ['firstname' => 'Ada']]),
+        ]);
+
+        [$user, $key] = $this->developer();
+        $this->withHeader('Authorization', 'Bearer ' . $key)
+            ->postJson('/api/v1/verifications/nin', ['number' => '12345678901', 'mode' => 'nin'] + ['reason' => 'kycVerification', 'consent' => ['obtained' => true, 'method' => 'online_checkbox', 'timestamp' => now()->subHour()->toIso8601String()]])
+            ->assertStatus(502)->assertJson(['status' => false]);
+
+        Http::assertNotSent(fn ($r) => str_contains($r->url(), 'dataverify.org'));
+        $this->assertSame(5000.0, $this->balance($user), 'failed developer NIN must refund in full');
+    }
+
+    public function test_developer_nin_demographic_mode_refused_before_debit(): void
+    {
+        SystemSetting::set('speedmap_api_key', 'sk_live_x', 'integrations');
+        $this->speedmapRow('nin_verification');
+        Http::fake();
+
+        [$user, $key] = $this->developer();
+        $this->withHeader('Authorization', 'Bearer ' . $key)
+            ->postJson('/api/v1/verifications/nin', [
+                'mode' => 'demographic', 'firstname' => 'Ada', 'lastname' => 'Bello',
+                'dob' => '1990-01-02', 'gender' => 'female',
+            ] + ['reason' => 'kycVerification', 'consent' => ['obtained' => true, 'method' => 'online_checkbox', 'timestamp' => now()->subHour()->toIso8601String()]])
+            ->assertStatus(422)->assertJson(['status' => false]);
+
+        Http::assertNothingSent();
+        $this->assertSame(5000.0, $this->balance($user));
+    }
+
     public function test_developer_bvn_fails_over_in_priority_order(): void
     {
         SystemSetting::set('speedmap_api_key', 'sk_live_x', 'integrations');

@@ -170,7 +170,7 @@ class NinDemographicVerificationTest extends TestCase
             ->assertJsonPath('data.nin', '99887766554');
     }
 
-    public function test_developer_api_demographic_search_without_number_parameter(): void
+    public function test_developer_api_demographic_mode_refused_speedmap_only(): void
     {
         $plainToken = 'api_token_demo_987654';
         $this->user->update(['api_access_status' => 'approved']);
@@ -212,8 +212,10 @@ class NinDemographicVerificationTest extends TestCase
             'Authorization' => 'Bearer ' . $plainToken,
         ]);
 
-        $response->assertOk()
-            ->assertJsonPath('status', true)
-            ->assertJsonPath('data.nin', '13099075002');
+        // Developer NIN is Speedmap-only (2026-12-23): demographic
+        // mode is refused before debit; retail web demographic
+        // above is unchanged.
+        $response->assertStatus(422)
+            ->assertJsonPath('status', false);
     }
 }

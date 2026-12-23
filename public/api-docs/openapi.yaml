@@ -167,8 +167,7 @@ paths:
       summary: Verify a National Identity Number (NIN)
       description: >
         Modes: nin (verify by NIN), phone (verify by the phone number linked
-        to the NIN), demographic (match firstname, lastname, dob and gender
-        against a NIN record; number is optional in demographic mode).
+        to the NIN). Failed checks are refunded in full.
       requestBody:
         required: true
         content:
@@ -186,24 +185,10 @@ paths:
                   $ref: '#/components/schemas/StatutoryReason'
                 number:
                   type: string
-                  description: The NIN, or the linked phone number in phone mode. Required unless mode is demographic.
+                  description: The NIN, or the linked phone number in phone mode.
                 mode:
                   type: string
-                  enum: [nin, phone, demographic]
-                firstname:
-                  type: string
-                  description: Required in demographic mode.
-                lastname:
-                  type: string
-                  description: Required in demographic mode.
-                middlename:
-                  type: string
-                dob:
-                  type: string
-                  description: Date of birth (YYYY-MM-DD). Required in demographic mode.
-                gender:
-                  type: string
-                  description: Required in demographic mode.
+                  enum: [nin, phone]
             example:
               number: '12345678901'
               mode: nin

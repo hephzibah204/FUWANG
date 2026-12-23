@@ -57,23 +57,23 @@ class VerificationController extends Controller
 
         $user = $request->user();
 
-        // --- SMART ROUTING LOGIC ---
-        // Priority order with failover. Speedmap leads for nin/phone
-        // when configured (its row priority is 0); demographic stays
-        // with providers that support it. Provider choice is never
-        // exposed to developers.
+        // Developer NIN is Speedmap-only (ruled 2026-12-23): the
+        // ₦80 developer price is backed by the negotiated Speedmap
+        // cost, so there is NO fallback to DataVerify or any other
+        // provider. On failure PaidActionService refunds in full.
+        // Retail web routing is unchanged. Demographic mode cannot
+        // be served (no reverse lookup) and is refused before debit.
+        if ($request->mode === 'demographic') {
+            return response()->json(['status' => false, 'message' => 'Demographic mode is not available on the developer API. Use mode nin or phone.'], 422);
+        }
+
         $activeProviders = CustomApi::query()
             ->whereIn('service_type', ['nin', 'nin_verification'])
             ->where('status', true)
             ->orderBy('priority', 'asc')
             ->get()
-            ->reject(fn (CustomApi $provider) => VuvaaClient::isVuvaaProvider($provider)
-                || (NinAuthClient::isNinAuthProvider($provider) && !NinAuthClient::isConfigured($provider))
-                || (SpeedmapClient::isSpeedmapProvider($provider)
-                    && (! SpeedmapClient::isConfigured($provider) || $request->mode === 'demographic')))
-            ->sortBy(fn (CustomApi $provider) => SpeedmapClient::isSpeedmapProvider($provider) ? -2
-                : (NinAuthClient::isNinAuthProvider($provider)
-                    && in_array((string) $request->mode, NinAuthClient::SUPPORTED_MODES, true) ? -1 : (int) $provider->priority))
+            ->filter(fn (CustomApi $provider) => SpeedmapClient::isSpeedmapProvider($provider)
+                && SpeedmapClient::isConfigured($provider))
             ->values();
 
         if (count($activeProviders) === 0) {

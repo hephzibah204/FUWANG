@@ -42,7 +42,7 @@ If a billable call fails after your wallet is debited (for example, a provider e
 - **DELETE /api/v1/auth/token**: Revoke the token used for the call.
 
 ### 2.2 Identity Verification
-- **POST /api/v1/verifications/nin**: Verify a NIN. Body: `number` and `mode` (`nin`, `phone`, or `demographic`; demographic mode also takes `firstname`, `lastname`, `dob`, `gender`).
+- **POST /api/v1/verifications/nin**: Verify a NIN. Body: `number` and `mode` (`nin` or `phone`). Failed checks are refunded in full.
 - **POST /api/v1/verifications/bvn**: Verify a BVN. Body: `number` and `type` (`basic` or `premium`).
 - **POST /api/v1/verifications/validation**: Submit or check an NIN validation. Body: `number`, optional `validation_reason`, `mode` (`submit` or `status`).
 - **POST /api/v1/verifications/clearance**: Submit or check an IPE clearance. Body: `tracking_id`, `mode` (`submit` or `status`). `/api/v1/verifications/ipe` is an alias.
