@@ -125,14 +125,14 @@
                     </div>
                     <div class="col-md-6 form-group mb-3">
                         <label class="text-white-50 small mb-1">CAC Verification (₦)</label>
-                        <input type="number" step="0.01" min="0" name="developer_api_cac_price" value="{{ $pricing['developer_api_cac_price'] ?? 300 }}" class="form-control text-white rounded-3" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);">
+                        <input type="number" step="0.01" min="0" name="developer_api_cac_price" value="{{ $pricing['developer_api_cac_price'] ?? 400 }}" class="form-control text-white rounded-3" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);">
                     </div>
                 </div>
 
                 <div class="row">
                     <div class="col-md-4 form-group mb-3">
                         <label class="text-white-50 small mb-1">Driver's License (₦)</label>
-                        <input type="number" step="0.01" min="0" name="developer_api_drivers_license_price" value="{{ $pricing['developer_api_drivers_license_price'] ?? 200 }}" class="form-control text-white rounded-3" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);">
+                        <input type="number" step="0.01" min="0" name="developer_api_drivers_license_price" value="{{ $pricing['developer_api_drivers_license_price'] ?? 350 }}" class="form-control text-white rounded-3" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);">
                     </div>
                     <div class="col-md-4 form-group mb-3">
                         <label class="text-white-50 small mb-1">TIN (₦)</label>
@@ -140,7 +140,7 @@
                     </div>
                     <div class="col-md-4 form-group mb-3">
                         <label class="text-white-50 small mb-1">Voter's Card (₦)</label>
-                        <input type="number" step="0.01" min="0" name="developer_api_voters_card_price" value="{{ $pricing['developer_api_voters_card_price'] ?? 150 }}" class="form-control text-white rounded-3" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);">
+                        <input type="number" step="0.01" min="0" name="developer_api_voters_card_price" value="{{ $pricing['developer_api_voters_card_price'] ?? 250 }}" class="form-control text-white rounded-3" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);">
                     </div>
                 </div>
 
@@ -663,7 +663,7 @@
                                                 </div>
                                                 <div class="col-md-3 col-6 mb-2">
                                                     <span class="text-white-50">CAC Registry:</span>
-                                                    <div class="text-white font-weight-bold">₦{{ number_format($app->getDeveloperApiPrice('developer_api_cac_price', 300), 2) }}</div>
+                                                    <div class="text-white font-weight-bold">₦{{ number_format($app->getDeveloperApiPrice('developer_api_cac_price', 400), 2) }}</div>
                                                 </div>
                                                 <div class="col-md-3 col-6 mb-2">
                                                     <span class="text-white-50">Airtime Discount:</span>
@@ -731,13 +731,13 @@
                                             </div>
 
                                             <div class="form-group mb-2.5">
-                                                <label class="text-white-50 small mb-1">CAC Verification (₦) <span class="text-muted">(Default: ₦{{ number_format($pricing['developer_api_cac_price'] ?? 300, 2) }})</span></label>
-                                                <input type="number" step="0.01" min="0" name="developer_api_cac_price" value="{{ data_get($app->api_custom_pricing, 'developer_api_cac_price') ?? data_get($app->api_custom_pricing, 'cac') }}" class="form-control text-white rounded-3" placeholder="Default: {{ $pricing['developer_api_cac_price'] ?? 300 }}" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);">
+                                                <label class="text-white-50 small mb-1">CAC Verification (₦) <span class="text-muted">(Default: ₦{{ number_format($pricing['developer_api_cac_price'] ?? 400, 2) }})</span></label>
+                                                <input type="number" step="0.01" min="0" name="developer_api_cac_price" value="{{ data_get($app->api_custom_pricing, 'developer_api_cac_price') ?? data_get($app->api_custom_pricing, 'cac') }}" class="form-control text-white rounded-3" placeholder="Default: {{ $pricing['developer_api_cac_price'] ?? 400 }}" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);">
                                             </div>
 
                                             <div class="form-group mb-2.5">
-                                                <label class="text-white-50 small mb-1">Driver's License (₦) <span class="text-muted">(Default: ₦{{ number_format($pricing['developer_api_drivers_license_price'] ?? 200, 2) }})</span></label>
-                                                <input type="number" step="0.01" min="0" name="developer_api_drivers_license_price" value="{{ data_get($app->api_custom_pricing, 'developer_api_drivers_license_price') ?? data_get($app->api_custom_pricing, 'drivers_license') }}" class="form-control text-white rounded-3" placeholder="Default: {{ $pricing['developer_api_drivers_license_price'] ?? 200 }}" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);">
+                                                <label class="text-white-50 small mb-1">Driver's License (₦) <span class="text-muted">(Default: ₦{{ number_format($pricing['developer_api_drivers_license_price'] ?? 350, 2) }})</span></label>
+                                                <input type="number" step="0.01" min="0" name="developer_api_drivers_license_price" value="{{ data_get($app->api_custom_pricing, 'developer_api_drivers_license_price') ?? data_get($app->api_custom_pricing, 'drivers_license') }}" class="form-control text-white rounded-3" placeholder="Default: {{ $pricing['developer_api_drivers_license_price'] ?? 350 }}" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);">
                                             </div>
 
                                             <div class="form-group mb-2.5">
@@ -746,8 +746,8 @@
                                             </div>
 
                                             <div class="form-group mb-3">
-                                                <label class="text-white-50 small mb-1">Voter's Card (₦) <span class="text-muted">(Default: ₦{{ number_format($pricing['developer_api_voters_card_price'] ?? 150, 2) }})</span></label>
-                                                <input type="number" step="0.01" min="0" name="developer_api_voters_card_price" value="{{ data_get($app->api_custom_pricing, 'developer_api_voters_card_price') ?? data_get($app->api_custom_pricing, 'voters_card') }}" class="form-control text-white rounded-3" placeholder="Default: {{ $pricing['developer_api_voters_card_price'] ?? 150 }}" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);">
+                                                <label class="text-white-50 small mb-1">Voter's Card (₦) <span class="text-muted">(Default: ₦{{ number_format($pricing['developer_api_voters_card_price'] ?? 250, 2) }})</span></label>
+                                                <input type="number" step="0.01" min="0" name="developer_api_voters_card_price" value="{{ data_get($app->api_custom_pricing, 'developer_api_voters_card_price') ?? data_get($app->api_custom_pricing, 'voters_card') }}" class="form-control text-white rounded-3" placeholder="Default: {{ $pricing['developer_api_voters_card_price'] ?? 250 }}" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);">
                                             </div>
 
                                             <hr style="border-color: rgba(255,255,255,0.08);" class="my-3">

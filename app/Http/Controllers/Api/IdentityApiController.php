@@ -26,7 +26,7 @@ class IdentityApiController extends Controller
 
         return $this->runSpeedmap($request, 'business', 'cac_verification',
             strtoupper(trim((string) $request->rc_number)),
-            'developer_api_cac_price', 300.0, 'CAC', 'Business verified.');
+            'developer_api_cac_price', 400.0, 'CAC', 'Business verified.');
     }
 
     public function tin(Request $request)
@@ -76,7 +76,7 @@ class IdentityApiController extends Controller
 
         return $this->runSpeedmap($request, 'drivers-licence', 'drivers_license_verification',
             strtoupper(trim((string) $request->license_number)),
-            'developer_api_drivers_license_price', 200.0, 'Licence', 'Licence verified.');
+            'developer_api_drivers_license_price', 350.0, 'Licence', 'Licence verified.');
     }
 
     public function votersCard(Request $request)
@@ -85,7 +85,7 @@ class IdentityApiController extends Controller
 
         return $this->runSpeedmap($request, 'voters-card', 'voters_card_verification',
             strtoupper(trim((string) $request->vin)),
-            'developer_api_voters_card_price', 150.0, 'Voters', 'Voter card verified.');
+            'developer_api_voters_card_price', 250.0, 'Voters', 'Voter card verified.');
     }
 
     public function phone(Request $request)

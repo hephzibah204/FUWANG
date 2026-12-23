@@ -212,7 +212,7 @@ class DeveloperApiCriticalHighFixesTest extends TestCase
         $this->withHeaders($h)->postJson('/api/v1/verifications/selfie', ['nin' => '12345678901', 'selfie' => base64_encode('jpeg')] + ['reason' => 'kycVerification', 'consent' => ['obtained' => true, 'method' => 'online_checkbox', 'timestamp' => now()->subHour()->toIso8601String()]])->assertOk()->assertJson(['status' => true]);
 
         // 300 + 200 + 200 + 150 + 100 + 80 + 150
-        $this->assertSame(5000.0 - 1180.0, $this->balance($user));
+        $this->assertSame(5000.0 - 1530.0, $this->balance($user));
     }
 
     public function test_catalogue_is_cached_and_retired_group_absent(): void
