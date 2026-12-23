@@ -1,785 +1,204 @@
 @extends('layouts.nexus')
-
 @section('title', 'API Sandbox & Key Tester | Developer')
-
 @section('content')
-<div class="container-fluid py-3">
-    <!-- Header Breadcrumbs & Controls -->
-    <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-4">
-        <div>
-            <div class="d-flex align-items-center gap-2 mb-1">
-                <a href="{{ route('developer.portal') }}" class="text-white-50 text-xs text-decoration-none">
-                    <i class="fa-solid fa-arrow-left me-1"></i> Developer Portal
-                </a>
-                <span class="text-white-50 text-xs">/</span>
-                <span class="text-info text-xs font-semibold">API Sandbox</span>
-            </div>
-            <h1 class="h3 text-white fw-bold mb-1">
-                <i class="fa-solid fa-flask-vial text-info me-2"></i>API Sandbox & Key Tester
-            </h1>
-            <p class="text-muted small mb-0">Test your API tokens, simulate identity verifications, inspect live HTTP responses, and debug integration payloads in real-time.</p>
-        </div>
-        <div class="d-flex align-items-center gap-2 flex-wrap">
-            <span class="badge bg-info bg-opacity-25 text-info px-3 py-2 rounded-pill font-monospace text-xs">
-                <i class="fa-solid fa-shield-halved me-1"></i> Sandbox Testnet
-            </span>
-            <a href="{{ route('developer.docs') }}" class="btn btn-sm btn-outline-light rounded-pill px-3 py-1.5 text-xs">
-                <i class="fa-solid fa-book me-1"></i> Documentation
-            </a>
-            <a href="{{ route('developer.portal') }}" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1.5 text-xs">
-                <i class="fa-solid fa-key me-1"></i> Manage Keys
-            </a>
-        </div>
-    </div>
-
-    <!-- Account Status Pill Banner -->
-    <div class="glass-card p-3 rounded-20 border border-white-10 mb-4 bg-dark bg-opacity-50">
-        <div class="row align-items-center g-3 text-xs">
-            <div class="col-md-3 col-6">
-                <div class="text-white-50 mb-0.5">Developer Account</div>
-                <div class="text-white fw-bold text-truncate" title="{{ $user->email }}">{{ $user->email }}</div>
-            </div>
-            <div class="col-md-3 col-6">
-                <div class="text-white-50 mb-0.5">API Access Status</div>
-                <div>
-                    @if($user->api_access_status === 'approved')
-                        <span class="badge bg-success bg-opacity-25 text-success rounded-pill px-2.5 py-0.5 fw-bold">
-                            <i class="fa-solid fa-circle-check me-1"></i> Approved
-                        </span>
-                    @elseif($user->api_access_status === 'pending')
-                        <span class="badge bg-warning bg-opacity-25 text-warning rounded-pill px-2.5 py-0.5 fw-bold">
-                            <i class="fa-solid fa-clock me-1"></i> Pending Review
-                        </span>
-                    @else
-                        <span class="badge bg-secondary rounded-pill px-2.5 py-0.5">
-                            {{ ucfirst($user->api_access_status ?: 'None') }}
-                        </span>
-                    @endif
-                </div>
-            </div>
-            <div class="col-md-3 col-6">
-                <div class="text-white-50 mb-0.5">Wallet Balance</div>
-                <div class="text-white fw-bold">
-                    ₦{{ number_format($userBalance, 2) }}
-                    @if($userBalance >= $minBalance)
-                        <span class="text-success text-3xs ms-1"><i class="fa-solid fa-check"></i> (Ready)</span>
-                    @else
-                        <span class="text-warning text-3xs ms-1"><i class="fa-solid fa-triangle-exclamation"></i> (&lt; ₦{{ number_format($minBalance, 2) }})</span>
-                    @endif
-                </div>
-            </div>
-            <div class="col-md-3 col-6">
-                <div class="text-white-50 mb-0.5">Base API URL</div>
-                <div class="text-info font-monospace text-truncate" id="sandboxBaseUrl">{{ $baseUrl }}</div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Main Sandbox Workspace -->
-    <div class="row g-4">
-        <!-- Left Column: Request Builder & Key Selector -->
-        <div class="col-xl-6 col-lg-6 col-12">
-            <div class="glass-card rounded-20 border border-white-10 p-4 h-100" style="background: rgba(15, 23, 42, 0.65);">
-                <div class="d-flex align-items-center justify-content-between pb-3 mb-3 border-bottom border-white-10">
-                    <h5 class="text-white fw-bold mb-0">
-                        <i class="fa-solid fa-sliders text-primary me-2"></i>Request Builder
-                    </h5>
-                    <div class="d-flex align-items-center gap-2">
-                        <span class="badge bg-primary bg-opacity-25 text-primary rounded-pill px-2.5 py-1 text-2xs font-monospace">HTTP Console</span>
-                    </div>
-                </div>
-
-                <form id="sandboxForm" onsubmit="event.preventDefault(); runSandboxTest();">
-                    <!-- 1. API Key Source Selector -->
-                    <div class="mb-3">
-                        <label class="form-label text-white-50 text-xs fw-semibold d-flex justify-content-between align-items-center">
-                            <span>1. Authentication (API Key)</span>
-                            <span id="keyValidationBadge" class="badge bg-secondary text-white-50 text-3xs rounded-pill">Unchecked</span>
-                        </label>
-
-                        <!-- Key mode toggle -->
-                        <div class="btn-group w-100 mb-2 p-1 bg-dark rounded-12 border border-white-10" role="group">
-                            <input type="radio" class="btn-check" name="key_mode" id="keyModeSaved" value="saved" checked onchange="toggleKeyMode('saved')">
-                            <label class="btn btn-sm btn-outline-light border-0 rounded-10 text-xs py-1.5" for="keyModeSaved">
-                                <i class="fa-solid fa-list-check me-1"></i> Select Saved Token
-                            </label>
-
-                            <input type="radio" class="btn-check" name="key_mode" id="keyModeCustom" value="custom" onchange="toggleKeyMode('custom')">
-                            <label class="btn btn-sm btn-outline-light border-0 rounded-10 text-xs py-1.5" for="keyModeCustom">
-                                <i class="fa-solid fa-terminal me-1"></i> Paste Full Key (<code class="text-warning">nx_...</code>)
-                            </label>
-                        </div>
-
-                        <!-- Dropdown of saved keys -->
-                        <div id="savedKeyGroup">
-                            <select id="tokenIdSelect" class="form-control form-control-sm text-white bg-dark border-white-10 rounded-12 font-monospace" onchange="onTokenSelectChange()">
-                                @forelse($tokens as $t)
-                                    <option value="{{ $t->id }}" data-lastfour="{{ $t->last_four }}" data-revoked="{{ $t->revoked_at ? '1' : '0' }}" {{ $preselectedTokenId == $t->id ? 'selected' : '' }}>
-                                        {{ $t->name }} (••••{{ $t->last_four }}) {{ $t->revoked_at ? '[REVOKED]' : '[ACTIVE]' }}
-                                    </option>
-                                @empty
-                                    <option value="" disabled selected>No saved API tokens found. Create one in Developer Portal.</option>
-                                @endforelse
-                            </select>
-                        </div>
-
-                        <!-- Custom plain key input -->
-                        <div id="customKeyGroup" class="d-none">
-                            <div class="input-group">
-                                <span class="input-group-text bg-dark border-white-10 text-white-50 font-monospace text-xs">Bearer</span>
-                                <input type="text" id="customApiKeyInput" class="form-control form-control-sm text-white bg-dark border-white-10 font-monospace" placeholder="nx_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" value="{{ $preselectedKey ?: '' }}">
-                                <button type="button" class="btn btn-sm btn-outline-info rounded-end-12 px-3 text-xs" onclick="validateCurrentKey()">
-                                    <i class="fa-solid fa-magnifying-glass me-1"></i> Verify
-                                </button>
-                            </div>
-                            <span class="text-white-50 text-3xs mt-1 d-block">
-                                Paste your active secret key starting with <code class="text-warning">nx_</code> to test live authorization headers.
-                            </span>
-                        </div>
-                    </div>
-
-                    <!-- 2. Endpoint Selection -->
-                    <div class="mb-3">
-                        <label class="form-label text-white-50 text-xs fw-semibold">2. Target Endpoint</label>
-                        <select id="endpointPreset" class="form-control form-control-sm text-white bg-dark border-white-10 rounded-12 mb-2" onchange="onPresetEndpointChange()">
-                            <optgroup label="Core & Authentication">
-                                <option value="me" data-method="GET" data-path="/api/v1/me">GET /api/v1/me - Account & Healthcheck (Free)</option>
-                                <option value="legal_catalog" data-method="GET" data-path="/api/v1/legal/catalog">GET /api/v1/legal/catalog - Legal Catalog (Free)</option>
-                            </optgroup>
-                            <optgroup label="Identity Verification">
-                                <option value="nin_verify" data-method="POST" data-path="/api/v1/verifications/nin" selected>POST /api/v1/verifications/nin - NIN Verification (Simulated/Live)</option>
-                                <option value="bvn_verify" data-method="POST" data-path="/api/v1/verifications/bvn">POST /api/v1/verifications/bvn - BVN Verification (Simulated/Live)</option>
-                            </optgroup>
-                            <optgroup label="Value Added Services (VTU)">
-                                <option value="vtu_airtime" data-method="POST" data-path="/api/v1/vtu/airtime">POST /api/v1/vtu/airtime - Airtime Purchase</option>
-                            </optgroup>
-                            <option value="custom" data-method="POST" data-path="/api/v1/">Custom Endpoint...</option>
-                        </select>
-
-                        <!-- Method & Path Inputs -->
-                        <div class="input-group">
-                            <select id="httpMethod" class="form-select text-white bg-dark border-white-10 fw-bold" style="max-width: 110px;">
-                                <option value="GET">GET</option>
-                                <option value="POST" selected>POST</option>
-                                <option value="PUT">PUT</option>
-                                <option value="PATCH">PATCH</option>
-                                <option value="DELETE">DELETE</option>
-                            </select>
-                            <input type="text" id="endpointPath" class="form-control text-white bg-dark border-white-10 font-monospace text-xs" value="/api/v1/verifications/nin">
-                        </div>
-                    </div>
-
-                    <!-- 3. Headers Preview -->
-                    <div class="mb-3">
-                        <div class="d-flex justify-content-between align-items-center mb-1">
-                            <label class="form-label text-white-50 text-xs fw-semibold mb-0">3. HTTP Headers</label>
-                            <span class="text-white-50 text-3xs">Automatically formatted</span>
-                        </div>
-                        <div class="p-2.5 rounded-12 bg-dark bg-opacity-75 border border-white-10 font-monospace text-3xs text-white-50">
-                            <div><strong class="text-info">Authorization:</strong> Bearer <span id="headerTokenPreview" class="text-warning">nx_••••••••••••••</span></div>
-                            <div><strong class="text-info">Content-Type:</strong> application/json</div>
-                            <div><strong class="text-info">Accept:</strong> application/json</div>
-                            <div><strong class="text-info">X-Client-Agent:</strong> Fuwa-Developer-Sandbox/v1</div>
-                        </div>
-                    </div>
-
-                    <!-- 4. Request Body JSON Editor -->
-                    <div class="mb-3" id="payloadSection">
-                        <div class="d-flex justify-content-between align-items-center mb-1">
-                            <label class="form-label text-white-50 text-xs fw-semibold mb-0">4. Request Payload (JSON)</label>
-                            <div class="d-flex gap-2">
-                                <button type="button" class="btn btn-link text-info p-0 text-3xs text-decoration-none" onclick="loadSamplePayload()">
-                                    <i class="fa-solid fa-wand-magic-sparkles me-0.5"></i> Load Sample
-                                </button>
-                                <button type="button" class="btn btn-link text-white-50 p-0 text-3xs text-decoration-none" onclick="formatJsonEditor()">
-                                    <i class="fa-solid fa-code me-0.5"></i> Format
-                                </button>
-                            </div>
-                        </div>
-                        <textarea id="jsonPayloadEditor" rows="7" class="form-control font-monospace text-xs text-white bg-dark border-white-10 rounded-12" style="tab-size: 2;" placeholder='{"number": "12345678901", "firstname": "John", "lastname": "Doe"}'></textarea>
-                    </div>
-
-                    <!-- 5. Mode Switch & Submission -->
-                    <div class="p-3 rounded-16 border border-white-10 bg-dark mb-4">
-                        <div class="d-flex align-items-center justify-content-between mb-2">
-                            <div>
-                                <strong class="text-white text-xs d-block">Sandbox Simulation Mode</strong>
-                                <span class="text-white-50 text-3xs">Safe testnet environment. Simulates responses without charging your real wallet balance.</span>
-                            </div>
-                            <div class="form-check form-switch m-0 ms-3">
-                                <input class="form-check-input" type="checkbox" role="switch" id="simulationModeToggle" checked onchange="onSimulationToggle()">
-                            </div>
-                        </div>
-                        <div id="modeWarning" class="alert alert-warning py-1.5 px-3 mb-0 rounded-10 text-3xs d-none">
-                            <i class="fa-solid fa-triangle-exclamation me-1"></i> Live Mode active: Real API dispatch enabled. Requires valid full API key and wallet balance.
-                        </div>
-                    </div>
-
-                    <div class="d-flex gap-2">
-                        <button type="submit" id="sendRequestBtn" class="btn btn-primary rounded-pill px-4 py-2 fw-bold flex-grow-1">
-                            <i class="fa-solid fa-paper-plane me-1.5"></i> Send Request
-                        </button>
-                        <button type="button" class="btn btn-outline-light rounded-pill px-3 py-2 text-xs" onclick="validateCurrentKey()" title="Run Quick Key Diagnostic Only">
-                            <i class="fa-solid fa-stethoscope me-1"></i> Verify Key
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-
-        <!-- Right Column: Live Response & Diagnostics Inspector -->
-        <div class="col-xl-6 col-lg-6 col-12">
-            <div class="glass-card rounded-20 border border-white-10 p-4 h-100 d-flex flex-column" style="background: rgba(15, 23, 42, 0.65);">
-                <!-- Response Header Toolbar -->
-                <div class="d-flex align-items-center justify-content-between pb-3 mb-3 border-bottom border-white-10 flex-wrap gap-2">
-                    <div class="d-flex align-items-center gap-2">
-                        <h5 class="text-white fw-bold mb-0">
-                            <i class="fa-solid fa-terminal text-info me-2"></i>Response Inspector
-                        </h5>
-                    </div>
-                    <div class="d-flex align-items-center gap-2" id="responseStatusBadges">
-                        <span id="responseStatusBadge" class="badge bg-secondary text-white-50 rounded-pill px-2.5 py-1 text-2xs font-monospace">Ready</span>
-                        <span id="responseLatencyBadge" class="badge bg-dark border border-white-10 text-white-50 rounded-pill px-2.5 py-1 text-2xs font-monospace">-- ms</span>
-                        <span id="responseModeBadge" class="badge bg-info bg-opacity-25 text-info rounded-pill px-2 py-1 text-3xs">Sandbox</span>
-                    </div>
-                </div>
-
-                <!-- Tabs: JSON Response | Diagnostics | Code Snippets -->
-                <ul class="nav nav-pills mb-3 gap-2 bg-dark p-1 rounded-14 border border-white-10" id="responseTabs" role="tablist">
-                    <li class="nav-item flex-grow-1" role="presentation">
-                        <button class="nav-link active rounded-10 text-xs py-1.5 w-100 text-center" id="tab-body" data-bs-toggle="pill" data-bs-target="#panel-body" type="button" role="tab">
-                            <i class="fa-solid fa-code me-1"></i> JSON Response
-                        </button>
-                    </li>
-                    <li class="nav-item flex-grow-1" role="presentation">
-                        <button class="nav-link rounded-10 text-xs py-1.5 w-100 text-center" id="tab-diag" data-bs-toggle="pill" data-bs-target="#panel-diag" type="button" role="tab">
-                            <i class="fa-solid fa-stethoscope me-1"></i> Key Diagnostics
-                        </button>
-                    </li>
-                    <li class="nav-item flex-grow-1" role="presentation">
-                        <button class="nav-link rounded-10 text-xs py-1.5 w-100 text-center" id="tab-code" data-bs-toggle="pill" data-bs-target="#panel-code" type="button" role="tab">
-                            <i class="fa-solid fa-laptop-code me-1"></i> Snippets
-                        </button>
-                    </li>
-                </ul>
-
-                <!-- Tab Panes -->
-                <div class="tab-content flex-grow-1 d-flex flex-column" id="responseTabContent">
-                    <!-- 1. JSON Response Pane -->
-                    <div class="tab-pane fade show active flex-grow-1 d-flex flex-column" id="panel-body" role="tabpanel">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <span class="text-white-50 text-3xs">HTTP Payload Body</span>
-                            <button class="btn btn-sm btn-outline-light rounded-pill px-2.5 py-0.5 text-3xs" onclick="copyResponseBody()">
-                                <i class="fa-regular fa-copy me-1"></i> Copy Response
-                            </button>
-                        </div>
-                        <div class="position-relative flex-grow-1">
-                            <pre id="responseJsonPre" class="p-3 rounded-14 font-monospace text-xs text-white mb-0 h-100" style="background: rgba(3, 7, 18, 0.95); border: 1px solid rgba(255,255,255,0.08); max-height: 460px; overflow: auto; min-height: 320px;">{
-  "notice": "Select an endpoint, choose your API key, and click 'Send Request' to execute a sandbox simulation."
-}</pre>
-                        </div>
-                    </div>
-
-                    <!-- 2. Diagnostics Pane -->
-                    <div class="tab-pane fade" id="panel-diag" role="tabpanel">
-                        <div class="p-3 rounded-16 bg-dark border border-white-10 mb-3">
-                            <h6 class="text-white text-xs fw-bold mb-2">
-                                <i class="fa-solid fa-shield-heart text-info me-1.5"></i>API Key Health Diagnostics
-                            </h6>
-                            <div id="diagnosticsContent" class="text-xs text-white-50">
-                                <p class="mb-2">No verification performed yet. Click <strong>Verify Key</strong> or <strong>Send Request</strong> to check your credentials.</p>
-                            </div>
-                        </div>
-
-                        <div class="p-3 rounded-16 bg-dark bg-opacity-50 border border-white-5">
-                            <h6 class="text-white text-xs fw-bold mb-2">Diagnostic Guidelines:</h6>
-                            <ul class="text-white-50 text-3xs ps-3 mb-0" style="line-height: 1.7;">
-                                <li><strong class="text-success">200 OK:</strong> API Key is valid and authenticated. Request succeeded.</li>
-                                <li><strong class="text-danger">401 Unauthorized:</strong> Invalid, expired, or revoked API key. Ensure token starts with <code>nx_</code>.</li>
-                                <li><strong class="text-warning">402 Payment Required:</strong> Wallet balance is below minimum threshold (₦{{ number_format($minBalance, 2) }}).</li>
-                                <li><strong class="text-warning">403 Forbidden:</strong> Developer account API access is pending or not approved.</li>
-                                <li><strong class="text-info">422 Unprocessable:</strong> Missing or incorrectly formatted fields (e.g. 11-digit NIN).</li>
-                            </ul>
-                        </div>
-                    </div>
-
-                    <!-- 3. Code Snippets Pane -->
-                    <div class="tab-pane fade" id="panel-code" role="tabpanel">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <span class="text-white-50 text-3xs">Integration Code Snippet</span>
-                            <div class="d-flex gap-2">
-                                <button class="btn btn-sm btn-outline-info rounded-pill px-2 py-0.5 text-3xs" onclick="setSnippetLang('curl')">cURL</button>
-                                <button class="btn btn-sm btn-outline-info rounded-pill px-2 py-0.5 text-3xs" onclick="setSnippetLang('js')">JS (fetch)</button>
-                                <button class="btn btn-sm btn-outline-info rounded-pill px-2 py-0.5 text-3xs" onclick="setSnippetLang('python')">Python</button>
-                                <button class="btn btn-sm btn-outline-info rounded-pill px-2 py-0.5 text-3xs" onclick="setSnippetLang('php')">PHP</button>
-                                <button class="btn btn-sm btn-outline-light rounded-pill px-2 py-0.5 text-3xs ms-2" onclick="copySnippet()">Copy</button>
-                            </div>
-                        </div>
-                        <pre id="codeSnippetPre" class="p-3 rounded-14 font-monospace text-xs text-white mb-0" style="background: rgba(3, 7, 18, 0.95); border: 1px solid rgba(255,255,255,0.08); max-height: 420px; overflow: auto; min-height: 280px;"></pre>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<script>
-const SAMPLES = {
-    me: {
-        method: 'GET',
-        path: '/api/v1/me',
-        payload: null
-    },
-    nin_verify: {
-        method: 'POST',
-        path: '/api/v1/verifications/nin',
-        payload: {
-            number: '12345678901',
-            firstname: 'John',
-            lastname: 'Doe',
-            dob: '1992-05-18',
-            mode: 'nin'
-        }
-    },
-    bvn_verify: {
-        method: 'POST',
-        path: '/api/v1/verifications/bvn',
-        payload: {
-            number: '22123456789',
-            firstname: 'Jane',
-            lastname: 'Doe',
-            dob: '1995-11-20',
-            tier: 'basic'
-        }
-    },
-    legal_catalog: {
-        method: 'GET',
-        path: '/api/v1/legal/catalog',
-        payload: null
-    },
-    vtu_airtime: {
-        method: 'POST',
-        path: '/api/v1/vtu/airtime',
-        payload: {
-            network: 'MTN',
-            amount: 500,
-            phone: '08012345678'
-        }
-    }
-};
-
-let currentSnippetLang = 'curl';
-
-document.addEventListener('DOMContentLoaded', function () {
-    const presetKey = "{{ $preselectedKey ?: '' }}";
-    if (presetKey) {
-        document.getElementById('keyModeCustom').checked = true;
-        toggleKeyMode('custom');
-    }
-
-    onPresetEndpointChange();
-    updateHeaderPreview();
-    updateSnippet();
-});
-
-function toggleKeyMode(mode) {
-    if (mode === 'saved') {
-        document.getElementById('savedKeyGroup').classList.remove('d-none');
-        document.getElementById('customKeyGroup').classList.add('d-none');
-    } else {
-        document.getElementById('savedKeyGroup').classList.add('d-none');
-        document.getElementById('customKeyGroup').classList.remove('d-none');
-    }
-    updateHeaderPreview();
-    updateSnippet();
-}
-
-function onTokenSelectChange() {
-    updateHeaderPreview();
-    updateSnippet();
-}
-
-function updateHeaderPreview() {
-    const isCustom = document.getElementById('keyModeCustom').checked;
-    const previewSpan = document.getElementById('headerTokenPreview');
-    if (isCustom) {
-        const customVal = document.getElementById('customApiKeyInput').value.trim();
-        previewSpan.textContent = customVal || 'nx_YOUR_SECRET_TOKEN';
-    } else {
-        const select = document.getElementById('tokenIdSelect');
-        const selectedOpt = select.options[select.selectedIndex];
-        const lastFour = selectedOpt ? selectedOpt.getAttribute('data-lastfour') : '----';
-        previewSpan.textContent = `nx_••••••••••••••••${lastFour}`;
-    }
-}
-
-function onPresetEndpointChange() {
-    const presetKey = document.getElementById('endpointPreset').value;
-    const sample = SAMPLES[presetKey];
-    if (sample) {
-        document.getElementById('httpMethod').value = sample.method;
-        document.getElementById('endpointPath').value = sample.path;
-        if (sample.payload) {
-            document.getElementById('jsonPayloadEditor').value = JSON.stringify(sample.payload, null, 2);
-            document.getElementById('payloadSection').classList.remove('d-none');
-        } else {
-            document.getElementById('jsonPayloadEditor').value = '';
-            document.getElementById('payloadSection').classList.add('d-none');
-        }
-    } else {
-        document.getElementById('payloadSection').classList.remove('d-none');
-    }
-    updateSnippet();
-}
-
-function loadSamplePayload() {
-    const presetKey = document.getElementById('endpointPreset').value;
-    const sample = SAMPLES[presetKey];
-    if (sample && sample.payload) {
-        document.getElementById('jsonPayloadEditor').value = JSON.stringify(sample.payload, null, 2);
-    } else {
-        document.getElementById('jsonPayloadEditor').value = JSON.stringify({
-            number: '12345678901',
-            firstname: 'John',
-            lastname: 'Doe'
-        }, null, 2);
-    }
-    updateSnippet();
-}
-
-function formatJsonEditor() {
-    const editor = document.getElementById('jsonPayloadEditor');
-    const val = editor.value.trim();
-    if (!val) return;
-    try {
-        const parsed = JSON.parse(val);
-        editor.value = JSON.stringify(parsed, null, 2);
-    } catch (e) {
-        alert('Invalid JSON: ' + e.message);
-    }
-}
-
-function onSimulationToggle() {
-    const isSim = document.getElementById('simulationModeToggle').checked;
-    const warn = document.getElementById('modeWarning');
-    const badge = document.getElementById('responseModeBadge');
-    if (!isSim) {
-        warn.classList.remove('d-none');
-        badge.textContent = 'Live API';
-        badge.className = 'badge bg-warning bg-opacity-25 text-warning rounded-pill px-2 py-1 text-3xs';
-    } else {
-        warn.classList.add('d-none');
-        badge.textContent = 'Sandbox';
-        badge.className = 'badge bg-info bg-opacity-25 text-info rounded-pill px-2 py-1 text-3xs';
-    }
-}
-
-async function validateCurrentKey() {
-    const isCustom = document.getElementById('keyModeCustom').checked;
-    const keyBadge = document.getElementById('keyValidationBadge');
-    const diagBox = document.getElementById('diagnosticsContent');
-
-    keyBadge.textContent = 'Checking…';
-    keyBadge.className = 'badge bg-warning text-dark text-3xs rounded-pill';
-
-    const payload = {
-        _token: '{{ csrf_token() }}',
-    };
-
-    if (isCustom) {
-        payload.api_key = document.getElementById('customApiKeyInput').value.trim();
-        if (!payload.api_key) {
-            keyBadge.textContent = 'Key Required';
-            keyBadge.className = 'badge bg-danger text-white text-3xs rounded-pill';
-            alert('Please enter an API key to verify.');
-            return;
-        }
-    } else {
-        payload.token_id = document.getElementById('tokenIdSelect').value;
-    }
-
-    try {
-        const res = await fetch('{{ route("developer.sandbox.validate_key") }}', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Accept': 'application/json',
-                'X-CSRF-TOKEN': '{{ csrf_token() }}'
-            },
-            body: JSON.stringify(payload)
-        });
-
-        const data = await res.json();
-
-        if (data.status && data.valid) {
-            keyBadge.textContent = '● Valid & Active';
-            keyBadge.className = 'badge bg-success text-white text-3xs rounded-pill';
-
-            diagBox.innerHTML = `
-                <div class="alert alert-success py-2 px-3 mb-2 rounded-10 text-xs">
-                    <i class="fa-solid fa-circle-check me-1"></i> <strong>Key is Authenticated & Active</strong>
-                </div>
-                <div class="text-white-50 small" style="line-height: 1.6;">
-                    <div>Token Name: <strong class="text-white">${data.token.name}</strong> (••••${data.token.last_four})</div>
-                    <div>Account: <span class="text-info">${data.account.email}</span></div>
-                    <div>Rate Limit: <strong>${data.token.rate_limit} req/min</strong></div>
-                    <div>Wallet Balance: <strong>₦${Number(data.account.wallet_balance).toFixed(2)}</strong> (Min: ₦${Number(data.account.min_balance_required).toFixed(2)})</div>
-                    <div>API Access: <span class="badge bg-success bg-opacity-25 text-success rounded-pill px-2 py-0.5">${data.account.api_access_status}</span></div>
-                </div>
-            `;
-        } else {
-            keyBadge.textContent = '● Issues Found';
-            keyBadge.className = 'badge bg-danger text-white text-3xs rounded-pill';
-
-            const issuesList = (data.diagnostics?.issues || [data.message || 'Key verification failed.']).map(i => `<li>${i}</li>`).join('');
-            diagBox.innerHTML = `
-                <div class="alert alert-danger py-2 px-3 mb-2 rounded-10 text-xs">
-                    <i class="fa-solid fa-circle-xmark me-1"></i> <strong>Authentication Issue Detected</strong>
-                </div>
-                <ul class="text-danger small mb-0 ps-3">
-                    ${issuesList}
-                </ul>
-            `;
-        }
-
-        // Switch to diagnostics tab to show report
-        const triggerEl = document.getElementById('tab-diag');
-        if (triggerEl) {
-            if (window.bootstrap && bootstrap.Tab) { bootstrap.Tab.getOrCreateInstance(triggerEl).show(); } else { triggerEl.click(); }
-        }
-    } catch (e) {
-        keyBadge.textContent = 'Error';
-        keyBadge.className = 'badge bg-danger text-white text-3xs rounded-pill';
-        diagBox.innerHTML = `<div class="alert alert-danger py-2 px-3 mb-0 text-xs">Diagnostic error: ${e.message}</div>`;
-    }
-}
-
-async function runSandboxTest() {
-    const btn = document.getElementById('sendRequestBtn');
-    const isCustom = document.getElementById('keyModeCustom').checked;
-    const isSim = document.getElementById('simulationModeToggle').checked;
-    const originalText = btn.innerHTML;
-
-    btn.disabled = true;
-    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1.5"></i> Sending…';
-
-    const payload = {
-        _token: '{{ csrf_token() }}',
-        method: document.getElementById('httpMethod').value,
-        endpoint: document.getElementById('endpointPath').value.trim(),
-        simulation_mode: isSim,
-    };
-
-    if (isCustom) {
-        payload.api_key = document.getElementById('customApiKeyInput').value.trim();
-    } else {
-        payload.token_id = document.getElementById('tokenIdSelect').value;
-    }
-
-    const jsonVal = document.getElementById('jsonPayloadEditor').value.trim();
-    if (jsonVal && payload.method !== 'GET') {
-        try {
-            payload.payload = JSON.parse(jsonVal);
-        } catch (e) {
-            alert('JSON Payload syntax error: ' + e.message);
-            btn.disabled = false;
-            btn.innerHTML = originalText;
-            return;
-        }
-    }
-
-    try {
-        const res = await fetch('{{ route("developer.sandbox.execute") }}', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Accept': 'application/json',
-                'X-CSRF-TOKEN': '{{ csrf_token() }}'
-            },
-            body: JSON.stringify(payload)
-        });
-
-        const data = await res.json();
-
-        // Update Status Badge
-        const statusBadge = document.getElementById('responseStatusBadge');
-        const latencyBadge = document.getElementById('responseLatencyBadge');
-        const statusCode = data.http_status || res.status;
-
-        statusBadge.textContent = `${statusCode} ${getStatusText(statusCode)}`;
-        if (statusCode >= 200 && statusCode < 300) {
-            statusBadge.className = 'badge bg-success text-white rounded-pill px-2.5 py-1 text-2xs font-monospace';
-        } else if (statusCode === 401 || statusCode === 403) {
-            statusBadge.className = 'badge bg-danger text-white rounded-pill px-2.5 py-1 text-2xs font-monospace';
-        } else if (statusCode === 402) {
-            statusBadge.className = 'badge bg-warning text-dark rounded-pill px-2.5 py-1 text-2xs font-monospace';
-        } else {
-            statusBadge.className = 'badge bg-warning text-dark rounded-pill px-2.5 py-1 text-2xs font-monospace';
-        }
-
-        latencyBadge.textContent = `⚡ ${data.latency_ms || 0} ms`;
-
-        // Update JSON response
-        const jsonPre = document.getElementById('responseJsonPre');
-        const bodyContent = data.response_body !== undefined ? data.response_body : data;
-        jsonPre.textContent = JSON.stringify(bodyContent, null, 2);
-
-        // Update diagnostics
-        const diagBox = document.getElementById('diagnosticsContent');
-        if (data.diagnostics) {
-            const diag = data.diagnostics;
-            const isSuccess = statusCode >= 200 && statusCode < 300;
-            diagBox.innerHTML = `
-                <div class="alert ${isSuccess ? 'alert-success' : 'alert-danger'} py-2 px-3 mb-2 rounded-10 text-xs">
-                    <i class="fa-solid ${isSuccess ? 'fa-circle-check' : 'fa-circle-xmark'} me-1"></i>
-                    <strong>${diag.verdict || 'Verdict Reported'}</strong>
-                </div>
-                <div class="text-white-50 text-xs" style="line-height: 1.6;">
-                    ${diag.reason ? `<div class="mb-1 text-danger"><strong>Reason:</strong> ${diag.reason}</div>` : ''}
-                    ${diag.suggestion ? `<div class="mb-1 text-info"><strong>Suggestion:</strong> ${diag.suggestion}</div>` : ''}
-                    ${diag.wallet_charged ? `<div>Wallet Charged: <span class="text-white font-monospace">${diag.wallet_charged}</span></div>` : ''}
-                    ${diag.token_last_four ? `<div>Token Used: <span class="text-warning font-monospace">••••${diag.token_last_four}</span></div>` : ''}
-                </div>
-            `;
-        }
-
-        // Switch to Body Tab
-        const triggerEl = document.getElementById('tab-body');
-        if (triggerEl) {
-            if (window.bootstrap && bootstrap.Tab) { bootstrap.Tab.getOrCreateInstance(triggerEl).show(); } else { triggerEl.click(); }
-        }
-
-        updateSnippet();
-    } catch (e) {
-        document.getElementById('responseJsonPre').textContent = JSON.stringify({
-            error: 'Network or client exception',
-            message: e.message
-        }, null, 2);
-    } finally {
-        btn.disabled = false;
-        btn.innerHTML = originalText;
-    }
-}
-
-function getStatusText(code) {
-    const map = {
-        200: 'OK',
-        201: 'Created',
-        400: 'Bad Request',
-        401: 'Unauthorized',
-        402: 'Payment Required',
-        403: 'Forbidden',
-        404: 'Not Found',
-        422: 'Unprocessable Entity',
-        429: 'Too Many Requests',
-        500: 'Server Error'
-    };
-    return map[code] || '';
-}
-
-function copyResponseBody() {
-    const text = document.getElementById('responseJsonPre').textContent;
-    navigator.clipboard.writeText(text).then(() => {
-        alert('Response copied to clipboard!');
-    });
-}
-
-function setSnippetLang(lang) {
-    currentSnippetLang = lang;
-    updateSnippet();
-}
-
-function updateSnippet() {
-    const method = document.getElementById('httpMethod').value;
-    const path = document.getElementById('endpointPath').value.trim();
-    const isCustom = document.getElementById('keyModeCustom').checked;
-    let tokenStr = 'nx_YOUR_SECRET_TOKEN';
-
-    if (isCustom) {
-        tokenStr = document.getElementById('customApiKeyInput').value.trim() || 'nx_YOUR_SECRET_TOKEN';
-    } else {
-        const select = document.getElementById('tokenIdSelect');
-        const selectedOpt = select.options[select.selectedIndex];
-        const lastFour = selectedOpt ? selectedOpt.getAttribute('data-lastfour') : 'XXXX';
-        tokenStr = `nx_YOUR_SECRET_KEY_${lastFour}`;
-    }
-
-    const host = window.location.origin;
-    const fullUrl = `${host}${path}`;
-    const payload = document.getElementById('jsonPayloadEditor').value.trim();
-    const snippetPre = document.getElementById('codeSnippetPre');
-
-    if (currentSnippetLang === 'curl') {
-        let code = `curl -X ${method} "${fullUrl}" \\\n  -H "Authorization: Bearer ${tokenStr}" \\\n  -H "Content-Type: application/json" \\\n  -H "Accept: application/json"`;
-        if (method !== 'GET' && payload) {
-            code += ` \\\n  -d '${payload.replace(/'/g, "\\'")}'`;
-        }
-        snippetPre.textContent = code;
-    } else if (currentSnippetLang === 'js') {
-        let code = `const response = await fetch("${fullUrl}", {\n  method: "${method}",\n  headers: {\n    "Authorization": "Bearer ${tokenStr}",\n    "Content-Type": "application/json",\n    "Accept": "application/json"\n  }`;
-        if (method !== 'GET' && payload) {
-            code += `,\n  body: JSON.stringify(${payload})`;
-        }
-        code += `\n});\n\nconst data = await response.json();\nconsole.log(data);`;
-        snippetPre.textContent = code;
-    } else if (currentSnippetLang === 'python') {
-        let code = `import requests\n\nurl = "${fullUrl}"\nheaders = {\n    "Authorization": "Bearer ${tokenStr}",\n    "Content-Type": "application/json",\n    "Accept": "application/json"\n}\n`;
-        if (method !== 'GET' && payload) {
-            code += `payload = ${payload}\nresponse = requests.${method.toLowerCase()}(url, json=payload, headers=headers)\n`;
-        } else {
-            code += `response = requests.${method.toLowerCase()}(url, headers=headers)\n`;
-        }
-        code += `print(response.status_code)\nprint(response.json())`;
-        snippetPre.textContent = code;
-    } else if (currentSnippetLang === 'php') {
-        let code = `<?php\n\n$client = new \\GuzzleHttp\\Client();\n$response = $client->request('${method}', '${fullUrl}', [\n  'headers' => [\n    'Authorization' => 'Bearer ${tokenStr}',\n    'Accept' => 'application/json',\n    'Content-Type' => 'application/json',\n  ]`;
-        if (method !== 'GET' && payload) {
-            code += `,\n  'body' => '${payload}'`;
-        }
-        code += `\n]);\n\necho $response->getBody();`;
-        snippetPre.textContent = code;
-    }
-}
-
-function copySnippet() {
-    const text = document.getElementById('codeSnippetPre').textContent;
-    navigator.clipboard.writeText(text).then(() => {
-        alert('Code snippet copied to clipboard!');
-    });
-}
-</script>
-
 <style>
-.text-3xs {
-    font-size: 0.68rem;
-}
-.rounded-10 {
-    border-radius: 10px;
-}
-.rounded-12 {
-    border-radius: 12px;
-}
-.rounded-14 {
-    border-radius: 14px;
-}
-.rounded-16 {
-    border-radius: 16px;
-}
-.rounded-20 {
-    border-radius: 20px;
-}
-.glass-card {
-    background: rgba(255, 255, 255, 0.02);
-    backdrop-filter: blur(16px);
-}
-#responseTabs .nav-link {
-    color: #94a3b8;
-    background: transparent;
-    transition: all 0.2s ease;
-}
-#responseTabs .nav-link.active {
-    color: #fff;
-    background: var(--clr-primary, #3b82f6);
-}
+.pg{--navy:#0D1B34;--teal:#2DC4AF;--gold:#E8B74C;--bg:#fff;--card:#fff;--ink:#0D1B34;--mut:#5b6b82;--line:#dfe7ee;--soft:#f2fbfa;--code:#0D1B34;color:var(--ink)}
+[data-theme="dark"] .pg{--bg:#0D1B34;--card:#12233f;--ink:#fff;--mut:#b9c6d8;--line:#27405f;--soft:#16294a;--code:#081426}
+.pg .card2{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.pg .stats>div{min-width:0;overflow:hidden}.pg .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center}@media(min-width:768px){.pg .stats{grid-template-columns:repeat(4,1fr)}}
+.pg h1{font-size:22px;font-weight:800;margin:0}.pg h2{font-size:15px;font-weight:800;margin:0}
+.pg .mut{color:var(--mut);font-size:12px}.pg label{font-size:12px;font-weight:700;color:var(--mut);display:block;margin:12px 0 5px}
+.pg select,.pg input,.pg textarea{width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:13px}
+.pg textarea{font-family:ui-monospace,monospace;min-height:150px}
+.pg pre{background:var(--code);color:#e8f6f3;border-radius:12px;padding:12px;font-size:12px;overflow:auto;max-height:420px;min-height:180px;white-space:pre-wrap;word-break:break-word}
+.pg .seg{display:flex;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.pg .seg button{flex:1;border:0;background:transparent;color:var(--mut);font-weight:800;font-size:12px;padding:9px 4px;border-radius:9px}
+.pg .seg button.on{background:var(--teal);color:#06231e}.pg .seg button.on.live{background:var(--gold);color:#3a2a00}
+.pg .btn2{border:0;border-radius:999px;padding:11px 16px;font-weight:800;font-size:13px;background:var(--teal);color:#06231e;width:100%}
+.pg .btn2.live{background:var(--gold);color:#3a2a00}.pg .btn2:disabled{opacity:.55}
+.pg .chip{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:3px 9px;font-size:11px;font-weight:700}
+.pg .chip.test{background:var(--soft);color:#0b7a68}.pg .chip.live{background:#fff4d6;color:#8a6500}
+.pg .tabs{display:flex;gap:4px;flex-wrap:wrap;margin:10px 0}.pg .tabs button{border:1px solid var(--line);background:var(--bg);color:var(--mut);border-radius:999px;padding:6px 11px;font-size:12px;font-weight:700}
+.pg .tabs button.on{background:var(--navy);color:#fff}[data-theme="dark"] .pg .tabs button.on{background:var(--teal);color:#06231e}
+.pg .err{display:none;background:#fdecec;color:#8b1a1a;border:1px solid #f3b8b8;border-radius:10px;padding:10px;font-size:12px;margin-top:10px}
+.pg .warn{display:none;background:#fff4d6;color:#6b4e00;border:1px solid var(--gold);border-radius:10px;padding:10px;font-size:12px;margin-top:10px}
+.pg .hist button{display:flex;justify-content:space-between;width:100%;text-align:left;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12px;margin-bottom:6px}
+.pg .row2{display:flex;gap:8px}.pg .row2>*{flex:1}.pg .small{font-size:11px;color:var(--mut)}
+.pg .toast{display:none;background:var(--navy);color:#fff;border-radius:999px;padding:7px 13px;font-size:12px;position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:99}
+@media(max-width:480px){.pg .card2{padding:13px}.pg h1{font-size:19px}}
 </style>
+<div class="pg container-fluid py-3">
+ <div class="d-flex justify-content-between flex-wrap gap-2 mb-3">
+  <div><div class="small"><a href="{{ route('developer.portal') }}">Developer Portal</a> / API Sandbox</div>
+  <h1>API Sandbox &amp; Key Tester</h1><p class="mut mb-0">Playground for every developer endpoint. Test mode never charges your wallet.</p></div>
+  <div><span class="chip test" id="modeChip">TEST MODE</span> <a class="chip" href="{{ route('developer.docs') }}">Documentation</a></div>
+ </div>
+ <div class="card2 mb-3"><div class="stats">
+  <div ><div class="small">Account</div><strong class="text-truncate d-block">{{ $user->email }}</strong></div>
+  <div ><div class="small">Access</div><strong>{{ ucfirst($user->api_access_status ?: 'None') }}</strong></div>
+  <div ><div class="small">Wallet</div><strong>₦{{ number_format($userBalance,2) }}</strong></div>
+  <div ><div class="small">Base URL</div><strong class="text-truncate d-block" style="font-size:12px">{{ $baseUrl }}</strong></div>
+ </div></div>
+ <div class="row g-3">
+  <div class="col-lg-6"><div class="card2">
+   <h2>Request Builder</h2>
+   <label>Mode</label>
+   <div class="seg" role="tablist">
+    <button type="button" id="modeTest" class="on" onclick="setMode(false)">Test · free simulation</button>
+    <button type="button" id="modeLive" onclick="setMode(true)">Live · charges wallet</button>
+   </div>
+   <div class="warn" id="liveWarn"><strong>Live mode.</strong> This sends a real request and may debit your wallet. Failed identity checks are refunded. Paste your full live key; saved keys are masked and test-only here.</div>
+   <label>API key <span class="chip" id="keyBadge">unchecked</span></label>
+   <div class="seg mb-2">
+    <button type="button" id="keySavedBtn" class="on" onclick="setKeyMode('saved')">Saved token</button>
+    <button type="button" id="keyCustomBtn" onclick="setKeyMode('custom')">Paste key</button>
+   </div>
+   <select id="tokenIdSelect" onchange="onKeyChange()">
+    @forelse($tokens as $t)
+     <option value="{{ $t->id }}" data-env="{{ $t->environment ?? 'live' }}" data-lastfour="{{ $t->last_four }}" {{ $preselectedTokenId == $t->id ? 'selected' : '' }}>
+      {{ $t->name }} · {{ strtoupper($t->environment ?? 'live') }} · ••••{{ $t->last_four }}{{ $t->revoked_at ? ' · REVOKED' : '' }}
+     </option>
+    @empty<option value="">No saved tokens. Create one in the portal.</option>@endforelse
+   </select>
+   <input id="customApiKeyInput" class="d-none" type="password" autocomplete="off" placeholder="nx_... or nx_test_..." value="{{ $preselectedKey ?: '' }}" oninput="onKeyChange()">
+   <div class="small mt-1" id="keyHint">Saved keys stay masked. Snippets never contain your real key.</div>
+   <label>Endpoint <span class="small" id="epCount"></span></label>
+   <input id="epSearch" type="search" placeholder="Search endpoints, e.g. nin, charges, webhook" oninput="filterEndpoints()" class="mb-2">
+   <select id="endpointPreset" size="8" onchange="onPreset()">
+    @foreach($endpoints->groupBy('group_name') as $group => $items)
+     <optgroup label="{{ $group }}">
+      @foreach($items as $e)
+       <option value="{{ $e->slug }}" data-method="{{ $e->method }}" data-path="/{{ ltrim($e->path_pattern,'/') }}" data-name="{{ $e->name }}" data-summary="{{ $e->docs_summary }}" data-example="{{ $e->docs_request_example }}">{{ $e->method }} /{{ ltrim($e->path_pattern,'/') }} · {{ $e->name }}</option>
+      @endforeach
+     </optgroup>
+    @endforeach
+    <optgroup label="Webhooks">
+     <option value="webhooks.list" data-method="GET" data-path="/api/v1/webhooks" data-name="List Webhooks" data-summary="Your registered webhook endpoints." data-example="">GET /api/v1/webhooks · List Webhooks</option>
+     <option value="webhooks.create" data-method="POST" data-path="/api/v1/webhooks" data-name="Create Webhook" data-summary="Register a signed webhook endpoint." data-example='{"url":"https://example.com/hooks/fuwa","events":["clearance.completed","wallet.refunded"]}'>POST /api/v1/webhooks · Create Webhook</option>
+     <option value="webhooks.test" data-method="POST" data-path="/api/v1/webhooks/test" data-name="Test Webhook" data-summary="Send a signed test event." data-example="{}">POST /api/v1/webhooks/test · Test Webhook</option>
+     <option value="webhooks.delete" data-method="DELETE" data-path="/api/v1/webhooks/{id}" data-name="Delete Webhook" data-summary="Remove a webhook endpoint." data-example="">DELETE /api/v1/webhooks/{id} · Delete Webhook</option>
+    </optgroup>
+   </select>
+   <p class="mut mt-2 mb-0" id="epSummary"></p>
+   <label>Method and path</label>
+   <div class="row2"><select id="httpMethod" style="flex:0 0 105px" onchange="refresh()"><option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option></select>
+   <input id="endpointPath" value="/api/v1/verifications/nin" oninput="refresh()"></div>
+   <label>Headers</label>
+   <pre id="headersPre" style="min-height:0;max-height:none"></pre>
+   <div class="row2"><div><label>Idempotency-Key</label><input id="idemKey" placeholder="optional"></div>
+   <div style="flex:0 0 110px"><label>&nbsp;</label><button type="button" class="btn2" style="background:var(--soft);color:var(--ink);border:1px solid var(--line)" onclick="genIdem()">Generate</button></div></div>
+   <div id="payloadSection">
+    <label>Request body (JSON) <button type="button" class="chip" onclick="loadSample()">Sample</button> <button type="button" class="chip" onclick="formatJson()">Format</button></label>
+    <textarea id="jsonPayloadEditor" spellcheck="false" oninput="refresh()"></textarea>
+   </div>
+   <div class="err" id="formError"></div>
+   <div class="row2 mt-3">
+    <button type="button" id="sendBtn" class="btn2" onclick="send()">Send test request</button>
+    <button type="button" class="btn2" style="flex:0 0 130px;background:var(--soft);color:var(--ink);border:1px solid var(--line)" onclick="validateKey()">Verify key</button>
+   </div>
+  </div></div>
+  <div class="col-lg-6"><div class="card2">
+   <div class="d-flex justify-content-between flex-wrap gap-2"><h2>Response Inspector</h2>
+   <div><span class="chip" id="statusBadge">Ready</span> <span class="chip" id="latencyBadge">-- ms</span></div></div>
+   <div class="tabs" id="respTabs">
+    <button type="button" class="on" data-pane="body" onclick="tab(this)">Body</button>
+    <button type="button" data-pane="headers" onclick="tab(this)">Headers</button>
+    <button type="button" data-pane="diag" onclick="tab(this)">Diagnostics</button>
+    <button type="button" data-pane="code" onclick="tab(this)">Snippets</button>
+    <button type="button" data-pane="history" onclick="tab(this)">History</button>
+   </div>
+   <div data-pane-body="body"><button type="button" class="chip mb-2" onclick="copyText('responsePre')">Copy response</button>
+    <pre id="responsePre">Pick an endpoint and send a test request. Nothing is charged in test mode.</pre></div>
+   <div data-pane-body="headers" class="d-none"><pre id="respHeadersPre">No response yet.</pre></div>
+   <div data-pane-body="diag" class="d-none"><div id="diagBox" class="mut">Verify your key or send a request to see diagnostics.
+    <ul class="mt-2"><li>401 invalid or revoked key</li><li>402 insufficient wallet</li><li>403 access, scope or IP not allowed</li><li>409 duplicate or idempotency conflict</li><li>422 missing consent or fields</li><li>429 rate or spend cap</li></ul></div></div>
+   <div data-pane-body="code" class="d-none">
+    <div class="tabs"><button type="button" class="on" onclick="snippetLang('curl',this)">cURL</button><button type="button" onclick="snippetLang('js',this)">JavaScript</button><button type="button" onclick="snippetLang('python',this)">Python</button><button type="button" onclick="snippetLang('php',this)">PHP</button>
+    <button type="button" onclick="copyText('snippetPre')">Copy snippet</button></div>
+    <pre id="snippetPre"></pre></div>
+   <div data-pane-body="history" class="d-none">
+    <div class="d-flex justify-content-between mb-2"><span class="mut">This browser session only. Keys are never stored.</span><button type="button" class="chip" onclick="clearHistory()">Clear</button></div>
+    <div class="hist" id="historyBox"><p class="mut">No requests yet.</p></div></div>
+  </div></div>
+ </div>
+ <div class="toast" id="toast">Copied</div>
+</div>
+<script>
+let live=false,keyMode='saved',lang='curl';
+const $=id=>document.getElementById(id);
+const consent=()=>({consent:{obtained:true,method:'explicit',timestamp:new Date().toISOString()},reason:'kycVerification'});
+const SAMPLES={'verifications.nin':{number:'12345678901',mode:'nin'},'verifications.bvn':{number:'22123456789',type:'basic'},'verifications.phone':{phone:'08012345678'},'verifications.share_code':{share_code:'ABC123'},'verifications.selfie':{nin:'12345678901',selfie:'<base64 image>'},'verifications.cac':{rc_number:'RC1234567'},'verifications.tin':{number:'12345678-0001'},'verifications.drivers_licence':{license_number:'ABC123456789'},'verifications.voters_card':{vin:'1234567890123456789'},'verifications.validation':{number:'12345678901',validation_reason:'Incorrect name spelling',mode:'submit'},'verifications.clearance':{tracking_id:'1234567890123456',mode:'submit'},'verifications.ipe':{tracking_id:'1234567890123456',mode:'submit'}};
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',1600)}
+function showError(m){const e=$('formError');e.textContent=m||'';e.style.display=m?'block':'none'}
+function setMode(v){live=v;$('modeTest').className=v?'':'on';$('modeLive').className=v?'on live':'';$('liveWarn').style.display=v?'block':'none';
+ $('modeChip').textContent=v?'LIVE MODE':'TEST MODE';$('modeChip').className='chip '+(v?'live':'test');
+ const b=$('sendBtn');b.textContent=v?'Send LIVE request':'Send test request';b.className='btn2'+(v?' live':'');refresh()}
+function setKeyMode(m){keyMode=m;$('keySavedBtn').className=m==='saved'?'on':'';$('keyCustomBtn').className=m==='custom'?'on':'';
+ $('tokenIdSelect').classList.toggle('d-none',m!=='saved');$('customApiKeyInput').classList.toggle('d-none',m!=='custom');onKeyChange()}
+function keyEnv(){if(keyMode==='custom'){const v=$('customApiKeyInput').value.trim();return v.startsWith('nx_test_')?'test':(v?'live':'unknown')}
+ const o=$('tokenIdSelect').selectedOptions[0];return o?o.dataset.env:'unknown'}
+function onKeyChange(){const env=keyEnv();$('keyBadge').textContent=env==='test'?'TEST key':env==='live'?'LIVE key':'no key';
+ $('keyBadge').className='chip '+(env==='test'?'test':env==='live'?'live':'');
+ $('keyHint').textContent=env==='test'?'Test key: deterministic sandbox results, no wallet debit.':env==='live'?'Live key: real results. Use test mode here to simulate free.':'Saved keys stay masked. Snippets never contain your real key.';refresh()}
+function filterEndpoints(){const q=$('epSearch').value.toLowerCase();let n=0;
+ document.querySelectorAll('#endpointPreset option').forEach(o=>{const hit=o.textContent.toLowerCase().includes(q);o.hidden=!hit;if(hit)n++});
+ $('epCount').textContent='· '+n+' endpoints'}
+function onPreset(){const o=$('endpointPreset').selectedOptions[0];if(!o)return;
+ $('httpMethod').value=o.dataset.method;$('endpointPath').value=o.dataset.path.replace('*','{id}');
+ $('epSummary').textContent=o.dataset.summary||'';loadSample()}
+function loadSample(){const o=$('endpointPreset').selectedOptions[0];const slug=o?o.value:'';
+ let p=SAMPLES[slug];if(!p&&o&&o.dataset.example){try{p=JSON.parse(o.dataset.example)}catch(e){}}
+ if(p&&slug.startsWith('verifications.')&&$('httpMethod').value==='POST')p=Object.assign({},p,consent());
+ $('jsonPayloadEditor').value=p?JSON.stringify(p,null,2):'';
+ $('payloadSection').style.display=$('httpMethod').value==='GET'?'none':'block';refresh()}
+function formatJson(){try{$('jsonPayloadEditor').value=JSON.stringify(JSON.parse($('jsonPayloadEditor').value||'{}'),null,2);showError('')}catch(e){showError('Invalid JSON: '+e.message)}refresh()}
+function genIdem(){$('idemKey').value='pg-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);refresh()}
+function refresh(){$('payloadSection').style.display=$('httpMethod').value==='GET'?'none':'block';
+ const env=keyEnv();const mask=env==='test'?'nx_test_••••••••':'nx_••••••••';
+ $('headersPre').textContent='Authorization: Bearer '+mask+'\nContent-Type: application/json\nAccept: application/json'+($('idemKey').value?'\nIdempotency-Key: '+$('idemKey').value:'');
+ snippet()}
+function snippetLang(l,btn){lang=l;btn.parentElement.querySelectorAll('button').forEach(b=>b.classList.remove('on'));btn.classList.add('on');snippet()}
+function snippet(){const m=$('httpMethod').value,url=location.origin+$('endpointPath').value.trim(),body=$('jsonPayloadEditor').value.trim();
+ const key=keyEnv()==='test'?'nx_test_YOUR_KEY':'nx_YOUR_SECRET_KEY';let s='';
+ if(lang==='curl'){s='curl -X '+m+' "'+url+'" \\\n  -H "Authorization: Bearer '+key+'" \\\n  -H "Content-Type: application/json"';if($('idemKey').value)s+=' \\\n  -H "Idempotency-Key: '+$('idemKey').value+'"';if(m!=='GET'&&body)s+=" \\\n  -d '"+body.replace(/'/g,"'\\''")+"'"}
+ else if(lang==='js'){s='const res = await fetch("'+url+'", {\n  method: "'+m+'",\n  headers: { Authorization: "Bearer '+key+'", "Content-Type": "application/json"'+($('idemKey').value?', "Idempotency-Key": "'+$('idemKey').value+'"':'')+' }'+(m!=='GET'&&body?',\n  body: JSON.stringify('+body+')':'')+'\n});\nconsole.log(res.status, await res.json());'}
+ else if(lang==='python'){s='import requests\n\nres = requests.'+m.toLowerCase()+'("'+url+'",\n  headers={"Authorization": "Bearer '+key+'"}'+(m!=='GET'&&body?',\n  json='+body:'')+')\nprint(res.status_code, res.json())'}
+ else{s='<'+'?php\n$'+'ch = curl_init("'+url+'");\ncurl_setopt_array($'+'ch, [\n  CURLOPT_CUSTOMREQUEST => "'+m+'",\n  CURLOPT_RETURNTRANSFER => true,\n  CURLOPT_HTTPHEADER => ["Authorization: Bearer '+key+'", "Content-Type: application/json"]'+(m!=='GET'&&body?',\n  CURLOPT_POSTFIELDS => json_encode('+body+')':'')+'\n]);\necho curl_exec($'+'ch);'}
+ $('snippetPre').textContent=s}
+function tab(btn){document.querySelectorAll('#respTabs button').forEach(b=>b.classList.remove('on'));btn.classList.add('on');
+ document.querySelectorAll('[data-pane-body]').forEach(p=>p.classList.toggle('d-none',p.dataset.paneBody!==btn.dataset.pane))}
+async function copyText(id){try{await navigator.clipboard.writeText($(id).textContent);toast('Copied')}catch(e){toast('Copy failed, select and copy manually')}}
+function payload(){const v=$('jsonPayloadEditor').value.trim();if(!v||$('httpMethod').value==='GET')return null;return JSON.parse(v)}
+function keyFields(){return keyMode==='custom'?{api_key:$('customApiKeyInput').value.trim()}:{token_id:$('tokenIdSelect').value}}
+async function post(url,data){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json','X-CSRF-TOKEN':'{{ csrf_token() }}'},body:JSON.stringify(data)});return[r,await r.json().catch(()=>({message:'Non-JSON response'}))]}
+async function validateKey(){showError('');const[r,d]=await post('{{ route("developer.sandbox.validate_key") }}',keyFields());
+ $('keyBadge').textContent=d.valid?'valid':'issue found';
+ $('diagBox').innerHTML='<strong>'+(d.valid?'Key authenticated':'Key issue')+'</strong><pre>'+JSON.stringify(d,null,2).replace(/</g,'&lt;')+'</pre>';
+ document.querySelector('[data-pane="diag"]').click()}
+async function send(){showError('');let p;try{p=payload()}catch(e){showError('Invalid JSON: '+e.message);return}
+ if(keyMode==='custom'&&!$('customApiKeyInput').value.trim()){showError('Paste a key or choose a saved token.');return}
+ if(live&&keyEnv()==='test'){showError('A test key cannot run live. Switch to test mode or pick a live key.');return}
+ const btn=$('sendBtn');btn.disabled=true;btn.textContent='Sending…';
+ try{const[r,d]=await post('{{ route("developer.sandbox.execute") }}',Object.assign(keyFields(),{method:$('httpMethod').value,endpoint:$('endpointPath').value.trim(),payload:p,simulation_mode:!live,idempotency_key:$('idemKey').value||null}));
+  const code=d.http_status||r.status;$('statusBadge').textContent=code+' '+(live?'LIVE':'TEST');
+  $('statusBadge').style.background=code<300?'#d9f7ef':code<500?'#fff4d6':'#fdecec';
+  $('latencyBadge').textContent=(d.latency_ms||0)+' ms';
+  $('responsePre').textContent=JSON.stringify(d.response_body!==undefined?d.response_body:d,null,2);
+  $('respHeadersPre').textContent=JSON.stringify(d.headers||{},null,2);
+  $('diagBox').innerHTML='<pre>'+JSON.stringify(d.diagnostics||{message:d.message||''},null,2).replace(/</g,'&lt;')+'</pre>';
+  if(code>=400)showError((d.diagnostics&&d.diagnostics.suggestion)||d.message||'Request failed with '+code);
+  saveHistory(code);document.querySelector('[data-pane="body"]').click();
+ }catch(e){showError('Network error: '+e.message);$('responsePre').textContent=JSON.stringify({error:e.message},null,2)}
+ finally{btn.disabled=false;setMode(live)}}
+function history(){try{return JSON.parse(sessionStorage.getItem('fuwa-pg-history')||'[]')}catch(e){return[]}}
+function saveHistory(code){const h=history();h.unshift({t:new Date().toLocaleTimeString(),m:$('httpMethod').value,p:$('endpointPath').value,code:code,live:live,slug:$('endpointPreset').value,body:$('jsonPayloadEditor').value});
+ sessionStorage.setItem('fuwa-pg-history',JSON.stringify(h.slice(0,20)));renderHistory()}
+function renderHistory(){const h=history();$('historyBox').innerHTML=h.length?h.map((x,i)=>'<button type="button" onclick="restore('+i+')"><span>'+x.m+' '+x.p.replace(/</g,'&lt;')+'</span><span>'+x.code+' · '+(x.live?'LIVE':'TEST')+' · '+x.t+'</span></button>').join(''):'<p class="mut">No requests yet.</p>'}
+function restore(i){const x=history()[i];if(!x)return;$('endpointPreset').value=x.slug;$('httpMethod').value=x.m;$('endpointPath').value=x.p;$('jsonPayloadEditor').value=x.body||'';setMode(x.live);toast('Restored from history')}
+function clearHistory(){sessionStorage.removeItem('fuwa-pg-history');renderHistory()}
+document.addEventListener('DOMContentLoaded',()=>{const sel=$('endpointPreset');
+ const nin=[...sel.options].find(o=>o.value==='verifications.nin');if(nin)sel.value='verifications.nin';
+ if($('customApiKeyInput').value)setKeyMode('custom');
+ filterEndpoints();onPreset();onKeyChange();renderHistory()});
+</script>
 @endsection

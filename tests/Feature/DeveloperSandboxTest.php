@@ -255,4 +255,17 @@ class DeveloperSandboxTest extends TestCase
             'error' => 'Payment Required',
         ]);
     }
+
+    public function test_playground_lists_all_endpoints_with_history_and_snippets(): void
+    {
+        $user = User::factory()->create(['email_verified_at' => now(), 'api_access_status' => 'approved']);
+        AccountBalance::create(['user_id' => $user->id, 'email' => $user->email, 'user_balance' => 500.0]);
+        $html = $this->actingAs($user)->get(route('developer.sandbox'))->assertOk()->getContent();
+        foreach (['/api/v1/verifications/nin','/api/v1/verifications/bvn','/api/v1/verifications/cac','/api/v1/verifications/phone','/api/v1/verifications/share-code','/api/v1/verifications/selfie','/api/v1/charges','/api/v1/request-logs','/api/v1/webhooks','History','Snippets','TEST MODE','Idempotency-Key'] as $needle) {
+            $this->assertStringContainsString($needle, $html);
+        }
+        foreach (['Speedmap','DataVerify','Robost','Vuvaa','NINAuth','StackAPI','alert('] as $banned) {
+            $this->assertStringNotContainsString($banned, $html);
+        }
+    }
 }
