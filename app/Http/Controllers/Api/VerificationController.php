@@ -1164,7 +1164,7 @@ class VerificationController extends Controller
             'raw', 'details', 'provider_identifier', 'provider_id',
             'provider_endpoint', 'endpoint', 'api_key', 'balance',
             'wallet_balance', 'provider_balance', 'cost', 'provider_cost',
-            'unit_cost', 'amount_paid', 'wallet_transaction_id',
+            'unit_cost', 'amount_paid', 'wallet_transaction_id', '_billing_amount_kobo', 'billing',
             'transaction_id', 'failover_from', 'primary_attempted',
         ];
 

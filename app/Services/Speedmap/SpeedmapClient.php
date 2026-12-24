@@ -2,8 +2,10 @@
 namespace App\Services\Speedmap;
 use App\Models\CustomApi;
 use App\Models\SystemSetting;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 /** Speedmap identity verification. Bearer sk_test_/sk_live_ key from
  * admin settings (speedmap_api_key), never hard-coded. Default for
  * nin/share_code/selfie on Advanced tier (full record for premium card), phone/bvn own endpoints, once key entered + row enabled;
@@ -122,8 +124,10 @@ class SpeedmapClient
         $ok = $res->successful() && empty($json['error']) && !in_array($status,['not_found','failed','pending'],true)
             && ($identity ? $data !== [] : ($data !== [] || $summary !== [] || in_array($status,['verified','sent','completed','success'],true) || isset($json['id'])));
         if ($slug==='otp' && $path==='/v1/otp/send') $ok = $res->successful() && (!empty($json['id']) || !empty($data['id']) || $status==='sent');
-        if (!$ok) return ['ok'=>false,'message'=>(string)($json['error']['message'] ?? $json['message'] ?? 'Verification could not be completed.'),'data'=>[],'raw_status'=>$status];
+        $billing = $this->recordBilling($path, $json);
+        if (!$ok) return ['ok'=>false,'message'=>(string)($json['error']['message'] ?? $json['message'] ?? 'Verification could not be completed.'),'data'=>[],'raw_status'=>$status,'billing_amount_kobo'=>$billing];
         $mapped = $this->mapData($data,$json);
+        if ($billing !== null) $mapped['_billing_amount_kobo'] = $billing;
         return ['ok'=>true,'message'=>'Verification successful','data'=>array_merge($data,$mapped),
             'summary'=>$summary,'reference_id'=>$json['reference_id'] ?? $json['id'] ?? $data['id'] ?? null,'otp_id'=>$json['id'] ?? $data['id'] ?? null];
     }
@@ -143,8 +147,11 @@ class SpeedmapClient
         if (!is_array($json)) return ['ok'=>false,'message'=>'Invalid response from verification service.','data'=>[],'http_status'=>$res->status(),'terminal'=>false];
         $status = strtolower((string)($json['status'] ?? ''));
         $data = is_array($json['data'] ?? null) ? $json['data'] : [];
+        $billing = $this->recordBilling($path, $json);
         if ($status === 'verified' && $this->hasEvidence($data, $expectedNin, $expectedBvn)) {
-            return ['ok'=>true,'message'=>'Verification successful','data'=>$this->mapData($data, $json),'http_status'=>$res->status(),'terminal'=>false];
+            $mapped = $this->mapData($data, $json);
+            if ($billing !== null) $mapped['_billing_amount_kobo'] = $billing;
+            return ['ok'=>true,'message'=>'Verification successful','data'=>$mapped,'http_status'=>$res->status(),'terminal'=>false,'billing_amount_kobo'=>$billing];
         }
         if ($status === 'verified') {
             return ['ok'=>false,'message'=>'Provider returned no usable result.','data'=>[],'http_status'=>$res->status(),'terminal'=>false];
@@ -153,7 +160,24 @@ class SpeedmapClient
         $terminal = in_array($status, ['not_found','failed'], true) && $res->status() < 500;
         if ($res->status() === 202 || $status === 'pending') { $msg = 'Verification is still being processed.'; $terminal = false; }
         return ['ok'=>false,'message'=>$msg,'data'=>[],'http_status'=>$res->status(),'terminal'=>$terminal,
-            'response_code'=>(string)($json['error']['code'] ?? '')];
+            'response_code'=>(string)($json['error']['code'] ?? ''),'billing_amount_kobo'=>$billing];
+    }
+    /** Wallet is charged per call, not-found included, but there is no
+     * balance endpoint: ledger every billed response so the admin
+     * estimated balance reduces by real spend. Never fatal. */
+    private function recordBilling(string $path, array $json): ?int
+    {
+        $kobo = $json['billing']['amount_kobo'] ?? null;
+        if (!is_numeric($kobo) || (int)$kobo <= 0) return is_numeric($kobo) ? (int)$kobo : null;
+        try {
+            if (Schema::hasTable('speedmap_spend_ledger')) {
+                DB::table('speedmap_spend_ledger')->insert([
+                    'endpoint'=>$path,'status'=>strtolower((string)($json['status'] ?? '')) ?: null,
+                    'amount_kobo'=>(int)$kobo,'created_at'=>now(),'updated_at'=>now(),
+                ]);
+            }
+        } catch (\Throwable $e) { Log::warning('Speedmap spend ledger write failed',['error'=>$e->getMessage()]); }
+        return (int)$kobo;
     }
     private function hasEvidence(array $d, ?string $nin, ?string $bvn): bool
     {

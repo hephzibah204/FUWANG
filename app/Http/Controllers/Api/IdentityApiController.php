@@ -239,7 +239,7 @@ class IdentityApiController extends Controller
     {
         $drop = ['provider_name', 'provider', 'provider_identifier', 'provider_id', 'endpoint',
             'api_key', 'balance', 'wallet_balance', 'provider_balance', 'cost', 'provider_cost',
-            'unit_cost', 'amount_paid', 'raw', 'raw_response', 'api_response'];
+            'unit_cost', 'amount_paid', 'raw', 'raw_response', 'api_response', '_billing_amount_kobo', 'billing'];
 
         $clean = [];
         foreach ($data as $key => $value) {
