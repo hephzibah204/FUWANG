@@ -323,6 +323,12 @@
             box-shadow: 0 6px 20px rgba(239, 68, 68, 0.35);
         }
 
+        /* Footer identity service list: desktop only, never on mobile */
+        .footer-identity-desktop { display: none; }
+        @media (min-width: 992px) {
+            .footer-identity-desktop { display: block; }
+        }
+
         /* Mobile Navbar Fixes */
         @media (max-width: 991.98px) {
             .public-nav .navbar-collapse {
@@ -1115,6 +1121,7 @@
 
         <footer class="py-4 {{ $showDashboardChrome ? 'px-4' : '' }}" style="margin-top: auto; border-top: 1px solid rgba(255,255,255,0.06); background: rgba(255,255,255,0.02);">
             <div class="{{ $showDashboardChrome ? '' : 'container' }}">
+                <div class="footer-identity-desktop" style="margin-bottom:16px;color:rgba(255,255,255,.65)">@include('partials.identity-service-links')</div>
                 <div class="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between" style="gap: 12px;">
                     <div class="text-white-50 small">
                         © {{ date('Y') }} {{ \App\Models\SystemSetting::get('site_name', 'Fuwa.NG') }}. All rights reserved.
