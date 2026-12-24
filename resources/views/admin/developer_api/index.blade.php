@@ -23,40 +23,40 @@
 
 <div class="row mb-4">
     <div class="col-md-2 col-6 mb-3">
-        <div class="card border-0 rounded-4 p-3 h-100" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08) !important;">
-            <div class="text-white-50 small">Approved Developers</div>
+        <a href="{{ route('admin.developer_api.index', ['developer_filter' => 'approved']) }}#api-applications" title="View approved developers" aria-label="View approved developers" class="card border-0 rounded-4 p-3 h-100 text-decoration-none d-block" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08) !important; cursor: pointer;">
+            <div class="text-white-50 small">Approved Developers <i class="fa fa-arrow-right small ml-1"></i></div>
             <div class="text-white fw-bold h3 mb-0">{{ number_format($metrics['approvedDevelopers']) }}</div>
-        </div>
+        </a>
     </div>
     <div class="col-md-2 col-6 mb-3">
-        <div class="card border-0 rounded-4 p-3 h-100" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08) !important;">
-            <div class="text-white-50 small">Pending Apps</div>
+        <a href="{{ route('admin.developer_api.index', ['developer_filter' => 'pending']) }}#pending-applications" title="Review pending API applications" aria-label="Review pending API applications" class="card border-0 rounded-4 p-3 h-100 text-decoration-none d-block" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08) !important; cursor: pointer;">
+            <div class="text-white-50 small">Pending Apps <i class="fa fa-arrow-right small ml-1"></i></div>
             <div class="text-white fw-bold h3 mb-0">{{ number_format($metrics['pendingApplications']) }}</div>
-        </div>
+        </a>
     </div>
     <div class="col-md-2 col-6 mb-3">
-        <div class="card border-0 rounded-4 p-3 h-100" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08) !important;">
-            <div class="text-white-50 small">Active Tokens</div>
+        <a href="{{ route('admin.developer_api.index', ['developer_filter' => 'with_tokens']) }}#api-applications" title="View developers with active tokens" aria-label="View developers with active tokens" class="card border-0 rounded-4 p-3 h-100 text-decoration-none d-block" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08) !important; cursor: pointer;">
+            <div class="text-white-50 small">Active Tokens <i class="fa fa-arrow-right small ml-1"></i></div>
             <div class="text-white fw-bold h3 mb-0">{{ number_format($metrics['activeTokens']) }}</div>
-        </div>
+        </a>
     </div>
     <div class="col-md-2 col-6 mb-3">
-        <div class="card border-0 rounded-4 p-3 h-100" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08) !important;">
-            <div class="text-white-50 small">Requests / {{ $days }}d</div>
+        <a href="#recent-api-usage" title="View recent API usage" aria-label="View recent API usage" class="card border-0 rounded-4 p-3 h-100 text-decoration-none d-block" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08) !important; cursor: pointer;">
+            <div class="text-white-50 small">Requests / {{ $days }}d <i class="fa fa-arrow-right small ml-1"></i></div>
             <div class="text-white fw-bold h3 mb-0">{{ number_format($metrics['requests30d']) }}</div>
-        </div>
+        </a>
     </div>
     <div class="col-md-2 col-6 mb-3">
-        <div class="card border-0 rounded-4 p-3 h-100" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08) !important;">
-            <div class="text-white-50 small">API Users / {{ $days }}d</div>
+        <a href="#api-applications" title="View API users" aria-label="View API users" class="card border-0 rounded-4 p-3 h-100 text-decoration-none d-block" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08) !important; cursor: pointer;">
+            <div class="text-white-50 small">API Users / {{ $days }}d <i class="fa fa-arrow-right small ml-1"></i></div>
             <div class="text-white fw-bold h3 mb-0">{{ number_format($metrics['uniqueUsers30d']) }}</div>
-        </div>
+        </a>
     </div>
     <div class="col-md-2 col-6 mb-3">
-        <div class="card border-0 rounded-4 p-3 h-100" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08) !important;">
-            <div class="text-white-50 small">Websites / {{ $days }}d</div>
+        <a href="#website-usage" title="View website usage" aria-label="View website usage" class="card border-0 rounded-4 p-3 h-100 text-decoration-none d-block" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08) !important; cursor: pointer;">
+            <div class="text-white-50 small">Websites / {{ $days }}d <i class="fa fa-arrow-right small ml-1"></i></div>
             <div class="text-white fw-bold h3 mb-0">{{ number_format($metrics['websiteCount30d']) }}</div>
-        </div>
+        </a>
     </div>
 </div>
 
@@ -257,7 +257,8 @@
 
 <div class="row">
     <div class="col-lg-12 mb-4">
-        <div class="card border-0 rounded-4 p-4 h-100" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.07) !important;">
+        <div id="api-applications" class="card border-0 rounded-4 p-4 h-100" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.07) !important; scroll-margin-top: 90px;">
+            <span id="pending-applications" style="scroll-margin-top: 90px;"></span>
             <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
                 <div>
                     <h5 class="text-white fw-bold mb-1"><i class="fa fa-id-card text-primary mr-2"></i>API Applications & Developer Profiles</h5>
@@ -796,7 +797,7 @@
 
 
     <div class="col-lg-6 mb-4">
-        <div class="card border-0 rounded-4 p-4 h-100" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.07) !important;">
+        <div id="website-usage" class="card border-0 rounded-4 p-4 h-100" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.07) !important; scroll-margin-top: 90px;">
             <h5 class="text-white fw-bold mb-1">Website Usage</h5>
             <p class="text-white-50 small mb-4">Distinct websites detected from declared application URLs, Origin, or Referer headers.</p>
             <div class="table-responsive">
@@ -827,7 +828,7 @@
     </div>
 </div>
 
-<div class="card border-0 rounded-4 p-4" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.07) !important;">
+<div id="recent-api-usage" class="card border-0 rounded-4 p-4" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.07) !important; scroll-margin-top: 90px;">
     <h5 class="text-white fw-bold mb-1">Recent API Usage</h5>
     <p class="text-white-50 small mb-4">Latest authenticated developer API requests for visibility and support.</p>
     <div class="table-responsive">
