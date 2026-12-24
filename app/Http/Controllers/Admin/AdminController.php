@@ -25,6 +25,8 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use App\Mail\DeveloperApplicationDecisionMail;
 use Illuminate\Support\Facades\Schema;
 use App\Services\Referrals\ReferralService;
 use Illuminate\Support\Str;
@@ -411,6 +413,14 @@ class AdminController extends Controller
         $user->api_application_details = $details;
         
         $user->save();
+
+        if ($oldStatus !== $request->status && in_array($request->status, ['approved', 'rejected'], true) && $user->email) {
+            try {
+                Mail::to($user->email)->queue(new DeveloperApplicationDecisionMail($user, $request->status, $request->reason));
+            } catch (\Throwable $e) {
+                Log::warning('Developer decision email failed to queue', ['user_id' => $user->id, 'error' => $e->getMessage()]);
+            }
+        }
 
         AdminAuditLog::create([
             'admin_id' => Auth::guard('admin')->id(),
