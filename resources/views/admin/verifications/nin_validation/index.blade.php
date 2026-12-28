@@ -3,15 +3,44 @@
 @section('title', 'NIN Validation Requests | Admin')
 
 @section('content')
-<div class="container-fluid py-4">
+<style>
+.nv-desk{max-width:100%;overflow-x:hidden}
+.nv-desk .nv-engine .btn{white-space:nowrap}
+@media(max-width:767.98px){
+ .nv-desk{padding:.75rem .6rem 5.5rem!important}
+ .nv-desk h3{font-size:1.15rem;line-height:1.3}
+ .nv-actions{width:100%;display:grid!important;grid-template-columns:1fr 1fr;gap:.5rem!important}
+ .nv-engine{grid-column:1/-1;flex-direction:column;align-items:stretch!important;padding:.6rem!important;border-radius:1rem!important}
+ .nv-engine>span{margin:0 0 .45rem!important;font-weight:700}
+ .nv-engine form,.nv-engine .btn-group{width:100%}
+ .nv-engine .btn-group{display:grid;grid-template-columns:1fr 1fr;gap:.4rem}
+ .nv-engine .btn{border-radius:.65rem!important;padding:.55rem .3rem!important;font-size:.78rem;white-space:normal;line-height:1.2}
+ .nv-actions>a,.nv-actions>button{width:100%;padding:.65rem .35rem;font-size:.82rem;white-space:normal;line-height:1.25}
+ .nv-desk .card{border-radius:1rem!important}
+ .nv-desk .glass-card.p-3{padding:.75rem!important}
+ .nv-desk form.row>*{width:100%}
+ .nv-desk .form-control,.nv-desk .form-select{min-height:44px;font-size:.9rem}
+ .nv-desk table,.nv-desk tbody,.nv-desk tr,.nv-desk td{display:block;width:100%}
+ .nv-desk thead{display:none}
+ .nv-desk tbody tr{padding:.8rem;margin:.6rem;border:1px solid rgba(255,255,255,.12);border-radius:.9rem;background:rgba(255,255,255,.03)}
+ .nv-desk td{border:0!important;padding:.32rem 0!important;display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;text-align:right;word-break:break-word}
+ .nv-desk td::before{content:attr(data-label);color:rgba(255,255,255,.55);font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;text-align:left;padding-top:.2rem;flex:0 0 6.2rem}
+ .nv-desk td[colspan]{display:block;text-align:center}
+ .nv-desk td[colspan]::before{content:none}
+ .nv-desk td .btn{width:100%}
+ .nv-desk .table-responsive{overflow:visible}
+}
+</style>
+
+<div class="container-fluid py-4 nv-desk">
     <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
         <div>
             <h3 class="font-weight-bold text-white mb-1"><i class="fa-solid fa-file-shield text-primary me-2"></i>NIN Validation Requests Desk</h3>
             <p class="text-white-50 small mb-0">Review requests, approve validated records, reject with automatic wallet refund, and bulk manage reports.</p>
         </div>
-        <div class="d-flex align-items-center flex-wrap gap-2">
+        <div class="d-flex align-items-center flex-wrap gap-2 nv-actions">
             <!-- Mode Switcher -->
-            <div class="d-flex align-items-center bg-dark p-1 px-2.5 rounded-pill border border-secondary">
+            <div class="d-flex align-items-center bg-dark p-1 px-2 rounded-4 border border-secondary nv-engine">
                 <span class="small text-white-50 me-2"><i class="fa-solid fa-sliders text-warning me-1"></i>Engine:</span>
                 <form method="POST" action="{{ route('admin.verifications.nin_validation.mode') }}" class="d-inline-flex align-items-center m-0">
                     @csrf
@@ -103,8 +132,8 @@
                                 $isManual = in_array($provLower, ['admin_manual', 'manual', 'manual reporting', 'manual vetting', 'manual admin review'], true) || empty($prov);
                             @endphp
                             <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
-                                <td><code>{{ $req->reference_id ?? ('REF-' . $req->id) }}</code></td>
-                                <td>
+                                <td data-label="Reference"><code>{{ $req->reference_id ?? ('REF-' . $req->id) }}</code></td>
+                                <td data-label="Engine">
                                     @if(str_contains($provLower, 'robost'))
                                         <span class="badge bg-warning bg-opacity-25 text-warning border border-warning border-opacity-50 py-1 px-2">
                                             <i class="fa-solid fa-robot me-1"></i> Robosttech
@@ -123,21 +152,21 @@
                                         </span>
                                     @endif
                                 </td>
-                                <td>
+                                <td data-label="NIN">
                                     <span class="font-weight-600 text-warning font-monospace fs-6">
                                         {{ $req->identifier ?? ($d['nin'] ?? 'N/A') }}
                                     </span>
                                 </td>
-                                <td>
+                                <td data-label="Reason">
                                     <span class="badge bg-secondary">
                                         {{ $d['validation_reason'] ?? ($d['category'] ?? 'NIN Validation') }}
                                     </span>
                                 </td>
-                                <td>
+                                <td data-label="User">
                                     <div>{{ $req->user->fullname ?? ($d['user_name'] ?? 'Unknown') }}</div>
                                     <small class="text-white-50">{{ $req->user->email ?? ($d['user_email'] ?? 'N/A') }}</small>
                                 </td>
-                                <td>
+                                <td data-label="Status">
                                     @if($req->status === 'successful')
                                         <span class="badge bg-success px-2.5 py-1"><i class="fa-solid fa-check me-1"></i> Validated</span>
                                     @elseif($req->status === 'failed')
@@ -146,7 +175,7 @@
                                         <span class="badge bg-warning text-dark px-2.5 py-1"><i class="fa-solid fa-clock me-1"></i> Under Review</span>
                                     @endif
                                 </td>
-                                <td>
+                                <td data-label="Remark">
                                     @if(!empty($req->admin_note))
                                         <span class="text-truncate d-inline-block small text-white-50" style="max-width: 180px;" title="{{ $req->admin_note }}">
                                             {{ $req->admin_note }}
@@ -155,8 +184,8 @@
                                         <span class="text-white-50">, </span>
                                     @endif
                                 </td>
-                                <td><small class="text-white-50">{{ $req->created_at->format('M d, Y H:i') }}</small></td>
-                                <td class="text-end">
+                                <td data-label="Submitted"><small class="text-white-50">{{ $req->created_at->format('M d, Y H:i') }}</small></td>
+                                <td data-label="Action" class="text-end">
                                     <a href="{{ route('admin.verifications.nin_validation.show', $req->id) }}" class="btn btn-sm btn-outline-light">
                                         <i class="fa-solid fa-pen-to-square me-1"></i> Process
                                     </a>
