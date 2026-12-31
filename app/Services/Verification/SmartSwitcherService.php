@@ -206,24 +206,29 @@ class SmartSwitcherService
                 // it as a technical failure so failover continues.
                 $claimedSuccessNoEvidence = !empty($res['status']);
                 $errMsg = $claimedSuccessNoEvidence
-                    ? 'Provider returned no usable result.'
+                    ? 'Verification is temporarily unavailable. Please try again shortly.'
                     : $this->extractProviderMessage($res['message'] ?? null, 'Verification failed');
-                $errors[] = $provider->name . ': ' . $errMsg;
+                // Raw provider wording is admin/log only; the customer
+                // sees the mapped reason in $errMsg.
+                $rawMsg = $claimedSuccessNoEvidence
+                    ? 'Provider returned no usable result.'
+                    : $this->extractProviderMessage($res['raw_message'] ?? $res['message'] ?? null, $errMsg);
+                $errors[] = $provider->name . ': ' . $rawMsg;
 
                 $classification = self::classifyProviderError(
-                    $errMsg,
+                    $rawMsg,
                     isset($res['http_status']) ? (int) $res['http_status'] : null,
-                    $res['response_code'] ?? $res['code'] ?? null,
+                    $res['response_code'] ?? $res['reason_code'] ?? $res['code'] ?? null,
                     !empty($res['terminal'])
                 );
 
                 if ($classification['technical']) {
-                    $this->recordProviderFailure($provider, $errMsg);
-                    if (preg_match('/\b(balance|wallet|units?|funds?)\b/i', $errMsg)) {
-                        $this->alertAdminsProviderBalance($provider, $errMsg);
+                    $this->recordProviderFailure($provider, $rawMsg);
+                    if (preg_match('/\b(balance|wallet|units?|funds?)\b/i', $rawMsg)) {
+                        $this->alertAdminsProviderBalance($provider, $rawMsg);
                     }
                     Log::warning("SmartSwitcher: {$provider->name} technical failure on mode [{$mode}]. Auto-switching to next API.", [
-                        'error' => $errMsg,
+                        'error' => $rawMsg,
                         'classification' => $classification['bucket'],
                     ]);
                 } else {
@@ -235,7 +240,7 @@ class SmartSwitcherService
                     // even if a provider client flagged it so.
                     if ($classification['terminal']) {
                         $sawTerminal = true;
-                        Log::info("SmartSwitcher: Terminal identity result from {$provider->name} on mode [{$mode}]: '{$errMsg}'. Halting failover to prevent upstream API overcharging.");
+                        Log::info("SmartSwitcher: Terminal identity result from {$provider->name} on mode [{$mode}]: '{$rawMsg}'. Halting failover to prevent upstream API overcharging.");
                         return [
                             'status' => false,
                             'message' => $this->customerSafeMessage($errMsg),
@@ -397,7 +402,8 @@ class SmartSwitcherService
             else return ['status' => false, 'message' => 'This verification type is not available right now.', 'terminal' => true];
             return ['status'=>$res['ok'] ?? false,'message'=>$res['message'] ?? 'Verification service response error',
                 'data'=>$res['data'] ?? [],'provider'=>$provider->name,'terminal'=>!empty($res['terminal']),
-                'http_status'=>$res['http_status'] ?? null,'response_code'=>$res['response_code'] ?? null];
+                'http_status'=>$res['http_status'] ?? null,'response_code'=>$res['response_code'] ?? null,
+                'raw_message'=>$res['raw_message'] ?? null,'reason_code'=>$res['reason_code'] ?? null];
         }
 
         // 2. DataVerify Client
@@ -970,7 +976,7 @@ class SmartSwitcherService
             if (preg_match('/\b(rate limit|quota|maintenance|unauthorized|forbidden|insufficient|unavailable|timeout|timed out|overloaded|throttl\w*)\b/', $codeWords)) {
                 return $technical;
             }
-            if (preg_match('/\b(not found|invalid (nin|bvn|vnin|phone|tracking|share)|no record|unregistered|mismatch)\b/', $codeWords)
+            if (preg_match('/\b(not found|invalid (nin|bvn|vnin|phone|tracking|share)|no record|unregistered|mismatch|suspended|share code invalid|document unreadable|face mismatch|liveness failed|name mismatch)\b/', $codeWords)
                 && !self::matchesTechnicalPhrase($lower)) {
                 return $terminal;
             }
@@ -1093,6 +1099,10 @@ class SmartSwitcherService
             '/\b(nin )?(has not been|not) registered\b/',
             '/\bunregistered\b/',
             '/\bno record\b/',
+            '/\b(nin|bvn) is suspended\b/',
+            '/\bsuspended on the national identity/',
+            '/\bshare code is invalid or has expired\b/',
+            '/\bcould not read that document\b/',
         ];
 
         foreach ($patterns as $pattern) {

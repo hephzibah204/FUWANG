@@ -52,7 +52,7 @@ class IdentityServicesController extends Controller
         $id=session('otp_id'); if(!$id) return back()->with('error','No code is waiting. Send a new code first.');
         if (!SpeedmapClient::isConfigured()) return back()->with('error','This service is temporarily unavailable.');
         $res=(new SpeedmapClient())->verifyOtp($id,$data['code']);
-        if(!$res['ok']) return back()->with('error','That code did not verify. Check it and try again.');
+        if(!$res['ok']) return back()->with('error',$res['message'] ?? 'That code did not verify. Check it and try again.');
         session()->forget('otp_id');
         return redirect()->route('services.identity.show','otp')->with('success','Phone ownership verified.')
             ->with('identity_result',['data'=>$res['data'],'summary'=>$res['summary'] ?? [],'record_id'=>session('otp_record')]);

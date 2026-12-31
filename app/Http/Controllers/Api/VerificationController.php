@@ -136,7 +136,7 @@ class VerificationController extends Controller
                 $prioritized = null;
                 foreach ($errors as $err) {
                     $lowerErr = strtolower($err);
-                    if (str_contains($lowerErr, 'invalid nin') || str_contains($lowerErr, 'not found') || str_contains($lowerErr, 'no record')) {
+                    if (str_contains($lowerErr, 'suspended') || str_contains($lowerErr, 'invalid nin') || str_contains($lowerErr, 'not found') || str_contains($lowerErr, 'no record')) {
                         $prioritized = $err;
                         break;
                     }

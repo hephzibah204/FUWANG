@@ -114,9 +114,9 @@ class SpeedmapClient
                 ->post($this->config['base_url'].$path,$payload);
         } catch (\Throwable $e) {
             Log::warning('Speedmap request failed',['error'=>$e->getMessage()]);
-            return ['ok'=>false,'message'=>'Verification service is temporarily unavailable.','data'=>[]];
+            return ['ok'=>false,'message'=>'Verification is temporarily unavailable. Please try again shortly.','reason_code'=>'unavailable','terminal'=>false,'data'=>[]];
         }
-        $json = $res->json(); if (!is_array($json)) return ['ok'=>false,'message'=>'Invalid response from verification service.','data'=>[]];
+        $json = $res->json(); if (!is_array($json)) return ['ok'=>false,'message'=>'Verification is temporarily unavailable. Please try again shortly.','reason_code'=>'unavailable','terminal'=>false,'data'=>[]];
         $status = strtolower((string)($json['status'] ?? ''));
         $data = is_array($json['data'] ?? null) ? $json['data'] : [];
         $summary = is_array($json['summary'] ?? null) ? $json['summary'] : [];
@@ -125,7 +125,12 @@ class SpeedmapClient
             && ($identity ? $data !== [] : ($data !== [] || $summary !== [] || in_array($status,['verified','sent','completed','success'],true) || isset($json['id'])));
         if ($slug==='otp' && $path==='/v1/otp/send') $ok = $res->successful() && (!empty($json['id']) || !empty($data['id']) || $status==='sent');
         $billing = $this->recordBilling($path, $json);
-        if (!$ok) return ['ok'=>false,'message'=>(string)($json['error']['message'] ?? $json['message'] ?? 'Verification could not be completed.'),'data'=>[],'raw_status'=>$status,'billing_amount_kobo'=>$billing];
+        if (!$ok) {
+            $reason = SpeedmapFailureReason::map($json, $res->status(), $slug);
+            return ['ok'=>false,'message'=>$reason['message'],'raw_message'=>(string)($json['error']['message'] ?? $json['message'] ?? ''),
+                'reason_code'=>$reason['code'],'response_code'=>$reason['code'],'terminal'=>$reason['terminal'],
+                'data'=>[],'raw_status'=>$status,'http_status'=>$res->status(),'billing_amount_kobo'=>$billing];
+        }
         $mapped = $this->mapData($data,$json);
         if ($billing !== null) $mapped['_billing_amount_kobo'] = $billing;
         return ['ok'=>true,'message'=>'Verification successful','data'=>array_merge($data,$mapped),
@@ -141,10 +146,10 @@ class SpeedmapClient
                 ->post($this->config['base_url'] . $path, $payload);
         } catch (\Throwable $e) {
             Log::warning('Speedmap request failed', ['error' => $e->getMessage()]);
-            return ['ok'=>false,'message'=>'Verification service is temporarily unavailable.','data'=>[],'http_status'=>null,'terminal'=>false];
+            return ['ok'=>false,'message'=>'Verification is temporarily unavailable. Please try again shortly.','reason_code'=>'unavailable','terminal'=>false,'data'=>[],'http_status'=>null,'terminal'=>false];
         }
         $json = $res->json();
-        if (!is_array($json)) return ['ok'=>false,'message'=>'Invalid response from verification service.','data'=>[],'http_status'=>$res->status(),'terminal'=>false];
+        if (!is_array($json)) return ['ok'=>false,'message'=>'Verification is temporarily unavailable. Please try again shortly.','reason_code'=>'unavailable','terminal'=>false,'data'=>[],'http_status'=>$res->status(),'terminal'=>false];
         $status = strtolower((string)($json['status'] ?? ''));
         $data = is_array($json['data'] ?? null) ? $json['data'] : [];
         $billing = $this->recordBilling($path, $json);
@@ -154,16 +159,23 @@ class SpeedmapClient
             return ['ok'=>true,'message'=>'Verification successful','data'=>$mapped,'http_status'=>$res->status(),'terminal'=>false,'billing_amount_kobo'=>$billing];
         }
         if ($status === 'verified') {
-            return ['ok'=>false,'message'=>'Provider returned no usable result.','data'=>[],'http_status'=>$res->status(),'terminal'=>false];
+            return ['ok'=>false,'message'=>'Verification is temporarily unavailable. Please try again shortly.','raw_message'=>'Provider returned no usable result.','reason_code'=>'unavailable','data'=>[],'http_status'=>$res->status(),'terminal'=>false];
         }
-        $msg = (string)($json['error']['message'] ?? $json['message'] ?? 'Verification failed');
-        // Only not_found is a terminal identity result. A generic
-        // 'failed' (wallet, consent, upstream fault) must fail over
-        // to the next provider, never strand the customer.
-        $terminal = $status === 'not_found' && $res->status() < 500;
-        if ($res->status() === 202 || $status === 'pending') { $msg = 'Verification is still being processed.'; $terminal = false; }
-        return ['ok'=>false,'message'=>$msg,'data'=>[],'http_status'=>$res->status(),'terminal'=>$terminal,
-            'response_code'=>(string)($json['error']['code'] ?? ''),'billing_amount_kobo'=>$billing];
+        $rawMsg = (string)($json['error']['message'] ?? $json['message'] ?? 'Verification failed');
+        $service = match (true) {
+            str_contains($path, '/phone') => 'phone',
+            str_contains($path, '/bvn') => 'bvn',
+            ($payload['method'] ?? '') === 'share_code' => 'share-code',
+            ($payload['method'] ?? '') === 'in_person' => 'selfie',
+            default => 'nin',
+        };
+        $reason = SpeedmapFailureReason::map($json, $res->status(), $service);
+        // Terminal only for a real result about the record itself
+        // (not found, suspended, invalid input). Generic failed and
+        // every technical code fail over to the next provider.
+        $terminal = $reason['terminal'] && !$reason['technical'];
+        return ['ok'=>false,'message'=>$reason['message'],'raw_message'=>$rawMsg,'data'=>[],'http_status'=>$res->status(),'terminal'=>$terminal,
+            'reason_code'=>$reason['code'],'response_code'=>$reason['code'],'billing_amount_kobo'=>$billing];
     }
     /** Wallet is charged per call, not-found included, but there is no
      * balance endpoint: ledger every billed response so the admin
