@@ -12,6 +12,8 @@ use App\Models\VerificationResult;
 use App\Services\DataVerify\DataVerifyClient;
 use App\Services\PaidActionService;
 use App\Services\NinAuth\NinAuthClient;
+use App\Services\Speedmap\SpeedmapClient;
+use App\Support\DeprecatedProviders;
 use App\Services\Vuvaa\VuvaaClient;
 use App\Services\VerificationResultService;
 use App\Services\Verification\SmartSwitcherService;
@@ -264,14 +266,22 @@ class NINController extends Controller
 
         try {
             $idemKey = trim((string) ($request->header('Idempotency-Key') ?: $request->input('idempotency_key', '')));
-            $paid = app(PaidActionService::class)->run($user, $price, $orderType, 'NIN', function ($walletTxId) use ($mode, $provider, $request, $user, $price) {
+            $failedRecordId = null;
+            $paid = app(PaidActionService::class)->run($user, $price, $orderType, 'NIN', function ($walletTxId) use ($mode, $provider, $request, $user, $price, &$failedRecordId) {
                 $selfieMeta = null;
-                if ($mode === 'selfie') {
-                    $selfieMeta = $this->processSelfie($request, $user->id);
-                }
-
                 // Execute verification via SmartSwitcherService with intelligent multi-API failover
-                $response = app(SmartSwitcherService::class)->verifyNin($request, $mode, $provider, $selfieMeta);
+                try {
+                    if ($mode === 'selfie') {
+                        $selfieMeta = $this->processSelfie($request, $user->id);
+                    }
+                    $response = app(SmartSwitcherService::class)->verifyNin($request, $mode, $provider, $selfieMeta);
+                } catch (\Throwable $e) {
+                    // Paid attempt: record the failure for admin before
+                    // PaidActionService refunds. Without this row the
+                    // attempt is invisible in Verification Vault.
+                    $failedRecordId = $this->recordFailedPaidAttempt($user, $mode, $request, $walletTxId, $price, [$e->getMessage()], [])?->id;
+                    throw $e;
+                }
 
                 if (!empty($response['status'])) {
                     $data = $response['data'];
@@ -356,8 +366,27 @@ class NINController extends Controller
                     ]);
                 }
 
+                $failedRecordId = $this->recordFailedPaidAttempt(
+                    $user, $mode, $request, $walletTxId, $price,
+                    $errors ?: [(string) ($response['message'] ?? 'Verification failed')],
+                    (array) ($response['attempted_providers'] ?? [])
+                )?->id;
+
                 throw new \Exception($this->customerSafeMessage($response['message'] ?? null, 'Verification could not be completed. Please check the details and try again.'));
             }, $idemKey !== '' ? $idemKey : null, ['mode' => $mode, 'identifier' => \App\Services\IdempotencyService::canonicalIdentifier($idNumber)]);
+
+            if (!$paid['ok'] && $failedRecordId) {
+                try {
+                    $failedRecord = VerificationResult::find($failedRecordId);
+                    if ($failedRecord) {
+                        $data = is_array($failedRecord->response_data) ? $failedRecord->response_data : [];
+                        $data['refunded'] = (bool) ($paid['refunded'] ?? false);
+                        $failedRecord->forceFill(['response_data' => $data])->save();
+                    }
+                } catch (\Throwable $e) {
+                    Log::warning('Failed NIN record refund stamp failed', ['error' => $e->getMessage()]);
+                }
+            }
 
             if (!$paid['ok']) {
                 if ($wantsJsonResponse) {
@@ -393,6 +422,50 @@ class NINController extends Controller
             return response()->json($result);
         } finally {
             optional($lock)->release();
+        }
+    }
+
+    /**
+     * Every paid NIN attempt leaves a failed VerificationResult with the
+     * raw provider error (admin only) so Verification Vault shows what
+     * happened. Customer copy stays sanitized by the caller.
+     */
+    private function recordFailedPaidAttempt($user, string $mode, Request $request, string $walletTxId, float $price, array $errors, array $attempted): ?VerificationResult
+    {
+        try {
+            $identifier = (string) (
+                $request->input('number')
+                ?: $request->input('share_code')
+                ?: $request->input('reference_id')
+                ?: trim(($request->input('firstname') ?? '') . ' ' . ($request->input('lastname') ?? ''))
+            );
+            $attempted = array_values(array_filter(array_map('strval', $attempted)));
+
+            return app(VerificationResultService::class)->create(
+                $user,
+                $mode === 'selfie' ? 'nin_face_verification'
+                    : (in_array($mode, ['validation', 'validation_status'], true) ? 'nin_validation' : 'nin_verification'),
+                $identifier,
+                $attempted ? implode(' -> ', $attempted) : 'Failed Submission',
+                [
+                    'status' => 'failed',
+                    'success' => false,
+                    'nin' => (string) $request->input('number', ''),
+                    '_verification_mode' => $mode,
+                    'wallet_transaction_id' => $walletTxId,
+                    'amount_paid' => (float) $price,
+                    'submit_failed' => true,
+                    'failure_reason' => implode(' | ', array_map('strval', $errors)),
+                    'provider_errors' => array_values(array_map('strval', $errors)),
+                    'attempted_providers' => $attempted,
+                    'failed_at' => now()->toDateTimeString(),
+                ],
+                'failed',
+                'NIN'
+            );
+        } catch (\Throwable $e) {
+            Log::warning('Failed NIN attempt record creation failed', ['error' => $e->getMessage()]);
+            return null;
         }
     }
 
@@ -577,6 +650,8 @@ class NINController extends Controller
             $provider = CustomApi::find($providerId);
 
             if ($provider && (VuvaaClient::isVuvaaProvider($provider)
+                || DeprecatedProviders::blockedForMode($provider, $mode)
+                || (SpeedmapClient::isSpeedmapProvider($provider) && !SpeedmapClient::isConfigured($provider))
                 || (NinAuthClient::isNinAuthProvider($provider) && !NinAuthClient::isConfigured($provider)))) {
                 throw new \RuntimeException('Selected provider is not configured.');
             }
@@ -651,6 +726,8 @@ class NINController extends Controller
             ->get()
             ->first(fn (CustomApi $candidate) => $this->providerSupportsMode($candidate, $mode)
                 && !VuvaaClient::isVuvaaProvider($candidate)
+                && !DeprecatedProviders::blockedForMode($candidate, $mode)
+                && (!SpeedmapClient::isSpeedmapProvider($candidate) || SpeedmapClient::isConfigured($candidate))
                 && (!NinAuthClient::isNinAuthProvider($candidate) || NinAuthClient::isConfigured($candidate)));
     }
 
