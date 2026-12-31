@@ -63,8 +63,6 @@ class SpeedmapClient
         return [
             'reason' => $attestation['reason'],
             'consent' => ['obtained'=>true,'method'=>$attestation['method'],'timestamp'=>$attestation['timestamp']],
-            'context' => ['developer_attestation'=>true,'consent_method'=>$attestation['method'],
-                'consent_timestamp'=>$attestation['timestamp'],'reason'=>$attestation['reason']],
         ];
     }
     public function verifyNin(string $nin, ?array $attestation = null): array
@@ -105,7 +103,7 @@ class SpeedmapClient
             default => [null,null],
         };
         if (!$path) return ['ok'=>false,'message'=>'Unknown service.','data'=>[]];
-        if ($attestation) { $payload['context'] = $fields['context']; if ($slug==='share-code') $payload['consent'] = $c; }
+        if ($attestation && $slug==='share-code') $payload['consent'] = $c;
         return $this->callGeneric($path,$payload,$slug);
     }
     public function verifyOtp(string $id, string $code): array
