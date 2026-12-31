@@ -955,7 +955,7 @@ class SmartSwitcherService
 
         // 1a. Structured HTTP status.
         if ($httpStatus !== null) {
-            if (in_array($httpStatus, [401, 403, 408, 429], true) || $httpStatus >= 500) {
+            if (in_array($httpStatus, [401, 402, 403, 408, 429], true) || $httpStatus >= 500) {
                 return $technical;
             }
         }
@@ -963,7 +963,7 @@ class SmartSwitcherService
         // 1b. Structured provider code (numeric or symbolic).
         $code = is_scalar($providerCode) ? trim((string) $providerCode) : '';
         if ($code !== '') {
-            if (is_numeric($code) && in_array((int) $code, [401, 403, 408, 429, 500, 502, 503, 504], true)) {
+            if (is_numeric($code) && in_array((int) $code, [401, 402, 403, 408, 429, 500, 502, 503, 504], true)) {
                 return $technical;
             }
             $codeWords = preg_replace('/[^a-z]+/', ' ', strtolower($code));

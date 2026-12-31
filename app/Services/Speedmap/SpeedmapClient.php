@@ -157,7 +157,10 @@ class SpeedmapClient
             return ['ok'=>false,'message'=>'Provider returned no usable result.','data'=>[],'http_status'=>$res->status(),'terminal'=>false];
         }
         $msg = (string)($json['error']['message'] ?? $json['message'] ?? 'Verification failed');
-        $terminal = in_array($status, ['not_found','failed'], true) && $res->status() < 500;
+        // Only not_found is a terminal identity result. A generic
+        // 'failed' (wallet, consent, upstream fault) must fail over
+        // to the next provider, never strand the customer.
+        $terminal = $status === 'not_found' && $res->status() < 500;
         if ($res->status() === 202 || $status === 'pending') { $msg = 'Verification is still being processed.'; $terminal = false; }
         return ['ok'=>false,'message'=>$msg,'data'=>[],'http_status'=>$res->status(),'terminal'=>$terminal,
             'response_code'=>(string)($json['error']['code'] ?? ''),'billing_amount_kobo'=>$billing];
