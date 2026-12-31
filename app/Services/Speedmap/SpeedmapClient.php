@@ -17,6 +17,10 @@ class SpeedmapClient
     public const SUPPORTED_MODES = ['nin', 'phone', 'share_code', 'selfie', 'bvn'];
     public const DEFAULT_BASE_URL = 'https://api.speedmap.io';
     public const DEFAULT_REASON = 'financialProducts';
+    // Bounded well under shared-hosting PHP limits: a slow provider
+    // must fail over, never get the origin killed mid-request (502).
+    public const CONNECT_TIMEOUT = 5;
+    public const TIMEOUT = 15;
     private readonly array $config;
     public static function isSpeedmapProvider(CustomApi $p): bool
     { return strtolower(trim((string)($p->provider_identifier ?? ''))) === self::PROVIDER_IDENTIFIER; }
@@ -109,7 +113,7 @@ class SpeedmapClient
     private function callGeneric(string $path, array $payload, string $slug): array
     {
         try {
-            $res = Http::withToken($this->config['api_key'])->acceptJson()->timeout(45)
+            $res = Http::withToken($this->config['api_key'])->acceptJson()->connectTimeout(self::CONNECT_TIMEOUT)->timeout(20)
                 ->withHeaders(['Idempotency-Key'=>'fuwa-'.hash('sha256',$path.json_encode($payload).now()->format('YmdHi'))])
                 ->post($this->config['base_url'].$path,$payload);
         } catch (\Throwable $e) {
@@ -141,7 +145,7 @@ class SpeedmapClient
     private function call(string $path, array $payload, ?string $expectedNin = null, ?string $expectedBvn = null): array
     {
         try {
-            $res = Http::withToken($this->config['api_key'])->acceptJson()->timeout(30)
+            $res = Http::withToken($this->config['api_key'])->acceptJson()->connectTimeout(self::CONNECT_TIMEOUT)->timeout(self::TIMEOUT)
                 ->withHeaders(['Idempotency-Key' => 'fuwa-' . hash('sha256', $path . json_encode($payload) . now()->format('YmdHi'))])
                 ->post($this->config['base_url'] . $path, $payload);
         } catch (\Throwable $e) {

@@ -115,7 +115,7 @@ class DataVerifyClient
             $payload['dob'] = $this->formatDob((string) ($input['dob'] ?? ''));
             $payload['gender'] = $this->normalizeGender((string) ($input['gender'] ?? ''));
         }
-        $res = Http::timeout((int) ($this->provider->timeout_seconds ?: 60))
+        $res = Http::connectTimeout(5)->timeout(min(15, max(5, (int) ($this->provider->timeout_seconds ?? 15))))
             ->acceptJson()
             ->asJson()
             ->withHeaders($headers)
@@ -205,7 +205,7 @@ class DataVerifyClient
             'bvn' => trim($bvn),
         ];
 
-        $res = Http::timeout((int) ($this->provider->timeout_seconds ?: 60))
+        $res = Http::connectTimeout(5)->timeout(min(15, max(5, (int) ($this->provider->timeout_seconds ?? 15))))
             ->acceptJson()
             ->asJson()
             ->withHeaders($headers)
@@ -307,7 +307,7 @@ class DataVerifyClient
             $payload['dob'] = $this->formatDob($dob);
         }
 
-        $timeout = (int) ($this->provider?->timeout_seconds ?: 60);
+        $timeout = min(15, max(5, (int) ($this->provider->timeout_seconds ?? 15)));
 
         try {
             $res = Http::timeout($timeout)
@@ -424,7 +424,7 @@ class DataVerifyClient
             'reference' => trim($transactionId),
         ];
 
-        $timeout = (int) ($this->provider?->timeout_seconds ?: 60);
+        $timeout = min(15, max(5, (int) ($this->provider->timeout_seconds ?? 15)));
 
         try {
             $res = Http::timeout($timeout)
@@ -586,7 +586,7 @@ class DataVerifyClient
         ];
 
         try {
-            $res = Http::timeout((int) ($this->provider?->timeout_seconds ?: 60))
+            $res = Http::connectTimeout(5)->timeout(min(15, max(5, (int) ($this->provider->timeout_seconds ?? 15))))
                 ->acceptJson()
                 ->asJson()
                 ->withHeaders($headers)
@@ -695,7 +695,7 @@ class DataVerifyClient
         }
 
         try {
-            $res = Http::timeout((int) ($this->provider?->timeout_seconds ?: 60))
+            $res = Http::connectTimeout(5)->timeout(min(15, max(5, (int) ($this->provider->timeout_seconds ?? 15))))
                 ->acceptJson()
                 ->asJson()
                 ->withHeaders($headers)
@@ -809,7 +809,7 @@ class DataVerifyClient
         ];
 
         try {
-            $res = Http::timeout((int) ($this->provider?->timeout_seconds ?: 60))
+            $res = Http::connectTimeout(5)->timeout(min(15, max(5, (int) ($this->provider->timeout_seconds ?? 15))))
                 ->acceptJson()
                 ->asJson()
                 ->withHeaders($headers)
@@ -912,7 +912,7 @@ class DataVerifyClient
         }
 
         try {
-            $res = Http::timeout((int) ($this->provider?->timeout_seconds ?: 45))
+            $res = Http::connectTimeout(5)->timeout(min(15, max(5, (int) ($this->provider->timeout_seconds ?? 15))))
                 ->acceptJson()
                 ->asJson()
                 ->withHeaders($headers)
@@ -1024,7 +1024,7 @@ class DataVerifyClient
         ];
 
         try {
-            $res = Http::timeout((int) ($this->provider?->timeout_seconds ?: 60))
+            $res = Http::connectTimeout(5)->timeout(min(15, max(5, (int) ($this->provider->timeout_seconds ?? 15))))
                 ->acceptJson()
                 ->asJson()
                 ->withHeaders($headers)
@@ -1131,7 +1131,7 @@ class DataVerifyClient
         }
 
         try {
-            $res = Http::timeout((int) ($this->provider?->timeout_seconds ?: 45))
+            $res = Http::connectTimeout(5)->timeout(min(15, max(5, (int) ($this->provider->timeout_seconds ?? 15))))
                 ->acceptJson()
                 ->asJson()
                 ->withHeaders($headers)
@@ -1304,7 +1304,7 @@ class DataVerifyClient
         $headers['Accept'] = 'application/json';
         $headers['Content-Type'] = $headers['Content-Type'] ?? 'application/json';
 
-        $timeout = (int) ($this->provider?->timeout_seconds ?: 30);
+        $timeout = min(15, max(5, (int) ($this->provider->timeout_seconds ?? 15)));
         $res = null;
 
         try {

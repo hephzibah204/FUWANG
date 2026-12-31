@@ -172,10 +172,18 @@ class SmartSwitcherService
 
         $errors = [];
         $attempted = [];
+        // Total failover budget: sequential providers must finish
+        // inside the origin limit or PHP is killed mid-request
+        // (Cloudflare 502, no refund/record). 25s leaves headroom.
+        $deadline = microtime(true) + 25;
         $identityErrors = [];
         $sawTerminal = false;
 
         foreach ($candidates as $provider) {
+            if ($attempted !== [] && microtime(true) >= $deadline) {
+                $errors[] = 'Failover budget exhausted before ' . $provider->name;
+                break;
+            }
             $attempted[] = $provider->name;
             try {
                 $res = $this->callProvider($provider, $request, $mode, $selfieMeta);
@@ -265,7 +273,7 @@ class SmartSwitcherService
             return str_contains(strtolower((string) $name), 'dataverify');
         });
 
-        if (!$isExplicitSelection && !$alreadyAttemptedDataVerify && !in_array($mode, ['validation', 'validation_status', 'selfie', 'share_code', 'requery'], true)) {
+        if (microtime(true) < $deadline && !$isExplicitSelection && !$alreadyAttemptedDataVerify && !in_array($mode, ['validation', 'validation_status', 'selfie', 'share_code', 'requery'], true)) {
             $apiCenter = ApiCenter::first();
             $apiKey = $apiCenter?->dataverify_api_key ?: env('DATAVERIFY_API_KEY') ?: SystemSetting::get('dataverify_api_key');
 
@@ -583,7 +591,7 @@ class SmartSwitcherService
             }
         }
 
-        $res = Http::timeout((int) ($provider->timeout_seconds ?: 45))
+        $res = Http::connectTimeout(5)->timeout(min(15, max(5, (int) ($provider->timeout_seconds ?: 15))))
             ->acceptJson()
             ->asJson()
             ->withHeaders($headers)
@@ -648,7 +656,7 @@ class SmartSwitcherService
             ];
         }
 
-        $res = Http::timeout((int) ($provider->timeout_seconds ?: 45))
+        $res = Http::connectTimeout(5)->timeout(min(15, max(5, (int) ($provider->timeout_seconds ?: 15))))
             ->withHeaders($headers)
             ->post($url, $payload);
 
@@ -682,7 +690,7 @@ class SmartSwitcherService
             $headers['Authorization'] = 'Bearer ' . $provider->api_key;
         }
 
-        $res = Http::timeout((int) ($provider->timeout_seconds ?: 45))
+        $res = Http::connectTimeout(5)->timeout(min(15, max(5, (int) ($provider->timeout_seconds ?: 15))))
             ->withHeaders($headers)
             ->post($provider->endpoint, $request->all());
 
@@ -726,7 +734,7 @@ class SmartSwitcherService
             $payload['nin'] = $number;
         }
 
-        $res = Http::timeout(45)->asJson()->post($endpoint, $payload);
+        $res = Http::connectTimeout(5)->timeout(15)->asJson()->post($endpoint, $payload);
         $json = $res->json();
 
         if (!$res->successful() || !is_array($json)) {
