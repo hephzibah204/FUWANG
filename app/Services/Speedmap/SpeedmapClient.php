@@ -118,7 +118,7 @@ class SpeedmapClient
         }
         $json = $res->json(); if (!is_array($json)) return ['ok'=>false,'message'=>'Verification is temporarily unavailable. Please try again shortly.','reason_code'=>'unavailable','terminal'=>false,'data'=>[]];
         $status = strtolower((string)($json['status'] ?? ''));
-        $data = is_array($json['data'] ?? null) ? $json['data'] : [];
+        $data = $this->extractRecord($json);
         $summary = is_array($json['summary'] ?? null) ? $json['summary'] : [];
         $identity = in_array($slug,['nin-basic','nin-advanced','share-code','bvn','bvn-advanced','phone','passport','drivers-licence','voters-card','document'],true);
         $ok = $res->successful() && empty($json['error']) && !in_array($status,['not_found','failed','pending'],true)
@@ -127,7 +127,7 @@ class SpeedmapClient
         $billing = $this->recordBilling($path, $json);
         if (!$ok) {
             $reason = SpeedmapFailureReason::map($json, $res->status(), $slug);
-            return ['ok'=>false,'message'=>$reason['message'],'raw_message'=>(string)($json['error']['message'] ?? $json['message'] ?? ''),
+            return ['ok'=>false,'message'=>$reason['message'],'raw_message'=>$this->rawError($json),
                 'reason_code'=>$reason['code'],'response_code'=>$reason['code'],'terminal'=>$reason['terminal'],
                 'data'=>[],'raw_status'=>$status,'http_status'=>$res->status(),'billing_amount_kobo'=>$billing];
         }
@@ -150,8 +150,9 @@ class SpeedmapClient
         }
         $json = $res->json();
         if (!is_array($json)) return ['ok'=>false,'message'=>'Verification is temporarily unavailable. Please try again shortly.','reason_code'=>'unavailable','terminal'=>false,'data'=>[],'http_status'=>$res->status(),'terminal'=>false];
-        $status = strtolower((string)($json['status'] ?? ''));
-        $data = is_array($json['data'] ?? null) ? $json['data'] : [];
+        $status = strtolower(trim((string)($json['status'] ?? $json['result'] ?? '')));
+        if (in_array($status, ['success','successful','completed','complete','passed','match'], true)) $status = 'verified';
+        $data = $this->extractRecord($json);
         $billing = $this->recordBilling($path, $json);
         if ($status === 'verified' && $this->hasEvidence($data, $expectedNin, $expectedBvn)) {
             $mapped = $this->mapData($data, $json);
@@ -159,9 +160,12 @@ class SpeedmapClient
             return ['ok'=>true,'message'=>'Verification successful','data'=>$mapped,'http_status'=>$res->status(),'terminal'=>false,'billing_amount_kobo'=>$billing];
         }
         if ($status === 'verified') {
-            return ['ok'=>false,'message'=>'Verification is temporarily unavailable. Please try again shortly.','raw_message'=>'Provider returned no usable result.','reason_code'=>'unavailable','data'=>[],'http_status'=>$res->status(),'terminal'=>false];
+            $raw = $this->rawError($json);
+            return ['ok'=>false,'message'=>'Verification is temporarily unavailable. Please try again shortly.',
+                'raw_message'=>$raw !== '' ? $raw : 'Provider returned verified with no usable record. Keys: '.implode(',', array_keys($json)).'; data keys: '.implode(',', array_keys($data)).'; summary keys: '.implode(',', array_keys(is_array($json['summary'] ?? null) ? $json['summary'] : [])).'; reference: '.(string)($json['reference_id'] ?? $json['id'] ?? ''),
+                'reason_code'=>'unavailable','data'=>[],'http_status'=>$res->status(),'terminal'=>false,'raw_status'=>$status,'reference_id'=>$json['reference_id'] ?? $json['id'] ?? null,'billing_amount_kobo'=>$billing];
         }
-        $rawMsg = (string)($json['error']['message'] ?? $json['message'] ?? 'Verification failed');
+        $rawMsg = $this->rawError($json) ?: 'Verification failed';
         $service = match (true) {
             str_contains($path, '/phone') => 'phone',
             str_contains($path, '/bvn') => 'bvn',
@@ -194,26 +198,62 @@ class SpeedmapClient
         } catch (\Throwable $e) { Log::warning('Speedmap spend ledger write failed',['error'=>$e->getMessage()]); }
         return (int)$kobo;
     }
+    /** Record may sit in data, a nested envelope, or summary (full
+     * names only there; masked assertion names are not evidence). */
+    private function extractRecord(array $json): array
+    {
+        $summary = is_array($json['summary'] ?? null) ? $json['summary'] : [];
+        foreach ([$json['data'] ?? null, $json['result'] ?? null, $json['record'] ?? null,
+                  $json['verification']['data'] ?? null, $json['verification'] ?? null] as $cand) {
+            if (!is_array($cand) || $cand === []) continue;
+            foreach (['data','record','identity','result','person','subject_record'] as $nest) {
+                if (is_array($cand[$nest] ?? null) && $cand[$nest] !== []) $cand = array_merge($cand, $cand[$nest]);
+            }
+            if ($this->recordName($cand) !== '' || isset($cand['nin']) || isset($cand['bvn'])) return array_merge($summary, $cand);
+        }
+        return $summary;
+    }
+    private function recordName(array $d): string
+    {
+        foreach (['first_name','firstname','firstName','given_name','given_names','givenNames','last_name','lastname','lastName','surname','family_name','full_name','fullname','fullName','name'] as $k) {
+            $v = trim((string)($d[$k] ?? ''));
+            if ($v !== '' && !str_contains($v, '*')) return $v;
+        }
+        return '';
+    }
+    private function rawError(array $json): string
+    {
+        $e = $json['error'] ?? null;
+        if (is_string($e) && trim($e) !== '') return trim($e);
+        if (is_array($e)) {
+            $m = trim((string)($e['message'] ?? $e['detail'] ?? ''));
+            $c = trim((string)($e['code'] ?? ''));
+            if ($m !== '') return $c !== '' ? $c.': '.$m : $m;
+            if ($c !== '') return $c;
+        }
+        return trim((string)($json['message'] ?? $json['detail'] ?? ''));
+    }
     private function hasEvidence(array $d, ?string $nin, ?string $bvn): bool
     {
-        $name = trim((string)($d['first_name'] ?? $d['firstname'] ?? '')) !== '' || trim((string)($d['last_name'] ?? $d['surname'] ?? '')) !== '';
-        if (!$name) return false;
+        if ($this->recordName($d) === '') return false;
         if ($nin !== null && isset($d['nin']) && preg_replace('/\D/','',(string)$d['nin']) !== $nin) return false;
         if ($bvn !== null && isset($d['bvn']) && preg_replace('/\D/','',(string)$d['bvn']) !== $bvn) return false;
         return true;
     }
     private function mapData(array $d, array $json): array
     {
+        $full = trim((string)($d['full_name'] ?? $d['fullname'] ?? $d['fullName'] ?? $d['name'] ?? ''));
+        $parts = $full !== '' && !str_contains($full, '*') ? preg_split('/\s+/', $full) : [];
         return array_filter([
-            'firstname' => $d['first_name'] ?? $d['firstname'] ?? null,
-            'surname' => $d['last_name'] ?? $d['surname'] ?? null,
-            'middlename' => $d['middle_name'] ?? $d['middlename'] ?? null,
+            'firstname' => $d['first_name'] ?? $d['firstname'] ?? $d['firstName'] ?? $d['given_name'] ?? $d['given_names'] ?? ($parts[0] ?? null),
+            'surname' => $d['last_name'] ?? $d['surname'] ?? $d['lastname'] ?? $d['lastName'] ?? $d['family_name'] ?? (count($parts) > 1 ? end($parts) : null),
+            'middlename' => $d['middle_name'] ?? $d['middlename'] ?? $d['middleName'] ?? (count($parts) > 2 ? implode(' ', array_slice($parts, 1, -1)) : null),
             'nin' => $d['nin'] ?? null, 'bvn' => $d['bvn'] ?? null,
-            'birthdate' => $d['date_of_birth'] ?? $d['birthdate'] ?? null,
+            'birthdate' => $d['date_of_birth'] ?? $d['birthdate'] ?? $d['dob'] ?? $d['dateOfBirth'] ?? null,
             'gender' => isset($d['gender']) ? strtoupper((string)$d['gender']) : null,
-            'telephoneno' => $d['phone'] ?? $d['telephoneno'] ?? null,
+            'telephoneno' => $d['phone'] ?? $d['telephoneno'] ?? $d['phone_number'] ?? $d['telephone'] ?? null,
             'email' => $d['email'] ?? null,
-            'photo' => $d['photo'] ?? null,
+            'photo' => $d['photo'] ?? $d['photo_base64'] ?? $d['image'] ?? null,
             'address' => is_array($d['residence'] ?? null) ? ($d['residence']['address'] ?? null) : ($d['address'] ?? null),
             'reference_id' => $json['reference_id'] ?? null,
         ], fn($v) => $v !== null && $v !== '');

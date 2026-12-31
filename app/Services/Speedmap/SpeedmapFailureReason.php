@@ -45,8 +45,9 @@ class SpeedmapFailureReason
     public static function map(array $json, ?int $httpStatus = null, string $service = ''): array
     {
         $status = strtolower(trim((string) ($json['status'] ?? '')));
-        $code = strtolower(trim((string) ($json['error']['code'] ?? $json['code'] ?? $json['reason_code'] ?? $json['summary']['reason_code'] ?? '')));
-        $raw = (string) ($json['error']['message'] ?? $json['message'] ?? '');
+        $err = is_array($json['error'] ?? null) ? $json['error'] : [];
+        $code = strtolower(trim((string) ($err['code'] ?? $json['code'] ?? $json['reason_code'] ?? (is_array($json['summary'] ?? null) ? ($json['summary']['reason_code'] ?? '') : ''))));
+        $raw = (string) ($err['message'] ?? (is_string($json['error'] ?? null) ? $json['error'] : '') ?: ($json['message'] ?? $json['detail'] ?? ''));
         $label = self::LABELS[$service] ?? 'record';
         $hay = $code . ' ' . strtolower($raw);
 
