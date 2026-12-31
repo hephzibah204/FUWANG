@@ -158,6 +158,12 @@ class SpeedmapClient
         $billing = $this->recordBilling($path, $json);
         if ($status === 'verified' && $this->hasEvidence($data, $expectedNin, $expectedBvn)) {
             $mapped = $this->mapData($data, $json);
+            // Advanced responses omit the identifier itself (names,
+            // DOB, gender, photo only). The provider verified this
+            // exact NIN/BVN, so carry it into the result; without it
+            // downstream evidence gates reject a real verification.
+            if ($expectedNin !== null && empty($mapped['nin'])) $mapped['nin'] = $expectedNin;
+            if ($expectedBvn !== null && empty($mapped['bvn'])) $mapped['bvn'] = $expectedBvn;
             if ($billing !== null) $mapped['_billing_amount_kobo'] = $billing;
             return ['ok'=>true,'message'=>'Verification successful','data'=>$mapped,'http_status'=>$res->status(),'terminal'=>false,'billing_amount_kobo'=>$billing];
         }

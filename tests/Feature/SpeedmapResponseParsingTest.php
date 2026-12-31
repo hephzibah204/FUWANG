@@ -32,6 +32,19 @@ class SpeedmapResponseParsingTest extends TestCase
         $this->assertSame('Ada', $res['data']['firstname']);
     }
     #[Test]
+    public function verified_advanced_record_without_nin_field_carries_verified_nin(): void
+    {
+        // Live Advanced shape: firstname/surname/middlename/birthdate/
+        // gender/photo, no nin field. Retail evidence gates require
+        // the NIN, so the verified identifier must be carried through.
+        Http::fake(['api.speedmap.io/*' => Http::response(['status'=>'verified','reference_id'=>'spm_4',
+            'data'=>['firstname'=>'Ada','surname'=>'Bello','middlename'=>'Chiamaka','birthdate'=>'1990-01-02','gender'=>'F','photo'=>'base64photo']])]);
+        $res = $this->client()->verifyNin('12345678901');
+        $this->assertTrue($res['ok'], json_encode($res));
+        $this->assertSame('12345678901', $res['data']['nin']);
+        $this->assertTrue(\App\Services\Verification\EvidenceGate::identityEvidence($res['data'], '12345678901'));
+    }
+    #[Test]
     public function masked_assertion_only_stays_rejected_with_raw_detail_preserved(): void
     {
         Http::fake(['api.speedmap.io/*' => Http::response(['status'=>'verified','reference_id'=>'spm_3',
